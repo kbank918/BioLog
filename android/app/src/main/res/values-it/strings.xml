@@ -2862,4 +2862,5 @@
     <string name="sleep_screen_subtitle">Quanto e quanto bene hai dormito, notte per notte.</string>
     <string name="workouts_screen_subtitle">Tutti i tuoi allenamenti in un unico posto, registrati dalla fascia o importati.</string>
     <string name="intelligence_screen_subtitle">La tua Carica, Sforzo e Riposo di ogni giorno, calcolati da NOOP stesso su questo dispositivo. Non viene inviato nulla online.</string>
+    <string name="sleep_debt_from_whoop">Da WHOOP</string>
 </resources>
