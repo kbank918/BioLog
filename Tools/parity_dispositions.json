@@ -524,6 +524,24 @@
       "identity_sha256": "324308fd6095b35a3f5bac299cd9404b0a0f3ec993ce0dbc7162f95199f0dc3d",
       "platform": "kotlin",
       "rationale": "SQL text for the Room @Query of the #2314 witness memo's landings read, which must be a compile-time constant string. The Swift store runs the same statement inline in StreamWitnessMemo.refresh, so there is no Swift constant to pair with, as for ANALYSIS_FINGERPRINT_SQL and DAY_STREAM_FINGERPRINT_SQL, whose Swift statements also live in their functions."
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/noop/analytics/IntelligenceEngine.kt::sameStrapArchivedIds/0#1",
+      "identity_sha256": "0cf3d6dcc38ba31b43ce987be722a37d6d0e72e3c62371fc576af36c63eae235",
+      "platform": "kotlin",
+      "rationale": "Swift IntelligenceEngine.resolveDayOwner finds the archived rows sharing the active row's peripheralId inline in the excluded app layer, from the registry devices it is already handed (#2880); this disposition does not assert behavioral parity.",
+      "twin_path": "Strand/Data/IntelligenceEngine.swift"
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/noop/analytics/RegistryDayOwnerSource.kt::sameStrapArchivedIds/0#1",
+      "identity_sha256": "626c2434e6281c5981b86f283fe24eaeae697b63499de061d683b990866d7408",
+      "platform": "kotlin",
+      "rationale": "Swift IntelligenceEngine.resolveDayOwner finds the archived rows sharing the active row's peripheralId inline in the excluded app layer, from the registry devices it is already handed (#2880); this disposition does not assert behavioral parity.",
+      "twin_path": "Strand/Data/IntelligenceEngine.swift"
     }
   ]
 }
