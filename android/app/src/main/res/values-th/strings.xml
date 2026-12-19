@@ -178,7 +178,7 @@
     <string name="terms_attest_liability">ภายใต้ขอบเขตสูงสุดที่กฎหมายอนุญาต ฉันจะไม่เรียกร้องให้โปรเจกต์ NOOP หรือผู้ร่วมพัฒนาต้องรับผิดต่อความสูญเสียหรือความเสียหายใดๆ ที่เกิดจากการใช้งานของฉัน</string>
     <string name="terms_checkbox">ฉันได้อ่านและยอมรับข้อกำหนดเหล่านี้ และกำลังใช้งาน NOOP กับอุปกรณ์และข้อมูลของตนเองด้วยความเสี่ยงของฉันเอง</string>
     <string name="terms_accept">ยอมรับ &amp; ดำเนินการต่อ</string>
-    <string name="trends_subtitle">เรื่องราวของคุณที่ร้อยเรียงผ่านเวลา</string>
+    <string name="trends_subtitle">ดูว่าคะแนนและค่าต่างๆ ของร่างกายเปลี่ยนแปลงอย่างไรตลอดหลายวัน สัปดาห์ และเดือน</string>
     <string name="trends_trailing">ย้อนหลัง</string>
     <string name="trends_trailing_days">ย้อนหลัง %1$d วัน</string>
     <string name="trends_all_history">ประวัติทั้งหมด</string>
@@ -214,7 +214,7 @@
     <string name="trends_not_enough_data">ข้อมูลไม่เพียงพอสำหรับช่วงเวลานี้</string>
     <string name="trends_empty_title">แนวโน้มต้องใช้ข้อมูลย้อนหลัง</string>
     <string name="trends_empty_body">แนวโน้มต้องใช้ข้อมูลย้อนหลัง นำเข้าไฟล์ส่งออกจาก WHOOP ในแหล่งข้อมูล เพื่อดูภาพรวมรายสัปดาห์ รายเดือน และรายปีได้ทันที</string>
-    <string name="explore_subtitle">เจาะลึกทุกสัญญาณได้ในแตะเดียว</string>
+    <string name="explore_subtitle">ทุกค่าที่วัดได้ซึ่ง NOOP เก็บไว้ จัดกลุ่มตามประเภท แตะเพื่อดูประวัติโดยละเอียด</string>
     <string name="explore_import_title">นำเข้าข้อมูลย้อนหลังก่อน</string>
     <string name="explore_import_body">นำเข้าข้อมูลย้อนหลังก่อน ไฟล์ส่งออกจาก WHOOP ในแหล่งข้อมูลจะเติมครบทุกค่าให้สำรวจได้ในเวลาประมาณหนึ่งนาที</string>
     <string name="deep_timeline_title">ไทม์ไลน์เชิงลึก</string>
@@ -228,9 +228,32 @@
     <string name="explore_summary">สรุป</string>
     <string name="explore_over_visible_window">ในช่วงที่แสดงอยู่</string>
     <string name="explore_n_pts">%1$d จุด</string>
-    <string name="explore_vs_prev_window">เทียบ %1$s ก่อนหน้า</string>
     <string name="explore_all_history">ประวัติทั้งหมด</string>
-    <string name="explore_no_prior_window">ไม่มีข้อมูล %1$s ก่อนหน้า</string>
+    <string name="explore_vs_prev_week">เทียบสัปดาห์ก่อน</string>
+    <string name="explore_vs_prev_month">เทียบเดือนก่อน</string>
+    <string name="explore_vs_prev_quarter">เทียบไตรมาสก่อน</string>
+    <string name="explore_vs_prev_half">เทียบ 6 เดือนก่อน</string>
+    <string name="explore_vs_prev_year">เทียบปีก่อน</string>
+    <string name="explore_no_prior_week">ไม่มีข้อมูลสัปดาห์ก่อน</string>
+    <string name="explore_no_prior_month">ไม่มีข้อมูลเดือนก่อน</string>
+    <string name="explore_no_prior_quarter">ไม่มีข้อมูลไตรมาสก่อน</string>
+    <string name="explore_no_prior_half">ไม่มีข้อมูล 6 เดือนก่อน</string>
+    <string name="explore_no_prior_year">ไม่มีข้อมูลปีก่อน</string>
+    <string name="explore_trailing_week">สัปดาห์ล่าสุด</string>
+    <string name="explore_trailing_month">เดือนล่าสุด</string>
+    <string name="explore_trailing_quarter">ไตรมาสล่าสุด</string>
+    <string name="explore_trailing_half">6 เดือนล่าสุด</string>
+    <string name="explore_trailing_year">ปีล่าสุด</string>
+    <string name="explore_trailing_all">ตลอดช่วงเวลา</string>
+    <string name="explore_sparse_widened_month">ข้อมูลน้อย ขยายช่วงเป็นรายเดือน</string>
+    <string name="explore_sparse_widened_quarter">ข้อมูลน้อย ขยายช่วงเป็นรายไตรมาส</string>
+    <string name="explore_sparse_widened_half">ข้อมูลน้อย ขยายช่วงเป็น 6 เดือน</string>
+    <string name="explore_sparse_widened_year">ข้อมูลน้อย ขยายช่วงเป็นรายปี</string>
+    <string name="explore_sparse_widened_all">ข้อมูลน้อย ขยายช่วงเป็นทั้งหมด</string>
+    <plurals name="explore_n_readings">
+        <item quantity="one">%1$d ค่าที่วัดได้</item>
+        <item quantity="other">%1$d ค่าที่วัดได้</item>
+    </plurals>
     <string name="explore_empty_metric">ยังไม่มีการบันทึก %1$s ซิงก์สายรัดเพื่อแสดงแนวโน้มนี้</string>
     <string name="explore_single_reading">มีข้อมูลเพียงค่าเดียวในช่วงนี้ — ขยายช่วงเวลาเพื่อดูแนวโน้ม</string>
     <string name="explore_chart_window">ช่วงเวลา</string>
@@ -263,7 +286,7 @@
     <string name="power_saving_hrv_pause">หยุดการเก็บค่า HRV ชั่วคราว</string>
     <string name="power_saving_hrv_pause_desc">ขณะที่แบตเตอรี่สายรัดเหลือน้อย จะหยุดการสตรีม HRV เบื้องหลังแบบตลอดเวลา ซึ่งเป็นตัวกินแบตเตอรี่ต่อเนื่องมากที่สุดของสายรัด หน้าจอ Live จะยังคงแสดงอัตราการเต้นหัวใจตามปกติ และระบบจะกลับมาเปิดใช้งานให้อัตโนมัติเมื่อชาร์จสายรัดแล้ว</string>
     <string name="l10n_add_device_wizard_0123456789abcdef0123456789abcdef_b1775a78">0123456789abcdef0123456789abcdef</string>
-    <string name="l10n_add_device_wizard_a_whoop_strap_bonds_to_a_d39bdf4a">สายรัด WHOOP จะผูกกับอุปกรณ์ได้ทีละเครื่องเท่านั้น ระหว่างที่เชื่อมต่อกับ NOOP สายรัดจะไม่สตรีมข้อมูลไปยังแอป WHOOP ทางการ และในทางกลับกันก็เช่นเดียวกัน คุณเปลี่ยนกลับได้เสมอ เพียงจับคู่ในอีกแอปเมื่อต้องการย้ายกลับ</string>
+    <string name="l10n_add_device_wizard_a_whoop_strap_bonds_to_a_d39bdf4a">สายรัด WHOOP จะผูกกับอุปกรณ์ได้ทีละเครื่อง การจับคู่กับ NOOP อาจตัดการเชื่อมต่อจากแอป WHOOP ทางการ และในทางกลับกันก็เช่นกัน คุณเปลี่ยนกลับได้เสมอ เพียงไปจับคู่ใหม่ในอีกแอปเมื่อต้องการ</string>
     <string name="l10n_add_device_wizard_add_61cc55aa">เพิ่ม</string>
     <string name="l10n_add_device_wizard_advanced_i_already_have_my_ring_e87b9b49">ขั้นสูง: ฉันมีคีย์ของแหวนอยู่แล้ว</string>
     <string name="l10n_add_device_wizard_beta_is_an_on_device_estimate_128563e0">เบต้า * คือค่าประมาณที่คำนวณบนเครื่อง อุณหภูมิผิวเป็นแนวโน้มเทียบกับค่าพื้นฐานของคุณเอง จำนวนก้าวเป็นการนับการเคลื่อนไหวดิบ และ HRV ต้องอยู่นิ่งขณะวัด ตัวแหวนไม่ได้ส่งค่าความพร้อมของ Oura หรือเปอร์เซ็นต์ SpO2 ออกมาโดยตรง (ให้นำเข้าไฟล์จาก Oura สำหรับค่าเหล่านั้น)</string>
@@ -296,7 +319,7 @@
     <string name="l10n_add_device_wizard_try_again_042c862e">ลองอีกครั้ง</string>
     <string name="l10n_add_device_wizard_use_file_import_0e092cb4">ใช้วิธีนำเข้าไฟล์</string>
     <string name="l10n_add_device_wizard_we_could_not_take_over_this_fec1ce93">ไม่สามารถเข้าควบคุมแหวนนี้ได้</string>
-    <string name="l10n_add_device_wizard_whoop_5_0_mg_support_is_e452e686">การรองรับ WHOOP 5.0 / MG ยังใหม่และอยู่ในขั้นทดลองใน NOOP</string>
+    <string name="l10n_add_device_wizard_whoop_5_0_mg_support_is_e452e686">WHOOP 5.0 / MG รองรับข้อมูลสดและประวัติจากสายรัด ส่วนเครื่องมือวิจัยโปรโตคอลจะแยกอยู่ในศูนย์ทดสอบ</string>
     <string name="l10n_add_device_wizard_whoop_is_noop_s_primary_fully_ac6fa33b">WHOOP เป็นสายรัดหลักที่ NOOP รองรับอย่างเต็มรูปแบบ สายรัดวัดอัตราการเต้นหัวใจรุ่นอื่นสามารถสตรีมอัตราการเต้นหัวใจแบบเรียลไทม์และ HRV ได้ แต่จะไม่มีข้อมูลการนอนและการฟื้นตัวเชิงลึกแบบ WHOOP</string>
     <string name="l10n_app_root_more_4bab2d8f">เพิ่มเติม</string>
     <string name="l10n_app_root_moregroupchevron_b2b36ec6">moreGroupChevron</string>
@@ -518,7 +541,7 @@
     <string name="l10n_devices_screen_battery_info_probe_result_592_b97c0bb8">ผลโพรบข้อมูลแบตเตอรี่ (#592)</string>
     <string name="l10n_devices_screen_battery_pack_probe_151_re_d722af00">โพรบแบตเตอรี่แพ็ก (151 RE)…</string>
     <string name="l10n_devices_screen_battery_pack_probe_result_151_df43dff2">ผลโพรบแบตเตอรี่แพ็ก (151)</string>
-    <string name="l10n_devices_screen_battery_pack_probe_explainer_40b3470d">ส่งคำสั่งแบตเตอรี่แพ็กแบบอ่านอย่างเดียว (151) และถอดรหัสการตอบกลับของสายรัด ได้แก่ ระดับแบตเตอรี่ หมายเลขซีเรียล และที่อยู่ Bluetooth ของแพ็ก ไม่มีการเขียนข้อมูลลงในสายรัดและไม่ส่งผลต่อข้อมูลของคุณ WHOOP 4.0 ไม่มีคำสั่งแพ็กและคาดว่าจะไม่ตอบกลับ ซึ่งการไม่ตอบกลับนั้นก็ถือเป็นผลลัพธ์ที่มีประโยชน์เช่นกัน</string>
+    <string name="l10n_devices_screen_battery_pack_probe_explainer_40b3470d">ส่งคำสั่งอ่านข้อมูลชุดแบตเตอรี่แบบอ่านอย่างเดียว (151) และแสดงการตอบกลับจากสายรัด หากตอบกลับว่า SUCCESS จะถอดรหัสเป็นระดับแบตเตอรี่ หมายเลขซีเรียล และที่อยู่ Bluetooth ของชุดแบตเตอรี่ ผลที่ทราบแล้ว: WHOOP MG บนเฟิร์มแวร์ 50.39.1.0 จะตอบว่า FAILURE ไม่ว่าจะเสียบชุดแบตเตอรี่อยู่หรือไม่ ซึ่งเป็นเหตุผลที่ระดับแบตเตอรี่บนการ์ดอุปกรณ์มาจากอีเวนต์ที่สายรัดส่งมาเอง ไม่ใช่จากคำสั่งนี้ ส่วน WHOOP 4.0 ไม่มีคำสั่งชุดแบตเตอรี่และจะเงียบไม่ตอบกลับ ซึ่งความเงียบนั้นเองก็เป็นผลลัพธ์ที่มีประโยชน์ ไม่มีการเขียนข้อมูลลงสายรัดและไม่กระทบข้อมูลของคุณ</string>
     <string name="l10n_devices_screen_body_location_probe_690_re_7def8c39">โพรบตำแหน่งการสวมใส่ (#690 RE)…</string>
     <string name="l10n_devices_screen_body_location_probe_result_690_60c5ee79">ผลโพรบตำแหน่งการสวมใส่ (#690)</string>
     <string name="l10n_devices_screen_body_location_probe_explainer_a9363239">ส่งคำสั่งตำแหน่งการสวมใส่แบบอ่านอย่างเดียว (0x54) และบันทึกข้อมูลตอบกลับดิบทั้งหมดของสายรัดลงในบันทึกสายรัด พร้อมถอดรหัสข้อมูล (revision / location / confidence / status) บน WHOOP 4.0 ไม่มีการเขียนข้อมูลลงในสายรัด และไม่มีผลต่อการตรวจจับการสวมใส่หรือการคำนวณคะแนน</string>
@@ -529,7 +552,7 @@
     <string name="l10n_devices_screen_device_config_read_probe_103_re_837f46de">โพรบอ่านค่าตั้งค่าอุปกรณ์ (#103 RE)…</string>
     <string name="l10n_devices_screen_device_config_read_probe_result_103_67d02ec9">ผลโพรบอ่านค่าตั้งค่าอุปกรณ์ (#103)</string>
     <string name="l10n_devices_screen_device_config_probe_explainer_dd23169f">ร้องขอค่าตั้งค่าจากสายรัด: GET_DEVICE_CONFIG_VALUE (0x79) และ GET_FF_VALUE (0x80) ทีละคีย์ต่อรอบ คำสั่งทั้งสองอาจไม่มีอยู่ในเฟิร์มแวร์นี้ก็ได้ ซึ่งการตรวจสอบเรื่องนี้คือจุดประสงค์หลัก อ่านอย่างเดียว — ไม่มีการเขียนค่าใด ๆ และโพรบนี้จะไม่ส่งคำสั่ง SET ผลลัพธ์จะแสดงที่นี่และบันทึกลงในบันทึกสายรัด</string>
-    <string name="l10n_devices_screen_battery_probe_explainer_2858bb6a">ตารางโปรโตคอลอิสระสองชุดระบุ opcode แบตเตอรี่แบบขยายไม่ตรงกัน (98 กับ 87) โพรบนี้จะส่งคำสั่ง 98 แบบอ่านอย่างเดียวที่คัดกรองแล้ว และบันทึกข้อมูลตอบกลับดิบทั้งหมดของสายรัดลงในบันทึกสายรัด หากได้ข้อมูลรูปแบบแบตเตอรี่จะยืนยันว่าเฟิร์มแวร์ของคุณใช้ 98 หากได้ข้อมูลสั้น ๆ แสดงว่ายังไม่ชัดเจน ไม่มีการเขียนข้อมูลลงในสายรัด โปรดส่งออกและแชร์บันทึกสายรัดหลังจากเสร็จสิ้น</string>
+    <string name="l10n_devices_screen_battery_probe_explainer_2858bb6a">ตารางโปรโตคอลอิสระสองชุดให้ค่า opcode ของแบตเตอรี่เสริมไม่ตรงกัน (98 กับ 87) คำสั่งนี้จะส่งค่า 98 แบบอ่านอย่างเดียวที่คัดกรองแล้ว และแสดงการตอบกลับดิบทั้งหมดจากสายรัด (พร้อมบันทึกลงในล็อกของสายรัด) บน WHOOP 4.0 หากได้ข้อมูลรูปแบบแบตเตอรี่จะยืนยันว่าเฟิร์มแวร์ของคุณใช้ 98 และผลลัพธ์จะถอดรหัสแรงดันไฟของชุดแบตเตอรี่ แต่หากได้เพียงข้อความสั้นๆ แสดงว่ายังไม่ชัดเจน บน WHOOP 5/MG คำสั่ง 98 ไม่ใช่แหล่งข้อมูลระดับแบตเตอรี่ของชุดแบตเตอรี่ (ส่วนนั้นใช้การอ่านชุดแบตเตอรี่ด้วยคำสั่ง 151) โดย NOOP จะไม่ถอดรหัสค่าใดจากการตอบกลับ และบรรทัดที่ต้องดูคือ \'Result code\': หากเป็น UNSUPPORTED แสดงว่าเฟิร์มแวร์นี้ไม่รองรับ 98 ไม่มีการเขียนข้อมูลลงสายรัด โปรดส่งออกและแชร์ล็อกของสายรัดหลังจากเสร็จสิ้น</string>
     <string name="l10n_devices_screen_cancel_77dfd213">ยกเลิก</string>
     <string name="l10n_devices_screen_clamped_1f39cebb">%1$s%%</string>
     <string name="l10n_devices_screen_close_bbfa773e">ปิด</string>
@@ -967,7 +990,7 @@
     <string name="l10n_smart_alarm_screen_wind_down_nudge_5ca87a0f">เตือนเตรียมตัวเข้านอน</string>
     <string name="l10n_smart_alarm_screen_window_length_46179fcb">ความยาวช่วงเวลา</string>
     <string name="l10n_smart_alarm_screen_windowminutes_min_bd89fd82">%1$s นาที</string>
-    <string name="l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae">นาฬิกาปลุกบนสายรัด WHOOP 5/MG ต้องใช้การทดสอบโปรโตคอล (ศูนย์ทดสอบ → การวินิจฉัยโปรโตคอล 5/MG) ระบบบันทึกเวลาปลุกของคุณไว้แล้ว แต่สายรัดยังไม่พร้อมปลุก ควรตั้งนาฬิกาปลุกสำรองไว้ด้วย</string>
+    <string name="l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae">การปลุกผ่านสายรัด WHOOP 5/MG ต้องเปิดการตรวจสอบโปรโตคอล (ศูนย์ทดสอบ → การวินิจฉัยโปรโตคอล 5/MG) ระบบบันทึกเวลาปลุกของคุณไว้แล้ว แต่ NOOP จะไม่ส่งไปยังสายรัดขณะที่การตรวจสอบโปรโตคอลปิดอยู่ นาฬิกาปลุกที่ส่งไว้ก่อนหน้านี้อาจยังตั้งอยู่บนสายรัด ควรตั้งนาฬิกาปลุกสำรองไว้ด้วย</string>
     <string name="l10n_steps_calibration_screen_calibrate_your_steps_38b4e814">ปรับเทียบการนับก้าว</string>
     <string name="l10n_steps_calibration_screen_close_bbfa773e">ปิด</string>
     <string name="l10n_steps_calibration_screen_day_987b9ced">วัน</string>
@@ -976,7 +999,7 @@
     <string name="l10n_steps_calibration_screen_how_this_works_b895a8c3">หลักการทำงาน</string>
     <string name="l10n_steps_calibration_screen_no_days_yet_where_both_noop_71d6005b">ยังไม่มีวันที่ทั้ง NOOP และโทรศัพท์ของคุณนับก้าวพร้อมกัน เมื่อโทรศัพท์บันทึกข้อมูลร่วมกับสายรัดได้สักสองสามวัน รายการจะปรากฏที่นี่เพื่อให้คุณดูได้ว่าค่าประมาณใกล้เคียงแค่ไหน</string>
     <string name="l10n_steps_calibration_screen_no_motion_synced_yet_65106670">ยังไม่มีข้อมูลการเคลื่อนไหวที่ซิงก์</string>
-    <string name="l10n_steps_calibration_screen_noop_estimates_your_steps_from_your_d569bc31">NOOP ประมาณจำนวนก้าวจากการเคลื่อนไหวของ WHOOP โดยปรับเทียบกับจำนวนก้าวจากโทรศัพท์ นี่เป็นเพียงค่าประมาณ ไม่ใช่ตัวนับก้าวโดยตรง เนื่องจาก WHOOP 4.0 ไม่ได้ส่งข้อมูลจำนวนก้าว</string>
+    <string name="l10n_steps_calibration_screen_noop_estimates_your_steps_from_your_d569bc31">NOOP ประมาณจำนวนก้าวของคุณจากข้อมูลการเคลื่อนไหวที่เก็บใน WHOOP โดยปรับเทียบกับจำนวนก้าวของโทรศัพท์ นี่เป็นเพียงค่าประมาณ ไม่ใช่ตัวนับก้าวจากฮาร์ดแวร์ WHOOP 4.0 ไม่ได้ส่งจำนวนก้าวมาให้ ส่วนบน WHOOP 5.0 / MG วันที่มีข้อมูลจากตัวนับก้าวในตัวสายรัดจะแสดงจำนวนนั้นแทน หากต้องการปรับค่านั้น ให้ใช้การปรับเทียบก้าวในการตั้งค่า</string>
     <string name="l10n_steps_calibration_screen_not_calibrated_yet_30abe0d0">ยังไม่ได้ปรับเทียบ</string>
     <string name="l10n_steps_calibration_screen_on_the_days_your_phone_also_2f65a14c">ในวันที่โทรศัพท์ของคุณนับก้าวด้วย NOOP จะเรียนรู้ว่าการเคลื่อนไหวของคุณเทียบเป็นจำนวนก้าวได้เท่าไร แล้วนำไปใช้กับวันที่สวมเฉพาะสายรัด ยิ่งมีวันที่ข้อมูลตรงกันมากเท่าไร ค่าประมาณก็จะยิ่งแม่นยำขึ้น</string>
     <string name="l10n_steps_calibration_screen_open_noop_near_your_strap_and_e08ddd6d">เปิด NOOP ใกล้สายรัดของคุณแล้วรอให้ดึงข้อมูลจนครบ (การซิงก์ประวัติทั้งหมดอาจใช้เวลาสักครู่ในครั้งแรก) เมื่อได้รับข้อมูลการเคลื่อนไหว 1–2 วัน ค่าประมาณจำนวนก้าวและการปรับเทียบด้านล่างจะเริ่มแสดงผล</string>
@@ -988,7 +1011,7 @@
     <string name="l10n_steps_calibration_screen_these_are_the_days_where_your_ae5c9c2c">นี่คือวันที่โทรศัพท์ของคุณนับก้าวด้วย เพื่อให้ NOOP เรียนรู้การแปลงการเคลื่อนไหวเป็นจำนวนก้าว หรือคุณสามารถตั้งค่าสัมประสิทธิ์เองได้ด้านล่าง</string>
     <string name="l10n_steps_calibration_screen_these_days_are_excluded_from_the_6bedabbf">วันเหล่านี้จะไม่ถูกนำมาใช้เป็นค่าประมาณ (ระบบจะแสดงจำนวนก้าวจริงจากโทรศัพท์แทน) โดยแสดงไว้เพื่อให้คุณประเมินความแม่นยำของค่าประมาณเท่านั้น</string>
     <string name="l10n_steps_calibration_screen_we_re_not_seeing_any_motion_6ac8e092">ยังไม่พบข้อมูลการเคลื่อนไหวจากสายรัดของคุณ จำนวนก้าวจะประมาณจากประวัติการเคลื่อนไหวที่เก็บไว้ใน WHOOP ดังนั้นสายรัดต้องซิงก์ประวัติเหล่านั้นก่อน NOOP จึงจะเริ่มคำนวณได้</string>
-    <string name="l10n_steps_calibration_screen_whoop_4_0_motion_steps_a63239dc">WHOOP 4.0 · การเคลื่อนไหว → จำนวนก้าว</string>
+    <string name="l10n_steps_calibration_screen_whoop_4_0_motion_steps_a63239dc">WHOOP · การเคลื่อนไหว → ก้าว</string>
     <string name="l10n_strand_components_next_day_38f859dd">วันถัดไป</string>
     <string name="l10n_strand_components_previous_day_e2b6b0a1">วันก่อนหน้า</string>
     <string name="l10n_stress_screen_band_title_hours_hours_f9779fd3">%1$s %2$s ชั่วโมง</string>
@@ -1413,7 +1436,7 @@
     <string name="l10n_app_changelog_updates_check_github_again_1e00ced1">การอัปเดตกลับมาตรวจสอบบน GitHub อีกครั้ง</string>
     <string name="l10n_app_changelog_v5_the_raw_signal_release_noop_c109e3f2">v5 - เวอร์ชันสัญญาณดิบ: NOOP อ่านสัญญาณบนอุปกรณ์ของคุณโดยตรง ฟรี</string>
     <string name="l10n_app_changelog_week_in_review_is_honest_about_4c225bd3">สรุปประจำสัปดาห์แสดงผลตามจริงสำหรับสัปดาห์ที่ยังไม่ครบ</string>
-    <string name="l10n_app_changelog_whoop_4_0_is_the_supported_16893d9d">WHOOP 4.0 คือรุ่นที่รองรับหลัก</string>
+    <string name="l10n_app_changelog_whoop_4_0_is_the_supported_16893d9d">WHOOP 4.0 คือรุ่นที่ผ่านการทดสอบมากที่สุด</string>
     <string name="l10n_app_changelog_whoop_5_0_history_decoding_comes_a8848386">การถอดรหัสประวัติข้อมูล WHOOP 5.0 มาถึง Android แล้ว</string>
     <string name="l10n_app_changelog_whoop_5_0_mg_buzz_the_c1ab45a8">การสั่นเตือน WHOOP 5.0/MG - คำสั่งจริง (ตรงกันทุกไบต์)</string>
     <string name="l10n_app_changelog_whoop_5_0_mg_buzz_trying_98373c44">การสั่นเตือน WHOOP 5.0/MG - ทดลองใช้คำสั่งที่ถูกต้อง (ทดลอง)</string>
@@ -1459,7 +1482,7 @@
     <string name="l10n_connection_help_turn_bluetooth_on_75868e97">เปิด Bluetooth</string>
     <string name="l10n_connection_help_whoop_5_mg_experimental_109076ae">WHOOP 5 / MG (ทดลอง)</string>
     <string name="l10n_connection_help_won_t_connect_run_through_these_cfef82f3">เชื่อมต่อไม่ได้? ลองตรวจสอบตามนี้</string>
-    <string name="l10n_connection_help_your_strap_is_connected_and_we_8ab98ac6">สายรัดของคุณเชื่อมต่อแล้ว และเรากำลังลองเชื่อมต่อเบื้องต้นแบบทดลองเพื่อดึงอัตราการเต้นหัวใจแบบเรียลไทม์จากโปรไฟล์มาตรฐาน ขั้นตอนนี้ยังไม่ได้รับการยืนยันบนฮาร์ดแวร์ 5/MG ดังนั้น HR อาจแสดงหรือไม่แสดงก็ได้ และค่าเชิงลึก (การฟื้นตัว ภาระร่างกาย การนอน) ยังไม่รองรับการถอดรหัสสำหรับ 5/MG สายรัดของคุณไม่ได้มีปัญหาอะไร - WHOOP 4.0 รองรับเต็มรูปแบบ</string>
+    <string name="l10n_connection_help_your_strap_is_connected_and_we_8ab98ac6">สายรัดของคุณเชื่อมต่อแล้ว และเรากำลังลองเชื่อมต่อขั้นต้นแบบทดลองเพื่อดึงอัตราการเต้นหัวใจแบบสดจากโปรไฟล์มาตรฐาน ขั้นตอนนี้ยังไม่ได้รับการยืนยันบนฮาร์ดแวร์ 5/MG ดังนั้นค่า HR อาจแสดงหรือไม่แสดงก็ได้ และข้อมูลช่วงกลางคืนบางส่วนของ 5/MG ยังไม่สมบูรณ์ ทำให้ระยะการนอนเป็นเพียงค่าประมาณ สายรัดของคุณไม่ได้มีปัญหาอะไร - WHOOP 4.0 รองรับการทำงานเต็มรูปแบบแล้ว</string>
     <string name="l10n_coupled_screen_day_987b9ced">วัน</string>
     <string name="l10n_devices_screen_delete_all_of_this_device_s_754cde90">ลบข้อมูลทั้งหมดของอุปกรณ์นี้หรือไม่?</string>
     <string name="l10n_devices_screen_delete_this_device_s_data_3cae7a2a">ลบข้อมูลของอุปกรณ์นี้…</string>
@@ -1531,7 +1554,7 @@
     <string name="l10n_liquid_primitives_liquidpressscale_7520ddb3">liquidPressScale</string>
     <string name="l10n_live_screen_avg_cdc93143">เฉลี่ย</string>
     <string name="l10n_live_screen_buzz_edbd47b2">สั่นเตือน</string>
-    <string name="l10n_live_screen_can_t_connect_your_strap_s_cf78be83">เชื่อมต่อไม่ได้ - การจับคู่สายรัดถูกรีเซ็ต</string>
+    <string name="l10n_live_screen_can_t_connect_your_strap_s_cf78be83">สายรัดของคุณต้องการความช่วยเหลือในการเชื่อมต่อใหม่ - ดูขั้นตอนด้านล่าง</string>
     <string name="l10n_live_screen_charging_5f99fe21">กำลังชาร์จ</string>
     <string name="l10n_live_screen_distance_42320809">ระยะทาง</string>
     <string name="l10n_live_screen_effort_8c974bc6">ออกแรง</string>
@@ -1592,7 +1615,7 @@
     <string name="l10n_settings_screen_contact_support_at_support_email_f0c4adce">ติดต่อฝ่ายสนับสนุนที่ %1$s</string>
     <string name="l10n_settings_screen_continuous_hrv_capture_1f0805d8">บันทึกค่า HRV ต่อเนื่อง</string>
     <string name="l10n_settings_screen_couldn_t_check_try_again_b3c885d9">ตรวจสอบไม่ได้ ลองอีกครั้ง</string>
-    <string name="l10n_settings_screen_counter_ticks_per_step_leave_at_3ce8c1d5">จำนวนจังหวะตัวนับต่อหนึ่งก้าว คงไว้ที่ 1.0 เว้นแต่จำนวนก้าวของคุณจะสูงผิดปกติ บน WHOOP 5/MG ค่าอาจสูงมาก (10× ขึ้นไป) จึงปรับได้สูงสุดถึง 30 ลองเดินให้ครบ 1,000 ก้าวแล้วนำจำนวนที่ NOOP นับได้หารด้วยจำนวนจริงเพื่อหาค่าของคุณ</string>
+    <string name="l10n_settings_screen_counter_ticks_per_step_leave_at_3ce8c1d5">จำนวนสัญญาณนับต่อก้าวสำหรับตัวนับก้าวในตัวของ WHOOP 5/MG คงไว้ที่ 1.0 ยกเว้นว่าจำนวนก้าวของคุณมักแสดงสูงเกินจริง ลองเดินตามจำนวนที่ทราบแน่นอน 1,000 ก้าว แล้วนำจำนวนที่ NOOP นับได้หารด้วยจำนวนจริงเพื่อหาค่าของคุณ</string>
     <string name="l10n_settings_screen_show_cycle_awareness_59709019">แสดงข้อมูลรอบเดือน</string>
     <string name="l10n_settings_screen_cycle_awareness_ffb94783">ข้อมูลรอบเดือน</string>
     <string name="l10n_settings_screen_day_cycle_background_8c254f01">พื้นหลังตามช่วงเวลาของวัน</string>
@@ -1658,7 +1681,7 @@
     <string name="l10n_settings_screen_reviews_each_scored_wake_block_for_537924ea">ตรวจสอบแต่ละช่วงตื่นที่ถูกประเมินเพื่อหาหลักฐานการลุกขึ้นจริง (จังหวะการเดิน การเปลี่ยนท่าทางร่างกาย) แทนที่จะดูแค่อัตราการเต้นหัวใจที่สูงขึ้น ช่วงตื่นที่ไม่มีการเดินเคลื่อนที่และท่าทางคงที่ เช่น คืนที่อากาศร้อนหรือพลิกตัวสั้น ๆ จะถูกรวมกลับเป็นการนอนหลับตื้น ส่วนการลุกขึ้นจริงจะคงไว้ตามเดิม ระบบจะตรวจเช็กความละเอียดการเคลื่อนไหวที่สายรัดบันทึกได้จริงและปิดตัวเองในคืนที่ข้อมูลน้อยเกินกว่าจะเชื่อถือได้ (ส่วนใหญ่ในเฟิร์มแวร์ WHOOP 4.0 รุ่นเก่า) ปิดไว้เป็นค่าเริ่มต้น และมีผลกับการจัดระยะการนอนในคืนถัดไป</string>
     <string name="l10n_settings_screen_rhythm_experimental_12d357da">จังหวะ (ทดลอง)</string>
     <string name="l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5">เปิดสตรีม HRV ต่อเนื่องเฉพาะในช่วงเวลางดรบกวนของคุณ (ค่าเริ่มต้น 22:00–07:00) ช่วยลดการใช้แบตเตอรี่ลงราวครึ่งหนึ่ง ค่าความเครียดระหว่างวันจะบันทึกห่างขึ้น หมายเหตุ: การเก็บค่า HRV ต่อเนื่องในเบื้องหลัง (รวมถึงการงีบหลับกลางวัน) จะหยุดชั่วคราวนอกช่วงเวลานี้ หากต้องการวัดค่า HRV ระหว่างวันแบบกำหนดเอง (รวมถึงตอนงีบหลับ) ให้ใช้ปุ่ม \"วัดค่า HRV\" บนหน้าสด</string>
-    <string name="l10n_settings_screen_saves_the_last_24h_of_decoded_f7026f47">บันทึกตัวอย่างข้อมูลเซนเซอร์ที่ถอดรหัสแล้วในช่วง 24 ชั่วโมงล่าสุด (อัตราการเต้นหัวใจ, R-R, การเคลื่อนไหว, จำนวนก้าว และสตรีมเชิงลึกของ 5/MG ที่คุณปลดล็อกไว้) เป็นไฟล์ CSV เดียวที่แชร์ได้ เพื่อนำไปวิเคราะห์ข้อมูลของคุณเอง ไม่มีข้อมูลใดถูกส่งออกจากโทรศัพท์เว้นแต่คุณจะแชร์เอง</string>
+    <string name="l10n_settings_screen_saves_the_last_24h_of_decoded_f7026f47">บันทึกตัวอย่างข้อมูลเซ็นเซอร์ที่ถอดรหัสแล้วช่วง 24 ชั่วโมงล่าสุด (อัตราการเต้นหัวใจ, R-R, การเคลื่อนไหว, ก้าว, SpO₂, อุณหภูมิผิว, การหายใจ และอีเวนต์) เป็นไฟล์ CSV เดียวที่แชร์ได้ เพื่อนำไปทดลองวิเคราะห์ข้อมูลเอง ไม่มีข้อมูลใดออกจากโทรศัพท์ยกเว้นคุณจะแชร์เอง</string>
     <string name="l10n_settings_screen_send_enable_sequence_to_strap_04ff8a22">ส่งลำดับการเปิดใช้งานไปยังสายรัด</string>
     <string name="l10n_settings_screen_set_up_automatic_backups_00b4780c">ตั้งค่าการสำรองข้อมูลอัตโนมัติ</string>
     <string name="l10n_settings_screen_settings_c7f73bb5">การตั้งค่า</string>
@@ -1912,7 +1935,7 @@
         <item quantity="one">การออกกำลังกาย %1$d ครั้ง</item>
         <item quantity="other">การออกกำลังกาย %1$d ครั้ง</item>
     </plurals>
-    <string name="timeline_spo2_not_on_whoop5">สายรัดนี้ไม่ส่ง SpO₂ ผ่าน Bluetooth นำเข้าไฟล์ส่งออกจาก WHOOP หรือเชื่อมต่อ Health Connect เพื่อดูข้อมูลนี้</string>
+    <string name="timeline_spo2_not_on_whoop5">สายรัดนี้ไม่ได้ส่งสัญญาณ SpO₂ สำหรับกราฟนี้ นำเข้าไฟล์ส่งออกจาก WHOOP หรือข้อมูล Health Connect เพื่อดูค่านี้</string>
     <string name="timeline_resp_not_on_whoop5">สายรัดนี้ไม่ส่งข้อมูลการหายใจแบบดิบ อัตราการหายใจโดยประมาณของคุณจะแสดงในหน้าสุขภาพ</string>
     <string name="settings_disclosure_expanded">ขยายอยู่</string>
     <string name="settings_disclosure_collapsed">ยุบอยู่</string>
@@ -1965,6 +1988,9 @@
     <string name="l10n_app_changelog_battery_saver_quiets_the_gauges_translated_bdbe8650">โหมดประหยัดแบตเตอรี่ลดการเคลื่อนไหวของมาตรวัด รองรับการแปลการแจ้งเตือนบน Android และโหลดกราฟได้ทันที</string>
     <string name="l10n_health_screen_no_spo_import_or_health_value_408f8c55">ไม่มีข้อมูลนำเข้า SpO₂ หรือค่าจาก Health</string>
     <string name="l10n_health_screen_raw_counts_only_needs_an_import_d0e33552">มีเฉพาะค่าดิบ — ต้องนำเข้าข้อมูลก่อน</string>
+    <string name="l10n_health_screen_no_raw_spo2_counts_4_0_only">ไม่มีค่าดิบ SpO₂ (เฉพาะ WHOOP 4.0)</string>
+    <string name="health_sync_hint_needs_full_pairing">ซิงก์ตอนนี้ ต้องจับคู่สายรัดแบบปลอดภัยให้สมบูรณ์ก่อน ซึ่งยังไม่เสร็จสิ้น</string>
+    <string name="health_sync_pill_not_fully_paired">ยังจับคู่ไม่สมบูรณ์</string>
     <string name="l10n_settings_screen_turn_deep_data_back_off_r22disable">ปิดข้อมูลเชิงลึกกลับเป็นค่าเดิม</string>
     <string name="l10n_settings_screen_r22disable_needs_bond">ต้องมีการจับคู่แบบเข้ารหัสเต็มรูปแบบ: ปิดแอป WHOOP อย่างเป็นทางการ แล้วจับคู่สายรัดกับ NOOP ก่อน (การเชื่อมต่อแบบรับ HR สดอย่างเดียวไม่สามารถเขียนค่าได้)</string>
     <string name="l10n_settings_screen_r22disable_reason">เขียนค่าปิดไปยังแฟล็กทั้ง 16 ตัวแล้วอ่านค่ากลับทีละตัว เพื่อให้คุณเห็นค่าที่สายรัดเก็บไว้จริง แทนที่จะดูแค่ว่าสายรัดตอบรับคำสั่งแล้ว ค่าปิดนี้อนุมานมาจากแฟล็กที่ NOOP ใช้ปิดด้วยวิธีนี้สำหรับการส่งสัญญาณ Garmin — ยังไม่เคยพบค่านี้บนแฟล็ก R22 มาก่อน NOOP จึงจะลองกับแฟล็กเดียวก่อนและหยุดหากสายรัดปฏิเสธ การล้างแฟล็กไม่เหมือนกับการยืนยันว่าบันทึกข้อมูลเชิงลึกหยุดลงแล้ว: ตรวจสอบได้ด้วยการซิงก์หลังจากนั้น</string>
@@ -1987,13 +2013,13 @@
     <string name="onboarding_local_data_body">ทุกอย่างเก็บอยู่ในโทรศัพท์เครื่องนี้ ไม่มีบัญชี ไม่ซิงก์ ไม่ใช้คลาวด์</string>
     <string name="onboarding_expectations_subtitle">บอกกันตรง ๆ ก่อนเริ่ม จะได้ไม่มีอะไรให้แปลกใจ</string>
     <string name="onboarding_expectation_independent_body">NOOP เป็นโปรเจกต์ส่วนตัวแบบเปิด ไม่ใช่แอป WHOOP และไม่มีส่วนเกี่ยวข้องกับ WHOOP แอปนี้แค่ดึงข้อมูลจากสายรัดที่คุณเป็นเจ้าของบนอุปกรณ์ของคุณเอง ขอให้มองว่าเป็นแอปที่ใช้งานได้ดีแต่ยังพัฒนาอยู่ มากกว่าผลิตภัณฑ์ที่เสร็จสมบูรณ์แล้ว</string>
-    <string name="onboarding_expectation_whoop_support_body">WHOOP 4.0 ผ่านการทดสอบและใช้งานได้ครบทุกส่วน ส่วน WHOOP 5.0/MG เป็นรุ่นใหม่กว่า: ตอนนี้อัตราการเต้นหัวใจแบบสดใช้งานได้แล้ว แต่ค่าชี้วัดเชิงลึก (การฟื้นตัว ภาระร่างกาย การนอน) สำหรับ 5/MG ยังอยู่ระหว่างการพัฒนา NOOP จะบอกคุณเสมอว่าส่วนไหนใช้งานได้แล้วและส่วนไหนกำลังพัฒนา</string>
+    <string name="onboarding_expectation_whoop_support_body">WHOOP 4.0 ผ่านการทดสอบและใช้งานได้ครบทุกขั้นตอนแล้ว ส่วน WHOOP 5.0/MG เป็นรุ่นที่ใหม่กว่า: อัตราการเต้นหัวใจแบบสดและประวัติจากสายรัดใช้งานได้ และ NOOP จะคำนวณคะแนนการนอน การฟื้นตัว และภาระร่างกายจากข้อมูลเหล่านั้นบนอุปกรณ์ของคุณ ข้อมูลช่วงกลางคืนบางส่วนบน 5/MG ยังไม่สมบูรณ์ ทำให้ระยะการนอนเป็นเพียงค่าประมาณ NOOP จะแจ้งให้คุณทราบเสมอว่าส่วนไหนพร้อมใช้งานแล้วและส่วนไหนกำลังพัฒนาอยู่</string>
     <string name="onboarding_expectation_scores_body">อัตราการเต้นหัวใจแบบสดแสดงผลได้ทันที ส่วนการฟื้นตัว ภาระร่างกาย และการนอนจะแม่นยำขึ้นเมื่อ NOOP เรียนรู้ค่าพื้นฐานของคุณในช่วงคืนแรก ๆ ที่สวมใส่ อยากดูข้อมูลย้อนหลังตอนนี้เลยไหม? นำเข้าไฟล์ส่งออกของ WHOOP ในแหล่งข้อมูล แล้วระบบจะเติมข้อมูลย้อนหลังให้เสร็จในราวหนึ่งนาที</string>
     <string name="onboarding_expectation_local_body">ไม่มีบัญชี ไม่มีคลาวด์ ไม่ซิงก์ NOOP สื่อสารกับสายรัดของคุณเท่านั้นและเก็บทุกอย่างไว้ในเครื่อง ข้อมูลของคุณเป็นของคุณคนเดียว</string>
     <string name="onboarding_bluetooth_subtitle">NOOP ใช้ Bluetooth เพื่อค้นหาสายรัดของคุณ เมื่อดำเนินการต่อ โปรดอนุญาตสิทธิ์เพื่อให้แอปสแกนได้</string>
     <string name="onboarding_bluetooth_local_body">NOOP สื่อสารกับสายรัดของคุณโดยตรงผ่าน Bluetooth Low Energy ไม่มีเซิร์ฟเวอร์คั่นกลาง ทั้งการเชื่อมต่อและทุกค่าที่ดึงเข้ามาล้วนอยู่ภายในเครื่อง</string>
     <string name="onboarding_bluetooth_permission">เมื่อ Android ถาม โปรดอนุญาต Bluetooth เพื่อให้ NOOP สแกนและเชื่อมต่อได้</string>
-    <string name="onboarding_whoop_pairing_mode">WHOOP 5.0/MG อาจต้องเข้าสู่โหมดจับคู่ในครั้งแรก โดยต้องปิดแอป WHOOP อย่างเป็นทางการไว้ก่อน</string>
+    <string name="onboarding_whoop_pairing_mode">WHOOP 5.0/MG อาจต้องเข้าโหมดจับคู่ในครั้งแรก: ปิดแอป WHOOP ทางการ จากนั้นแตะที่สายรัดซ้ำๆ จนกว่าไฟ LED จะกะพริบเป็นสีน้ำเงิน</string>
     <string name="onboarding_wear_subtitle">เซนเซอร์ต้องแนบกับผิวหนังก่อน ข้อมูลจึงจะเริ่มมีความหมาย</string>
     <string name="onboarding_wear_snug">สวมให้กระชับที่ข้อมือหรือต้นแขน โดยให้เซนเซอร์แนบกับผิวหนัง</string>
     <string name="onboarding_wear_charge">ชาร์จสักไม่กี่นาทีหากแบตเตอรี่เหลือน้อย</string>
@@ -2042,11 +2068,11 @@
     <string name="recording_chip_detail_recording">สายรัดของคุณเชื่อมต่ออยู่และกำลังบันทึกข้อมูล</string>
     <string name="recording_chip_detail_last_synced">เชื่อมต่อใหม่เพื่อดึงข้อมูลล่าสุด</string>
     <string name="recording_chip_detail_not_recording">สายรัดไม่ได้เชื่อมต่อ แตะเพื่อเชื่อมต่อ</string>
-    <string name="recording_chip_detail_history_experimental">การซิงก์ประวัติยังเป็นฟีเจอร์ทดลองบน 5.0</string>
+    <string name="recording_chip_detail_history_experimental">การซิงก์ประวัติยังอยู่ในขั้นทดลองบน WHOOP 5.0/MG</string>
     <string name="recording_chip_detail_connected_no_data">ยังไม่มีอัตราการเต้นหัวใจแบบเรียลไทม์หรือประวัติที่ซิงก์ในเซสชันนี้</string>
     <string name="score_state_title_calibrating">กำลังปรับเทียบ</string>
     <string name="l10n_stress_glance_widget_resumes_in_the_morning_a640b49f">กลับมาวัดต่อตอนเช้า</string>
-    <string name="stress_screen_subtitle">ภาระระบบประสาทอัตโนมัติตลอดช่วงเวลาที่ตื่น</string>
+    <string name="stress_screen_subtitle">ระดับความเครียดของร่างกายขณะที่คุณตื่น ประเมินจากอัตราการเต้นหัวใจและความแปรปรวนของอัตราการเต้นหัวใจ</string>
     <string name="stress_timeline_caption_day">เส้นกราฟแสดงค่าประมาณ 0–3 ของแต่ละชั่วโมงที่ตื่น โดยเทียบกับชั่วโมงที่สงบของคุณในวันนี้ แถบด้านล่างแบ่งวันของคุณเป็นช่วงเวลาที่สงบ เครียดปานกลาง และเครียดสูง</string>
     <string name="stress_timeline_caption_personal">เส้นกราฟแสดงค่าประมาณ 0–3 ของแต่ละชั่วโมงที่ตื่น โดยเทียบกับค่าพื้นฐานช่วงกลางวันส่วนตัวของคุณ (รูปแบบปกติในแต่ละวันของคุณ) แถบด้านล่างแบ่งวันของคุณเป็นช่วงเวลาที่สงบ เครียดปานกลาง และเครียดสูง</string>
     <plurals name="stress_hours_excluded_moving">
@@ -2065,7 +2091,7 @@
     </plurals>
     <string name="l10n_app_changelog_widgets_stop_inventing_numbers_naps_count_4f7491bb">วิดเจ็ตไม่สร้างตัวเลขเองแล้ว การงีบหลับนับรวมในหนี้การนอน และชิปสถานะบน Android แสดงผลเป็นภาษาของคุณ</string>
     <string name="l10n_sleep_screen_may_be_incomplete_7230dc27">อาจไม่สมบูรณ์</string>
-    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">บันทึกการเคลื่อนไหวได้น้อยตลอดคืน คืนนี้อาจตรวจจับได้ไม่ครบและเวลานอนรวมอาจแสดงน้อยกว่าจริง ตรวจสอบให้แน่ใจว่าสายรัดซิงก์ข้อมูลครบแล้ว</string>
+    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">ข้อมูลการเคลื่อนไหวของคืนนี้หายไปหรือไม่สมบูรณ์ ช่วงเวลาการนอนที่ตรวจจับได้จึงอาจสั้นกว่าจริง ลองซิงก์ประวัติจากสายรัดหากทำได้</string>
     <string name="l10n_sleep_screen_partly_recorded_f43509ab">บันทึกได้บางส่วน</string>
     <string name="l10n_sleep_screen_only_of_this_night_s_window_9660332a">มีข้อมูลระยะการนอนเพียง %1$d%% ของช่วงเวลาคืนนี้ ผลรวมระยะการนอนครอบคลุมเฉพาะช่วงนั้นของคืน</string>
     <string name="haptics_section_title">การสั่นตอบสนอง</string>
@@ -2132,7 +2158,7 @@
     <string name="cycle_phase_learning">กำลังเรียนรู้รูปแบบของคุณ</string>
     <string name="cycle_day_single">· ~วันที่ %1$d</string>
     <string name="cycle_day_range">· ~วันที่ %1$d–%2$d</string>
-    <string name="skin_temp_missing_caption">ยังไม่มีอุณหภูมิผิวตอนกลางคืน — ต้องสวมนอน ~4 คืน (หรือนำเข้า WHOOP CSV)</string>
+    <string name="skin_temp_missing_caption">ยังไม่มีค่าอุณหภูมิผิวช่วงกลางคืน — จะปรากฏหลังซิงก์คืนที่สวมใส่ (หรือนำเข้าไฟล์ CSV จาก WHOOP)</string>
     <string name="skin_temp_delta_title">อุณหภูมิผิว Δ</string>
     <string name="skin_temp_vs_baseline">เทียบกับค่าพื้นฐาน</string>
     <string name="l10n_app_changelog_make_noop_yours_theme_colours_and_6bdef2a7">แต่ง NOOP ในแบบของคุณ — สีธีมและพื้นหลังกำหนดเอง กีฬาเพิ่มอีก 40 ชนิดพร้อมเส้นทาง GPS และฮีตแมปแคลอรี</string>
@@ -2527,7 +2553,8 @@
     <string name="today_driver_value_bpm">%1$d bpm</string>
     <string name="today_driver_value_percent">%1$d%%</string>
     <string name="today_driver_value_br_min">%1$s br/min</string>
-    <string name="today_driver_value_temp_deviation">%1$s C เทียบค่าพื้นฐาน</string>
+    <string name="today_driver_value_temp_deviation">%1$s °C เทียบค่าพื้นฐาน</string>
+    <string name="today_driver_value_temp_deviation_fahrenheit">%1$s °F เทียบค่าพื้นฐาน</string>
     <string name="today_driver_baseline_ms">ค่าพื้นฐาน %1$d ms</string>
     <string name="today_driver_baseline_bpm">ค่าพื้นฐาน %1$d bpm</string>
     <string name="today_driver_baseline_br_min">ค่าพื้นฐาน %1$s br/min</string>
@@ -2595,7 +2622,7 @@
     <string name="l10n_app_changelog_an_effort_scale_you_choose_a_a7c2478d">สเกลออกแรงที่เลือกเองได้, วงแหวนที่ได้หลับ และลดการคำนวณคะแนนใหม่ที่สูญเปล่าลงมาก</string>
     <string name="l10n_health_screen_this_vital_needs_at_least_two_0e41b8b0">ค่าสุขภาพนี้ต้องมีข้อมูลย้อนหลังอย่างน้อยสองค่า ก่อนที่ NOOP จะแสดงเป็นกราฟได้</string>
     <string name="l10n_health_screen_the_blood_oxygen_estimate_is_turned_4c403ab2">ปิดการประมาณค่าออกซิเจนในเลือดอยู่</string>
-    <string name="l10n_health_screen_your_strap_reports_a_blood_oxygen_349fe34a">สายรัดของคุณรายงานค่าประมาณออกซิเจนในเลือดได้ แต่ยังไม่ผ่านการตรวจสอบและปิดไว้เป็นค่าเริ่มต้น เปิดใช้ค่าประมาณจากสายรัดในการตั้งค่าเพื่อดู หรือนำเข้าไฟล์ส่งออกจาก WHOOP ในแหล่งข้อมูลเพื่อดูค่าที่ปรับเทียบแล้ว</string>
+    <string name="l10n_health_screen_your_strap_reports_a_blood_oxygen_349fe34a">สายรัดของคุณรายงานค่าประมาณออกซิเจนในเลือด แต่ยังไม่ได้รับการยืนยันและปิดไว้เป็นค่าเริ่มต้น หากต้องการดู ให้เปิด \"ออกซิเจนในเลือด: ค่าประมาณจากสายรัด\" ใน การตั้งค่า → ขั้นสูง → การวินิจฉัย หรือนำเข้าไฟล์ส่งออกจาก WHOOP ใน แหล่งข้อมูล เพื่อดูค่าที่ปรับเทียบแล้ว</string>
     <string name="l10n_health_screen_no_blood_oxygen_percentage_from_a_1d3d383e">ไม่มีเปอร์เซ็นต์ออกซิเจนในเลือดจาก WHOOP 4.0</string>
     <string name="l10n_health_screen_your_strap_banks_the_raw_optical_b52a0f80">สายรัดของคุณเก็บข้อมูลช่องสัญญาณแสงแบบดิบไว้ แต่ NOOP ไม่ได้แปลงเป็นเปอร์เซ็นต์ออกซิเจนในเลือด ส่วนนี้จึงจะว่างอยู่ไม่ว่าคุณจะใส่นานแค่ไหน นำเข้าไฟล์ส่งออกจาก WHOOP ในแหล่งข้อมูลเพื่อเติมข้อมูลจากประวัติบัญชีของคุณ</string>
     <string name="ground_truth_title">ตัวเก็บข้อมูลดิบ 5/MG</string>
@@ -2699,7 +2726,7 @@
     <string name="l10n_settings_screen_skin_temperature_fc103030">อุณหภูมิผิว</string>
     <string name="l10n_health_screen_no_measured_temperature_for_these_nights_showing_the_differe_69d4efae">ไม่มีค่าอุณหภูมิที่วัดได้ในคืนเหล่านี้ — แสดงส่วนต่างจากค่าพื้นฐานของคุณ การซิงก์จะคำนวณคืนล่าสุดใหม่และเติมข้อมูลให้ครบ</string>
     <string name="l10n_health_screen_only_nights_with_a_measured_temperature_are_shown_the_others_b6f7c45b">แสดงเฉพาะคืนที่มีค่าอุณหภูมิที่วัดได้ ส่วนคืนอื่นบันทึกไว้เฉพาะส่วนต่างจากค่าพื้นฐานเท่านั้น</string>
-    <string name="l10n_today_screen_this_night_was_staged_from_heart_rate_4d0f1f9b">คืนนี้แบ่งระยะการนอนจากอัตราการเต้นหัวใจเพียงอย่างเดียว โดยไม่มีการบันทึกการเคลื่อนไหว จึงวัด HRV และอัตราการเต้นหัวใจขณะพักไม่ได้ สาเหตุที่พบบ่อยคือสายรัดยังจับคู่ไม่สมบูรณ์</string>
+    <string name="l10n_today_screen_this_night_was_staged_from_heart_rate_4d0f1f9b">การนอนคืนนี้ตรวจจับจากอัตราการเต้นหัวใจเพียงอย่างเดียวโดยไม่มีข้อมูลการเคลื่อนไหว ช่วงเวลาและระยะการนอนจึงเป็นเพียงค่าประมาณ หากค่า HRV หรืออัตราการเต้นหัวใจขณะพักว่างเปล่า แสดงว่าคืนนั้นมีข้อมูลอัตราการเต้นหัวใจที่ใช้ได้ไม่พอสำหรับการวัด สาเหตุที่พบบ่อยของการไม่มีข้อมูลการเคลื่อนไหวคือสายรัดยังจับคู่ไม่สมบูรณ์</string>
     <string name="settings_day_cycle_title">รอบวัน</string>
     <string name="settings_day_cycle_description">เลือกเวลาเริ่มนับก้าวและออกแรงที่กำลังสะสมใหม่ การงีบหลับจะไม่เริ่มวันใหม่</string>
     <string name="settings_day_cycle_starts">เริ่มวันเมื่อ</string>
@@ -2786,7 +2813,7 @@
     <string name="l10n_sleep_screen_this_night_scored_high_efficiency_but_a11d90eb">คืนนี้มีประสิทธิภาพการนอนสูง แต่มีช่วงหลับลึกหรือ REM น้อยมาก ซึ่งน่าจะเกิดจากการประมาณระยะการนอนคลาดเคลื่อนมากกว่าการพักฟื้นไม่พอจริง ค่ารวมทั้งหมดยังคงเดิม ควรดูสัดส่วนแต่ละระยะอย่างระมัดระวัง</string>
     <string name="l10n_health_screen_over_reports_r_r_so_no_9d050d53">รายงานค่า R-R สูงเกินจริง จึงไม่แสดงค่า</string>
     <string name="l10n_settings_screen_check_current_name_read_only_acb2f01a">ตรวจสอบชื่อปัจจุบัน (อ่านอย่างเดียว)</string>
-    <string name="l10n_settings_screen_renaming_is_not_supported_on_a_02f7af2c">ยังไม่รองรับการเปลี่ยนชื่อบน WHOOP 5.0 หรือ MG แต่ NOOP สามารถสอบถามชื่อปัจจุบันจากสายรัดได้ ซึ่งเป็นขั้นตอนที่ช่วยตรวจสอบว่าสามารถเปลี่ยนชื่อได้หรือไม่</string>
+    <string name="l10n_settings_screen_renaming_is_not_supported_on_a_02f7af2c">ยังไม่รองรับการเปลี่ยนชื่อบน WHOOP 5.0 หรือ MG การเปลี่ยนชื่อแบบทดลองและการตรวจสอบชื่อแบบอ่านอย่างเดียวจะปรากฏที่นี่เมื่อเปิด ศูนย์ทดสอบ → การเชื่อมต่อ &amp; ซิงก์</string>
     <string name="l10n_settings_screen_experimental_on_a_whoop_5_0_711d5341">ฟีเจอร์ทดลองสำหรับ WHOOP 5.0 หรือ MG: คำสั่งนี้ยังไม่เคยได้รับการยืนยันบนสายรัดรุ่นนี้ สามารถย้อนกลับได้ หากทำงานผิดปกติให้เปลี่ยนชื่อใหม่อีกครั้ง และใช้ ตรวจสอบชื่อปัจจุบัน เพื่อดูว่าเปลี่ยนชื่อสำเร็จหรือไม่</string>
     <string name="l10n_smart_alarm_screen_alarm_in_1_s_688166e3">ปลุกในอีก %1$s</string>
     <string name="l10n_smart_alarm_screen_alarm_in_less_than_a_minute_9821dce0">ปลุกในอีกไม่ถึง 1 นาที</string>
@@ -2817,8 +2844,8 @@
     <string name="l10n_today_screen_pending_sync_complete_5940c589">รอซิงก์ · %1$s</string>
     <string name="l10n_today_screen_value_bpm_complete_ab58df4e">%1$s bpm%2$s</string>
     <string name="fused_record_contribution_in_use">%1$s, %2$s, กำลังใช้งาน</string>
-    <string name="smart_alarm_5mg_armed_experimental">ตั้งปลุกบนสายรัดด้วยคำสั่งทดลองสำหรับ 5/MG แล้ว มีรายงานว่าการปลุกผ่านสายรัดใช้งานได้บน 5.0 และ MG แต่ยังไม่รับประกันผล ควรตั้งนาฬิกาปลุกสำรองไว้สำหรับเรื่องสำคัญที่พลาดไม่ได้</string>
-    <string name="raw_diag_protocol_probes_detail">ส่งคำสั่งสอบถามโปรโตคอลแบบทดลอง และเปิดใช้งานการปลุกบนสายรัด 5/MG ไม่จำเป็นสำหรับการซิงก์ การนอน การฟื้นตัว หรือการนับก้าวตามปกติ</string>
+    <string name="smart_alarm_5mg_armed_experimental">NOOP จะตั้งค่านี้บนสายรัดด้วยคำสั่ง 5/MG แบบทดลองทุกครั้งที่สายรัดเชื่อมต่อหรือคุณเปลี่ยนเวลาปลุก มีรายงานว่าการปลุกผ่านสายรัดใช้งานได้บน 5.0 และ MG แต่ยังไม่รับประกัน ควรตั้งนาฬิกาปลุกสำรองไว้สำหรับเรื่องสำคัญที่พลาดไม่ได้</string>
+    <string name="raw_diag_protocol_probes_detail">ส่งคำสั่งสอบถามโปรโตคอลแบบทดลองและบันทึกการตอบกลับลงในล็อกของสายรัด พร้อมเปิดใช้งานการปลุกผ่านสายรัด 5/MG แบบทดลองด้วย โดย NOOP จะส่งค่าไปในครั้งถัดไปที่สายรัดเชื่อมต่อหรือเมื่อคุณเปลี่ยนเวลาปลุก การปิดตัวเลือกนี้จะไม่ล้างนาฬิกาปลุกที่ตั้งอยู่บนสายรัดแล้ว ไม่จำเป็นต้องเปิดสำหรับการซิงก์ การนอน การฟื้นตัว หรือการนับก้าวตามปกติ</string>
     <string name="sleep_result_updated_title">อัปเดตผลการนอนแล้ว</string>
     <string name="sleep_result_updated_message">ช่วงเวลานอนหรือเวลานอนรวมของคืนนี้เปลี่ยนแปลงอย่างน้อย 5 นาที</string>
     <string name="raw_diag_ecg_probe">ตัวทดสอบเปิด ECG ของ WHOOP MG</string>
@@ -2827,4 +2854,32 @@
     <string name="raw_diag_ecg_probe_running">สายรัดนี้อาจยังกำลังบันทึกข้อมูลอยู่ ผลลัพธ์จะถูกบันทึกลงในบันทึกสายรัด</string>
     <string name="today_customize_live_session_availability">จะแสดงบนหน้าวันนี้เมื่อเปิดใช้เซสชันสดในการตั้งค่า หรือเมื่อมีเซสชันกำลังทำงานอยู่</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">หน้าวันนี้ในแบบของคุณ อัตราการเต้นหัวใจที่แอปไหนก็อ่านได้ และภาษาอิตาลี</string>
+    <string name="stress_no_intraday_data">ยังไม่มีข้อมูลความเครียดระหว่างวันสำหรับวันนี้</string>
+    <string name="compare_screen_subtitle">นำค่าที่วัดได้ 2 ถึง 4 ค่ามาวางบนกราฟเดียวกัน เพื่อดูว่าค่าเหล่านั้นขึ้นลงสอดคล้องกันหรือไม่</string>
+    <string name="insights_screen_subtitle">ดูว่าพฤติกรรมที่คุณบันทึก เช่น การดื่มแอลกอฮอล์หรือกินมื้อดึก สัมพันธ์กับคะแนนที่ดีขึ้นหรือแย่ลงอย่างไร และค่าที่วัดได้ใดเปลี่ยนไปพร้อมกัน</string>
+    <string name="live_screen_subtitle">อัตราการเต้นหัวใจและค่าอื่นๆ แบบเรียลไทม์ ความแม่นยำในการวัดของสายรัด และตัวควบคุมสำหรับบันทึกข้อมูลที่ส่งมา</string>
+    <string name="sleep_screen_subtitle">ระยะเวลาและคุณภาพการนอนของคุณในแต่ละคืน</string>
+    <string name="workouts_screen_subtitle">การออกกำลังกายทั้งหมดของคุณรวมไว้ในที่เดียว ทั้งที่บันทึกจากสายรัดและที่นำเข้า</string>
+    <string name="intelligence_screen_subtitle">คะแนนฟื้นพลัง ออกแรง และพักผ่อนในแต่ละวัน คำนวณโดย NOOP บนอุปกรณ์นี้โดยตรง ไม่มีข้อมูลถูกส่งออนไลน์</string>
+    <string name="sleep_debt_from_whoop">จาก WHOOP</string>
+    <string name="weekly_digest_balance_overreaching">สัปดาห์นี้การออกแรงของคุณแซงหน้าการฟื้นพลัง จนเริ่มเข้าโซนหนัก ระวังการฟื้นตัวลดลง</string>
+    <string name="weekly_digest_balance_balanced">สัปดาห์นี้การออกแรงและการฟื้นพลังสมดุลกัน เป็นระดับที่ทำต่อเนื่องได้</string>
+    <string name="weekly_digest_balance_underloaded">สัปดาห์นี้คุณสะสมการฟื้นพลังไว้มากกว่าที่ใช้ไป ยังมีแรงให้ลุยเพิ่มได้ถ้าต้องการ</string>
+    <string name="weekly_digest_balance_insufficient">สัปดาห์นี้มีวันที่มีข้อมูลออกแรงและฟื้นพลังไม่พอสำหรับประเมินความสมดุล</string>
+    <string name="weekly_digest_mover_up">%1$s เพิ่มขึ้น %2$s จากสัปดาห์ก่อน (เฉลี่ย %3$d เทียบ %4$d)</string>
+    <string name="weekly_digest_mover_down">%1$s ลดลง %2$s จากสัปดาห์ก่อน (เฉลี่ย %3$d เทียบ %4$d)</string>
+    <string name="weekly_digest_mover_unchanged">%1$s ไม่เปลี่ยนแปลงจากสัปดาห์ก่อน (เฉลี่ย %2$d เทียบ %3$d)</string>
+    <string name="weekly_digest_points">%1$s คะแนน</string>
+    <string name="weekly_digest_steady_rest">สัปดาห์ที่นิ่งคงที่: พักผ่อนคงระดับเดิม (±%1$s คะแนน) และค่าอื่นไม่ค่อยเปลี่ยน</string>
+    <string name="weekly_digest_steady">สัปดาห์ที่นิ่งคงที่: ไม่มีค่าใดเปลี่ยนแปลงอย่างมีนัยสำคัญจากสัปดาห์ก่อน</string>
+    <string name="weekly_digest_good_sign">%1$s ถือเป็นสัญญาณที่ดี</string>
+    <string name="weekly_digest_worth_a_look">%1$s ควรลองสังเกตดู</string>
+    <plurals name="weekly_digest_current_week_sparse">
+        <item quantity="one">สัปดาห์นี้เพิ่งผ่านมาแค่ %1$d วัน ยังเร็วเกินไปที่จะดูแนวโน้มเทียบกับสัปดาห์ก่อน</item>
+        <item quantity="other">สัปดาห์นี้เพิ่งผ่านมาแค่ %1$d วัน ยังเร็วเกินไปที่จะดูแนวโน้มเทียบกับสัปดาห์ก่อน</item>
+    </plurals>
+    <plurals name="weekly_digest_previous_week_sparse">
+        <item quantity="one">สัปดาห์ก่อนมีข้อมูลเพียง %1$d วัน ความเปลี่ยนแปลงเทียบรายสัปดาห์จึงเป็นเพียงค่าคร่าวๆ ยังไม่ใช่แนวโน้ม</item>
+        <item quantity="other">สัปดาห์ก่อนมีข้อมูลเพียง %1$d วัน ความเปลี่ยนแปลงเทียบรายสัปดาห์จึงเป็นเพียงค่าคร่าวๆ ยังไม่ใช่แนวโน้ม</item>
+    </plurals>
 </resources>
