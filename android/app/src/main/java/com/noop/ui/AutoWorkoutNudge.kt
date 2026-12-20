@@ -1,6 +1,7 @@
 package com.noop.ui
 
 import com.noop.R
+import com.noop.analytics.WorkoutLabelSuggester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -131,6 +132,8 @@ fun AutoWorkoutNudgeCard(
 
     // The single surfaced candidate (null = nothing to suggest). Re-scanned whenever the day data grows.
     var candidate by remember { mutableStateOf<AutoWorkoutDetector.DetectedWorkout?>(null) }
+    // Sport guessed from the wearer's own workout history (null = keep the generic "Workout").
+    var suggestedSport by remember { mutableStateOf<String?>(null) }
     // Hide immediately on Save/X without waiting for the next reload (mirrors iOS `handledThisSession`).
     var handledThisSession by remember { mutableStateOf(false) }
 
@@ -138,6 +141,7 @@ fun AutoWorkoutNudgeCard(
     // analog of the iOS refreshSeq). All reads + detection run off the main thread. Mirrors `reload()`.
     LaunchedEffect(days, enabled) {
         val next = runCatching { autoDetectCandidate(viewModel, context, days) }.getOrNull()
+        suggestedSport = next?.let { runCatching { suggestSport(viewModel, it) }.getOrNull() }
         // A fresh scan that surfaces a DIFFERENT window resets the session guard so a new bout can show.
         if (next != candidate) handledThisSession = false
         candidate = next
@@ -175,7 +179,8 @@ fun AutoWorkoutNudgeCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text(uiString(R.string.l10n_auto_workout_nudge_looks_like_a_workout_e745e403), style = NoopType.headline, color = Palette.textPrimary)
+                    Text(suggestedSport?.let { uiString(R.string.auto_workout_nudge_looks_like_sport, it) }
+                        ?: uiString(R.string.l10n_auto_workout_nudge_looks_like_a_workout_e745e403), style = NoopType.headline, color = Palette.textPrimary)
                 }
                 // Standard × dismiss → record the window durably so it never re-prompts.
                 IconButton(
@@ -219,7 +224,7 @@ fun AutoWorkoutNudgeCard(
                             deviceId = viewModel.deviceId,
                             startSeconds = w.startSec,
                             durationMin = durMin,
-                            sport = AUTO_DETECT_SPORT,
+                            sport = suggestedSport ?: AUTO_DETECT_SPORT,
                             avgHr = w.avgBpm,
                             energyKcal = null,
                         )
@@ -248,6 +253,14 @@ fun AutoWorkoutNudgeCard(
             }
         }
     }
+}
+
+/** The sport this bout most likely is, from the last [WorkoutLabelSuggester.lookbackDays] of saved workouts. */
+private suspend fun suggestSport(viewModel: AppViewModel, w: AutoWorkoutDetector.DetectedWorkout): String? {
+    val history = viewModel.repo.workoutsUnion(
+        viewModel.deviceId, w.startSec - WorkoutLabelSuggester.lookbackDays * 86_400L, w.startSec,
+    )
+    return WorkoutLabelSuggester.suggest(w.startSec, w.avgBpm, w.durationMin, history)
 }
 
 /**

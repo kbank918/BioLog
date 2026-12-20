@@ -27,6 +27,12 @@ class WorkoutSportTest {
         assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_WALKING, sport.exerciseType)
     }
 
+    @Test fun inclineWalk_isOffered_onFoot_andWritesBackAsWalking() {
+        val sport = WorkoutSport.all.first { it.name == "Incline walk" }
+        assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_WALKING, sport.exerciseType)
+        assertTrue(WorkoutSport.isOnFoot("Incline walk"))
+    }
+
     /** The batch added for WHOOP parity. Pins the writeback type per sport, because a wrong one is
      *  invisible in NOOP and only shows up in whatever reads Health Connect afterwards. */
     @Test fun whoopParitySports_writeBackAsTheTypeTheyBelongTo() {
