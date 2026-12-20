@@ -17,12 +17,6 @@ class AppLanguageTest {
     }
 
     @Test
-    fun thaiCatalogTagIsSupported() {
-        assertEquals(AppLanguage.THAI, AppLanguage.fromStorage("th"))
-        assertEquals("ไทย", AppLanguage.THAI.autonym)
-    }
-
-    @Test
     fun italianCatalogTagIsSupported() {
         assertEquals(AppLanguage.ITALIAN, AppLanguage.fromStorage("it"))
         assertEquals("Italiano", AppLanguage.ITALIAN.autonym)

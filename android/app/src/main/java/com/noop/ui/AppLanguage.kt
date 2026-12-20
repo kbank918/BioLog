@@ -21,9 +21,7 @@ enum class AppLanguage(val storageValue: String?, val autonym: String) {
     ITALIAN("it", "Italiano"),
     PORTUGUESE("pt-PT", "Português"),
     POLISH("pl", "Polski"),
-    CHINESE("zh", "中文"),
-    // Bare "th" (no TH region) keeps Gregorian calendar and ASCII digits in default-locale formatters.
-    THAI("th", "ไทย");
+    CHINESE("zh", "中文");
 
     companion object {
         fun fromStorage(raw: String?): AppLanguage =
