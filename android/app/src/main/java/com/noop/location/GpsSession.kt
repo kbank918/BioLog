@@ -29,6 +29,9 @@ object GpsSession {
         val startMs: Long = 0L,
         val sportName: String = "",
         val track: List<LatLng> = emptyList(),
+        /** Parallel to [track]: ACTIVE elapsed ms at each fix (pauses excluded) and its altitude, for splits. */
+        val elapsedMs: List<Long> = emptyList(),
+        val altM: List<Double?> = emptyList(),
         val distanceM: Double = 0.0,
         val paceSecPerKm: Double? = null,
         val paused: Boolean = false,
@@ -56,13 +59,17 @@ object GpsSession {
     }
 
     /** Fold one accepted fix into the route, recomputing distance + pace. No-op when not active. */
-    fun append(pt: LatLng) {
+    fun append(pt: LatLng, altM: Double? = null) {
         val s = _state.value
         if (!s.active || s.paused) return
         val track = s.track + pt
         val dist = RouteMath.totalMeters(track)
-        val secs = (System.currentTimeMillis() - s.startMs - s.pausedDurationMs) / 1000.0
-        _state.value = s.copy(track = track, distanceM = dist, paceSecPerKm = RouteMath.paceSecPerKm(dist, secs))
+        val activeMs = System.currentTimeMillis() - s.startMs - s.pausedDurationMs
+        val secs = activeMs / 1000.0
+        _state.value = s.copy(
+            track = track, elapsedMs = s.elapsedMs + activeMs, altM = s.altM + altM,
+            distanceM = dist, paceSecPerKm = RouteMath.paceSecPerKm(dist, secs),
+        )
         // Workouts & GPS test mode: one GPS-fix-progress line per accepted fix, only when the service wired a
         // sink (the WORKOUTS gate was on). The LocationTracker pre-filters UPSTREAM, so the raw pre-filter
         // count is not available at this seam (every fix here is already accepted). Pass rawFixes = null so
@@ -76,11 +83,11 @@ object GpsSession {
         )
     }
 
-    /** End the route and clear it. Returns the final accumulated track for the saved WorkoutRow. */
-    fun stop(): List<LatLng> {
-        val track = _state.value.track
+    /** End the route and clear it. Returns the final state (track + per-fix times/altitudes) for the saved row. */
+    fun stop(): State {
+        val final = _state.value
         _state.value = State()
-        return track
+        return final
     }
 
     fun pause() {

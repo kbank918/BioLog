@@ -12,6 +12,9 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
+/** An accepted fix plus its altitude (metres above sea level when the phone reports it), for elevation. */
+data class GpsFix(val point: LatLng, val altM: Double?)
+
 /** A raw GPS reading before filtering. */
 data class RawFix(val lat: Double, val lon: Double, val accuracyM: Float, val tMs: Long)
 
@@ -54,12 +57,12 @@ class LocationTracker(private val context: Context) {
     // minDistanceM defaults to 0: let the platform deliver every time-based fix (every minIntervalMs)
     // so TrackFilter does the gating. A non-zero platform minDistance compounds with the accuracy gate
     // and suppressed fixes on a weak-signal run, contributing to the under-collected route (#324).
-    fun stream(minIntervalMs: Long = 2000, minDistanceM: Float = 0f): Flow<LatLng> = callbackFlow {
+    fun stream(minIntervalMs: Long = 2000, minDistanceM: Float = 0f): Flow<GpsFix> = callbackFlow {
         val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         val filter = TrackFilter()
         val listener = LocationListener { loc: Location ->
             filter.accept(RawFix(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy else 0f, loc.time))
-                ?.let { trySend(it) }
+                ?.let { trySend(GpsFix(it, altitudeOf(loc))) }
         }
         try {
             lm.requestLocationUpdates(
@@ -73,5 +76,13 @@ class LocationTracker(private val context: Context) {
             return@callbackFlow
         }
         awaitClose { runCatching { lm.removeUpdates(listener) } }
+    }
+
+    // Sea-level altitude where Android provides it (API 34+); else the raw WGS84 height. Gain/loss only
+    // uses differences, so the ~geoid offset of the fallback does not matter there.
+    private fun altitudeOf(loc: Location): Double? = when {
+        android.os.Build.VERSION.SDK_INT >= 34 && loc.hasMslAltitude() -> loc.mslAltitudeMeters
+        loc.hasAltitude() -> loc.altitude
+        else -> null
     }
 }

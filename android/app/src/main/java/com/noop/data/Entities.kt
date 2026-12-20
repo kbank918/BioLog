@@ -564,6 +564,9 @@ data class WorkoutRow(
     // recomputed as SUM over that day's sessions, so a second file for a day adds instead of clobbering.
     // Declared LAST so the v27 ALTER-appended column matches this fresh-schema order. Swift `WorkoutRow.steps`.
     val steps: Int? = null,
+    // v43: per-km splits + elevation of a live GPS workout (RouteSplits.encode); null = none recorded.
+    // Declared LAST so the v43 ALTER-appended column matches this fresh-schema order.
+    val routeSplits: String? = null,
 )
 
 /**

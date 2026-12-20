@@ -117,6 +117,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import com.noop.analytics.ActivityHeatmap
 import com.noop.analytics.RouteMath
+import com.noop.analytics.RouteSplits
 import com.noop.ingest.RouteExport
 import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -1659,6 +1660,44 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
             heartRateRecovery?.let {
                 CardDivider()
                 HeartRateRecoveryCard(it)
+            }
+
+            // Per-km splits + elevation, recorded on live GPS workouts (RouteSplits). Splits are per km, so the
+            // pace is always shown per km here regardless of the distance-unit setting.
+            RouteSplits.decode(row.routeSplits)?.let { s ->
+                fun metres(x: Double) = "${if (x >= 0) "+" else "−"}${kotlin.math.abs(x).roundToInt()} m"
+                if (s.gainM != null || s.splits.isNotEmpty()) CardDivider()
+                if (s.gainM != null && s.lossM != null) {
+                    Overline("Elevation")
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+                        MiniStat("Gain", metres(s.gainM), Modifier.weight(1f))
+                        MiniStat("Loss", metres(-s.lossM), Modifier.weight(1f))
+                        MiniStat("High", s.maxAltM?.let { "${it.roundToInt()} m" } ?: "–", Modifier.weight(1f))
+                    }
+                }
+                if (s.splits.isNotEmpty()) {
+                    Overline("Splits")
+                    val fastest = s.splits.filter { it.distanceM >= RouteSplits.splitMeters }.minOfOrNull { it.paceSecPerKm }
+                    s.splits.forEach { sp ->
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                if (sp.distanceM >= RouteSplits.splitMeters) "Km ${sp.index}"
+                                else String.format(java.util.Locale.ROOT, "%.2f km", sp.distanceM / 1000.0),
+                                modifier = Modifier.weight(1f), style = NoopType.footnote, color = Palette.textSecondary,
+                            )
+                            Text(
+                                UnitFormatter.paceFromSecPerKm(sp.paceSecPerKm, UnitSystem.METRIC),
+                                modifier = Modifier.weight(1f), style = NoopType.footnote,
+                                color = if (sp.paceSecPerKm == fastest) Palette.accent else Palette.textPrimary,
+                            )
+                            Text(
+                                sp.elevDeltaM?.let { metres(it) } ?: "",
+                                modifier = Modifier.weight(1f), style = NoopType.footnote,
+                                color = Palette.textTertiary, textAlign = TextAlign.End,
+                            )
+                        }
+                    }
+                }
             }
 
             // Export the recorded GPS route as a GPX/FIT file (Strava / Garmin Connect / any GPS app).

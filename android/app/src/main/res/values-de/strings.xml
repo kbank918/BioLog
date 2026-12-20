@@ -260,6 +260,7 @@
     <string name="l10n_apple_health_screen_reading_your_apple_health_history_1a3bf76d">Dein Apple-Health-Verlauf wird gelesen…</string>
     <string name="l10n_auto_workout_nudge_dismiss_this_workout_suggestion_52ace8f3">Diesen Workout-Vorschlag verwerfen</string>
     <string name="l10n_auto_workout_nudge_looks_like_a_workout_e745e403">Sieht nach einem Workout aus</string>
+    <string name="auto_workout_nudge_looks_like_sport">Sieht nach %1$s aus</string>
     <string name="l10n_auto_workout_nudge_not_a_workout_15c5f784">Kein Workout</string>
     <string name="l10n_auto_workout_nudge_save_it_01d23661">Sichern</string>
     <string name="l10n_automations_screen_automations_82542d6d">Automationen</string>
