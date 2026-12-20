@@ -205,8 +205,8 @@ class UpdateStore private constructor(private val prefs: SharedPreferences) {
 
     private fun isInformational(kind: UpdateKind): Boolean =
         // NEW_VERSION is informational: it dedupes and is evictable like the others. It cannot spam on its
-        // own (UpdateAvailability posts once per version), but a user who ignores several releases should
-        // not have them crowd out the actionable rows.
+        // own (the update check that posted it is removed in this fork; old rows may remain), but several
+        // should not crowd out the actionable rows.
         kind == UpdateKind.READING || kind == UpdateKind.WHATS_NEW || kind == UpdateKind.NEW_VERSION
 
     /** Trim the informational backlog to the newest [MAX_ITEMS]. Actionable rows
