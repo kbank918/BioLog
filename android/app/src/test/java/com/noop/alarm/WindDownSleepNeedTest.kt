@@ -52,12 +52,13 @@ class WindDownSleepNeedTest {
             DailyMetric(deviceId = "my-whoop", day = "2026-10-" + (i + 1).toString().padStart(2, '0'), totalSleepMin = minutes)
         }
         val sleepScreenNeed = debtNeedMin(rows)
-        assertEquals(520.0, sleepScreenNeed, 1e-6)
+        // This fork's WHOOP-style need: no strain logged and last night (540 min) cleared any debt -> the base.
+        assertEquals(com.noop.analytics.WhoopSleepModel.BASE_NEED_MIN, sleepScreenNeed, 1e-6)
         val store = WindDownStore(MemoryPrefsForWindDown())
         assertEquals(22 * 60 + 30, store.nudgeMinuteOfDay(7 * 60))
         store.adoptSleepNeed(sleepScreenNeed)
-        assertEquals(520, store.sleepNeedMinutes)
-        assertEquals(21 * 60 + 50, store.nudgeMinuteOfDay(7 * 60))
+        assertEquals(438, store.sleepNeedMinutes)
+        assertEquals(23 * 60 + 12, store.nudgeMinuteOfDay(7 * 60))
     }
 
     /** In-memory SharedPreferences, enough for [WindDownStore] (same shape as the other prefs tests' fake). */

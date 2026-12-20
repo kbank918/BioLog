@@ -172,7 +172,7 @@ fun CoupledScreen(
     // Sleep performance %: the imported figure when the export carried one, else the resolved Rest composite
     // (RestScorer.restFromDaily), the SAME single source of truth the Today Rest score + Sleep graph read.
     val sleepPerformance = todayRow?.let { d ->
-        importedPerf[d.day] ?: RestScorer.restFromDaily(d)
+        importedPerf[d.day] ?: RestScorer.restFromDaily(d, sleepNeedHours = sleepNeedForDay(d, days, emptyMap()) / 60.0)
     }
 
     // On-device readiness, computed EXACTLY as Today does, so the one-word pill matches the home screen.
@@ -664,7 +664,7 @@ internal fun strainBandWord(fraction: Double): String = when {
  */
 private fun sleepNeedForDay(day: DailyMetric?, days: List<DailyMetric>, importedNeed: Map<String, Double>): Double {
     day?.day?.let { key -> importedNeed[key]?.takeIf { it > 0 }?.let { return it } }
-    return RestScorer.personalizedNeedHours(days.mapNotNull { it.totalSleepMin?.let { m -> m / 60.0 } }, null) * 60.0
+    return day?.day?.let { com.noop.analytics.WhoopSleepModel.run(days)[it]?.needMin } ?: debtNeedMin(days)
 }
 
 /**

@@ -47,11 +47,11 @@ class AnalyticsEngineRestTraceContractTest {
     @Test
     fun positiveSleepKeepsExactRestTrace() {
         val result = analyze(stage = "light", efficiency = 1.0)
-        assertEquals(28.13, result.first.rest!!, 0.0)
+        // This fork's WHOOP-style Rest: -23.72 + 51.6*(0.5h/8h) + 38.78*1.0 + 35.51*0.79 (typical consistency).
+        assertEquals(46.34, result.first.rest!!, 0.0)
         assertEquals(
             listOf(
-                "rest composite=28.13 dur=0.06*wDur=0.5 eff=1.0*wEff=0.2 " +
-                    "restor=0.0*wRestor=0.2 deepFactor=0.5 consist=0.5*wConsist=0.1 " +
+                "rest composite=46.34 suff=0.06 needMin=480 eff=1.0 consist=0.79 " +
                     "group=1 groupInBedMin=30",
             ),
             result.second.filter { it.startsWith("rest ") },

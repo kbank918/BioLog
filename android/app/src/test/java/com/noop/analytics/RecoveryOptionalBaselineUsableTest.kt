@@ -83,33 +83,34 @@ class RecoveryOptionalBaselineUsableTest {
             }
         }
         assertEquals(625, cases)
-        // Compiled original Swift stdout; exact Double bits, shared with the Swift regression.
+        // Exact Double bits. Upstream's came from the Swift regression; these are this fork's WHOOP-fitted
+        // curve (same state grouping, one-to-one with upstream's values).
         assertEquals("""
-            nil/nil|4051b9be0a68921e
-            nil/calibrating|4051b9be0a68921e
-            nil/provisional|405119a83eb9de93
-            nil/trusted|405119a83eb9de93
-            nil/stale|4051b9be0a68921e
-            calibrating/nil|4051b9be0a68921e
-            calibrating/calibrating|4051b9be0a68921e
-            calibrating/provisional|405119a83eb9de93
-            calibrating/trusted|405119a83eb9de93
-            calibrating/stale|4051b9be0a68921e
-            provisional/nil|4051e5d635c94772
-            provisional/calibrating|4051e5d635c94772
-            provisional/provisional|40514d26488c9eb1
-            provisional/trusted|40514d26488c9eb1
-            provisional/stale|4051e5d635c94772
-            trusted/nil|4051e5d635c94772
-            trusted/calibrating|4051e5d635c94772
-            trusted/provisional|40514d26488c9eb1
-            trusted/trusted|40514d26488c9eb1
-            trusted/stale|4051e5d635c94772
-            stale/nil|4051b9be0a68921e
-            stale/calibrating|4051b9be0a68921e
-            stale/provisional|405119a83eb9de93
-            stale/trusted|405119a83eb9de93
-            stale/stale|4051b9be0a68921e
+            nil/nil|4053aea1eeb28a78
+            nil/calibrating|4053aea1eeb28a78
+            nil/provisional|405344b2236052d9
+            nil/trusted|405344b2236052d9
+            nil/stale|4053aea1eeb28a78
+            calibrating/nil|4053aea1eeb28a78
+            calibrating/calibrating|4053aea1eeb28a78
+            calibrating/provisional|405344b2236052d9
+            calibrating/trusted|405344b2236052d9
+            calibrating/stale|4053aea1eeb28a78
+            provisional/nil|4053cbb0f28a8f0c
+            provisional/calibrating|4053cbb0f28a8f0c
+            provisional/provisional|405366daf1106319
+            provisional/trusted|405366daf1106319
+            provisional/stale|4053cbb0f28a8f0c
+            trusted/nil|4053cbb0f28a8f0c
+            trusted/calibrating|4053cbb0f28a8f0c
+            trusted/provisional|405366daf1106319
+            trusted/trusted|405366daf1106319
+            trusted/stale|4053cbb0f28a8f0c
+            stale/nil|4053aea1eeb28a78
+            stale/calibrating|4053aea1eeb28a78
+            stale/provisional|405344b2236052d9
+            stale/trusted|405344b2236052d9
+            stale/stale|4053aea1eeb28a78
         """.trimIndent(), oracleLines.joinToString("\n"))
         assertNotEquals(optionalChargeFixture(null)?.toRawBits(),
             optionalChargeFixture(optionalBaselineFixture(16.0, 2.0))?.toRawBits())

@@ -787,7 +787,7 @@ object IntelligenceEngine {
         // null under HABITUAL_MIN_DAYS of history → cold-start: every analyzeDay/sleepEditedDaily call
         // below stays on the overnight-band bonus. The same value threads into both seams so analytics and
         // the Sleep tab resolve to the identical block. Mirrors Swift. (#547)
-        val (habitualMidsleepSec, nightlyHours) = computeHabitualSleep(
+        val (habitualMidsleepSec, nightlyHours, mergedDays) = computeHabitualSleep(
             repo, importedDeviceId, computedId,
             nowLocalMidnight - maxDays * SECONDS_PER_DAY - StreamReadCap.LOOKBACK_SECONDS, nowSeconds,
             finishedBefore = nowLocalMidnight, offsetSec = tzOffsetSeconds,
@@ -806,6 +806,11 @@ object IntelligenceEngine {
         // years — `toInt()` truncates to the same integer, and the need floor only branches on
         // `<= 0` / `< 18`, so the two platforms land on the identical floor.
         val sleepNeedHours = RestScorer.personalizedNeedHours(nightlyHours, profile.age.toInt())
+        // This fork scores Rest against WHOOP's per-night need (base + carried debt + yesterday's strain),
+        // falling back to the upstream need for a day the merged history does not cover. Naps are not read
+        // here, so a nap day's need runs a little high in Rest only (the Sleep tab subtracts them). Built in
+        // its own class to keep this method under the JaCoCo bytecode budget.
+        val restNeed = WhoopSleepModel.NeedHours(WhoopSleepModel.run(mergedDays), sleepNeedHours)
 
         // #970 read efficiency, skin-temp leg: [RegistryDayOwnerSource.skinTempFamily] resolves the family
         // via registry.all() — a Room query — and the loop below wants it once per DAY, so a 21-day scan
@@ -867,7 +872,7 @@ object IntelligenceEngine {
             profile.age.toString(), profile.sex.toString(), profile.stepTicksPerStep.toString(),
             profile.weightKg.toString(), profile.heightCm.toString(),
             maxHROverride?.toString() ?: "nil",
-            tzOffsetSeconds.toString(), sleepNeedHours.toString(),
+            tzOffsetSeconds.toString(), restNeed.toString(),
             sleepConsistency?.toString() ?: "nil", habitualMidsleepSec?.toString() ?: "nil",
             useExperimentalSleepV2.toString(), useMotionAwareWake.toString(),
             deepHrvWindow.toString(), spo2CandidateDisplay.toString(),
@@ -1203,7 +1208,7 @@ object IntelligenceEngine {
                 maxHROverride = maxHROverride,
                 tzOffsetSeconds = tzOffsetSeconds,
                 wristOff = wristOff,
-                sleepNeedHours = sleepNeedHours,
+                sleepNeedHours = restNeed.at(day),
                 sleepConsistency = sleepConsistency,
                 habitualMidsleepSec = habitualMidsleepSec,
                 bandSleepState = bandSleepState,
@@ -2579,7 +2584,7 @@ object IntelligenceEngine {
         windowEnd: Long,
         finishedBefore: Long,
         offsetSec: Long,
-    ): Pair<Long?, List<Double>> {
+    ): Triple<Long?, List<Double>, List<com.noop.data.DailyMetric>> {
         val imported = repo.sleepSessionsForDevice(importedId, windowStart, windowEnd, 4000)
         val computed = repo.sleepSessionsForDevice(computedId, windowStart, windowEnd, 4000)
         // #899: collapse overlapping timebase-shifted duplicates BEFORE the learner sees the history.
@@ -2616,7 +2621,9 @@ object IntelligenceEngine {
         val midsleep = SleepStageTotals.habitualMidsleepSec(blocks, offsetSec)
         // Chronological (day-key string sort == date order) so a recent-window suffix is well-defined.
         val nightlyHours = longestByDay.keys.sorted().mapNotNull { longestByDay[it]?.second }
-        return midsleep to nightlyHours
+        // Third value: the merged daily history the WHOOP-style need runs over, read here rather than in
+        // analyzeRecentOnCpu, whose coroutine bytecode is at its JaCoCo budget.
+        return Triple(midsleep, nightlyHours, repo.daysMerged(importedId))
     }
 
     /**

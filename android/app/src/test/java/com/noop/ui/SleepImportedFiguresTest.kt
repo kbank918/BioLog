@@ -68,15 +68,14 @@ class SleepImportedFiguresTest {
 
     @Test
     fun hoursVsNeededUsesTheNormativeNeedWithoutAnImport() {
-        // A steady 6.5h sleeper. The tile divides by the SAME need the debt ledger, debt tile and Rest
-        // score use (RestScorer.personalizedNeedHours: 8h adult floor here), not the 7.5h-floored mean,
-        // which read 86.7% while the ledger beside it counted every night 1.5h short. Twin: iOS
-        // SleepNeedOneSourceTests.testAShortSleeperIsMeasuredAgainstTheNormativeNeed.
+        // A steady 6.5h sleeper. The tile divides by the SAME per-night need the debt tile, ledger and Rest
+        // use (this fork's WHOOP-style need), which carries the deficit forward instead of following the
+        // sleeper's own short mean.
         val days = (1..10).map { day("2026-06-%02d".format(it), 390.0) }
         val m = buildSleepModel(days, session = null, imported = ImportedSleepSeries(), todayKey = "2026-06-11")!!
-        val need = RestScorer.personalizedNeedHours(days.mapNotNull { it.totalSleepMin?.let { min -> min / 60.0 } }, null) * 60.0
-        assertEquals(480.0, need, 1e-9)
-        assertEquals(390.0 / 480.0 * 100.0, m.hoursVsNeeded.latest!!, 1e-9)
+        val need = com.noop.analytics.WhoopSleepModel.run(days)["2026-06-10"]!!.needMin
+        assertTrue("chronic short sleep must raise the need above the base", need > com.noop.analytics.WhoopSleepModel.BASE_NEED_MIN + 40.0)
+        assertEquals(390.0 / need * 100.0, m.hoursVsNeeded.latest!!, 1e-9)
     }
 
     @Test
@@ -88,7 +87,8 @@ class SleepImportedFiguresTest {
         val days = listOf(day("2026-06-01", 420.0), day("2026-06-02", 410.0))
         val imported = ImportedSleepSeries(performance = mapOf("2026-06-01" to 85.0))
         val m = buildSleepModel(days, session = null, imported = imported, todayKey = pinnedToday)!!
-        assertEquals(RestScorer.restFromDaily(days[1])!!, m.performance.latest!!, 1e-9)
+        val need = com.noop.analytics.WhoopSleepModel.run(days)["2026-06-02"]!!.needMin
+        assertEquals(RestScorer.restFromDaily(days[1], sleepNeedHours = need / 60.0)!!, m.performance.latest!!, 1e-9)
         // …and it is NOT the retired asleep/need approximation.
         assertNotEquals(410.0 / 450.0 * 100.0, m.performance.latest, 1e-6)
         // …and the imported day still carries the verbatim figure inside the series.
@@ -157,18 +157,13 @@ class SleepImportedFiguresTest {
             deviceId = "my-whoop", startTs = 1780351200L, endTs = 1780387200L, efficiency = 90.0,
         )
         val m = buildSleepModel(days, session = session, todayKey = pinnedToday)!!
-        // hours-vs-needed reads ASLEEP 410, not the 600-min in-bed window, against the SAME normative need
-        // the debt tile and ledger use: only 2 nights < the 7-night minimum, so personalizedNeedHours
-        // cold-starts to the 8 h population target = 480. (It divided by the 7.5h-floored mean, 450, before
-        // the need was unified; the asleep-not-in-bed point this test pins is unchanged.)
-        assertEquals(410.0 / 480.0 * 100.0, m.hoursVsNeeded.latest!!, 1e-9)
-        // Debt tile reads ASLEEP too, but against the NORMATIVE need now (#242): only 2 nights < the
-        // 7-night minimum, so personalizedNeedHours cold-starts to the 8 h population target = 480, and
-        // The carried target is 0.55 × (480 + 33 − 410) = 56.65, surfaced at the shared
-        // one-decimal ledger precision as 56.7, never 0 from in-bed time.
-        assertEquals(56.7, m.sleepDebt.latest!!, 1e-9)
-        // The debt TILE and the LEDGER use the same recurrence.
-        assertEquals(56.7, -m.sleepDebtLedger.balanceMin, 1e-9)
+        // hours-vs-needed reads ASLEEP 410, not the 600-min in-bed window. This fork's WHOOP-style need for
+        // night 2 = base 438 + debt carried from night 1, 0.53 x (438 - 420) = 9.54 -> 447.54.
+        assertEquals(410.0 / 447.54 * 100.0, m.hoursVsNeeded.latest!!, 1e-9)
+        // The debt tile reads ASLEEP too: 9.54 carried into night 2, shown at ledger precision, never from in-bed time.
+        assertEquals(9.5, m.sleepDebt.latest!!, 1e-9)
+        // The debt TILE and the LEDGER show the same figure.
+        assertEquals(9.5, -m.sleepDebtLedger.balanceMin, 1e-9)
     }
 
     /** A passed session must give the SAME tiles/ledger as no session — there is no display-time
@@ -206,19 +201,21 @@ class SleepImportedFiguresTest {
         val napCredit = napSleepMinutesByDay(listOf(night, nap))
         assertEquals(48.0, napCredit["2026-06-02"]!!, 1e-9)
 
-        // Mean main-night sleep is exactly 480 min, so personal need is 480. The latest day is
-        // 392 main + 48 nap = 440 credited: 22 min carried debt rather than the old 88 min.
+        // WHOOP-style (this fork): a nap does not change the night it follows; it lowers the NEXT night's need
+        // minute for minute. Main-night figures stay on the 392 main-night minutes.
+        val days = listOf(day("2026-06-01", 568.0), day("2026-06-02", 392.0), day("2026-06-03", 450.0))
+        val withNap = com.noop.analytics.WhoopSleepModel.run(days, napCredit)
+        val without = com.noop.analytics.WhoopSleepModel.run(days)
+        assertEquals(without["2026-06-02"]!!.needMin, withNap["2026-06-02"]!!.needMin, 1e-9)
+        assertEquals(without["2026-06-03"]!!.needMin - 48.0, withNap["2026-06-03"]!!.needMin, 1e-9)
         val m = buildSleepModel(
-            days = listOf(day("2026-06-01", 568.0), day("2026-06-02", 392.0)),
+            days = days.take(2),
             session = night,
             napSleepMinByDay = napCredit,
             todayKey = pinnedToday,
         )!!
-        assertEquals(22.0, m.sleepDebt.latest!!, 1e-9)
-        assertEquals(22.0 / 60.0, m.trendDebtHours.last(), 1e-9)
-        assertEquals(440.0, m.sleepDebtLedger.nights.last().sleptMin, 1e-9)
-        assertEquals(-40.0, m.sleepDebtLedger.nights.last().deltaMin, 1e-9)
-        assertEquals(392.0 / 480.0 * 100.0, m.hoursVsNeeded.latest!!, 1e-9)
+        assertEquals(392.0, m.sleepDebtLedger.nights.last().sleptMin, 1e-9)
+        assertEquals(392.0 / withNap["2026-06-02"]!!.needMin * 100.0, m.hoursVsNeeded.latest!!, 1e-9)
     }
 
     @Test

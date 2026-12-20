@@ -1647,33 +1647,19 @@ object RestScorer {
     ): Double? {
         if (asleepSeconds <= 0.0) return null
 
-        val asleepHours = asleepSeconds / 3600.0
-        // Parity: Swift Rest.composite and Kotlin's own subScoreLine both floor need at 0.1 h (not 1e-9).
+        // WHOOP's Sleep Performance, fitted on four WHOOP exports (~1,340 nights; within ~3 points of WHOOP on
+        // each person it was NOT fitted to): sufficiency vs need, efficiency and consistency. Deep/REM do not
+        // enter WHOOP's figure, so they no longer move Rest. Need includes carried debt (WhoopSleepModel).
         val needHours = (sleepNeedHours ?: defaultSleepNeedHours).coerceAtLeast(0.1)
-
-        // Duration vs personal need (clamped at 100 — sleeping past need does not over-credit).
-        val durationScore = min(100.0, asleepHours / needHours * 100.0)
-        // Efficiency (0..1 → 0..100), clamped.
-        val efficiencyScore = (efficiency * 100.0).coerceIn(0.0, 100.0)
-        // Restorative share vs healthy target (clamped at 100), then scaled by a gentle deep-adequacy
-        // factor in [deepFloorFactor, 1]: full once deep ≥ target share, ramping to the floor as
-        // deep → 0, so a near-zero-deep night loses up to half this term (~10 pts) — honest, not
-        // tanking, no fabricated stages. Mirrors Swift Rest.composite EXACTLY.
-        val restorativeShare = (deepSeconds + remSeconds) / asleepSeconds
-        val deepAdequacy = ((deepSeconds / asleepSeconds) / deepShareTarget).coerceIn(0.0, 1.0)
-        val deepFactor = deepFloorFactor + (1.0 - deepFloorFactor) * deepAdequacy
-        val restorativeScore = min(100.0, restorativeShare / restorativeTargetShare * 100.0) * deepFactor
-
-        // Consistency uses a NEUTRAL 0.5 (→50) when the caller supplies none — matching the Swift
-        // Rest.composite EXACTLY (parity is required; Swift adds a neutral term, it does NOT drop +
-        // renormalize). Weights sum to 1.0 so the weighted sum is already on 0..100.
-        val consistencyScore = ((consistency ?: NEUTRAL_CONSISTENCY) * 100.0).coerceIn(0.0, 100.0)
-        val weighted = wDuration * durationScore +
-            wEfficiency * efficiencyScore +
-            wRestorative * restorativeScore +
-            wConsistency * consistencyScore
-        return (weighted * 100.0).roundToInt() / 100.0
+        val sufficiency = min(1.0, asleepSeconds / 3600.0 / needHours)
+        val eff = efficiency.coerceIn(0.0, 1.0)
+        val cons = (consistency ?: TYPICAL_WHOOP_CONSISTENCY).coerceIn(0.0, 1.0)
+        val score = (-23.72 + 51.6 * sufficiency + 38.78 * eff + 35.51 * cons).coerceIn(0.0, 100.0)
+        return (score * 100.0).roundToInt() / 100.0
     }
+
+    /** Consistency assumed when none is known: the mean WHOOP reported across the four exports (79%). */
+    const val TYPICAL_WHOOP_CONSISTENCY: Double = 0.79
 
     /**
      * #319 diagnostic (Sleep & Rest test mode): the motion-coverage + staging context behind the Rest
@@ -1734,18 +1720,10 @@ object RestScorer {
     ): String {
         fun clamp01(x: Double) = maxOf(0.0, minOf(1.0, x))
         fun r2(x: Double) = Math.round(x * 100.0) / 100.0
-        val needSeconds = maxOf(needHours, 0.1) * 3600.0
-        val durationScore = clamp01(tstSeconds / needSeconds)
-        val efficiencyScore = clamp01(efficiency)
-        val deepFactor = if (deepSeconds != null && tstSeconds > 0 && deepShareTarget > 0) {
-            val adequacy = clamp01((deepSeconds / tstSeconds) / deepShareTarget)
-            deepFloorFactor + (1.0 - deepFloorFactor) * adequacy
-        } else 1.0
-        val restorativeScore = if (tstSeconds > 0)
-            clamp01((restorativeSeconds / tstSeconds) / restorativeTargetShare) * deepFactor else 0.0
-        val consistencyScore = clamp01(consistency ?: NEUTRAL_CONSISTENCY)
+        // The terms of the WHOOP-style formula rest() now scores (sufficiency vs need, efficiency, consistency).
+        val sufficiency = clamp01(tstSeconds / (maxOf(needHours, 0.1) * 3600.0))
         // Reuse the real scorer for the composite (cannot diverge). `rest()` takes deep + REM separately;
-        // restorative = deep + REM, so REM = restorative - deep. null deep -> 0 deep (no-adequacy path).
+        // restorative = deep + REM, so REM = restorative - deep. Neither moves the WHOOP-style score.
         val composite = rest(
             asleepSeconds = tstSeconds, efficiency = efficiency,
             deepSeconds = deepSeconds ?: 0.0,
@@ -1753,10 +1731,8 @@ object RestScorer {
             sleepNeedHours = needHours, consistency = consistency,
         ) ?: 0.0
         return "rest composite=${r2(composite)} " +
-            "dur=${r2(durationScore)}*wDur=$wDuration " +
-            "eff=${r2(efficiencyScore)}*wEff=$wEfficiency " +
-            "restor=${r2(restorativeScore)}*wRestor=$wRestorative deepFactor=${r2(deepFactor)} " +
-            "consist=${r2(consistencyScore)}*wConsist=$wConsistency " +
+            "suff=${r2(sufficiency)} needMin=${(maxOf(needHours, 0.1) * 60).toInt()} " +
+            "eff=${r2(clamp01(efficiency))} consist=${r2(clamp01(consistency ?: TYPICAL_WHOOP_CONSISTENCY))} " +
             "group=$groupFragments groupInBedMin=${(groupInBedSeconds / 60).toInt()}"
     }
 
@@ -1766,7 +1742,7 @@ object RestScorer {
      * truth so the persisted sleep_performance series and the Charge "Rest quality" term agree. Mirrors
      * Swift `AnalyticsEngine.Rest.composite(daily:)`.
      */
-    fun restFromDaily(daily: DailyMetric, consistency: Double? = null): Double? {
+    fun restFromDaily(daily: DailyMetric, consistency: Double? = null, sleepNeedHours: Double? = null): Double? {
         val tstMin = daily.totalSleepMin ?: return null
         val eff = daily.efficiency ?: return null
         if (tstMin <= 0.0) return null
@@ -1775,7 +1751,7 @@ object RestScorer {
             efficiency = eff,
             deepSeconds = (daily.deepMin ?: 0.0) * 60.0,
             remSeconds = (daily.remMin ?: 0.0) * 60.0,
-            sleepNeedHours = null,
+            sleepNeedHours = sleepNeedHours,
             consistency = consistency,
         )
     }

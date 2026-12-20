@@ -22,7 +22,8 @@ class WatchRecoveryTest {
         val rhrHist = List(14) { 52.0 }
         val out = WatchRecovery.compute(todayHrv = 45.0, todayRhr = 52, hrvHistory = hist, rhrHistory = rhrHist)
         assertNotNull(out.recovery)
-        assertTrue(out.recovery!! in 40.0..60.0)
+        // At baseline: the curve's z = 0 point (this fork's WHOOP-fitted curve reads ~70 there, upstream ~58).
+        assertEquals(RecoveryScorer.logisticScore(0.0), out.recovery!!, 1e-9)
         assertEquals(ScoreConfidence.SOLID, out.confidence)
     }
 
@@ -135,7 +136,7 @@ class WatchRecoveryTest {
         assertNotNull(withRhr.recovery)
         assertNotNull(hrvOnly.recovery)
         assertEquals(hrvOnly.recovery!!, withRhr.recovery!!, 1e-12)
-        assertEquals(57.932425214874954, withRhr.recovery!!, 1e-12)
+        assertEquals(RecoveryScorer.logisticScore(0.0), withRhr.recovery!!, 1e-12)
     }
 
     /**

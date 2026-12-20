@@ -39,20 +39,12 @@ internal fun buildSleepMetricPoints(
     napSleepMinByDay: Map<String, Double> = emptyMap(),
 ): List<Pair<String, Double>> {
     val needMin = max(450.0, days.mapNotNull { it.totalSleepMin?.takeIf { m -> m > 0.0 } }.average().let { if (it.isNaN()) 480.0 else it })
+    val whoopNights = com.noop.analytics.WhoopSleepModel.run(days, napSleepMinByDay)
     if (key == "sleep_debt") {
-        val debtNeedMin = RestScorer.personalizedNeedHours(
-            days.mapNotNull { it.totalSleepMin?.let { minutes -> minutes / 60.0 } }, null,
-        ) * 60.0
-        return SleepDebt.debtSeries(
-            series = days.map { day ->
-                day.day to SleepDebt.creditedSleepMin(
-                    day.totalSleepMin,
-                    napSleepMinByDay[day.day] ?: 0.0,
-                )
-            },
-            needHours = debtNeedMin / 60.0,
-            importedDebtMin = imported.debtMin,
-        )
+        // Same WHOOP-style debt the Sleep tab tile shows (imported figure wins for its day).
+        return days.mapNotNull { d ->
+            (imported.debtMin[d.day] ?: whoopNights[d.day]?.debtMin?.takeIf { (d.totalSleepMin ?: 0.0) > 0.0 }?.let(SleepDebt::round1))?.let { d.day to it }
+        }
     }
     return days.mapNotNull { d ->
         val v: Double? = when (key) {
@@ -60,7 +52,7 @@ internal fun buildSleepMetricPoints(
             // source of truth the Today Rest score uses (RestScorer.restFromDaily, the composite the
             // sleep_performance series carries) — not a local hours-vs-need approximation. Keeps the
             // graph and the score in agreement. (#614 follow-up)
-            "performance" -> RestScorer.restFromDaily(d)?.takeIf { it in 0.0..100.0 }
+            "performance" -> RestScorer.restFromDaily(d, sleepNeedHours = whoopNights[d.day]?.needMin?.div(60.0))?.takeIf { it in 0.0..100.0 }
             "efficiency"  -> d.efficiency?.let { if (it <= 1.0) it * 100.0 else it }
             "consistency" -> {
                 val idx = days.indexOf(d)

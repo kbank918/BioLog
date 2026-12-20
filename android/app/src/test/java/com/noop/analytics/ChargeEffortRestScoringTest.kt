@@ -239,16 +239,15 @@ class ChargeEffortRestScoringTest {
 
     @Test
     fun rest_compositeWithoutConsistencyUsesNeutral() {
-        // 8h asleep (dur 100), eff 0.92 (92), deep 1.5h + REM 2h = 3.5h restorative,
-        // share 0.4375 / 0.50 → 87.5. No consistency → NEUTRAL 50 at full weight (Swift parity: the
-        // term is NOT dropped/renormalized). Weights 0.50/0.20/0.20/0.10 sum to 1.0.
+        // This fork's WHOOP-style Rest: 8h of an 8h need (sufficiency 1), eff 0.92, no consistency ->
+        // the typical WHOOP 0.79. Deep/REM no longer move the score.
         val score = RestScorer.rest(
             asleepSeconds = 8 * 3600.0,
             efficiency = 0.92,
             deepSeconds = 1.5 * 3600.0,
             remSeconds = 2.0 * 3600.0,
         )!!
-        val expected = 100.0 * 0.50 + 92.0 * 0.20 + 87.5 * 0.20 + 50.0 * 0.10
+        val expected = whoopRest(1.0, 0.92, RestScorer.TYPICAL_WHOOP_CONSISTENCY)
         assertEquals(expected, score, EPS)
     }
 
@@ -261,21 +260,20 @@ class ChargeEffortRestScoringTest {
             remSeconds = 2.0 * 3600.0,
             consistency = 0.80,
         )!!
-        val expected = (100.0 * 0.50 + 92.0 * 0.20 + 87.5 * 0.20 + 80.0 * 0.10) / 1.0
+        val expected = whoopRest(1.0, 0.92, 0.80)
         assertEquals(expected, score, EPS)
     }
 
     @Test
     fun rest_durationDominatesShortNight() {
-        // 4h asleep against the 8h default → duration 50; eff 0.95 (95); restorative share 0.5 → 100.
-        // No consistency → neutral 50 at full weight (Swift parity). Weights sum to 1.0.
+        // 4h asleep against the 8h default → sufficiency 0.5 carries the biggest weight in the WHOOP-style Rest.
         val score = RestScorer.rest(
             asleepSeconds = 4 * 3600.0,
             efficiency = 0.95,
             deepSeconds = 1.0 * 3600.0,
             remSeconds = 1.0 * 3600.0,
         )!!
-        val expected = 50.0 * 0.50 + 95.0 * 0.20 + 100.0 * 0.20 + 50.0 * 0.10
+        val expected = whoopRest(0.5, 0.95, RestScorer.TYPICAL_WHOOP_CONSISTENCY)
         assertEquals(expected, score, EPS)
     }
 
@@ -291,11 +289,13 @@ class ChargeEffortRestScoringTest {
     fun rest_oversleepDurationClampsAtHundred() {
         // 10h asleep against an 8h need does not over-credit: duration clamps at 100.
         val score = RestScorer.rest(10 * 3600.0, 0.90, 2.0 * 3600.0, 2.5 * 3600.0)!!
-        val restShare = (2.0 + 2.5) / 10.0 // 0.45 → /0.5 → 90
-        // No consistency → neutral 50 at full weight (Swift parity). Weights sum to 1.0.
-        val expected = 100.0 * 0.50 + 90.0 * 0.20 + (restShare / 0.50 * 100.0) * 0.20 + 50.0 * 0.10
+        val expected = whoopRest(1.0, 0.90, RestScorer.TYPICAL_WHOOP_CONSISTENCY)
         assertEquals(expected, score, EPS)
     }
+
+    /** This fork's WHOOP-style Rest, written out independently of RestScorer so the tests check the formula. */
+    private fun whoopRest(sufficiency: Double, eff: Double, cons: Double): Double =
+        Math.round((-23.72 + 51.6 * sufficiency + 38.78 * eff + 35.51 * cons).coerceIn(0.0, 100.0) * 100.0) / 100.0
 
     // ── ScoreConfidence tiers ──────────────────────────────────────────────────
 

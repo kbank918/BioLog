@@ -108,11 +108,16 @@ object RecoveryScorer {
      */
     const val wActivityBalance: Double = 0.05
 
-    /** Logistic spread: ±2 z-units ≈ full Red–Green band (15%–95%). */
-    const val logisticK: Double = 1.6
+    /** Logistic spread. Fitted to the owner's WHOOP export (this fork is personal; upstream used 1.6). */
+    const val logisticK: Double = 1.30
 
-    /** Logistic offset so Z=0 → 58%. */
-    const val logisticZ0: Double = -0.20
+    /**
+     * Logistic offset (upstream -0.20, Z=0 -> 58%). Chosen with [logisticK] on the FIRST half of the owner's 2026
+     * WHOOP export as the closest curve that still catches >= 80% of WHOOP's red days: upstream read ~9 points
+     * low (72 false-red days, 18/19 reds caught); this pair gives 20 false reds, 13/19 caught, and on the
+     * held-out half error 12.6 -> 8.1, colour agreement 63% -> 73%. Z=0 now reads ~70%.
+     */
+    const val logisticZ0: Double = -0.65
 
     /** WHOOP-published population-average recovery (%). Cold-start fallback. */
     const val populationMean: Double = 58.0

@@ -22,7 +22,8 @@ class SleepMetricDetailDebtTest {
         val card = buildSleepModel(days, session = null, todayKey = "2026-06-03")!!
         val detail = buildSleepMetricPoints(days, "sleep_debt")
 
-        assertEquals(36.3, card.sleepDebt.latest!!, 1e-9)
+        // WHOOP-style debt carried into night 2: 0.53 x (438 - 360) = 41.34 -> 41.3 at ledger precision.
+        assertEquals(41.3, card.sleepDebt.latest!!, 1e-9)
         assertEquals(card.sleepDebt.latest!!, detail.last().second, 1e-9)
     }
 

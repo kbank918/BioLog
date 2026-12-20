@@ -47,13 +47,14 @@ class RecoveryDriversTest {
             return (full - neutral) to row.deltaPoints
         }
 
+        // Exact ±0.5 ties re-found on this fork's WHOOP-fitted curve (JVM search; upstream's values no longer tie).
         val negativeBaseline = BaselineState(
-            baseline = 30.0, spread = 0.55, nValid = 14,
+            baseline = 30.0, spread = 0.5503, nValid = 14,
             nightsSinceUpdate = 0, status = BaselineStatus.TRUSTED,
         )
-        val negativeBelowTie = hrvMarginal(29.991177275907276, 60.0, negativeBaseline)
-        val negativeTie = hrvMarginal(29.99117725828923, 60.0, negativeBaseline)
-        val negativeBeyondTie = hrvMarginal(29.991177240671185, 60.0, negativeBaseline)
+        val negativeBelowTie = hrvMarginal(29.987441920674847, 60.0, negativeBaseline)
+        val negativeTie = hrvMarginal(29.98744192065485, 60.0, negativeBaseline)
+        val negativeBeyondTie = hrvMarginal(29.98744192063485, 60.0, negativeBaseline)
         assertTrue(negativeBelowTie.first > -0.5)
         assertEquals(0, negativeBelowTie.second)
         assertEquals(-0.5, negativeTie.first, 0.0)
@@ -70,13 +71,13 @@ class RecoveryDriversTest {
             nightsSinceUpdate = 0, status = BaselineStatus.TRUSTED,
         )
         val positiveBelowTie = hrvMarginal(
-            33.09890762408082, 58.541, positiveHRVBaseline, positiveRHRBaseline,
+            30.79249625924586, 58.541, positiveHRVBaseline, positiveRHRBaseline,
         )
         val positiveTie = hrvMarginal(
-            33.099135135290354, 58.541, positiveHRVBaseline, positiveRHRBaseline,
+            30.792496259265857, 58.541, positiveHRVBaseline, positiveRHRBaseline,
         )
         val positiveBeyondTie = hrvMarginal(
-            33.09936273466694, 58.541, positiveHRVBaseline, positiveRHRBaseline,
+            30.792496259285855, 58.541, positiveHRVBaseline, positiveRHRBaseline,
         )
         assertTrue(positiveBelowTie.first < 0.5)
         assertEquals(0, positiveBelowTie.second)
@@ -88,11 +89,11 @@ class RecoveryDriversTest {
 
     @Test fun issue51NegativeHalfTieUsesDefaultArg8WithoutChangingScoreOrDriverFields() {
         val hrvBaseline = BaselineState(
-            baseline = 30.0, spread = 0.55, nValid = 14,
+            baseline = 30.0, spread = 0.5503, nValid = 14,
             nightsSinceUpdate = 0, status = BaselineStatus.TRUSTED,
         )
         val scoreBefore = RecoveryScorer.recovery(
-            hrv = 29.99117725828923, rhr = 60.0, resp = null,
+            hrv = 29.98744192065485, rhr = 60.0, resp = null,
             hrvBaseline = hrvBaseline, rhrBaseline = null,
             respBaseline = null, sleepPerf = null,
         )
@@ -104,12 +105,12 @@ class RecoveryDriversTest {
 
         // Intentionally omit arg 8 (skinTempDev) to exercise the real default path from #51.
         val drivers = RecoveryDrivers.chargeDrivers(
-            hrv = 29.99117725828923, rhr = 60.0, resp = null,
+            hrv = 29.98744192065485, rhr = 60.0, resp = null,
             hrvBaseline = hrvBaseline, rhrBaseline = null,
             respBaseline = null, sleepPerf = null,
         )
         val scoreAfter = RecoveryScorer.recovery(
-            hrv = 29.99117725828923, rhr = 60.0, resp = null,
+            hrv = 29.98744192065485, rhr = 60.0, resp = null,
             hrvBaseline = hrvBaseline, rhrBaseline = null,
             respBaseline = null, sleepPerf = null,
         )
@@ -121,7 +122,7 @@ class RecoveryDriversTest {
                 ChargeDriver(
                     label = ChargeDriverLabel.HEART_RATE_VARIABILITY,
                     deltaPoints = -1,
-                    value = 29.99117725828923,
+                    value = 29.98744192065485,
                     baseline = 30.0,
                     unit = ChargeDriverUnit.MILLISECONDS,
                     verdict = ChargeDriverVerdict.SLIGHTLY_BELOW_BASELINE_LIMITING,

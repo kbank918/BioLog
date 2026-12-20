@@ -118,6 +118,7 @@ class RecoveryRequiredHrvBaselineTest {
             hrvBaseline = hrvB, rhrBaseline = null, respBaseline = null,
             sleepPerf = 0.85,
         )
-        assertEquals(57.932425214874954, scored!!, 1e-12)
+        // At baseline (z = 0): the curve's midpoint. Upstream 57.93; this fork's WHOOP-fitted curve ~69.95.
+        assertEquals(RecoveryScorer.logisticScore(0.0), scored!!, 1e-12)
     }
 }

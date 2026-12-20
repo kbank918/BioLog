@@ -115,7 +115,8 @@ internal fun sleepDurationTrend(days: List<DailyMetric>): Pair<List<Double>, Lis
  * `SleepModel.debtNeedMin(days:)`.
  */
 internal fun debtNeedMin(days: List<DailyMetric>): Double =
-    RestScorer.personalizedNeedHours(days.mapNotNull { it.totalSleepMin?.let { m -> m / 60.0 } }, null) * 60.0
+    // This fork: tonight's WHOOP-style need (base + carried debt + yesterday's strain), see WhoopSleepModel.
+    com.noop.analytics.WhoopSleepModel.latestNeedMin(days)
 
 /**
  * Build the whole model from the cached daily metrics + the latest sleep session + the
@@ -204,6 +205,8 @@ internal fun buildSleepModel(
     // the "hours vs needed" tile and Coupled's "slept / needed" line, agreeing with the engine.
     // Need-unification from #464 by @vishk23; hours vs needed divided by the mean (floored at 7.5h) before.
     val debtNeedMin = com.noop.ui.debtNeedMin(days)
+    // Per-night WHOOP-style need + debt (naps lower the next night's need), used wherever a night is scored.
+    val whoopNights = com.noop.analytics.WhoopSleepModel.run(days, napSleepMinByDay)
 
     // Per-tile metrics — each a full pass over the FULL day history (asleep totals, no in-bed
     // substitution), latest = the most-recent day. Mirrors iOS SleepView, where every tile series
@@ -215,7 +218,7 @@ internal fun buildSleepModel(
             // truth the Today Rest score, the metric-detail overlay (below) and iOS SleepView
             // (AnalyticsEngine.Rest.composite(daily:)) read. The old hours-vs-need proxy ceilinged
             // live 5.0 nights at 100% here while every other surface showed the ~85% composite (#298).
-            ?: com.noop.analytics.RestScorer.restFromDaily(d)
+            ?: com.noop.analytics.RestScorer.restFromDaily(d, sleepNeedHours = whoopNights[d.day]?.needMin?.div(60.0))
     }
     val efficiency = metric(days, todayKey) { d ->
         d.efficiency?.let { if (it <= 1.0) it * 100.0 else it }
@@ -232,7 +235,7 @@ internal fun buildSleepModel(
         }
     }
     val hoursVsNeeded = metric(days, todayKey) { d ->
-        val need = imported.needMin[d.day] ?: debtNeedMin   // imported need wins per day
+        val need = imported.needMin[d.day] ?: whoopNights[d.day]?.needMin ?: debtNeedMin   // imported need wins per day
         d.totalSleepMin?.takeIf { it > 0.0 && need > 0.0 }?.let { it / need * 100.0 }
     }
     val restorative = metric(days, todayKey) { d ->
@@ -240,13 +243,10 @@ internal fun buildSleepModel(
         if (dp != null && rm != null && sl != null && sl > 0.0) (dp + rm) / sl * 100.0 else null
     }
     val respiratory = metric(days, todayKey) { it.respRateBpm }
-    val localDebtByDay = SleepDebt.debtSeries(
-        series = days.map { d ->
-            d.day to SleepDebt.creditedSleepMin(d.totalSleepMin, napSleepMinByDay[d.day] ?: 0.0)
-        },
-        needHours = debtNeedMin / 60.0,
-        importedDebtMin = imported.debtMin, // export-verbatim for that day; never seeds local state
-    ).toMap()
+    // Imported debt wins verbatim for its day; otherwise the WHOOP-style debt carried INTO that night.
+    val localDebtByDay = days.mapNotNull { d ->
+        (imported.debtMin[d.day] ?: whoopNights[d.day]?.debtMin?.takeIf { d.totalSleepMin != null }?.let(SleepDebt::round1))?.let { d.day to it }
+    }.toMap()
     val sleepDebt = run {
         val series = days.mapNotNull { localDebtByDay[it.day] }
         Metric(series.lastOrNull(), null, mean(series), series)
@@ -260,7 +260,7 @@ internal fun buildSleepModel(
     // not the browsed night). Mirrors iOS's trailing trend over repo.days.
     val trendRows = days.filter { (it.totalSleepMin ?: 0.0) > 0.0 }.takeLast(14)
     val trendHours = trendRows.mapNotNull { it.totalSleepMin?.let { minutes -> minutes / 60.0 } }
-    val trendNeedHours = trendRows.map { row -> ((imported.needMin[row.day] ?: debtNeedMin) / 60.0) }
+    val trendNeedHours = trendRows.map { row -> ((imported.needMin[row.day] ?: whoopNights[row.day]?.needMin ?: debtNeedMin) / 60.0) }
     val trendDebtHours = trendRows.map { row ->
         (localDebtByDay[row.day] ?: 0.0) / 60.0
     }
@@ -287,12 +287,20 @@ internal fun buildSleepModel(
     // surfaces agree. Full history, not the browsed-night window: the ledger is a "Last 14 nights"
     // at-a-glance summary that matches the debt TILE (both read main-night totals plus separately
     // decoded nap credit), and mirrors iOS's debtLedger over repo.days. (#242, #5)
-    val sleepDebtLedger = SleepDebt.ledger(
-        series = days.map { d ->
-            d.day to SleepDebt.creditedSleepMin(d.totalSleepMin, napSleepMinByDay[d.day] ?: 0.0)
-        },
-        needHours = debtNeedMin / 60.0,
-    )
+    // Last 14 nights against each night's own WHOOP-style need; the balance is the debt carried into tonight,
+    // the same figure the debt tile shows.
+    val sleepDebtLedger = run {
+        val ledgerNights = days.filter { (it.totalSleepMin ?: 0.0) > 0.0 }.takeLast(SleepDebt.DEFAULT_WINDOW_NIGHTS).map { d ->
+            val need = whoopNights[d.day]?.needMin ?: debtNeedMin
+            com.noop.analytics.SleepDebtNight(d.day, d.totalSleepMin!!, d.totalSleepMin - need)
+        }
+        val tonight = whoopNights.values.lastOrNull()
+        com.noop.analytics.SleepDebtLedger(
+            balanceMin = -SleepDebt.round1(tonight?.debtMin ?: 0.0),
+            nights = ledgerNights,
+            needMin = tonight?.needMin ?: debtNeedMin,
+        )
+    }
 
     return SleepModel(
         stages = stages,

@@ -133,18 +133,16 @@ class RecoverySaturationGuardTest {
     }
 
     @Test fun saturationNightStaysRedExactlyLikeBeforeTheGuard() {
-        // The would-be easing on this fixture is large enough to cross red -> yellow. Instrument-first means
-        // the band must NOT move: the night stays red until the easing is validated and enabled.
+        // Instrument-first: the score must be exactly the UNEASED one (the would-be easing is ~15-18 points).
+        // Upstream's curve put this night in red; this fork's WHOOP-fitted curve puts it mid-yellow, so the
+        // invariant is pinned as "equals the undamped score" rather than as a colour.
         val hrvB = baseline(mean = 50.0, sigma = 6.265)
         val rhrB = baseline(mean = 55.0, sigma = 5.0)
         val saturation = RecoveryScorer.recovery(
             hrv = 41.0, rhr = 48.0, resp = null,
             hrvBaseline = hrvB, rhrBaseline = rhrB, respBaseline = null, sleepPerf = null,
         )!!
-        assertTrue(
-            "detection must not lift the night out of red while the easing is off",
-            saturation < RecoveryScorer.bandRedMax,
-        )
+        assertEquals(undampedScore(41.0, 48.0, hrvB, rhrB), saturation, 1e-9)
     }
 
     @Test fun realFatigueNightIsUnchangedToo() {
@@ -197,10 +195,11 @@ class RecoverySaturationGuardTest {
         assertTrue("must report the would-be eased z", satLine.contains("wouldEaseHrvZTo="))
         assertTrue("must state the easing was not applied", satLine.contains("not applied"))
 
-        // The reported would-be lift must be real and positive (this fixture: ~18 points).
+        // The reported would-be lift must be real and positive (this fixture: ~15 points on this fork's curve,
+        // ~18 on upstream's).
         val delta = satLine.split(" ").first { it.startsWith("wouldRaiseCharge=") }
             .removePrefix("wouldRaiseCharge=").toDouble()
-        assertTrue(delta > 15.0)
+        assertTrue(delta > 10.0)
         assertTrue(delta < 21.0)
 
         // ...and the HRV TERM in the trace is the RAW z, matching what was actually scored.
