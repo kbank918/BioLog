@@ -175,6 +175,12 @@ internal fun freshRestScore(
     return if (isCarryStale(lastDay, today)) null else lastValue
 }
 
+/** The recovery the day's strain target is set from: the day's own, else the recent night the Recovery ring
+ *  is carrying. A stale carry gives no target, so an old import never sets today's. */
+internal fun strainTargetRecovery(
+    today: Double?, carriedDay: String?, carried: Double?, todayKey: String = LocalDate.now().toString(),
+): Double? = today ?: carried?.takeIf { carriedDay != null && !isCarryStale(carriedDay, todayKey) }
+
 /** The carried recovery caption stamp, keyed on that scored day's own date and its recency. Within the
  *  freshness cap it reads "Last night · <date>"; once the carried day is older than the cap (#779) it reads
  *  "Latest sleep · <date>" so a weeks-old import is never surfaced as "Last night". Shared by every carried

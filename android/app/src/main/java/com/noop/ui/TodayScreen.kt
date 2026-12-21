@@ -1034,35 +1034,45 @@ fun TodayScreen(
     // `minReadings`, so before there's enough HR the gauge falls back to the stored value and never shows a
     // fabricated number. Any past day → null (the gauge uses the stored strain). Keyed on the same inputs
     // as the day-scoped loads so it reloads as the selector moves and as a sync/import grows the HR window.
+    // Live HR alone changes none of those keys, so while Today is on screen the window is also re-read on a
+    // timer: every minute until a first number exists, then every five.
     var liveTodayStrain by remember { mutableStateOf<Double?>(null) }
-    LaunchedEffect(days, selectedDayKey, selectedDayOffset, activeDayCycle, dayCycleMode) {
-        liveTodayStrain = if (selectedDayOffset == 0) {
-            val zone = ZoneId.systemDefault()
-            val now = System.currentTimeMillis() / 1000
-            val start = activeDayCycleStart(
-                mode = dayCycleMode,
-                confirmedOrSyntheticOnset = activeDayCycle?.onsetTs,
-                calendarStart = selectedDay.atStartOfDay(zone).toEpochSecond(),
-            )
-            // #908: read the active strap ∪ canonical "my-whoop" union, NOT a hardcoded "my-whoop". A strap
-            // re-added through the device manager banks its live HR under its own fresh id, so a pinned
-            // "my-whoop" read returned nothing and Effort integrated to 0 off an empty series. Single-WHOOP
-            // install resolves to "my-whoop" ⇒ one id ⇒ byte-identical read.
-            val todayHr = runCatching { viewModel.repo.hrSamplesUnion(viewModel.activeStrapId, start, now) }
-                .getOrDefault(emptyList())
-            // effMaxHR resolution matches AnalyticsEngine: manual HR-max override first, else Tanaka from age.
-            val effMaxHR = profileStore.hrMaxOverride.takeIf { it > 0 }?.toDouble()
-                ?: if (profileStore.age > 0) StrainScorer.tanakaHRmax(profileStore.age.toDouble()) else null
-            val restingHr = displayMetric?.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR
-            StrainScorer.strain(
-                hr = todayHr,
-                maxHR = effMaxHR,
-                restingHR = restingHr,
-                method = NoopPrefs.effortMethod(context),
-                sex = profileStore.sex,
-            )
-        } else {
-            null
+    val strainLifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(days, selectedDayKey, selectedDayOffset, activeDayCycle, dayCycleMode, strainLifecycle) {
+        if (selectedDayOffset != 0) {
+            liveTodayStrain = null
+            return@LaunchedEffect
+        }
+        strainLifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val zone = ZoneId.systemDefault()
+                val now = System.currentTimeMillis() / 1000
+                val start = activeDayCycleStart(
+                    mode = dayCycleMode,
+                    confirmedOrSyntheticOnset = activeDayCycle?.onsetTs,
+                    calendarStart = selectedDay.atStartOfDay(zone).toEpochSecond(),
+                )
+                // #908: read the active strap ∪ canonical "my-whoop" union, NOT a hardcoded "my-whoop". A strap
+                // re-added through the device manager banks its live HR under its own fresh id, so a pinned
+                // "my-whoop" read returned nothing and Effort integrated to 0 off an empty series. Single-WHOOP
+                // install resolves to "my-whoop" ⇒ one id ⇒ byte-identical read.
+                val todayHr = runCatching { viewModel.repo.hrSamplesUnion(viewModel.activeStrapId, start, now) }
+                    .getOrDefault(emptyList())
+                // effMaxHR resolution matches AnalyticsEngine: manual HR-max override first, else Tanaka from age.
+                val effMaxHR = profileStore.hrMaxOverride.takeIf { it > 0 }?.toDouble()
+                    ?: if (profileStore.age > 0) StrainScorer.tanakaHRmax(profileStore.age.toDouble()) else null
+                val restingHr = displayMetric?.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR
+                liveTodayStrain = withContext(Dispatchers.Default) {
+                    StrainScorer.strain(
+                        hr = todayHr,
+                        maxHR = effMaxHR,
+                        restingHR = restingHr,
+                        method = NoopPrefs.effortMethod(context),
+                        sex = profileStore.sex,
+                    )
+                }
+                delay(if (liveTodayStrain == null) 60_000L else 300_000L)
+            }
         }
     }
 
@@ -1674,6 +1684,11 @@ fun TodayScreen(
                                     restScore = restScoreForDay,
                                     recoveryCalibration = recoveryCalibration,
                                     lastScoredCharge = lastScoredCharge,
+                                    targetRecovery = strainTargetRecovery(
+                                        today = displayMetric?.recovery,
+                                        carriedDay = lastScoredRecoveryDay?.day,
+                                        carried = lastScoredRecoveryDay?.recovery,
+                                    ),
                                     effortScale = effortScale,
                                     liveTodayStrain = if (selectedDayOffset == 0) liveTodayStrain else null,
                                     heroSourceLabel = heroSourceLabel,
@@ -2850,6 +2865,8 @@ private fun ScoreHeroRow(
     restScore: Double?,
     recoveryCalibration: Int?,
     lastScoredCharge: LastCharge? = null,
+    // See [strainTargetRecovery].
+    targetRecovery: Double? = null,
     effortScale: EffortScale,
     liveTodayStrain: Double? = null,
     // One card-level provenance label derived from the three REAL per-metric merge winners upstream.
@@ -3015,15 +3032,15 @@ private fun ScoreHeroRow(
                         R.string.today_action_open_detail,
                         uiString(R.string.today_metric_effort),
                     ),
-                    caption = optimalStrainRange(recovery)?.let { band ->
+                    caption = optimalStrainRange(targetRecovery)?.let { band ->
                         uiString(R.string.today_target_range, *strainBandLabels(band, effortScale))
                     },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         // Show the optimal strain range as a gray segment in the Effort ring.
-                        // The range is derived from recovery (Charge) and shows where the current effort
+                        // The range is derived from recovery and shows where the current effort
                         // should ideally fall. Returned as a 0..1 fraction (independent of the user's selected scale).
-                        val targetFraction = optimalFractionRange(recovery)
+                        val targetFraction = optimalFractionRange(targetRecovery)
                         HeroScoreVessel(
                             fraction = if (effortOutOf > 0) effortVal / effortOutOf else 0.0,
                             value = effortVal,

@@ -74,4 +74,13 @@ class RestFreshnessTest {
                 isTodaySelected = true, today = today),
         )
     }
+
+    @Test
+    fun strainTarget_usesTodayThenAFreshCarryAndNeverAStaleOne() {
+        val today = "2026-06-19"
+        assertEquals(71.0, strainTargetRecovery(71.0, "2026-06-18", 40.0, today))
+        assertEquals(40.0, strainTargetRecovery(null, "2026-06-18", 40.0, today))
+        assertEquals(null, strainTargetRecovery(null, "2026-06-10", 40.0, today))
+        assertEquals(null, strainTargetRecovery(null, null, null, today))
+    }
 }
