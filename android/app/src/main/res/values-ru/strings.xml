@@ -140,7 +140,6 @@
     <string name="action_start_workout">Начать тренировку</string>
     <string name="action_log_journal">Запись в журнал</string>
     <string name="action_breathe">Дыхание</string>
-    <string name="today_latest_workouts">Последние тренировки</string>
     <string name="today_customize_title">Настроить «Сегодня»</string>
     <string name="today_customize_action">Настроить</string>
     <string name="today_customize_description">Измените порядок отображаемого или переместите раздел в «Скрытые», не удаляя его.</string>
@@ -763,7 +762,6 @@
     <string name="l10n_onboarding_screen_a_quick_word_before_you_connect_5a29015a">Пара слов перед подключением</string>
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">Тихий постоянный статус</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">О вас</string>
-    <string name="l10n_onboarding_screen_age_ff9f1ff3">Возраст</string>
     <string name="l10n_onboarding_screen_all_your_data_none_of_the_6fc6f26d">все ваши данные, никаких облачных сервисов</string>
     <string name="l10n_onboarding_screen_back_b52b36b7">Назад</string>
     <string name="l10n_onboarding_screen_bring_your_history_5b8775c9">Перенесите свою историю</string>
@@ -1510,7 +1508,6 @@
     <string name="l10n_settings_screen_a_transparent_cardiorespiratory_recipe_that_recovers_eebe00c2">Прозрачная кардиореспираторная методика, которая восстанавливает глубокий сон и REM лучше, чем прежняя V1 staging, and is now the default. It only changes how already-detected nights are split into stages (detection and scores are unchanged); turn it off to fall back to V1. Takes effect on the next nights staged.</string>
     <string name="l10n_settings_screen_about_6b21fb79">О приложении</string>
     <string name="l10n_settings_screen_advanced_4d064726">Дополнительно</string>
-    <string name="l10n_settings_screen_age_ff9f1ff3">Возраст</string>
     <string name="l10n_settings_screen_app_icon_abde7a74">Значок приложения</string>
     <string name="l10n_settings_screen_appearance_41def7a0">Внешний вид</string>
     <string name="l10n_settings_screen_reduce_motion_in_noop_59a6180d">Уменьшить анимацию в BioLog</string>
@@ -1919,8 +1916,6 @@
     <string name="onboarding_strap_bonded_battery">Ваш браслет сопряжён · заряд %1$d%%.</string>
     <string name="onboarding_strap_bonded_ready">Ваш браслет сопряжён и готов передавать данные.</string>
     <string name="onboarding_profile_subtitle">Чтобы ваши зоны, калории и оценки на устройстве считались от правильных чисел.</string>
-    <string name="onboarding_years">лет</string>
-    <string name="onboarding_age_accessibility">Возраст, %1$d лет</string>
     <string name="onboarding_sex">Пол</string>
     <string name="onboarding_male">Мужской</string>
     <string name="onboarding_female">Женский</string>
@@ -2314,7 +2309,6 @@
     <string name="today_vs_your_baseline">относительно вашей нормы</string>
     <string name="today_what_drove_charge">Что повлияло на Заряд</string>
     <string name="today_what_shaped_it">Что на это повлияло</string>
-    <string name="today_workouts_14_days">14 дней</string>
     <string name="today_workouts_activity">Активность</string>
     <string name="today_steps_headline_manual">Откалибровано вручную</string>
     <string name="today_steps_headline_calibrated">Оценка по %1$d дням, когда ваш телефон тоже считал</string>

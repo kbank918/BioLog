@@ -1325,18 +1325,6 @@ fun TodayScreen(
         val appleDaysCount = viewModel.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31").size
         val hcDaysCount = viewModel.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31").size
         footer = TodayFooterState(
-            // fillWorkoutHrFromStrap: imported sessions carry no HR, derive it from strap samples (#77).
-            // #510: strap-native rows now read HR under their OWN recording strap (inside the fill), so a 2nd
-            // WHOOP's workouts reconcile Avg HR + Effort from their own trace; imported rows keep the default.
-            // #1601: the ACTIVE strap id, not the "my-whoop" default — see the AppViewModel call site.
-            // Left defaulted, an imported row on a non-canonical install reads only the canonical id here
-            // while every other surface reads active ∪ canonical, so its Avg HR stays blank against a
-            // populated graph.
-            recentWorkouts = viewModel.repo.fillWorkoutHrFromStrap(
-                recentUnion,
-                strapDeviceId = viewModel.deviceId,
-                effortMethod = NoopPrefs.effortMethod(context),
-            ),
             whoopDays = days.size,
             whoopWorkouts = whoopWorkouts.size,
             appleDays = appleDaysCount,
@@ -1831,12 +1819,12 @@ fun TodayScreen(
                                 )
                             }
                         }
-                        // #991: TodayWorkoutsSection emits header + card as two siblings; spaced Column.
-                        TodaySection.WORKOUTS -> Column(
-                            modifier = Modifier.fillMaxWidth().staggeredAppear(stagger),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            TodayWorkoutsSection(footer.recentWorkouts, effortScale, onOpenWorkouts, onSelect = { selectedWorkoutRow = it })
+                        TodaySection.WORKOUTS -> Box(Modifier.fillMaxWidth().staggeredAppear(stagger)) {
+                            TodayActivitiesSection(
+                                viewModel, days, selectedDay, selectedDay == todayDate, effortScale,
+                                onSeeAll = onOpenWorkouts, onOpenSleep = onOpenSleep,
+                                onSelect = { selectedWorkoutRow = it },
+                            )
                         }
                         // HEART RATE, the live HR thread / trend card. #991: header + card in a Column.
                         TodaySection.HEART_RATE -> Column(
@@ -6977,73 +6965,122 @@ private fun WorkoutGlyph(icon: ImageVector, modifier: Modifier = Modifier) {
 
 // MARK: - Today footer sections
 
+/** The selected day's workouts and sleep, newest first. */
 @Composable
-private fun TodayWorkoutsSection(
-    workouts: List<WorkoutRow>,
+private fun TodayActivitiesSection(
+    viewModel: AppViewModel,
+    days: List<DailyMetric>,
+    selectedDay: LocalDate,
+    isToday: Boolean,
     effortScale: EffortScale,
     onSeeAll: () -> Unit,
+    onOpenSleep: () -> Unit,
     onSelect: (WorkoutRow) -> Unit,
 ) {
-    // Single column, newest first: the 2x2 grid truncated durations on narrow phones and read as
-    // unrelated stat tiles rather than a chronological feed. Full-width tiles have room for the
-    // kcal chip, so the #332 compactDelta workaround is no longer needed here.
-    val feed = lastWorkoutsFeed(workouts)
-    if (feed.isEmpty()) return
+    val context = LocalContext.current
+    // Null until read, so the empty line never flashes up first.
+    var activities by remember(selectedDay) { mutableStateOf<List<DayActivity>?>(null) }
+    LaunchedEffect(days, selectedDay) {
+        val zone = ZoneId.systemDefault()
+        val start = selectedDay.atStartOfDay(zone).toEpochSecond()
+        val next = selectedDay.plusDays(1).atStartOfDay(zone).toEpochSecond()
+        val repo = viewModel.repo
+        activities = dayActivities(
+            // Imported sessions carry no HR; derive it from the strap's own samples (#77, #1601).
+            workouts = repo.fillWorkoutHrFromStrap(
+                repo.workoutsAllSources(viewModel.deviceId, start, next),
+                strapDeviceId = viewModel.deviceId,
+                effortMethod = NoopPrefs.effortMethod(context),
+            ),
+            sleeps = repo.sleepSessionsUnion(viewModel.activeStrapId, start - 18 * 3600L, next),
+            dayStart = start,
+            nextDayStart = next,
+            habitualMidsleepSec = repo.habitualMidsleepSec(viewModel.activeStrapId),
+            nightAsleepMin = days.lastOrNull { it.day == selectedDay.toString() }?.totalSleepMin,
+        )
+    }
+    val shown = activities ?: return
 
-    // "Latest Workouts", not "Last": "Last" read as "final". Mirrored on iOS (TodayView). Lives in
-    // strings.xml (values + values-de) so the header is localizable like the nav labels.
     NoopCard(padding = Metrics.space16) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.today_latest_workouts), style = NoopType.title2, color = Palette.textPrimary)
-                    Text(uiString(R.string.today_workouts_14_days), style = NoopType.caption, color = Palette.textSecondary)
-                }
+                Text(
+                    uiString(if (isToday) R.string.today_activities_today else R.string.today_section_workouts),
+                    style = NoopType.title2, color = Palette.textPrimary, modifier = Modifier.weight(1f),
+                )
                 TextButton(onClick = onSeeAll) {
                     Text(uiString(R.string.today_see_all), style = NoopType.subhead, color = Palette.accent)
                 }
             }
-            // The tap opens the SAME read-only WorkoutDetailSheet the Workouts list uses (#1694).
-            feed.forEachIndexed { i, workout ->
+            if (shown.isEmpty()) {
+                Text(uiString(R.string.today_activities_empty), style = NoopType.subhead, color = Palette.textSecondary)
+            }
+            shown.forEachIndexed { i, activity ->
                 if (i > 0) HorizontalDivider(color = Palette.hairline)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(
-                            onClickLabel = uiString(R.string.today_action_show_workout),
-                            onClick = { onSelect(workout) },
-                        )
-                        .heightIn(min = 60.dp)
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Metrics.space12),
-                ) {
-                    Box(
-                        modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Palette.surfaceInset),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(sportIcon(workout.sport), contentDescription = null, tint = Palette.textPrimary, modifier = Modifier.size(20.dp))
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(WorkoutEditing.displaySport(workout.sport), style = NoopType.headline, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(workoutCaption(workout), style = NoopType.caption, color = Palette.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            listOfNotNull(
-                                localizedMetricValue(workoutDuration(workout)),
-                                workout.energyKcal?.let { "${it.roundToInt()} kcal" },
-                            ).joinToString(" · "),
-                            style = NoopType.caption, color = Palette.textSecondary,
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            workout.strain?.let { UnitFormatter.effortDisplay(it, effortScale) } ?: "–",
-                            style = NoopType.number(17f), color = Palette.textPrimary,
-                        )
-                        Text(uiString(R.string.today_metric_effort), style = NoopType.caption, color = Palette.textSecondary)
-                    }
+                when (activity) {
+                    is DayActivity.Sleep -> DayActivityRow(
+                        icon = Icons.Filled.Bedtime,
+                        title = uiString(if (activity.isNap) R.string.today_activity_nap else R.string.nav_sleep),
+                        detail = timeRange(activity.startTs, activity.endTs),
+                        value = hoursMinutes(activity.asleepMin ?: ((activity.endTs - activity.startTs) / 60.0)),
+                        valueLabel = uiString(
+                            if (activity.asleepMin != null) R.string.l10n_sleep_screen_asleep_b9692bbe else R.string.today_activity_in_bed,
+                        ),
+                        actionLabel = uiString(R.string.today_action_show_sleep),
+                        onClick = onOpenSleep,
+                    )
+                    // The tap opens the SAME read-only WorkoutDetailSheet the Workouts list uses (#1694).
+                    is DayActivity.Workout -> DayActivityRow(
+                        icon = sportIcon(activity.row.sport),
+                        title = WorkoutEditing.displaySport(activity.row.sport),
+                        detail = listOfNotNull(
+                            timeRange(activity.row.startTs, activity.row.endTs),
+                            localizedMetricValue(workoutDuration(activity.row)),
+                            activity.row.energyKcal?.let { "${it.roundToInt()} kcal" },
+                        ).joinToString(" · "),
+                        value = activity.row.strain?.let { UnitFormatter.effortDisplay(it, effortScale) } ?: "–",
+                        valueLabel = uiString(R.string.today_metric_effort),
+                        actionLabel = uiString(R.string.today_action_show_workout),
+                        onClick = { onSelect(activity.row) },
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DayActivityRow(
+    icon: ImageVector,
+    title: String,
+    detail: String,
+    value: String,
+    valueLabel: String,
+    actionLabel: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = actionLabel, onClick = onClick)
+            .heightIn(min = 60.dp)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Metrics.space12),
+    ) {
+        Box(
+            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Palette.surfaceInset),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = Palette.textPrimary, modifier = Modifier.size(20.dp))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = NoopType.headline, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detail, style = NoopType.caption, color = Palette.textSecondary)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(value, style = NoopType.number(17f), color = Palette.textPrimary)
+            Text(valueLabel, style = NoopType.caption, color = Palette.textSecondary)
         }
     }
 }
@@ -7713,8 +7750,6 @@ private fun localizedMetricValue(value: String): String = when (value) {
     else -> value
 }
 
-private val workoutDateFmt: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()).withZone(ZoneId.systemDefault())
 private val workoutTimeFmt: DateTimeFormatter =
     // Respect the device's 12-/24-hour locale (#337): "7:10 AM" where 12-hour is preferred, "19:10"
     // where 24-hour is, instead of forcing 24-hour on everyone.
@@ -7750,14 +7785,9 @@ private fun workoutDuration(row: WorkoutRow): String {
 }
 
 /** "d MMM · HH:mm–HH:mm" (#157); start-only when the end isn't after the start (zero/unknown span). */
-private fun workoutCaption(row: WorkoutRow): String {
-    val date = workoutDateFmt.format(Instant.ofEpochSecond(row.startTs))
-    val start = workoutTimeFmt.format(Instant.ofEpochSecond(row.startTs))
-    return if (row.endTs > row.startTs) {
-        "$date · $start - ${workoutTimeFmt.format(Instant.ofEpochSecond(row.endTs))}"
-    } else {
-        "$date · $start"
-    }
+private fun timeRange(startTs: Long, endTs: Long): String {
+    val start = workoutTimeFmt.format(Instant.ofEpochSecond(startTs))
+    return if (endTs > startTs) "$start - ${workoutTimeFmt.format(Instant.ofEpochSecond(endTs))}" else start
 }
 
 private fun grouped(value: Int): String =

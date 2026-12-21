@@ -49,6 +49,8 @@ object BackupSettingsCodec {
      */
     val WHITELIST: Map<String, Kind> = linkedMapOf(
         "profile.age" to Kind.INT,
+        "profile.birthday" to Kind.STRING,   // ISO date; wins over the whole-year age above
+        "profile.eyePrescription" to Kind.STRING,
         "profile.sex" to Kind.STRING,
         "profile.weightKg" to Kind.DOUBLE,
         "profile.heightCm" to Kind.DOUBLE,

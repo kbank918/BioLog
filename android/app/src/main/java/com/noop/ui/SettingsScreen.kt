@@ -212,6 +212,16 @@ class ProfileStore(private val prefs: SharedPreferences) {
             .putInt(KEY_AGE, yearsFromDob(v).coerceIn(AGE_MIN, AGE_MAX))
             .apply()
 
+    /** [dateOfBirthMillis] as the calendar date the user picks. */
+    internal var birthday: java.time.LocalDate
+        get() = java.time.Instant.ofEpochMilli(dateOfBirthMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        set(v) { dateOfBirthMillis = v.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
+
+    /** The user's glasses prescription, for reference only. Nothing computes with it. */
+    internal var eyePrescription: EyePrescription
+        get() = EyePrescription.decode(prefs.getString(KEY_EYE_PRESCRIPTION, null))
+        set(v) = prefs.edit().putString(KEY_EYE_PRESCRIPTION, v.encode()).apply()
+
     /** Set age by anchoring a date of birth `years` before today (the +/- stepper and backup restore
      *  both go through here, so age always flows from a DOB). Clamped to [AGE_MIN]..[AGE_MAX]. */
     fun setAge(years: Int) { dateOfBirthMillis = dobForAge(years.coerceIn(AGE_MIN, AGE_MAX)) }
@@ -404,6 +414,8 @@ class ProfileStore(private val prefs: SharedPreferences) {
         // `profile.age` key (the whitelist carries an Int, not a Date). A never-touched profile
         // (neither key set) still stays out of the snapshot.
         if (prefs.contains(KEY_DOB) || prefs.contains(KEY_AGE)) out["profile.age"] = age
+        if (prefs.contains(KEY_DOB)) out["profile.birthday"] = birthday.toString()
+        if (prefs.contains(KEY_EYE_PRESCRIPTION)) out["profile.eyePrescription"] = eyePrescription.encode()
         if (prefs.contains(KEY_SEX)) out["profile.sex"] = sex
         if (prefs.contains(KEY_WEIGHT)) out["profile.weightKg"] = weightKg
         if (prefs.contains(KEY_HEIGHT)) out["profile.heightCm"] = heightCm
@@ -421,10 +433,15 @@ class ProfileStore(private val prefs: SharedPreferences) {
      * through the property setters, so the usual range clamps apply.
      */
     fun applyBackup(values: Map<String, Any>) {
-        // #146: a restore carries only an Int age. Route it through setAge so the restored age
+        // #146: an older backup carries only an Int age. Route it through setAge so the restored age
         // re-anchors this device's DOB (clearing any stale local DOB) and then advances on its own —
         // the deterministic twin of the Apple side clearing `profile.dateOfBirth` on apply.
         (values["profile.age"] as? Number)?.let { setAge(it.toInt()) }
+        // The real birthday, when the backup has one, replaces that approximation.
+        (values["profile.birthday"] as? String)
+            ?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+            ?.let { birthday = it }
+        (values["profile.eyePrescription"] as? String)?.let { eyePrescription = EyePrescription.decode(it) }
         (values["profile.sex"] as? String)?.let { sex = it }
         (values["profile.weightKg"] as? Number)?.let { weightKg = it.toDouble() }
         (values["profile.heightCm"] as? Number)?.let { heightCm = it.toDouble() }
@@ -449,6 +466,7 @@ class ProfileStore(private val prefs: SharedPreferences) {
         /** Keys a background Health Connect import may rewrite while Settings is open. */
         internal val HEALTH_CONNECT_WEIGHT_KEYS = setOf(KEY_WEIGHT, KEY_USE_HC_WEIGHT, KEY_HC_WEIGHT_DAY)
         private const val KEY_HEIGHT = "height_cm"
+        private const val KEY_EYE_PRESCRIPTION = "eye_prescription"
         private const val KEY_WAIST = "waist_cm"
         private const val KEY_HRMAX = "hr_max_override"
         private const val KEY_HR_ZONE_THRESHOLDS = "hr_zone_thresholds"
@@ -466,8 +484,8 @@ class ProfileStore(private val prefs: SharedPreferences) {
         private const val KEY_STEPS_MANUAL_COEFF = "steps_manual_coefficient"
         private const val KEY_STEPS_HAS_MOTION = "steps_has_banked_motion"
 
-        private const val AGE_MIN = 13
-        private const val AGE_MAX = 100
+        internal const val AGE_MIN = 13
+        internal const val AGE_MAX = 100
         private const val WEIGHT_MIN = 30.0
         private const val WEIGHT_MAX = 250.0
         private const val HEIGHT_MIN = 120.0
@@ -1000,16 +1018,8 @@ fun SettingsScreen(
             blurb = "These power your heart-rate zones, calorie estimates and recovery baselines. Keep them accurate.",
         ) {
             Column {
-                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_age_ff9f1ff3)) {
-                    StepperField(
-                        value = profile.age.toString(),
-                        accessibility = "Age, ${profile.age} years",
-                        // #146: age is derived from a stored date of birth, so it advances on its own. The
-                        // stepper re-anchors the DOB via setAge (which clamps to 13..100 — age feeds the
-                        // Fitness Age + Vitality engines that gate on age > 0, so it must never go 0/negative).
-                        onMinus = { mutate { profile.setAge(profile.age - 1) } },
-                        onPlus = { mutate { profile.setAge(profile.age + 1) } },
-                    )
+                SettingsFormRow(label = uiString(R.string.profile_birthday)) {
+                    BirthdayField(profile) { mutate { profile.birthday = it } }
                 }
                 SettingsRowDivider()
                 SettingsFormRow(label = uiString(R.string.l10n_settings_screen_sex_e301dd60)) {
@@ -1290,6 +1300,8 @@ fun SettingsScreen(
                 )
             }
         }
+
+        EyePrescriptionCard(profile.eyePrescription) { mutate { profile.eyePrescription = it } }
 
         // --- Daily cycle ---
         SettingsCard(

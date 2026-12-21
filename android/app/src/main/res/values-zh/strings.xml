@@ -54,7 +54,6 @@
     <string name="action_start_workout">开始运动</string>
     <string name="action_log_journal">记录日志</string>
     <string name="action_breathe">深呼吸</string>
-    <string name="today_latest_workouts">近期运动</string>
     <string name="today_customize_title">自定义“今天”</string>
     <string name="today_customize_action">自定义</string>
     <string name="today_customize_description">重新排序已显示内容，或将某个部分移至“已隐藏”而不删除。</string>
@@ -693,7 +692,6 @@
     <string name="l10n_onboarding_screen_a_quick_word_before_you_connect_5a29015a">连接手环前的一点小说明</string>
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">安静持续地关注你的状态</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">关于您</string>
-    <string name="l10n_onboarding_screen_age_ff9f1ff3">年龄</string>
     <string name="l10n_onboarding_screen_all_your_data_none_of_the_6fc6f26d">掌控您的所有数据，远离云端泄露</string>
     <string name="l10n_onboarding_screen_back_b52b36b7">返回</string>
     <string name="l10n_onboarding_screen_bring_your_history_5b8775c9">导入历史数据</string>
@@ -1430,7 +1428,6 @@
     <string name="l10n_settings_screen_a_transparent_cardiorespiratory_recipe_that_recovers_eebe00c2">一种透明公开的心肺计算公式，它在深睡和 REM（快速眼动）睡眠阶段的恢复效果预估上，表现得比旧版算法更好 V1 staging, and is now the default. It only changes how already-detected nights are split into stages (detection and scores are unchanged); turn it off to fall back to V1. Takes effect on the next nights staged.</string>
     <string name="l10n_settings_screen_about_6b21fb79">关于</string>
     <string name="l10n_settings_screen_advanced_4d064726">高级选项</string>
-    <string name="l10n_settings_screen_age_ff9f1ff3">年龄</string>
     <string name="l10n_settings_screen_app_icon_abde7a74">App 图标</string>
     <string name="l10n_settings_screen_appearance_41def7a0">外观设置</string>
     <string name="l10n_settings_screen_reduce_motion_in_noop_59a6180d">减少 BioLog 中的动态效果</string>
@@ -1846,8 +1843,6 @@
     <string name="onboarding_strap_bonded_battery">你的手环已配对 · 电量 %1$d%%。</string>
     <string name="onboarding_strap_bonded_ready">你的手环已配对，可以开始传输数据。</string>
     <string name="onboarding_profile_subtitle">确保心率区间、卡路里和设备端评分从正确的数据开始计算。</string>
-    <string name="onboarding_years">岁</string>
-    <string name="onboarding_age_accessibility">年龄，%1$d 岁</string>
     <string name="onboarding_sex">性别</string>
     <string name="onboarding_male">男性</string>
     <string name="onboarding_female">女性</string>
@@ -2276,7 +2271,6 @@
     <string name="today_vs_your_baseline">与你的基线相比</string>
     <string name="today_what_drove_charge">能量影响因素</string>
     <string name="today_what_shaped_it">影响因素</string>
-    <string name="today_workouts_14_days">14 天</string>
     <string name="today_workouts_activity">活动</string>
     <string name="today_steps_headline_manual">手动校准</string>
     <string name="today_steps_headline_calibrated">根据手机同时记录的 %1$d 天估算</string>

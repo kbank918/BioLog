@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.BloodPressureRecord
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseRouteResult
@@ -25,9 +26,12 @@ import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import com.noop.analytics.FitnessAgeEngine
 import com.noop.analytics.HydrationStore
+import com.noop.analytics.LabBookProjection
+import com.noop.analytics.LabMarkerCategory
 import com.noop.analytics.RouteMath
 import com.noop.data.AppleDaily
 import com.noop.data.DailyMetric
+import com.noop.data.LabMarkerRow
 import com.noop.data.ImportSummary
 import com.noop.data.MetricSeriesRow
 import com.noop.data.SleepSession
@@ -134,6 +138,7 @@ object HealthConnectImporter {
                 WeightRecord::class,
                 BodyFatRecord::class,
                 LeanBodyMassRecord::class,
+                BloodPressureRecord::class,
             ),
         ),
     }
@@ -251,6 +256,17 @@ object HealthConnectImporter {
         val asked = askedPermissions(context) + permissionsFor(categories)
         prefs(context).edit().putString(PERMISSION_SIGNATURE_KEY, asked.sorted().joinToString(",")).apply()
     }
+
+    /** The Lab Book pair for one cuff reading. The id is fixed by its time, so a re-import adds nothing. */
+    internal fun bloodPressureRows(epoch: Long, day: String, systolic: Double, diastolic: Double): List<LabMarkerRow> =
+        listOf(LabBookProjection.BP_SYSTOLIC_KEY to systolic, LabBookProjection.BP_DIASTOLIC_KEY to diastolic)
+            .map { (key, value) ->
+                LabMarkerRow(
+                    id = "$HC_DEVICE-$key-$epoch", deviceId = WHOOP, markerKey = key,
+                    category = LabMarkerCategory.BLOOD_PRESSURE.raw, day = day, takenAt = epoch,
+                    value = value, unit = "mmHg", source = HC_DEVICE,
+                )
+            }
 
     internal fun unaskedPermissions(
         asked: Set<String>,
@@ -387,6 +403,7 @@ object HealthConnectImporter {
         // zero and wipe 30 days of imported water.
         var hydrationReadOk: Boolean
 
+        val bloodPressure = ArrayList<LabMarkerRow>()
         val workouts = ArrayList<WorkoutRow>()
         // #1002: each workout's day key, computed at READ time while the record's own zone offset is
         // still in hand. WorkoutRow carries only epoch seconds, so re-deriving the key later would
@@ -527,6 +544,15 @@ object HealthConnectImporter {
                     b.leanMassKg = r.mass.inKilograms
                     b.leanMassTs = r.time.epochSecond
                 }
+            }
+            // --- Blood pressure -> the Lab Book's paired markers, one pair per reading ---
+            readSelected(BloodPressureRecord::class) { r ->
+                bloodPressure += bloodPressureRows(
+                    epoch = r.time.epochSecond,
+                    day = dayOf(r.time, r.zoneOffset),
+                    systolic = r.systolic.inMillimetersOfMercury,
+                    diastolic = r.diastolic.inMillimetersOfMercury,
+                )
             }
             // --- Exercise sessions -> WorkoutRow(source="health-connect") ---
             readSelected(ExerciseSessionRecord::class) { r ->
@@ -726,7 +752,16 @@ object HealthConnectImporter {
             }
         }
 
-        if (acc.isEmpty() && workouts.isEmpty()) {
+        // Before the bail below for the same reason as water: a cuff may be the only thing sharing data.
+        if (bloodPressure.isNotEmpty()) {
+            try {
+                repo.upsertLabMarkers(bloodPressure)
+            } catch (e: Exception) {
+                return ImportSummary.failure(SOURCE, "Saving Health Connect data failed: ${e.message}")
+            }
+        }
+
+        if (acc.isEmpty() && workouts.isEmpty() && bloodPressure.isEmpty()) {
         // #1735: record that an import RAN and what it brought. "Hours after a ride it still is not
         // there" cannot be told from "Health Connect never imported it" without this: the log had per-source
         // row counts but nothing about WHEN they last moved. Mirrors the sync.lastWriteOkAt pattern the
@@ -877,6 +912,7 @@ object HealthConnectImporter {
             if (appleRows.isNotEmpty()) put("appleDaily", appleRows.size)
             if (dailyRows.isNotEmpty()) put("dailyMetric", dailyRows.size)
             if (workouts.isNotEmpty()) put("workout", workouts.size)
+            if (bloodPressure.isNotEmpty()) put("bloodPressure", bloodPressure.size / 2)
         }
 
         // Day range across everything we touched (aggregates + workout start days).

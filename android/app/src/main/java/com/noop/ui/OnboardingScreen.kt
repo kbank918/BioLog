@@ -664,11 +664,9 @@ private fun ProfileStep() {
 
     // Wheel-picker option lists — replace the +/- stepper tap-spamming with a tap-to-scroll selector. The
     // stored profile stays SI; Weight/Height option labels re-format per the live unit system, and the
-    // picker maps the chosen index back to SI on select. Age is 13..100 (matches setAge's clamp).
-    val ageSteps = remember { (13..100).toList() }
+    // picker maps the chosen index back to SI on select.
     val weightSteps = remember { generateSequence(30.0) { it + 0.5 }.takeWhile { it <= 250.0001 }.toList() }
     val heightSteps = remember { (120..230).toList() }
-    val ageOptions = remember { ageSteps.map { "$it" } }
     val weightOptions = remember(unitSystem) { weightSteps.map { UnitFormatter.massFromKilograms(it, unitSystem) } }
     val heightOptions = remember(unitSystem) { heightSteps.map { UnitFormatter.heightFromCentimeters(it.toDouble(), unitSystem) } }
 
@@ -678,17 +676,8 @@ private fun ProfileStep() {
     ) {
         NoopCard(padding = 18.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                ProfileFieldRow(label = uiString(R.string.l10n_onboarding_screen_age_ff9f1ff3)) {
-                    WheelPickerField(
-                        value = "${profile.age}",
-                        unit = uiString(R.string.onboarding_years),
-                        accessibility = uiString(R.string.onboarding_age_accessibility, profile.age),
-                        options = ageOptions,
-                        selectedIndex = ageSteps.indexOf(profile.age).coerceAtLeast(0),
-                        dialogTitle = uiString(R.string.l10n_onboarding_screen_age_ff9f1ff3),
-                        // #146: age derives from a stored date of birth; setAge re-anchors it (clamped 13..100).
-                        onSelected = { mutate { profile.setAge(ageSteps[it]) } },
-                    )
+                ProfileFieldRow(label = uiString(R.string.profile_birthday)) {
+                    BirthdayField(profile) { mutate { profile.birthday = it } }
                 }
                 ThinDivider()
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -155,7 +155,6 @@
 
     <!-- Today screen: header of the workouts feed. Renamed from "Last Workouts" ("Last" read as
          "final", #34/#53 follow-up); wording mirrored on iOS in Localizable.xcstrings. -->
-    <string name="today_latest_workouts">Latest Workouts</string>
     <string name="today_customize_title">Customize Today</string>
     <string name="today_customize_action">Customize</string>
     <string name="today_customize_description">Reorder what is shown, or move a section to Hidden without deleting it.</string>
@@ -509,7 +508,7 @@
     <string name="health_connect_category_activity">Activity</string>
     <string name="health_connect_category_activity_detail">Steps, calories, workouts, distance, and VO₂ max</string>
     <string name="health_connect_category_body_composition">Body composition</string>
-    <string name="health_connect_category_body_composition_detail">Weight, body fat, and lean mass</string>
+    <string name="health_connect_category_body_composition_detail">Weight, body fat, lean mass, and blood pressure</string>
     <string name="l10n_data_sources_screen_import_apple_health_export_533fca27">Import Apple Health export…</string>
     <string name="l10n_data_sources_screen_import_from_health_connect_35d55e21">Import from Health Connect</string>
     <string name="l10n_data_sources_screen_import_lifting_log_8fac7b68">Import lifting log…</string>
@@ -839,7 +838,6 @@
     <string name="l10n_onboarding_screen_a_quick_word_before_you_connect_5a29015a">A quick word before you connect</string>
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">A quiet, ongoing status</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">About you</string>
-    <string name="l10n_onboarding_screen_age_ff9f1ff3">Age</string>
     <string name="l10n_onboarding_screen_all_your_data_none_of_the_6fc6f26d">all your data, none of the cloud</string>
     <string name="l10n_onboarding_screen_back_b52b36b7">Back</string>
     <string name="l10n_onboarding_screen_bring_your_history_5b8775c9">Bring your history</string>
@@ -1590,7 +1588,6 @@
     <string name="l10n_settings_screen_a_transparent_cardiorespiratory_recipe_that_recovers_eebe00c2">A transparent cardiorespiratory recipe that recovers deep and REM better than the older V1 staging, and is now the default. It only changes how already-detected nights are split into stages (detection and scores are unchanged); turn it off to fall back to V1. Takes effect on the next nights staged.</string>
     <string name="l10n_settings_screen_about_6b21fb79">About</string>
     <string name="l10n_settings_screen_advanced_4d064726">Advanced</string>
-    <string name="l10n_settings_screen_age_ff9f1ff3">Age</string>
     <string name="l10n_settings_screen_app_icon_abde7a74">App icon</string>
     <string name="l10n_settings_screen_appearance_41def7a0">Appearance</string>
     <string name="l10n_settings_screen_reduce_motion_in_noop_59a6180d">Reduce motion in BioLog</string>
@@ -2060,8 +2057,6 @@
     <string name="onboarding_strap_bonded_battery">Your strap is bonded · %1$d%% battery.</string>
     <string name="onboarding_strap_bonded_ready">Your strap is bonded and ready to stream.</string>
     <string name="onboarding_profile_subtitle">So your zones, calories and on-device scoring start from the right numbers.</string>
-    <string name="onboarding_years">yrs</string>
-    <string name="onboarding_age_accessibility">Age, %1$d years</string>
     <string name="onboarding_sex">Sex</string>
     <string name="onboarding_male">Male</string>
     <string name="onboarding_female">Female</string>
@@ -2310,7 +2305,7 @@
     <string name="today_section_live_session">Start session</string>
     <string name="today_section_synthesis">Synthesis</string>
     <string name="today_section_key_metrics">Key Metrics</string>
-    <string name="today_section_workouts">Workouts</string>
+    <string name="today_section_workouts">Activities</string>
     <string name="today_section_heart_rate">Heart Rate</string>
     <string name="today_section_recovery_vitals">Health monitor</string>
     <string name="today_section_your_cards">Your Cards</string>
@@ -2474,7 +2469,6 @@
     <string name="today_vs_your_baseline">vs your baseline</string>
     <string name="today_what_drove_charge">What drove Recovery</string>
     <string name="today_what_shaped_it">What shaped it</string>
-    <string name="today_workouts_14_days">14 days</string>
     <string name="today_workouts_activity">Activity</string>
     <string name="today_steps_headline_manual">Calibrated by hand</string>
     <string name="today_steps_headline_calibrated">Estimated from %1$d days your phone also counted</string>
@@ -2930,10 +2924,6 @@
     <string name="checkin_energy_okay">Okay</string>
     <string name="checkin_energy_good">Good</string>
     <string name="checkin_energy_great">Great</string>
-    <string name="checkin_unwell">Unwell</string>
-    <string name="checkin_alcohol">Alcohol</string>
-    <string name="checkin_late_caffeine">Late caffeine</string>
-    <string name="checkin_travel">Travel</string>
     <string name="checkin_note">Optional. This never changes your scores.</string>
     <string name="checkin_full_journal">Full journal</string>
     <string name="explore_metric_energy">Energy</string>
@@ -2951,4 +2941,36 @@
     <string name="chart_range_caption">%1$d readings · %2$s</string>
     <string name="chart_range_caption_old">%1$d readings · nothing recent, ends %2$s</string>
     <string name="chart_range_not_enough">Try another range to see this trend.</string>
+    <string name="today_activities_today">Today\'s activities</string>
+    <string name="today_activities_empty">Nothing recorded for this day yet.</string>
+    <string name="today_activity_in_bed">In bed</string>
+    <string name="today_activity_nap">Nap</string>
+    <string name="today_action_show_sleep">Show sleep</string>
+    <string name="checkin_magnesium">Magnesium</string>
+    <string name="checkin_hydrated">Hydrated</string>
+    <string name="checkin_fatigue">Fatigue</string>
+    <string name="checkin_headache">Headache</string>
+    <string name="profile_birthday">Birthday</string>
+    <string name="profile_years_old">%1$d years old</string>
+    <string name="profile_eye_title">Eye prescription</string>
+    <string name="profile_eye_blurb">Copy the numbers from your glasses prescription. Kept for reference only.</string>
+    <string name="profile_eye_right">Right eye</string>
+    <string name="profile_eye_left">Left eye</string>
+    <string name="profile_eye_not_set">Not set</string>
+    <string name="action_device_reading">Add a health reading</string>
+    <string name="device_card_title">My devices</string>
+    <string name="device_card_detail">Type in what your device shows.</string>
+    <string name="device_bp">Blood pressure</string>
+    <string name="device_bp_detail">Systolic, diastolic, pulse</string>
+    <string name="device_scale">Body scale</string>
+    <string name="device_scale_detail">Weight, fat, muscle, water, bone</string>
+    <string name="device_ecg">ECG</string>
+    <string name="device_ecg_detail">Heart rate and the result shown</string>
+    <string name="device_nerve">Nerve check</string>
+    <string name="device_nerve_detail">Your nerve score</string>
+    <string name="device_sheet_hint">Leave a box empty if your device doesn\'t show it.</string>
+    <string name="device_ecg_result_hint">e.g. Normal sinus rhythm</string>
+    <string name="device_date">Date</string>
+    <string name="device_note">Note (optional)</string>
+    <string name="device_save">Save</string>
 </resources>

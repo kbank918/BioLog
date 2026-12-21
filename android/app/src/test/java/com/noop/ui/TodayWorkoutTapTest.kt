@@ -6,12 +6,12 @@ import org.junit.Test
 import java.io.File
 
 /**
- * #1694: the Today "Latest Workouts" tiles open the SAME read-only detail the Workouts list opens.
+ * #1694: the workouts in Today's activities open the SAME read-only detail the Workouts list opens.
  *
  * Compose wiring has no logic function to assert against, so this reads the sources — the idiom
  * [ResolvedSeriesCallSiteAuditTest] already uses. What it pins is not cosmetic:
  *
- * The Today sections are LazyColumn items. Hosting the sheet inside [TodayWorkoutsSection] compiles and
+ * The Today sections are LazyColumn items. Hosting the sheet inside [TodayActivitiesSection] compiles and
  * looks correct, but a disposed item takes an open sheet down with it, so the sheet MUST stay at screen
  * level — which is also where every other Today dialog lives. That mistake is invisible to a compiler
  * and to every other test in this suite.
@@ -33,8 +33,8 @@ class TodayWorkoutTapTest {
      * raw substring search matches the prose describing the code rather than the code.
      */
     private fun workoutsSectionBody(source: String): String {
-        val start = source.indexOf("private fun TodayWorkoutsSection(")
-        assertTrue("TodayWorkoutsSection not found", start > 0)
+        val start = source.indexOf("private fun TodayActivitiesSection(")
+        assertTrue("TodayActivitiesSection not found", start > 0)
         val next = source.indexOf("\n@Composable", start)
         val body = source.substring(start, if (next > start) next else source.length)
         return body.lines().joinToString("\n") { it.substringBefore("//") }
@@ -43,8 +43,8 @@ class TodayWorkoutTapTest {
     @Test
     fun tilesAreClickableAndReportTheTappedRow() {
         val body = workoutsSectionBody(todayScreenKt())
-        assertTrue("the feed tiles must be clickable", body.contains(".clickable("))
-        assertTrue("a tap must report the row it was on", body.contains("onSelect(workout)"))
+        assertTrue("the feed tiles must be clickable", body.contains("onClick = "))
+        assertTrue("a tap must report the row it was on", body.contains("onSelect(activity.row)"))
         assertTrue(
             "the tap needs an accessibility action label, like the Sources row beside it",
             body.contains("R.string.today_action_show_workout"),
@@ -80,21 +80,14 @@ class TodayWorkoutTapTest {
     }
 
     /**
-     * #1702: both platforms must window the feed to the same 14 days, and iOS must do it AT THE SECTION.
+     * #1702: iOS must window the feed to 14 days AT THE SECTION. (Android shows one day: DayActivitiesTest.)
      *
      * `workouts` on TodayView is shared: the Data Sources Apple-workout count and the HR chart's sport
      * glyphs both read it and are all-time by design. Windowing the array at its source would compile,
      * look correct, and silently shrink two unrelated numbers on the same screen.
      */
     @Test
-    fun bothPlatformsWindowTheFeedToTheSameFourteenDays() {
-        val kotlin = File(repoRoot(), "android/app/src/main/java/com/noop/ui/TodayMetricsLogic.kt").readText()
-        assertTrue(
-            "Android's feed contract must stay the 14-day window iOS is pinned to",
-            todayScreenKt().contains(".minusDays(13)"),
-        )
-        assertTrue("lastWorkoutsFeed must remain the Android feed contract", kotlin.contains("fun lastWorkoutsFeed"))
-
+    fun iosWindowsTheFeedToFourteenDays() {
         val swift = File(repoRoot(), "Strand/Screens/TodayView.swift").readText()
         assertTrue(
             "iOS must window with the same 13-days-back-from-start-of-day cutoff",

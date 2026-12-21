@@ -41,10 +41,10 @@ import kotlinx.coroutines.launch
 
 /** The check-in's four toggles, each saved as the answer to an existing journal question. */
 private val CHECK_IN_TAGS = listOf(
-    R.string.checkin_unwell to "Did you feel sick or ill?",
-    R.string.checkin_alcohol to "Did you drink any alcohol?",
-    R.string.checkin_late_caffeine to "Did you have caffeine late in the day?",
-    R.string.checkin_travel to "Did you travel?",
+    R.string.checkin_magnesium to "Did you take magnesium?",
+    R.string.checkin_hydrated to "Did you stay hydrated?",
+    R.string.checkin_fatigue to "Did you feel fatigued?",
+    R.string.checkin_headache to "Did you have a headache?",
 )
 
 /** Five words over the 1–10 scale, two steps each. */

@@ -65,7 +65,7 @@ import java.util.UUID
 // NON-CLINICAL: captures only what the user types. The reference field is theirs, shown
 // back verbatim — NOOP defines no ranges and asserts no normality.
 
-private const val EDITOR_STRAP_DEVICE_ID = "my-whoop"
+internal const val EDITOR_STRAP_DEVICE_ID = "my-whoop"
 
 @Composable
 fun MarkerEditorScreen(
@@ -283,8 +283,10 @@ fun MarkerEditorScreen(
 private fun CatalogList(search: String, onPick: (MarkerDefinition) -> Unit) {
     val q = search.trim().lowercase()
     val filtered = remember(q) {
-        if (q.isEmpty()) MarkerCatalog.builtIn
-        else MarkerCatalog.builtIn.filter { it.displayName.lowercase().contains(q) || it.key.contains(q) }
+        // This form takes a number; the ECG result is words and has its own form.
+        MarkerCatalog.builtIn.filter {
+            it.key != MarkerCatalog.ECG_RESULT_KEY && (it.displayName.lowercase().contains(q) || it.key.contains(q))
+        }
     }
     // No inner verticalScroll — the enclosing bottom sheet already scrolls (a nested same-axis
     // scroll would conflict). The list renders in full inside that single scroll.
@@ -317,7 +319,7 @@ private fun CatalogList(search: String, onPick: (MarkerDefinition) -> Unit) {
 // MARK: - Date row (opens a DatePickerDialog capped at today)
 
 @Composable
-private fun DateRow(millis: Long, onPick: (Long) -> Unit) {
+internal fun DateRow(millis: Long, onPick: (Long) -> Unit) {
     val context = LocalContext.current
     val cal = remember(millis) { Calendar.getInstance().apply { timeInMillis = millis } }
     val label = remember(millis) { SimpleDateFormat("d MMM yyyy", Locale.US).format(java.util.Date(millis)) }
@@ -353,7 +355,7 @@ private fun DateRow(millis: Long, onPick: (Long) -> Unit) {
 // MARK: - Small field builders
 
 @Composable
-private fun EditorField(label: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun EditorField(label: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Overline(label)
         content()
@@ -361,7 +363,7 @@ private fun EditorField(label: String, modifier: Modifier = Modifier, content: @
 }
 
 @Composable
-private fun EditorTextField(value: String, onChange: (String) -> Unit, placeholder: String) {
+internal fun EditorTextField(value: String, onChange: (String) -> Unit, placeholder: String) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
@@ -373,14 +375,14 @@ private fun EditorTextField(value: String, onChange: (String) -> Unit, placehold
 }
 
 @Composable
-private fun NumberBox(value: String, onChange: (String) -> Unit, placeholder: String, unit: String) {
+internal fun NumberBox(value: String, onChange: (String) -> Unit, placeholder: String, unit: String) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         placeholder = { Text(placeholder, style = NoopType.body, color = Palette.textTertiary) },
         trailingIcon = { Text(unit, style = NoopType.footnote, color = Palette.textTertiary, modifier = Modifier.padding(end = 10.dp)) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         colors = editorFieldColors(),
         modifier = Modifier.fillMaxWidth(),
     )
@@ -443,5 +445,5 @@ object MarkerUnits {
 }
 
 /** "yyyy-MM-dd" LOCAL day key for the reading's takenAt millis (the projection key). */
-private fun labDayKey(millis: Long): String =
+internal fun labDayKey(millis: Long): String =
     SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date(millis))

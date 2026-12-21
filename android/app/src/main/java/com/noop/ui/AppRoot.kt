@@ -816,6 +816,8 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
         if (showQuickActions) {
             ModalBottomSheet(
                 onDismissRequest = { showQuickActions = false },
+                // Full height, or the half-open sheet cuts off its last rows.
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 containerColor = Palette.surfaceRaised,
                 contentColor = Palette.textPrimary,
             ) {
@@ -1238,6 +1240,7 @@ private val quickActions: List<QuickAction> = listOf(
     QuickAction(R.string.action_live_hr, Destination.Live.icon, Destination.Live.route),
     QuickAction(R.string.action_start_workout, Icons.Filled.FitnessCenter, Destination.Workouts.route),
     QuickAction(R.string.action_log_journal, Icons.Filled.Edit, Destination.Insights.route),
+    QuickAction(R.string.action_device_reading, Icons.Filled.MonitorHeart, Destination.LabBook.route),
     QuickAction(R.string.action_breathe, Icons.Filled.Air, Destination.Breathe.route),
     QuickAction(R.string.nav_more, Icons.Filled.MoreHoriz, Destination.More.route),
 )

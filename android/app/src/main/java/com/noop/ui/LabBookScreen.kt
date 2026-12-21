@@ -109,6 +109,7 @@ fun LabBookScreen(vm: AppViewModel) {
 
     // Sheets.
     var showEditor by remember { mutableStateOf(false) }
+    var deviceForm by remember { mutableStateOf<DeviceForm?>(null) }
     var showDisclaimer by remember { mutableStateOf(false) }
     var detailKey by remember { mutableStateOf<String?>(null) }
 
@@ -165,6 +166,8 @@ fun LabBookScreen(vm: AppViewModel) {
         title = uiString(R.string.l10n_lab_book_screen_lab_book_f966c140),
         subtitle = "Your bloods, BP and body numbers. Kept private, on this phone.",
     ) {
+        item { DeviceReadingsCard { deviceForm = it } }
+
         // Header card: count + scope + add action.
         item {
         NoopCard(padding = 18.dp, tint = Palette.metricCyan) {
@@ -208,6 +211,40 @@ fun LabBookScreen(vm: AppViewModel) {
         }
         }
 
+        item {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        when {
+            !loaded -> {
+                Text(uiString(R.string.l10n_lab_book_screen_reading_your_logbook_e31992b0), style = NoopType.subhead, color = Palette.textTertiary)
+            }
+            markers.isEmpty() -> {
+                NoopCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(uiString(R.string.l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed), style = NoopType.headline, color = Palette.textPrimary)
+                        Text(
+                            uiString(R.string.l10n_lab_book_screen_type_in_a_blood_pressure_reading_c276d418),
+                            style = NoopType.subhead,
+                            color = Palette.textSecondary,
+                        )
+                    }
+                }
+            }
+            else -> {
+                for (category in orderedCategories(markers)) {
+                    val keys = markerKeys(markers, category)
+                    SectionHeader(
+                        title = category.displayName,
+                        overline = if (keys.size == 1) "1 marker" else "${keys.size} markers",
+                    )
+                    for (key in keys) {
+                        MarkerRow(key = key, readings = readingsFor(markers, key)) { detailKey = key }
+                    }
+                }
+            }
+        }
+        }
+        }
+
         // Import entry — the Phase-2 markers CSV importer (LabMarkerCsvImport): (date, marker,
         // value, unit) rows with tolerant headers, catalog + custom marker mapping, and
         // skip-and-count on anything unreadable. Twin of LabBookView's importCard.
@@ -247,38 +284,6 @@ fun LabBookScreen(vm: AppViewModel) {
         }
         }
 
-        item {
-        when {
-            !loaded -> {
-                Text(uiString(R.string.l10n_lab_book_screen_reading_your_logbook_e31992b0), style = NoopType.subhead, color = Palette.textTertiary)
-            }
-            markers.isEmpty() -> {
-                NoopCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(uiString(R.string.l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed), style = NoopType.headline, color = Palette.textPrimary)
-                        Text(
-                            uiString(R.string.l10n_lab_book_screen_type_in_a_blood_pressure_reading_c276d418),
-                            style = NoopType.subhead,
-                            color = Palette.textSecondary,
-                        )
-                    }
-                }
-            }
-            else -> {
-                for (category in orderedCategories(markers)) {
-                    val keys = markerKeys(markers, category)
-                    SectionHeader(
-                        title = category.displayName,
-                        overline = if (keys.size == 1) "1 marker" else "${keys.size} markers",
-                    )
-                    for (key in keys) {
-                        MarkerRow(key = key, readings = readingsFor(markers, key)) { detailKey = key }
-                    }
-                }
-            }
-        }
-        }
-
         // Always-visible disclaimer footnote + link.
         item {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -300,6 +305,20 @@ fun LabBookScreen(vm: AppViewModel) {
     }
 
     // --- Sheets ---
+    deviceForm?.let { form ->
+        DeviceReadingSheet(
+            form = form,
+            onDismiss = { deviceForm = null },
+            onSave = { rows ->
+                scope.launch {
+                    vm.repo.upsertLabMarkers(rows)
+                    reloadSeq++
+                }
+                deviceForm = null
+            },
+        )
+    }
+
     if (showEditor) {
         MarkerEditorScreen(
             onDismiss = { showEditor = false },
@@ -663,13 +682,16 @@ private fun orderedCategories(markers: List<LabMarkerRow>): List<LabMarkerCatego
     val present = markers.map { LabMarkerCategory.fromRaw(it.category) }.toSet()
     val order = listOf(
         LabMarkerCategory.BLOOD_PANEL, LabMarkerCategory.BLOOD_PRESSURE, LabMarkerCategory.BODY_MEASUREMENT,
-        LabMarkerCategory.IMAGING, LabMarkerCategory.APPOINTMENT_NOTE, LabMarkerCategory.OTHER,
+        LabMarkerCategory.DEVICE_CHECK, LabMarkerCategory.IMAGING, LabMarkerCategory.APPOINTMENT_NOTE,
+        LabMarkerCategory.OTHER,
     )
     return order.filter { present.contains(it) }
 }
 
 private fun markerKeys(markers: List<LabMarkerRow>, category: LabMarkerCategory): List<String> =
-    markers.filter { it.category == category.raw }.map { it.markerKey }.toSet().sortedBy { displayName(it) }
+    markers.filter { it.category == category.raw }.map { it.markerKey }.toSet()
+        // The catalogue order reads naturally (systolic, then diastolic); custom markers follow by name.
+        .sortedWith(compareBy({ MarkerCatalog.position(it) }, { displayName(it) }))
 
 private fun valueLabel(key: String, row: LabMarkerRow): String =
     row.value?.let { "${formatValue(it, key)} ${row.unit}" } ?: (row.valueText ?: "—")

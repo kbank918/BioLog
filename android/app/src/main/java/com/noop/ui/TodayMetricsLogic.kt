@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.noop.R
 import com.noop.analytics.ProfileWeightSync
 import com.noop.data.AppleDaily
+import com.noop.data.SleepSession
 import com.noop.data.WorkoutRow
 
 /**
@@ -40,7 +41,6 @@ internal fun hrWindowKeeps(bucketTs: Long, window: HrWindow, now: Long): Boolean
 
 /** Today footer state cached by the ViewModel across remounts. */
 data class TodayFooterState(
-    val recentWorkouts: List<WorkoutRow> = emptyList(),
     val whoopDays: Int? = null,
     val whoopWorkouts: Int? = null,
     val appleDays: Int? = null,
@@ -49,11 +49,46 @@ data class TodayFooterState(
     val hcWorkouts: Int? = null,
 )
 
-/** The Today "Last Workouts" contract: cross-source dedup, newest first, at most four. */
-internal fun lastWorkoutsFeed(rows: List<WorkoutRow>): List<WorkoutRow> =
-    WorkoutEditing.dedupCrossSource(rows)
-        .sortedByDescending { it.startTs }
-        .take(4)
+/** One row of the day's activities: a workout or a sleep. */
+internal sealed interface DayActivity {
+    val startTs: Long
+
+    data class Workout(val row: WorkoutRow) : DayActivity {
+        override val startTs get() = row.startTs
+    }
+
+    /** [asleepMin] is null when only the time in bed is known, as on some imported sleeps. */
+    data class Sleep(override val startTs: Long, val endTs: Long, val asleepMin: Double?, val isNap: Boolean) : DayActivity
+}
+
+/**
+ * Everything done in [dayStart] until [nextDayStart], newest first. A workout belongs to the day it began, a
+ * sleep to the day it ended. The night's blocks are one row, as on the Sleep page; blocks outside it are naps.
+ * [nightAsleepMin] is the day's own sleep total, so the row agrees with the Sleep ring.
+ */
+internal fun dayActivities(
+    workouts: List<WorkoutRow>,
+    sleeps: List<SleepSession>,
+    dayStart: Long,
+    nextDayStart: Long,
+    habitualMidsleepSec: Long? = null,
+    nightAsleepMin: Double? = null,
+): List<DayActivity> {
+    val day = dayStart until nextDayStart
+    val blocks = sleeps.filter { it.endTs in day }
+    val night = mainSleepGroup(blocks, habitualMidsleepSec)
+    fun sleep(parts: List<SleepSession>, isNap: Boolean) = DayActivity.Sleep(
+        startTs = parts.first().effectiveStartTs,
+        endTs = parts.last().endTs,
+        asleepMin = nightAsleepMin?.takeIf { !isNap }
+            ?: parts.sumOf { decodedAsleepMinutes(it.stagesJSON, it.effectiveStartTs) }.takeIf { it > 0 },
+        isNap = isNap,
+    )
+    val slept = listOfNotNull(night.takeIf { it.isNotEmpty() }?.let { sleep(it, isNap = false) }) +
+        (blocks - night.toSet()).map { sleep(listOf(it), isNap = true) }
+    val worked = WorkoutEditing.dedupCrossSource(workouts.filter { it.startTs in day }).map { DayActivity.Workout(it) }
+    return (slept + worked).sortedByDescending { it.startTs }
+}
 
 /** S5: the Key-Metric overflow cap, mirroring TodayView.metricsCollapsedCap (two columns, three rows). */
 internal const val METRICS_COLLAPSED_CAP = 6

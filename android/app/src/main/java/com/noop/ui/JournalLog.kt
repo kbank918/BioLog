@@ -60,6 +60,9 @@ val STARTER_JOURNAL_QUESTIONS: List<String> = listOf(
     "Did you take magnesium?",
     "Did you read before bed?",
     "Did you travel?",
+    "Did you stay hydrated?",
+    "Did you feel fatigued?",
+    "Did you have a headache?",
 )
 
 /** Dedup/identity key for a question. Normalises ALL whitespace, leading/trailing AND internal

@@ -27,6 +27,7 @@ enum class LabMarkerCategory(val raw: String, val displayName: String) {
     BODY_MEASUREMENT("bodyMeasurement", "Body"),
     IMAGING("imaging", "Imaging"),
     APPOINTMENT_NOTE("appointmentNote", "Notes"),
+    DEVICE_CHECK("deviceCheck", "ECG & nerve check"),
     OTHER("other", "Custom");
 
     companion object {
@@ -55,6 +56,9 @@ data class MarkerDefinition(
 
 /** The built-in, non-diagnostic marker dictionary. Extensible at runtime via [custom]. */
 object MarkerCatalog {
+
+    /** The one text marker: the words the device showed, stored as `valueText`. */
+    const val ECG_RESULT_KEY = "ecg_result"
 
     /** Neutral hint shown in the range field — the user copies their own report's range; NOOP ships none. */
     private const val FROM_REPORT = "From your own report (optional)"
@@ -103,12 +107,23 @@ object MarkerCatalog {
         MarkerDefinition("body_fat", "Body fat", LabMarkerCategory.BODY_MEASUREMENT, "%", 1),
         MarkerDefinition("waist", "Waist circumference", LabMarkerCategory.BODY_MEASUREMENT, "cm", 1),
         MarkerDefinition("height", "Height", LabMarkerCategory.BODY_MEASUREMENT, "cm", 1),
+        // Smart scale
+        MarkerDefinition("muscle_mass", "Muscle mass", LabMarkerCategory.BODY_MEASUREMENT, "kg", 1),
+        MarkerDefinition("body_water", "Body water", LabMarkerCategory.BODY_MEASUREMENT, "%", 1),
+        MarkerDefinition("visceral_fat", "Visceral fat", LabMarkerCategory.BODY_MEASUREMENT, "index", 1),
+        MarkerDefinition("bone_mass", "Bone mass", LabMarkerCategory.BODY_MEASUREMENT, "kg", 1),
+        MarkerDefinition("ecg_heart_rate", "ECG heart rate", LabMarkerCategory.DEVICE_CHECK, "bpm", 0),
+        MarkerDefinition(ECG_RESULT_KEY, "ECG result", LabMarkerCategory.DEVICE_CHECK, "", 0),
+        MarkerDefinition("nerve_score", "Nerve score", LabMarkerCategory.DEVICE_CHECK, "/100", 0),
     )
 
     private val byKey: Map<String, MarkerDefinition> = builtIn.associateBy { it.key }
 
     /** The built-in definition for [key], or null if it's a custom marker. */
     fun definition(key: String): MarkerDefinition? = byKey[key]
+
+    /** [key]'s place in the catalogue; a custom marker sorts after them all. */
+    fun position(key: String): Int = builtIn.indexOfFirst { it.key == key }.let { if (it < 0) Int.MAX_VALUE else it }
 
     /** Build a definition for a user-added custom marker (category Other, no range, no judgement). */
     fun custom(key: String, displayName: String, unit: String, decimals: Int = 1): MarkerDefinition =

@@ -82,6 +82,9 @@ val STARTER_JOURNAL_GROUPS: Map<String, JournalGroup> = mapOf(
     "Did you share your bed?" to JournalGroup.Lifestyle,
     "Did you read before bed?" to JournalGroup.Lifestyle,
     "Did you feel sick or ill?" to JournalGroup.Health,
+    "Did you feel fatigued?" to JournalGroup.Health,
+    "Did you have a headache?" to JournalGroup.Health,
+    "Did you stay hydrated?" to JournalGroup.Nutrition,
     "Did you feel stressed?" to JournalGroup.Behaviour,
 )
 

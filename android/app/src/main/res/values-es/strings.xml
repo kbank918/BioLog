@@ -551,7 +551,6 @@
     <string name="l10n_onboarding_screen_a_quick_word_before_you_connect_5a29015a">Una palabra rápida antes de conectarse</string>
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">Un estado tranquilo y continuo</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">Sobre ti</string>
-    <string name="l10n_onboarding_screen_age_ff9f1ff3">Edad</string>
     <string name="l10n_onboarding_screen_all_your_data_none_of_the_6fc6f26d">todos tus datos, nada en la nube</string>
     <string name="l10n_onboarding_screen_back_b52b36b7">Atrás</string>
     <string name="l10n_onboarding_screen_bring_your_history_5b8775c9">Trae tu historial</string>
@@ -1292,7 +1291,6 @@
     <string name="l10n_settings_screen_a_transparent_cardiorespiratory_recipe_that_recovers_eebe00c2">Una receta cardiorrespiratoria transparente que recupera profunda y REM mejor que la anterior V1 staging, and is now the default. It only changes how already-detected nights are split into stages (detection and scores are unchanged); turn it off to fall back to V1. Takes effect on the next nights staged.</string>
     <string name="l10n_settings_screen_about_6b21fb79">Acerca de</string>
     <string name="l10n_settings_screen_advanced_4d064726">Avanzado</string>
-    <string name="l10n_settings_screen_age_ff9f1ff3">Edad</string>
     <string name="l10n_settings_screen_app_icon_abde7a74">Icono de la app</string>
     <string name="l10n_settings_screen_appearance_41def7a0">Apariencia</string>
     <string name="l10n_settings_screen_reduce_motion_in_noop_59a6180d">Reducir movimiento en BioLog</string>
@@ -1623,7 +1621,6 @@
     <string name="action_start_workout">Iniciar entrenamiento</string>
     <string name="action_log_journal">Registrar diario</string>
     <string name="action_breathe">Respira</string>
-    <string name="today_latest_workouts">Últimos entrenamientos</string>
     <string name="today_customize_title">Personalizar Hoy</string>
     <string name="today_customize_action">Personalizar</string>
     <string name="today_customize_description">Reordena lo que se muestra o mueve una sección a Ocultos sin eliminarla.</string>
@@ -1925,8 +1922,6 @@
     <string name="onboarding_strap_bonded_battery">Tu pulsera está emparejada · %1$d%% de batería.</string>
     <string name="onboarding_strap_bonded_ready">Tu pulsera está emparejada y lista para transmitir datos.</string>
     <string name="onboarding_profile_subtitle">Para que tus zonas, calorías y puntuaciones en el dispositivo partan de los valores correctos.</string>
-    <string name="onboarding_years">años</string>
-    <string name="onboarding_age_accessibility">Edad, %1$d años</string>
     <string name="onboarding_sex">Sexo</string>
     <string name="onboarding_male">Masculino</string>
     <string name="onboarding_female">Femenino</string>
@@ -2357,7 +2352,6 @@
     <string name="today_vs_your_baseline">frente a tu referencia</string>
     <string name="today_what_drove_charge">Qué influyó en la carga</string>
     <string name="today_what_shaped_it">Qué influyó</string>
-    <string name="today_workouts_14_days">14 días</string>
     <string name="today_workouts_activity">Actividad</string>
     <string name="today_steps_headline_manual">Calibrado manualmente</string>
     <string name="today_steps_headline_calibrated">Estimado con %1$d días contabilizados también por el teléfono</string>

@@ -82,6 +82,19 @@ class ProfileStoreAgeMigrationTest {
     }
 
     @Test
+    fun birthdayAndEyePrescription_surviveABackup() {
+        val birthday = java.time.LocalDate.now().minusYears(28).minusDays(40)
+        val glasses = EyePrescription(right = EyeLens(-3.25, -0.5, 170), left = EyeLens(sph = 1.0))
+        val from = ProfileStore(FakeSharedPreferences()).apply { this.birthday = birthday; eyePrescription = glasses }
+        val json = com.noop.data.BackupSettingsCodec.encode(from.backupSnapshot())!!
+        val to = ProfileStore(FakeSharedPreferences()).apply { applyBackup(com.noop.data.BackupSettingsCodec.decode(json)) }
+        assertEquals(birthday, to.birthday)
+        assertEquals(28, to.age)
+        assertEquals(glasses, to.eyePrescription)
+        assertEquals(EyePrescription(), EyePrescription.decode("-3.1,x,200"))
+    }
+
+    @Test
     fun backupSnapshot_exportsDerivedAgeUnderLegacyKey() {
         val prefs = FakeSharedPreferences()
         val profile = ProfileStore(prefs)
