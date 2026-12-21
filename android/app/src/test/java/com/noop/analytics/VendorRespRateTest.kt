@@ -193,7 +193,7 @@ class VendorRespRateTest {
     @Test
     fun aSingleBrandHistoryIsUnscoped() {
         val days = (1..30).map {
-            "2026-07-%02d".format(it) to if (it % 2 == 0) "my-whoop" else "my-whoop-noop"
+            "2026-07-%02d".format(it) to if (it % 2 == 0) "my-whoop" else "my-whoop-biolog"
         }
         assertEquals(0.0, Baselines.deviceEraEpoch(days), 0.0)
     }

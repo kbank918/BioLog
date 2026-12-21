@@ -29,7 +29,7 @@ class SettingsDisclosurePrefsTest {
     fun keyMatchesIosAppStorageKey() {
         // iOS uses @AppStorage("settingsAdvancedOpen"); Android namespaces it under noop. so a .noopbak
         // restore carries the choice. The suffix must stay in lockstep with the Swift key.
-        assertEquals("noop.settingsAdvancedOpen", SettingsDisclosurePrefs.KEY)
+        assertEquals("biolog.settingsAdvancedOpen", SettingsDisclosurePrefs.KEY)
     }
 
     @Test

@@ -154,7 +154,7 @@ class VitalRangeGatingTest {
             VitalReading("2026-01-23", 56.0, "before-cutoff"),
             VitalReading("2026-01-24", 57.0, "at-cutoff"),
             VitalReading("2026-01-29", 58.0, "apple-health"),
-            VitalReading("2026-01-30", 59.0, "my-whoop-noop"),
+            VitalReading("2026-01-30", 59.0, "my-whoop-biolog"),
         )
         assertEquals(readings.takeLast(3), filterVitalReadings(readings, VitalDetailRange.WEEK))
         assertEquals(readings, filterVitalReadings(readings, VitalDetailRange.ALL))

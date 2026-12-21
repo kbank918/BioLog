@@ -487,7 +487,7 @@ class TodayMetricTilesTest {
 
     // MARK: lastSpo2Row / lastSkinTempRow — the PER-FIELD carries for the two fields lastVitalsRow's
     // predicate does NOT check. The on-device engine writes spo2Pct = null (only raw spo2Red/spo2Ir), so
-    // every computed "-noop" row lacks a percentage; only imported rows carry one. A whole-row carry lands
+    // every computed "-biolog" row lacks a percentage; only imported rows carry one. A whole-row carry lands
     // on a row with null spo2Pct/skinTempDevC and the Blood Oxygen / Skin Temp cards read "No Data" even
     // though an imported row holds a real reading. Mirrors iOS VitalSourceResolution's per-field pick.
 

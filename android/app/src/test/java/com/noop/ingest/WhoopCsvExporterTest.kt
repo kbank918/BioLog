@@ -107,7 +107,7 @@ class WhoopCsvExporterTest {
         )
         // On-device stager shape [{start,end,stage}] — minutes derived from the spans.
         val computed = SleepSession(
-            deviceId = "my-whoop-noop", startTs = 2_000_000_000L, endTs = 2_000_007_200L,
+            deviceId = "my-whoop-biolog", startTs = 2_000_000_000L, endTs = 2_000_007_200L,
             efficiency = null, restingHr = null, avgHrv = null,
             stagesJSON = """[{"start":2000000000,"end":2000003600,"stage":"light"},""" +
                 """{"start":2000003600,"end":2000007200,"stage":"deep"}]""",
@@ -203,12 +203,12 @@ class WhoopCsvExporterTest {
     fun metricSeriesJsonIsSortedAndComplete() {
         val json = WhoopCsvExporter.metricSeriesJson(
             listOf(
-                MetricSeriesRow("my-whoop-noop", "2026-06-02", "recovery", 60.0),
+                MetricSeriesRow("my-whoop-biolog", "2026-06-02", "recovery", 60.0),
                 MetricSeriesRow("my-whoop", "2026-06-01", "strain", 12.5),
             ),
         )
-        // Sorted by (deviceId, day, key): "my-whoop" sorts before "my-whoop-noop".
-        assertTrue(json.indexOf("\"my-whoop\"") < json.indexOf("\"my-whoop-noop\""))
+        // Sorted by (deviceId, day, key): "my-whoop" sorts before "my-whoop-biolog".
+        assertTrue(json.indexOf("\"my-whoop\"") < json.indexOf("\"my-whoop-biolog\""))
         assertTrue(json.contains("\"strain\""))
         assertTrue(json.contains("\"recovery\""))
     }
@@ -218,7 +218,7 @@ class WhoopCsvExporterTest {
         val zip = WhoopCsvExporter.zipBytes(
             linkedMapOf(
                 "a.csv" to "x,y\r\n".toByteArray(),
-                "noop_metric_series.json" to "[]".toByteArray(),
+                "biolog_metric_series.json" to "[]".toByteArray(),
             ),
         )
         val names = ArrayList<String>()
@@ -226,6 +226,6 @@ class WhoopCsvExporterTest {
             var e = zis.nextEntry
             while (e != null) { names.add(e.name); e = zis.nextEntry }
         }
-        assertEquals(listOf("a.csv", "noop_metric_series.json"), names)
+        assertEquals(listOf("a.csv", "biolog_metric_series.json"), names)
     }
 }

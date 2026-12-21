@@ -10,9 +10,9 @@ class LogExportNameTest {
     @Test fun bundleNamePattern() {
         // Fixed epoch so the yyMMdd-HHmm stamp is deterministic in the assertion structure.
         val name = LogExport.bundleName(profile = "sleep", platform = "android", version = "7.3.0", nowMs = 0L)
-        assertTrue(name.startsWith("noop-sleep-android-v7.3.0-"))
+        assertTrue(name.startsWith("biolog-sleep-android-v7.3.0-"))
         assertTrue(name.endsWith(".zip"))
-        val stampPart = name.removePrefix("noop-sleep-android-v7.3.0-").removeSuffix(".zip")
+        val stampPart = name.removePrefix("biolog-sleep-android-v7.3.0-").removeSuffix(".zip")
         assertEquals(11, stampPart.length)  // YYMMDD-HHMM
         assertTrue(stampPart.contains("-"))
     }

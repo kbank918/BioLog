@@ -120,7 +120,7 @@ enum class ScoreSection {
  * touches the unrelated onboarding/changelog prefs.
  */
 object ScoringGuidePrefs {
-    private const val FILE = "noop_scoring_guide_prefs"
+    private const val FILE = "biolog_scoring_guide_prefs"
     private const val KEY_CARD_SEEN = "scoringGuideCardSeen"
 
     private fun prefs(ctx: Context) =

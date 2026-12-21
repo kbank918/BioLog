@@ -197,7 +197,7 @@ class PuffinExperiment(
      *
      * It lives HERE, and not beside the refusal latch in `NoopPrefs`, on purpose. The setter above clears
      * these by prefix because it has no device in hand, and a sweep can only reach its own prefs file:
-     * written to `NoopPrefs` and swept from `noop_experiments`, re-enabling the switch would clear nothing
+     * written to `NoopPrefs` and swept from `biolog_experiments`, re-enabling the switch would clear nothing
      * and the probe would stay retired forever, silently. Keeping the budget on the object that owns the
      * switch makes that drift unrepresentable rather than merely documented.
      *
@@ -288,19 +288,19 @@ class PuffinExperiment(
 
     companion object {
         /** Persisted preferences file. Internal so a UI screen can observe external writes to it. */
-        internal const val PREFS = "noop_experiments"
+        internal const val PREFS = "biolog_experiments"
 
         /** Shared key name with the macOS build (`PuffinExperiment.defaultsKey`). */
-        const val KEY = "noopPuffinExperiments"
+        const val KEY = "biologPuffinExperiments"
 
         /** 5/MG raw backfill capture (research aid for the puffin biometric decode). */
-        const val KEY_CAPTURE = "noopWhoop5Capture"
+        const val KEY_CAPTURE = "biologWhoop5Capture"
 
         /** 5/MG R22 deep-data unlock opt-in (mirrors macOS `PuffinExperiment.deepDataKey`). */
-        const val KEY_DEEP_DATA = "noopWhoop5DeepData"
+        const val KEY_DEEP_DATA = "biologWhoop5DeepData"
 
         /** "Broadcast heart rate" opt-in (mirrors macOS `PuffinExperiment.broadcastHrKey`). */
-        const val KEY_BROADCAST_HR = "noopBroadcastHr"
+        const val KEY_BROADCAST_HR = "biologBroadcastHr"
 
         /**
          * Opt-in "MG ECG probe" — the Kotlin twin of Apple's `PuffinExperiment.ecgKey`.
@@ -313,25 +313,25 @@ class PuffinExperiment(
          * Default false, reversible in one tap, and additionally gated on MG at the call site: a plain
          * 5.0 has no electrodes.
          */
-        const val KEY_ECG = "noopWhoop5Ecg"
+        const val KEY_ECG = "biologWhoop5Ecg"
 
         /** "ECG raw-data gate" opt-in — the `enable_raw_data_w_ecg` strap write (mirrors macOS
          *  `PuffinExperiment.ecgRawDataKey`). (#891) */
-        const val KEY_ECG_RAW_DATA = "noopEcgRawDataGate"
+        const val KEY_ECG_RAW_DATA = "biologEcgRawDataGate"
 
         /** "Ask Android to pair" opt-in — the explicit `createBond()` experiment (#1635). Android-only,
          *  so no macOS key to mirror. */
-        const val KEY_EXPLICIT_BOND = "noopWhoop5ExplicitBond"
+        const val KEY_EXPLICIT_BOND = "biologWhoop5ExplicitBond"
 
         /** "Clear a stale phone pairing" opt-in — see [shouldRemoveStaleBond]. */
-        const val KEY_CLEAR_STALE_BOND = "noopWhoop5ClearStaleBond"
+        const val KEY_CLEAR_STALE_BOND = "biologWhoop5ClearStaleBond"
 
         /** "Try history sync without pairing" opt-in — the unbonded offload probe (#1635). Android-only,
          *  so no macOS key to mirror. */
-        const val KEY_UNBONDED_OFFLOAD = "noopWhoop5UnbondedOffload"
+        const val KEY_UNBONDED_OFFLOAD = "biologWhoop5UnbondedOffload"
 
         /** #1635: send the CLIENT_HELLO even when the suppression latch is set. Default OFF. */
-        const val KEY_HELLO_DESPITE_REFUSAL = "noopWhoop5HelloDespiteRefusal"
+        const val KEY_HELLO_DESPITE_REFUSAL = "biologWhoop5HelloDespiteRefusal"
 
         /** The 5/MG-only probe keys, in ONE place: [resetFiveMGGatedProbes] clears exactly these, and
          *  SettingsScreen watches exactly these for external writes. Two lists would drift. */
@@ -340,16 +340,16 @@ class PuffinExperiment(
                    KEY_UNBONDED_OFFLOAD, KEY_CLEAR_STALE_BOND)
 
         /** "Experimental sleep staging (V2)" opt-in (mirrors macOS `PuffinExperiment.experimentalSleepV2Key`). */
-        const val KEY_EXPERIMENTAL_SLEEP_V2 = "noopExperimentalSleepV2"
+        const val KEY_EXPERIMENTAL_SLEEP_V2 = "biologExperimentalSleepV2"
 
         /** "HR-from-PPG sub-lag interpolation" opt-in (mirrors macOS `PuffinExperiment.ppgHrSubLagInterpKey`). */
-        const val KEY_PPG_HR_SUBLAG_INTERP = "noopPpgHrSubLagInterp"
+        const val KEY_PPG_HR_SUBLAG_INTERP = "biologPpgHrSubLagInterp"
 
         /** "HRV readiness (Plews/Altini)" readout opt-in (mirrors macOS `PuffinExperiment.hrvReadinessKey`). */
-        const val KEY_HRV_READINESS = "noopHrvReadiness"
+        const val KEY_HRV_READINESS = "biologHrvReadiness"
 
         /** "Motion-aware wake refinement" opt-in (mirrors macOS `PuffinExperiment.motionAwareWakeKey`). */
-        const val KEY_MOTION_AWARE_WAKE = "noopMotionAwareWake"
+        const val KEY_MOTION_AWARE_WAKE = "biologMotionAwareWake"
 
         fun from(context: Context): PuffinExperiment =
             PuffinExperiment(

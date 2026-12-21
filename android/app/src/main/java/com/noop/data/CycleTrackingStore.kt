@@ -44,7 +44,7 @@ class CycleTrackingStore(
     }
 
     companion object {
-        const val SOURCE_ID = "noop-cycle"
+        const val SOURCE_ID = "biolog-cycle"
         const val PERIOD_START_KEY = "period_start"
         const val LOGGED_VALUE = 1.0
         private const val DAY_MIN = "0000-01-01"

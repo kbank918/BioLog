@@ -1,7 +1,7 @@
 package com.noop.analytics
 
 /**
- * On-demand "take an HRV reading now" — the single-value spot RMSSD path (#537, @sunny-noop).
+ * On-demand "take an HRV reading now" — the single-value spot RMSSD path (#537, @sunny-biolog).
  *
  * This wraps NOOP's canonical [HrvAnalyzer] for the LIVE, user-triggered HRV snapshot the Live screen
  * captures over ~60 s of beat-to-beat (R-R) intervals. It exists so the spot value, its honesty gate,

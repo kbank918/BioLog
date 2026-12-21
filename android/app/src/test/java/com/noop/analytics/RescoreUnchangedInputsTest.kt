@@ -14,8 +14,8 @@ class RescoreUnchangedInputsTest {
 
     @Test
     fun tonightsGrowingSessionIsNotLearnedFrom() {
-        val lastNight = SleepSession(deviceId = "my-whoop-noop", startTs = midnight - 86_400 + 3_600, endTs = midnight - 86_400 + 30_600)
-        val tonight = SleepSession(deviceId = "my-whoop-noop", startTs = midnight + 1_800, endTs = midnight + 34_200)
+        val lastNight = SleepSession(deviceId = "my-whoop-biolog", startTs = midnight - 86_400 + 3_600, endTs = midnight - 86_400 + 30_600)
+        val tonight = SleepSession(deviceId = "my-whoop-biolog", startTs = midnight + 1_800, endTs = midnight + 34_200)
         assertEquals(listOf(lastNight), IntelligenceEngine.finishedSessions(listOf(lastNight, tonight), midnight))
     }
 

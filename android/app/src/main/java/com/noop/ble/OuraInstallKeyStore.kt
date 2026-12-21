@@ -23,7 +23,7 @@ import com.noop.data.SecurePrefs
  */
 object OuraInstallKeyStore {
 
-    private const val FILE_NAME = "noop_oura_secure_prefs"
+    private const val FILE_NAME = "biolog_oura_secure_prefs"
     private const val KEY_PREFIX = "install_key_"
 
     /** Prefix for the one-shot adopt-intent marker (see [setPendingAdopt]). Kept in the SAME encrypted

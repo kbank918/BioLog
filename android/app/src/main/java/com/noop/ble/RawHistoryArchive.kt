@@ -365,7 +365,7 @@ class RawHistoryArchive(
         }
 
         /** Where the once-per-app-version replay marker lives. */
-        const val REPLAY_PREFS = "noop_reject_replay"
+        const val REPLAY_PREFS = "biolog_reject_replay"
         const val KEY_REPLAYED_APP_VERSION = "replayed_app_version"
 
         /**

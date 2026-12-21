@@ -130,7 +130,7 @@ class OuraLiveSource(
     /** Persist a batch under [deviceId] - wired to `repository.insert`. Mirrors the other sources. */
     private val persist: (StreamBatch, String) -> Unit = { _, _ -> },
     /** Upsert the ring-PROVIDED reconstructed hypnogram as a night under [deviceId] (the imported/measured
-     *  side, NOT the "-noop" computed sibling) so `mergeSleepRichness`'s imported-over-computed rule makes
+     *  side, NOT the "-biolog" computed sibling) so `mergeSleepRichness`'s imported-over-computed rule makes
      *  Oura's SleepNet staging win over NOOP's sparse-motion computed night. Wired to
      *  `repository.upsertSleepSessions`; default no-op so the discovery-only scanner + tests stay inert. */
     private val persistSleepSession: (OuraSleepSession, String) -> Unit = { _, _ -> },
@@ -1754,7 +1754,7 @@ class OuraLiveSource(
         }
         pendingInstallKey = key
         _adoptPhase.value = AdoptPhase.InstallingKey
-        log("Oura: installing NOOP's key on the reset ring")
+        log("Oura: installing BioLog's key on the reset ring")
         write(cmd)
     }
 
@@ -2632,8 +2632,8 @@ class OuraLiveSource(
          * not succeed on every ring or firmware yet. No "installing key" wording (no install ran here).
          */
         private const val KEY_INSTALL_MESSAGE =
-            "NOOP couldn't pair with this Oura ring. Live data isn't available. The ring is not damaged: " +
-                "re-pair it in the Oura app to set it up again. NOOP adopt is Beta and may not work on " +
+            "BioLog couldn't pair with this Oura ring. Live data isn't available. The ring is not damaged: " +
+                "re-pair it in the Oura app to set it up again. BioLog adopt is Beta and may not work on " +
                 "every ring or firmware yet. You can also export from the Oura app and use file import."
 
         /** Honest fallback copy: a key IS installed but it does not match this ring. Same recovery note. */
@@ -2657,7 +2657,7 @@ class OuraLiveSource(
  * has no unsigned int) so the full 0..0xFFFFFFFF range survives a round-trip.
  */
 object OuraHistoryCursorStore {
-    private const val FILE_NAME = "noop_oura_history_cursor"
+    private const val FILE_NAME = "biolog_oura_history_cursor"
     private const val KEY_PREFIX = "history_cursor_"
 
     private fun prefs(ctx: Context): SharedPreferences =
@@ -2690,7 +2690,7 @@ object OuraHistoryCursorStore {
  * credential — so plain [SharedPreferences], same reasoning as [OuraHistoryCursorStore].
  */
 object OuraSyncAnchorStore {
-    private const val FILE_NAME = "noop_oura_sync_anchor"
+    private const val FILE_NAME = "biolog_oura_sync_anchor"
     private const val TICKS_KEY_PREFIX = "sync_anchor_ticks_"
     private const val SECONDS_KEY_PREFIX = "sync_anchor_seconds_"
 

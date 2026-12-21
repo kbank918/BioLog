@@ -28,7 +28,7 @@ class AiCoachVisibleWorkoutsTest {
 
     /**
      * `source` is the field `WorkoutEditing.classify` keys on, and a detected row's source is the
-     * COMPUTED device id, "my-whoop-noop", not the word "detected". A looser fixture passed the
+     * COMPUTED device id, "my-whoop-biolog", not the word "detected". A looser fixture passed the
      * dismissal test while proving nothing, because a row that does not classify as detected is never
      * dismissible in the first place.
      */
@@ -69,7 +69,7 @@ class AiCoachVisibleWorkoutsTest {
                 strap to listOf(row("strap", 10, "Running", deviceId = strap)),
                 "apple-health" to listOf(row("apple-health", 11, "Yoga")),
                 "health-connect" to listOf(row("health-connect", 12, "Walking")),
-                "$strap-noop" to listOf(row("$strap-noop", 13, "Cycling", deviceId = "$strap-noop")),
+                "$strap-biolog" to listOf(row("$strap-biolog", 13, "Cycling", deviceId = "$strap-biolog")),
                 "activity-file" to listOf(row("activity-file", 14, "Hiking")),
                 "lifting" to listOf(row("lifting", 15, "Strength Training")),
             ),
@@ -84,20 +84,20 @@ class AiCoachVisibleWorkoutsTest {
         // The first pass confused the category with the act: detected sessions CAN be dismissed, so it
         // dropped them all. A strap-only wearer's training is largely what the engine detects.
         val rows = runBlocking {
-            coach(mapOf("$strap-noop" to listOf(row("$strap-noop", 13, "Cycling", deviceId = "$strap-noop"))))
+            coach(mapOf("$strap-biolog" to listOf(row("$strap-biolog", 13, "Cycling", deviceId = "$strap-biolog"))))
                 .visibleWorkoutRows(0L, 9_000_000L)
         }
         assertEquals(listOf("Cycling"), rows.map { it.sport })
     }
 
     @Test fun aDismissedSessionNeverLeavesTheDevice() {
-        val hidden = row("$strap-noop", 13, "Cycling", deviceId = "$strap-noop")
+        val hidden = row("$strap-biolog", 13, "Cycling", deviceId = "$strap-biolog")
         val rows = runBlocking {
             coach(
-                mapOf("$strap-noop" to listOf(hidden)),
+                mapOf("$strap-biolog" to listOf(hidden)),
                 dismissed = listOf(
                     DismissedWorkout(
-                        deviceId = "$strap-noop", startTs = hidden.startTs, endTs = hidden.endTs,
+                        deviceId = "$strap-biolog", startTs = hidden.startTs, endTs = hidden.endTs,
                     ),
                 ),
             ).visibleWorkoutRows(0L, 9_000_000L)

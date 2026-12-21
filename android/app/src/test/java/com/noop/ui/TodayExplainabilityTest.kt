@@ -358,8 +358,8 @@ class TodayExplainabilityTest {
 
     @Test
     fun dayOwner_noopComputedSibling_mapsToOnDevice() {
-        assertEquals(FusionSource.NOOP_COMPUTED, dayOwnerSource("my-whoop-noop"))
-        assertEquals(res(R.string.today_source_on_device), provenanceBadgeLabel(dayOwnerSource("my-whoop-noop")))
+        assertEquals(FusionSource.NOOP_COMPUTED, dayOwnerSource("my-whoop-biolog"))
+        assertEquals(res(R.string.today_source_on_device), provenanceBadgeLabel(dayOwnerSource("my-whoop-biolog")))
     }
 
     @Test
@@ -398,8 +398,8 @@ class TodayExplainabilityTest {
 
     @Test
     fun perMetric_computedSibling_readsOnDevice() {
-        // The "$deviceId-noop" sibling is a score NOOP computed on THIS device from the raw strap stream.
-        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("my-whoop-noop"))
+        // The "$deviceId-biolog" sibling is a score NOOP computed on THIS device from the raw strap stream.
+        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("my-whoop-biolog"))
     }
 
     @Test
@@ -438,20 +438,20 @@ class TodayExplainabilityTest {
 
     @Test
     fun perMetric_honoursACustomStrapDeviceId() {
-        // The deviceId is parameterised (mirrors Swift's repo.deviceId): a custom strap id and its "-noop"
+        // The deviceId is parameterised (mirrors Swift's repo.deviceId): a custom strap id and its "-biolog"
         // sibling still resolve to "Whoop" / "On-device", and the FIXED "my-whoop" import still reads "Whoop".
-        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("strap-42-noop", deviceId = "strap-42"))
+        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("strap-42-biolog", deviceId = "strap-42"))
         assertEquals(res(R.string.today_source_whoop), provenanceDisplayLabel("strap-42", deviceId = "strap-42"))
         assertEquals(res(R.string.today_source_whoop), provenanceDisplayLabel("my-whoop", deviceId = "strap-42"))
     }
 
     @Test
     fun perMetric_crossStrapComputedSibling_stillReadsOnDevice() {
-        // A "-noop" sibling banked under a DIFFERENT strap id (the user re-paired straps) is still a
-        // score NOOP computed on-device. The resolver matches the "-noop" suffix, not the exact
-        // "$deviceId-noop" — otherwise these rows would fall through to the raw id verbatim.
-        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("whoop5-C0FF-noop", deviceId = "my-whoop"))
-        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("my-whoop-noop", deviceId = "strap-42"))
+        // A "-biolog" sibling banked under a DIFFERENT strap id (the user re-paired straps) is still a
+        // score NOOP computed on-device. The resolver matches the "-biolog" suffix, not the exact
+        // "$deviceId-biolog" — otherwise these rows would fall through to the raw id verbatim.
+        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("whoop5-C0FF-biolog", deviceId = "my-whoop"))
+        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("my-whoop-biolog", deviceId = "strap-42"))
     }
 
     @Test

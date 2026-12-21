@@ -16,7 +16,7 @@ import org.robolectric.RuntimeEnvironment
  * shipped change for everyone. Asserting the absent-key case is what pins that, since reading a key
  * nobody has written is exactly the state most installs are in.
  *
- * The key is deliberately NOT Apple's `noop.liquidTodayEnabled`. That one switches between two whole
+ * The key is deliberately NOT Apple's `biolog.liquidTodayEnabled`. That one switches between two whole
  * Today screens there; this chooses a gauge inside the single Android one, and binding the two together
  * would make a later divergence on either platform quietly wrong.
  */
@@ -44,8 +44,8 @@ class TodayGaugeStylePrefTest {
 
     @Test
     fun `the key is its own, not Apple's whole-screen toggle`() {
-        // Sharing `noop.liquidTodayEnabled` would tie a gauge choice here to a screen choice there.
-        assertTrue(NoopPrefs.KEY_TODAY_RING_GAUGES == "noop.todayRingGauges")
-        assertFalse(NoopPrefs.KEY_TODAY_RING_GAUGES == "noop.liquidTodayEnabled")
+        // Sharing `biolog.liquidTodayEnabled` would tie a gauge choice here to a screen choice there.
+        assertTrue(NoopPrefs.KEY_TODAY_RING_GAUGES == "biolog.todayRingGauges")
+        assertFalse(NoopPrefs.KEY_TODAY_RING_GAUGES == "biolog.liquidTodayEnabled")
     }
 }

@@ -1165,7 +1165,7 @@ class WhoopBleClient(
          *  pairing) without asserting either, the same hedge as BondRefusalGiveUp.pausedHint. Plain,
          *  country-neutral wording; Android settings path. */
         private const val PAIRING_HINT_TEXT =
-            "NOOP can see your strap but it's refusing to pair. It is likely still held by the official " +
+            "BioLog can see your strap but it's refusing to pair. It is likely still held by the official " +
                 "WHOOP app, or your phone is holding an old pairing. To fix it: " +
                 "1. Close the official WHOOP app (or turn off Bluetooth on that phone). " +
                 "2. Tap the band repeatedly until its LEDs flash blue (pairing mode). " +
@@ -1180,7 +1180,7 @@ class WhoopBleClient(
 
         /** #1121 detailed-capture: opt-in rolling mirror of the strap log to an on-device file (adb-like,
          *  but no computer). Shared via Test Centre → "Share captured log". */
-        const val CAPTURE_LOG_FILE = "noop-capture-log.txt"
+        const val CAPTURE_LOG_FILE = "biolog-capture-log.txt"
         // ~8 MB current + one rolled generation (.1) ≈ a full day even through heavy offload bursts.
         private const val CAPTURE_LOG_MAX_BYTES = 8L * 1024 * 1024
 
@@ -1609,7 +1609,7 @@ class WhoopBleClient(
         const val EXTENDED_BATTERY_PROBE_TIMEOUT_MS = 8_000L
 
         /** #592: persisted previous extended-battery payload hex, so a new capture can diff against it. */
-        private const val KEY_592_PREV_PAYLOAD = "noop.592.prevPayload"
+        private const val KEY_592_PREV_PAYLOAD = "biolog.592.prevPayload"
 
         /**
          * #592: format a GET_EXTENDED_BATTERY_INFO COMMAND_RESPONSE into a clean, readable, copyable report
@@ -1663,7 +1663,7 @@ class WhoopBleClient(
                 if (!isWhoop5 && pay.size >= 9) {
                     val mv = (pay[7].toInt() and 0xFF) or ((pay[8].toInt() and 0xFF) shl 8)
                     sb.append("\nVoltage: ").append("%.2f V".format(java.util.Locale.US, mv / 1000.0))
-                        .append("  (mV=").append(mv).append(" @07) — the field NOOP already reads\n")
+                        .append("  (mV=").append(mv).append(" @07) — the field BioLog already reads\n")
                 }
                 // Per-byte diff vs the previous capture — the field-mapping signal.
                 sb.append('\n')
@@ -1715,7 +1715,7 @@ class WhoopBleClient(
         const val BODY_LOCATION_PROBE_TIMEOUT_MS = 8_000L
 
         /** #690: persisted previous body-location payload hex, so a new capture can diff against it. */
-        private const val KEY_690_PREV_PAYLOAD = "noop.690.prevPayload"
+        private const val KEY_690_PREV_PAYLOAD = "biolog.690.prevPayload"
 
         /** Sentinel value of [batteryPackProbe] between sending the cmd-151 probe and its reply landing. */
         const val WAITING_BATTERY_PACK_PROBE = "__waiting__"
@@ -2029,7 +2029,7 @@ class WhoopBleClient(
         fun futureDatedStrapBanner(strapNewestTs: Long?, wallNowUnix: Long): String? =
             if (!isFutureDatedNewest(strapNewestTs, wallNowUnix)) null
             else "Synced, but your strap's clock is set in the future - its banked history is dated ahead of " +
-                "today, so NOOP can't trust those timestamps and didn't import them (importing them would " +
+                "today, so BioLog can't trust those timestamps and didn't import them (importing them would " +
                 "misfile your data days or years ahead). Fully charge the strap to 100% and power-cycle it so " +
                 "its clock re-syncs, then reconnect."
 
@@ -3040,7 +3040,7 @@ class WhoopBleClient(
     private val strapLogArchive: com.noop.ui.StrapLogArchive by lazy {
         val archive = com.noop.ui.StrapLogArchive(java.io.File(context.filesDir, "strap-log"))
         runCatching {
-            val prefs = context.getSharedPreferences("noop_prefs", Context.MODE_PRIVATE)
+            val prefs = context.getSharedPreferences("biolog_prefs", Context.MODE_PRIVATE)
             val tail = prefs.getString(LEGACY_STRAP_LOG_TAIL_KEY, null).orEmpty()
                 .let { if (it.isEmpty()) emptyList() else it.split('\n') }
             val runs = prefs.getString(LEGACY_STRAP_LOG_GENERATIONS_KEY, null)?.let { json ->
@@ -3279,7 +3279,7 @@ class WhoopBleClient(
                         // re-folds (see StepsMotionCache).
                         stepsMotionCacheGet = { NoopPrefs.stepsMotionCache(context) },
                         stepsMotionCacheSet = { NoopPrefs.setStepsMotionCache(context, it) },
-                        // Manual "Recalibrate baseline" anchor (noop.hrvBaselineEpoch, whole seconds in a
+                        // Manual "Recalibrate baseline" anchor (biolog.hrvBaselineEpoch, whole seconds in a
                         // Long). The analytics layer is Context-free, so read it here and thread it down so
                         // the post-backfill scoring pass honours the recalibration too — not just the UI's
                         // 15-min loop. 0 = no recalibration.
@@ -3846,7 +3846,7 @@ class WhoopBleClient(
             log("No Bluetooth LE on this device")
             _state.update { it.copy(
                 scanning = false,
-                statusNote = "This device has no Bluetooth LE. NOOP has to run on a real phone with " +
+                statusNote = "This device has no Bluetooth LE. BioLog has to run on a real phone with " +
                     "Bluetooth, near your strap. It can't connect from an emulator or virtual device.") }
             return
         }
@@ -3981,8 +3981,8 @@ class WhoopBleClient(
             log("Scan blocked (permission): ${se.message}")
             _state.update { it.copy(
                 scanning = false,
-                statusNote = "NOOP needs the Nearby devices / Bluetooth permission. Allow it in " +
-                    "Settings → Apps → NOOP → Permissions, then tap Connect.") }
+                statusNote = "BioLog needs the Nearby devices / Bluetooth permission. Allow it in " +
+                    "Settings → Apps → BioLog → Permissions, then tap Connect.") }
             return
         } catch (t: Throwable) {
             scanning = false
@@ -5264,7 +5264,7 @@ class WhoopBleClient(
     private fun ecgPrefs() =
         context.getSharedPreferences(PuffinExperiment.KEY, android.content.Context.MODE_PRIVATE)
 
-    private fun ecgRunningKey(deviceId: String) = "noopEcgMayBeRunning.$deviceId"
+    private fun ecgRunningKey(deviceId: String) = "biologEcgMayBeRunning.$deviceId"
 
     /**
      * Every gate the probe must clear. Twin of macOS `ecgGatesAllow`, including the #1635/#269 bond
@@ -6504,7 +6504,7 @@ class WhoopBleClient(
      *  service — what makes a one-time fallback rotation stick, and drives the Settings 5/MG-controls
      *  gate off the ACTUALLY-CONNECTED strap (not a stale device-list default). Mirrors macOS
      *  `UserDefaults.set(rawValue, forKey: "selectedWhoopModel")`. Self-contained in the shared
-     *  noop_prefs store; failures are non-fatal (the rotation still worked this session). (PR#195)
+     *  biolog_prefs store; failures are non-fatal (the rotation still worked this session). (PR#195)
      *
      *  On a genuine FAMILY switch (4.0 ↔ 5/MG) it also clears the 5/MG-only experimental toggles via
      *  [PuffinExperiment.resetFiveMGGatedProbes], so a 5/MG-only probe (raw capture, R22 deep-data
@@ -6512,9 +6512,9 @@ class WhoopBleClient(
      *  unsupported strap. Same-family reconnects don't reset (the previous == new guard). */
     private fun persistSelectedModel(model: WhoopModel) {
         try {
-            val prefs = context.getSharedPreferences("noop_prefs", Context.MODE_PRIVATE)
-            val previous = prefs.getString("noop.selectedWhoopModel", null)
-            prefs.edit().putString("noop.selectedWhoopModel", model.name).apply()
+            val prefs = context.getSharedPreferences("biolog_prefs", Context.MODE_PRIVATE)
+            val previous = prefs.getString("biolog.selectedWhoopModel", null)
+            prefs.edit().putString("biolog.selectedWhoopModel", model.name).apply()
             // Compare the GATT SERVICE, not the enum name — the service UUID is what actually
             // distinguishes the two families. Identical today (WhoopModel is exactly WHOOP4 and
             // WHOOP5_MG), but Whoop5Variant already tells MG from plain 5.0 at the hardware level; if
@@ -6965,7 +6965,7 @@ class WhoopBleClient(
             if (_state.value.reconnectGuide == null) {
                 _state.update { it.copy(
                     reconnectGuide = """
-                    Your strap connects but never finishes pairing with NOOP. This is almost always a stale Bluetooth pairing, usually after a WHOOP firmware update, or the official WHOOP app holding the strap. NOOP works fine once it's re-paired:
+                    Your strap connects but never finishes pairing with BioLog. This is almost always a stale Bluetooth pairing, usually after a WHOOP firmware update, or the official WHOOP app holding the strap. BioLog works fine once it's re-paired:
 
                     1. Quit the official WHOOP app (or turn off Bluetooth on that phone).
                     2. Open Settings → Bluetooth, find your WHOOP, and Forget / Unpair it.
@@ -7009,7 +7009,7 @@ class WhoopBleClient(
             ) {
                 log("WHOOP 5/MG: CLIENT_HELLO never acknowledged across ${bondWatchdogBackoff.attributableBounces} silent bounces — surfacing the re-pair guide early (#1095)")
                 _state.update { it.copy(reconnectGuide = """
-                    Your WHOOP 5.0/MG connects and reads battery, but never finishes pairing with NOOP, so no health data comes through. This is almost always the official WHOOP app still holding the strap (a 5.0 pairs with one phone at a time), or a stale Bluetooth pairing:
+                    Your WHOOP 5.0/MG connects and reads battery, but never finishes pairing with BioLog, so no health data comes through. This is almost always the official WHOOP app still holding the strap (a 5.0 pairs with one phone at a time), or a stale Bluetooth pairing:
 
                     1. Quit the official WHOOP app (or turn off Bluetooth on that phone).
                     2. Open Settings → Bluetooth, find your WHOOP, and Forget / Unpair it.
@@ -7646,13 +7646,13 @@ class WhoopBleClient(
                 familyEstablished = true
                 // Persist on connect too (see the WHOOP4 branch): otherwise an easy-connect 5/MG never
                 // records WHOOP5_MG, so the 5/MG-only controls (raw capture, broadcast HR, deep data)
-                // gated on noop.selectedWhoopModel stay hidden until the strap is live-detected that
+                // gated on biolog.selectedWhoopModel stay hidden until the strap is live-detected that
                 // session — even when it is the active paired device. This makes the choice stick.
                 persistSelectedModel(WhoopModel.WHOOP5_MG)
                 log("WHOOP 5/MG detected — will send CLIENT_HELLO after subscribing (experimental).")
                 _state.update { it.copy(
                     whoop5Detected = true,
-                    statusNote = "WHOOP 5/MG connected - experimental. After bonding, NOOP brings up live " +
+                    statusNote = "WHOOP 5/MG connected - experimental. After bonding, BioLog brings up live " +
                         "heart rate from the strap's realtime stream and scores sleep, recovery and strain " +
                         "from what it syncs; 5/MG sleep stages are approximate while some overnight inputs " +
                         "are incomplete.",
@@ -9315,7 +9315,7 @@ class WhoopBleClient(
         ingestStandardHr(hr, rr, contact, (System.currentTimeMillis() / 1000L), connectedFamily)
     }
 
-    /** The Test Centre gate, bound once to the app's single "noop_testcentre" prefs file. Lazily built so
+    /** The Test Centre gate, bound once to the app's single "biolog_testcentre" prefs file. Lazily built so
      *  the zero-cost gate below is one SharedPreferences.getBoolean read, never a fresh prefs open per
      *  reading (#713, Test Centre). */
     private val testCentre by lazy { com.noop.testcentre.TestCentre.from(context) }
@@ -9930,7 +9930,7 @@ class WhoopBleClient(
             // The R22 SET_CONFIG writes go over the encrypted command channel, so the live-HR-only
             // shortcut (bonded true, encryptedBond false on a 5/MG still owned by the official app,
             // #69/#266) can't carry them. Require the genuine bond, or the writes silently fail (#269).
-            log("Deep-data: needs the full encrypted bond, not the live-HR-only link. Close the official WHOOP app, put the strap in pairing mode, and bond it to NOOP first — ignored."); return
+            log("Deep-data: needs the full encrypted bond, not the live-HR-only link. Close the official WHOOP app, put the strap in pairing mode, and bond it to BioLog first — ignored."); return
         }
         if (!s.worn) {
             log("Deep-data: the R22 stream is on-wrist only — put the strap ON, then try again."); return
@@ -9986,7 +9986,7 @@ class WhoopBleClient(
         // r22DisableRun != null instead, which is the state that is actually about this operation. (#174)
         val s = _state.value
         if (!s.connected || !s.encryptedBond) {
-            log("Deep-data disable: needs the full encrypted bond, not the live-HR-only link. Close the official WHOOP app, put the strap in pairing mode, and bond it to NOOP first — ignored."); return
+            log("Deep-data disable: needs the full encrypted bond, not the live-HR-only link. Close the official WHOOP app, put the strap in pairing mode, and bond it to BioLog first — ignored."); return
         }
         if (r22DisableRun != null) {
             log("Deep-data disable: a disable run is already walking its plan — ignored."); return
@@ -11928,7 +11928,7 @@ class WhoopBleClient(
             if (_state.value.reconnectGuide == null) {
                 _state.update { it.copy(
                     reconnectGuide = """
-                    Your strap keeps connecting and then dropping a second later. This is almost always a stale Bluetooth pairing - usually after a WHOOP firmware update, or the official WHOOP app holding the strap. NOOP works fine once it's re-paired:
+                    Your strap keeps connecting and then dropping a second later. This is almost always a stale Bluetooth pairing - usually after a WHOOP firmware update, or the official WHOOP app holding the strap. BioLog works fine once it's re-paired:
 
                     1. Quit the official WHOOP app (or turn off Bluetooth on that phone).
                     2. Open Settings → Bluetooth, find your WHOOP, and Forget / Unpair it.
@@ -12167,7 +12167,7 @@ class WhoopBleClient(
                 if (staleDirectFailures >= 2) {
                     _state.update { it.copy(
                         reconnectGuide = """
-                        Your strap's Bluetooth pairing was reset - usually by a WHOOP firmware update, or the official WHOOP app reconnecting. NOOP works fine on the new firmware; you just need to re-pair:
+                        Your strap's Bluetooth pairing was reset - usually by a WHOOP firmware update, or the official WHOOP app reconnecting. BioLog works fine on the new firmware; you just need to re-pair:
 
                         1. Quit the official WHOOP app (or turn off Bluetooth on that phone).
                         2. Open Settings → Bluetooth, find your WHOOP, and Forget / Unpair it.
@@ -12850,26 +12850,27 @@ private val PII_DEVICE_NAME_RE = Regex("[\\p{L}\\p{N}_.\\-]+(['\u2019]s\\s+(?i:w
  * Before adoption existed no device id could contain a serial, so this was not a gap; it is one now.
  *
  * Keeps the leading three characters, the same rule `WhoopSerialIdentity.logSafe` already applies to the
- * adoption line, so two straps stay distinguishable in a log. The `-noop` computed-sibling suffix is
+ * adoption line, so two straps stay distinguishable in a log. The `-biolog` computed-sibling suffix is
  * PRESERVED: it is not identifying, and it is what lets a reader tell derived rows from measured ones —
  * the distinction the "Days:"/"Stored:" lines are read for.
  *
  * The six-character minimum is not arbitrary: it matches `WhoopSerialIdentity.minSerialLength`, so
  * anything short enough to be refused as a serial is also too short to be mistaken for one here. That
- * also leaves `my-whoop`, `my-whoop-noop` and the MAC form (already masked to `whoop-FD:••…`) untouched.
+ * also leaves `my-whoop` and the MAC form (already masked to `whoop-FD:••…`) untouched. `my-whoop-biolog` is six
+ * characters after the dash, so the lookahead below is what spares it.
  */
-private val PII_ADOPTED_ID_NOOP_RE = Regex("whoop-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-noop)")
-private val PII_ADOPTED_ID_RE = Regex("whoop-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}")
+private val PII_ADOPTED_ID_NOOP_RE = Regex("whoop-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-biolog)")
+private val PII_ADOPTED_ID_RE = Regex("whoop-(?!biolog\\b)([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}")
 
 /**
  * #2092: an Oura device id (`oura-<serial>`) is the same #1303 gap as [PII_ADOPTED_ID_RE], for the OTHER
  * brand. Neither WHOOP rule above matches it, since the prefix isn't "whoop-". Exact same shape (3-char
- * prefix + "…", matching [com.noop.data.OuraSerialIdentity.logSafe]) and the same `-noop`-suffix
- * pair, since the computed-sibling suffix is brand-agnostic — an Oura device gets a `oura-<serial>-noop`
+ * prefix + "…", matching [com.noop.data.OuraSerialIdentity.logSafe]) and the same `-biolog`-suffix
+ * pair, since the computed-sibling suffix is brand-agnostic — an Oura device gets a `oura-<serial>-biolog`
  * sibling the same way a WHOOP strap does.
  */
-private val PII_OURA_ADOPTED_ID_NOOP_RE = Regex("oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-noop)")
-private val PII_OURA_ADOPTED_ID_RE = Regex("oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}")
+private val PII_OURA_ADOPTED_ID_NOOP_RE = Regex("oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-biolog)")
+private val PII_OURA_ADOPTED_ID_RE = Regex("oura-(?!biolog\\b)([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}")
 
 /**
  * Builds the 9-byte WHOOP 4.0 SET_ALARM_TIME (cmd 66) payload.
@@ -13130,7 +13131,7 @@ internal fun redactStrapLogPii(s: String): String = try {
         .replace(PII_MAC_RE, "$1:••:••:••:••:$2")
         .replace(PII_WHOOP_SERIAL_RE, "WHOOP <serial>")
         // MAC first, deliberately: `whoop-<MAC>` is already `whoop-FD:••…` by now and cannot be mistaken
-        // for an adopted id. The -noop form runs before the general one so the sibling suffix survives.
+        // for an adopted id. The -biolog form runs before the general one so the sibling suffix survives.
         .replace(PII_ADOPTED_ID_NOOP_RE, "whoop-$1…$2")
         .replace(PII_ADOPTED_ID_RE, "whoop-$1…")
         // #2092: the Oura twin of the two rules above. Order vs. the WHOOP pair is not load-bearing - the

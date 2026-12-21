@@ -41,4 +41,4 @@ internal fun resolveFirmware(
  * key that belongs to no device.
  */
 internal fun firmwarePrefKey(peripheralId: String?): String? =
-    peripheralId?.trim()?.takeIf { it.isNotEmpty() }?.let { "noop.lastFirmware.${it.lowercase()}" }
+    peripheralId?.trim()?.takeIf { it.isNotEmpty() }?.let { "biolog.lastFirmware.${it.lowercase()}" }

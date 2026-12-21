@@ -28,7 +28,7 @@ class AiKeyRejectedException(message: String) : Exception(message)
  */
 object AiKeyStore {
 
-    private const val FILE_NAME = "noop_ai_secure_prefs"
+    private const val FILE_NAME = "biolog_ai_secure_prefs"
     private const val KEY_API = "api_key"
     private const val KEY_PROVIDER = "provider"
     private const val KEY_KEY_OWNER = "key_provider"

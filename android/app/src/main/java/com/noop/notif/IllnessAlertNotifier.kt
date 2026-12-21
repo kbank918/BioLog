@@ -39,7 +39,7 @@ internal object IllnessAlertPolicy {
  * The message is the on-device APPROXIMATE summary — informational, not a diagnosis.
  */
 object IllnessAlertNotifier {
-    private const val CHANNEL_ID = "noop_illness_watch"
+    private const val CHANNEL_ID = "biolog_illness_watch"
     private const val NOTIF_ID = 4202   // 4201 is the ongoing connection notification
 
     /** The watch averages the last two stored wake-days, so name both while either can keep it raised. */

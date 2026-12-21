@@ -76,7 +76,7 @@ class GaugeNumeralStyleTest {
     @Test fun thePreferenceIsNotInTheBackupWhitelist() {
         val backup = backupSource()
         assertFalse(
-            "appearance.gaugeNumerals must not join the .noopbak contract",
+            "appearance.gaugeNumerals must not join the .biologbak contract",
             backup.contains("appearance.gaugeNumerals"),
         )
         assertFalse(

@@ -17,7 +17,7 @@ class V5HealthSignalsTest {
         skinTemp: Double? = null,
         respiration: Double? = null,
     ) = DailyMetric(
-        deviceId = "my-whoop-noop",
+        deviceId = "my-whoop-biolog",
         day = LocalDate.of(2026, 1, 1).plusDays(offset).toString(),
         restingHr = restingHr,
         avgHrv = hrv,

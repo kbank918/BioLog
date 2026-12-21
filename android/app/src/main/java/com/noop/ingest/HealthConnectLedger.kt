@@ -24,8 +24,8 @@ object HealthConnectLedger {
 
     /** One entry per record type whose id embeds a MUTABLE timestamp. Day-keyed ids
      *  (`noop-<metric>-<day>`) need no ledger: a day never changes its own key. */
-    const val SLEEP_PREFIX = "noop-sleep-"
-    const val WORKOUT_PREFIX = "noop-workout-"
+    const val SLEEP_PREFIX = "biolog-sleep-"
+    const val WORKOUT_PREFIX = "biolog-workout-"
 
     /**
      * PER STRAP, and that is load-bearing rather than tidy.

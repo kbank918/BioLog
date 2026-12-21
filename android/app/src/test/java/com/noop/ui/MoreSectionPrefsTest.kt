@@ -19,7 +19,7 @@ class MoreSectionPrefsTest {
     @Test
     fun keyMatchesIosAppStorageSuffix() {
         // iOS @AppStorage("more.expandedSections"); Android namespaces it under noop.
-        assertEquals("noop.more.expandedSections", MoreSectionPrefs.KEY)
+        assertEquals("biolog.more.expandedSections", MoreSectionPrefs.KEY)
     }
 
     @Test

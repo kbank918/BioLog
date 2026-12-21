@@ -172,7 +172,7 @@ class JournalCatalogTest {
         // A numeric journal entry writes answeredYes=true too, so it lands in the with/without split
         // AND contributes a numeric series point (parity with the Swift InsightsView fold). This pins
         // the entity-level contract the load loop depends on.
-        val e = com.noop.data.JournalEntry("noop-journal", "2026-06-20", "Caffeine (mg)",
+        val e = com.noop.data.JournalEntry("biolog-journal", "2026-06-20", "Caffeine (mg)",
             answeredYes = true, numericValue = 180.0)
         assertTrue(e.answeredYes)
         assertEquals(180.0, e.numericValue!!, 0.0001)

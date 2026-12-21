@@ -10,7 +10,7 @@ package com.noop.analytics
  * so it runs on the JVM with no Room and stays in lockstep with the Swift twin.
  *
  * HAZARD 1 (#65 3A): the tombstone is written under `session.deviceId` ("my-whoop" for an IMPORTED night,
- * "my-whoop-noop" for a computed one), but the engine guard used to read ONLY the computed id, so a deleted
+ * "my-whoop-biolog" for a computed one), but the engine guard used to read ONLY the computed id, so a deleted
  * IMPORTED night's tombstone was never consulted and a raw re-detection resurrected it as a computed twin.
  * The fix is the UNION read ([WhoopRepository.dismissedSleeps] reads both ids); this object's overlap test
  * then works whatever id the tombstone was written under.

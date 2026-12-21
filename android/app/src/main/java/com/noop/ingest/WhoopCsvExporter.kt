@@ -31,7 +31,7 @@ import kotlin.math.round
  * literal "UTC+00:00" timezone column: NOOP stores epoch seconds and tz-less day strings, so UTC is
  * the only encoding that round-trips a timestamp back to the same instant. A trailing "Source"
  * column (which both parsers provably ignore — they key off named columns, never position) marks
- * on-device computed rows as "noop (APPROXIMATE)" per the house rules. A noop_metric_series.json
+ * on-device computed rows as "BioLog (APPROXIMATE)" per the house rules. A biolog_metric_series.json
  * sidecar carries the full metricSeries for fidelity and is deliberately NOT re-imported — the
  * .noopdb backup remains the lossless restore path; this zip is the portable, WHOOP-shaped one.
  */
@@ -321,9 +321,9 @@ object WhoopCsvExporter {
      *
      * [deviceId] is the registry's ACTIVE strap id (SPINE / #814) and has NO default on purpose
      * (#458): the old `= "my-whoop"` default meant a live-BLE install — whose engine banks computed
-     * scores under `"<strapId>-noop"` — exported `0 days, 0 sleeps, 0 journal entries` while the app
+     * scores under `"<strapId>-biolog"` — exported `0 days, 0 sleeps, 0 journal entries` while the app
      * displayed months of history. It survived the #359 sweep because that grep targeted the
-     * hardcoded `"my-whoop-noop"` string, not default parameters. Every read below goes through the
+     * hardcoded `"my-whoop-biolog"` string, not default parameters. Every read below goes through the
      * active∪canonical union resolvers ([WhoopRepository.importedSourceIds] /
      * [WhoopRepository.computedSourceIds]), so BOTH install shapes export in full: live-BLE rows
      * under the strap id AND canonical `"my-whoop"` rows from a prior CSV import (a single-canonical
@@ -353,11 +353,11 @@ object WhoopCsvExporter {
         val daily = repo.daysMerged(deviceId)
         val importedDays = importedIds.flatMap { repo.days(it) }.map { it.day }.toHashSet()
         val sourceByDay = daily.associate { d ->
-            d.day to if (d.day in importedDays) "import" else "noop (APPROXIMATE)"
+            d.day to if (d.day in importedDays) "import" else "BioLog (APPROXIMATE)"
         }
 
         val sleeps = repo.sleepSessionsMerged(deviceId, 0L, hi)
-        // Workouts: imported WHOOP ∪ on-device detected (which carries the "-noop" device id), each
+        // Workouts: imported WHOOP ∪ on-device detected (which carries the "-biolog" device id), each
         // side read across its union ids (#458). Apple Health / Health Connect workouts are
         // intentionally omitted, matching the cycles/sleep cut. Dedup by (startTs, sport), imported
         // first so it wins — the same session can exist under both sides (e.g. a reimported export +
@@ -396,10 +396,10 @@ object WhoopCsvExporter {
         }
 
         // Classify a workout for the parser-ignored Source column. The on-device detected workouts
-        // carry the "-noop" device id; manual logging uses source "manual"; everything else is an
+        // carry the "-biolog" device id; manual logging uses source "manual"; everything else is an
         // imported WHOOP row.
         fun workoutSource(w: WorkoutRow): String = when {
-            w.deviceId.endsWith("-noop") -> "noop (APPROXIMATE)"
+            w.deviceId.endsWith("-biolog") -> "BioLog (APPROXIMATE)"
             w.source == "manual" -> "manual"
             else -> "import"
         }
@@ -411,11 +411,11 @@ object WhoopCsvExporter {
                     sleeps,
                     cycleStart = { com.noop.analytics.AnalyticsEngine.dayString(it.endTs, tzOffsetSec) + " 00:00:00" },
                 ) { s ->
-                    if (s.deviceId.endsWith("-noop")) "noop (APPROXIMATE)" else "import"
+                    if (s.deviceId.endsWith("-biolog")) "BioLog (APPROXIMATE)" else "import"
                 }.toByteArray(),
                 "workouts.csv" to workoutsCsv(workouts, ::workoutSource).toByteArray(),
                 "journal_entries.csv" to journalCsv(journal).toByteArray(),
-                "noop_metric_series.json" to metricSeriesJson(sidecarRows).toByteArray(),
+                "biolog_metric_series.json" to metricSeriesJson(sidecarRows).toByteArray(),
             ),
         )
         context.contentResolver.openOutputStream(uri)?.use { it.write(zip); it.flush() }

@@ -28,7 +28,7 @@ import kotlinx.coroutines.withContext
  *   - For each recent day with >= MIN_HR_SAMPLES (200) HR samples, read a generous
  *     window of raw streams from the imported source ("my-whoop"), run
  *     AnalyticsEngine.analyzeDay against baselines folded from repo.days, and PERSIST
- *     the DailyMetric + sleep sessions under "<deviceId>-noop" (the computed source).
+ *     the DailyMetric + sleep sessions under "<deviceId>-biolog" (the computed source).
  *   - The repository merges these UNDER any imported "my-whoop" rows, so a real WHOOP
  *     import always wins; this only fills the days the strap collected but no import
  *     covered.
@@ -381,7 +381,7 @@ object IntelligenceEngine {
 
     /**
      * Compute on-device scores for each of the last [maxDays] that actually has raw HR
-     * data, persisting them under the computed "<importedDeviceId>-noop" source.
+     * data, persisting them under the computed "<importedDeviceId>-biolog" source.
      *
      * Personal baselines (HRV / resting HR) are folded from the imported nightly history
      * (via [WhoopRepository.days]), so even the first live night can be scored against
@@ -392,7 +392,7 @@ object IntelligenceEngine {
      *   zones, calories. Defaults to a neutral [UserProfile] when the caller has none.
      * @param maxDays number of trailing days to consider (default 21).
      * @param importedDeviceId the source id the raw strap data is stored under
-     *   ("my-whoop"). Computed scores are written under "<importedDeviceId>-noop".
+     *   ("my-whoop"). Computed scores are written under "<importedDeviceId>-biolog".
      * @param maxHROverride explicit HRmax (bpm); null → Tanaka from profile.age.
      * @param nowSeconds wall-clock now (unix seconds); injectable for tests/determinism.
      * @return the per-day [Computed] summaries (newest first), mirroring the Swift `out`.
@@ -419,11 +419,11 @@ object IntelligenceEngine {
         // screen. Both default to no-op so existing callers / tests are unaffected.
         manualStepCoefficient: Double? = null,
         persistStepsCalibration: (StepsEstimateEngine.Calibration) -> Unit = {},
-        // Manual "Recalibrate baseline" anchor (noop.hrvBaselineEpoch, epoch SECONDS; 0 = none). The
+        // Manual "Recalibrate baseline" anchor (biolog.hrvBaselineEpoch, epoch SECONDS; 0 = none). The
         // analytics layer is Context-free, so the caller reads it from SharedPreferences and passes it
         // down to the HRV foldHistory. Default 0.0 → no recalibration, so other callers are unaffected.
         baselineEpoch: Double = 0.0,
-        // The Charge-wide recalibration anchor (noop.recoveryBaselineEpoch); re-anchors resting HR / resp /
+        // The Charge-wide recalibration anchor (biolog.recoveryBaselineEpoch); re-anchors resting HR / resp /
         // skin-temp the same way baselineEpoch re-anchors HRV, so a manual Recalibrate restarts all of
         // Charge. Read from SharedPreferences by the caller. Default 0.0 → no recalibration.
         recoveryEpoch: Double = 0.0,
@@ -590,7 +590,7 @@ object IntelligenceEngine {
      * double-rescale the large population already on 0–100 (→ ~0–476). We do that by running the normal
      * [analyzeRecent] once with the [maxDays] cap lifted to the full history, then persist a flag (via the
      * injected [flagGet]/[flagSet]) so it runs exactly once. IMPORTED rows are never rewritten here (the
-     * engine only ever writes under the "-noop" computed source) , those are handled by re-import. A day
+     * engine only ever writes under the "-biolog" computed source) , those are handled by re-import. A day
      * already on 0–100 is recomputed from the same raw HR and lands on 0–100 again: UNCHANGED axis.
      *
      * The flag get/set are passed in so this stays a pure-JVM analytics object (no Android Context). The
@@ -685,7 +685,7 @@ object IntelligenceEngine {
         val skinCfg = Baselines.metricCfg["skin_temp"] ?: return emptyList<Computed>() to 0
         val respCfg = Baselines.metricCfg["resp"] ?: return emptyList<Computed>() to 0
 
-        val computedId = importedDeviceId + "-noop"
+        val computedId = importedDeviceId + "-biolog"
 
         // Device wall-clock offset (seconds east of UTC) for the sleep detector's daytime
         // false-sleep guard (#90): the stager places each window's center on the LOCAL clock so
@@ -738,7 +738,7 @@ object IntelligenceEngine {
         val resolvedScoreOwnerByDay = LinkedHashMap<String, String>()
         // Boundary/cache witness assembled from the already-computed day result. The independent O(1)
         // repository revision below handles step-only inserts even when the HR-keyed day cache is reused.
-        // HRV baseline honours the manual "Recalibrate baseline" epoch (noop.hrvBaselineEpoch): pass the
+        // HRV baseline honours the manual "Recalibrate baseline" epoch (biolog.hrvBaselineEpoch): pass the
         // per-value "yyyy-MM-dd" day keys (parallel to the values) so foldHistory drops every night before
         // the epoch. baselineEpoch is threaded down from the Context-aware caller (0.0 = no recalibration).
         // rhr/resp/skin stay on the 2-arg fold , recalibration is HRV-only.
@@ -781,7 +781,7 @@ object IntelligenceEngine {
         // ── Learned habitual midsleep (#547) ──────────────────────────────────
         // Compute the user's habitual midsleep ONCE per run from the trailing sleep history so the
         // main-night scored pick aligns to their REAL bedtime (a late/shift sleeper), not a fixed clock
-        // band. Read the stored sleep sessions (imported WHOOP-export + computed "-noop") over the
+        // band. Read the stored sleep sessions (imported WHOOP-export + computed "-biolog") over the
         // analysis window, make one HistoryBlock per session keyed by the LOCAL calendar day of its
         // midpoint, and let the learner keep the longest block per day (so naps drop out automatically).
         // null under HABITUAL_MIN_DAYS of history → cold-start: every analyzeDay/sleepEditedDaily call
@@ -849,7 +849,7 @@ object IntelligenceEngine {
         // These are NOT all "stable across an offload storm", as this comment claimed until #1538 went
         // looking. #1402 already had to fix baselines1 for exactly that wrong assumption, and three more
         // fields have the same shape: sleepNeedHours, sleepConsistency and habitualMidsleepSec all come out
-        // of computeHabitualSleep(windowEnd = now), which reads the computed "-noop" sleep sessions THE
+        // of computeHabitualSleep(windowEnd = now), which reads the computed "-biolog" sleep sessions THE
         // PREVIOUS PASS BANKED — a feedback loop from this pass's own output. Any night whose banked session
         // moves changes them: sleepConsistency is 1−CV over 28 nights and habitualMidsleepSec a circular
         // mean, so both shift with ANY night, while sleepNeedHours is a 75th percentile and usually does not.
@@ -1527,7 +1527,7 @@ object IntelligenceEngine {
         // ── Charge baselines (#2525). Each baseline is folded from the wearer's OWN nights over the last
         // [ChargeBaselines.windowDays] calendar days, counted back from today; imported vendor nights only
         // SEED it until the own nights alone would be trusted, then drop out (see [ChargeBaselines]). This
-        // is still the recovery fix: the "-noop" nightly avgHrv/restingHr feed the baseline, so a BLE-only
+        // is still the recovery fix: the "-biolog" nightly avgHrv/restingHr feed the baseline, so a BLE-only
         // user crosses Baselines.minNightsSeed (4 valid nights) and recovery lights up.
         //
         // Before #2525 the own nights came from this pass's scan window while `hist` (every imported row,
@@ -1564,7 +1564,7 @@ object IntelligenceEngine {
             respCandidateDays.map { it to (respSourceByDay[it] ?: importedDeviceId) },
         )
         val respEpoch = maxOf(recoveryEpoch, respEraEpoch)
-        // HRV honours noop.hrvBaselineEpoch; rhr/resp/skin honour noop.recoveryBaselineEpoch, so the manual
+        // HRV honours biolog.hrvBaselineEpoch; rhr/resp/skin honour biolog.recoveryBaselineEpoch, so the manual
         // Recalibrate restarts the whole Charge build-up together. A 0.0 epoch drops nothing.
         val hrvHistory = ChargeBaselines.history(
             importedNights { it.avgHrv }, ownNights(nightlyHrvByDay), newestDay, hrvCfg, baselineEpoch,
@@ -1639,7 +1639,7 @@ object IntelligenceEngine {
         // the detected sleep when scoring a day's sleep aggregates (so Rest + recovery honor the edit,
         // not just the Sleep tab's session view) AND gate the sleepRows upsert below (so a re-detected
         // night can't re-insert over the edit). Mirrors iOS IntelligenceEngine editsByStart /
-        // sleepEditedDaily / cachedSleepKept. SCOPE (#318/PR #395): COMPUTED ("-noop") source only , an
+        // sleepEditedDaily / cachedSleepKept. SCOPE (#318/PR #395): COMPUTED ("-biolog") source only , an
         // edit to an IMPORTED (WHOOP-export) night updates the displayed session, but its dashboard
         // recovery/performance come verbatim from the export and are NOT recomputed here. Same honest
         // scope as iOS. Keyed by the IMMUTABLE detected `startTs` (never `effectiveStartTs`), so an
@@ -1717,7 +1717,7 @@ object IntelligenceEngine {
             }
             // #103: persist the SpO₂ candidate @82 nightly mean to metricSeries as "spo2_candidate" so the
             // Blood Oxygen tile can surface it as a "strap estimate (unverified)" fallback when the toggle
-            // is ON. Written under the "-noop" computed device ID, never to `spo2Pct`.
+            // is ON. Written under the "-biolog" computed device ID, never to `spo2Pct`.
             spo2CandidateByDay[daily.day]?.let { cand ->
                 restRows.add(MetricSeriesRow(deviceId = computedId, day = daily.day, key = "spo2_candidate", value = cand.toDouble()))
             }
@@ -1728,7 +1728,7 @@ object IntelligenceEngine {
                 restRows.add(MetricSeriesRow(deviceId = computedId, day = daily.day, key = "hrv_rr_overcount", value = if (oc) 1.0 else 0.0))
             }
             // #1169 shadow metric: the primary-session mean RHR, stored beside the shipped floor
-            // (daily.restingHr) under the "-noop" computed ID. Instrumentation only — never shown, never
+            // (daily.restingHr) under the "-biolog" computed ID. Instrumentation only — never shown, never
             // scored — for later mean-vs-floor evaluation from exports.
             primarySessionRHRByDay[daily.day]?.let { v ->
                 restRows.add(MetricSeriesRow(deviceId = computedId, day = daily.day, key = "rhr_primary_session", value = v))
@@ -1885,7 +1885,7 @@ object IntelligenceEngine {
 
         // #277 migration: the loop now keys days by the LOCAL calendar day. A prior run (before this
         // fix) wrote the SAME period under UTC-day keys, so without a cleanup an off-by-one UTC row and
-        // the new local row would coexist as duplicate days. Delete the COMPUTED ("-noop") daily rows
+        // the new local row would coexist as duplicate days. Delete the COMPUTED ("-biolog") daily rows
         // across the recompute window [oldest enumerated local day, newest] BEFORE re-upserting, then
         // re-insert the local-keyed rows. Scoped to the computed source only , imported "my-whoop" rows
         // are never touched (a BLE-only WHOOP 4.0 user has no import fallback). Rows older than the
@@ -1898,7 +1898,7 @@ object IntelligenceEngine {
         // DAILY aggregates (HRV + resting HR) but no raw HR stream, so the raw-HR scoring loop above never
         // touched their days and the import left recovery null , Today/Recovery show a blank Charge. Score it
         // from the daily aggregate vs the person's own baseline with the [watchRecoveries] engine (which
-        // reuses RecoveryScorer.recovery verbatim), then write the score under the COMPUTED ("-noop") source
+        // reuses RecoveryScorer.recovery verbatim), then write the score under the COMPUTED ("-biolog") source
         // so it merges onto Today exactly like a live day. The imported daily row keeps its raw values
         // untouched; the computed row carries the NOOP-derived Charge + the Rest composite. HONEST DATA: the
         // engine returns null + calibrating until the HRV baseline is usable, so an import-only day stays
@@ -1962,7 +1962,7 @@ object IntelligenceEngine {
         // it stays bounded (daysMerged is full-history) and can't drag in stale nights older than the window.
         val faPriorDaily = repo.daysMerged(importedDeviceId).filter { it.day in oldestDay..newestDay }
 
-        // Persist the computed scores under the dedicated "-noop" source so the WHOLE
+        // Persist the computed scores under the dedicated "-biolog" source so the WHOLE
         // dashboard (Today / Recovery / Strain / Sleep / Trends) reads them. The repository
         // merges these UNDER any imported "my-whoop" rows, so a real WHOOP import always wins;
         // this only fills the days the strap collected but no import covered.
@@ -2007,7 +2007,7 @@ object IntelligenceEngine {
         // re-detected onset drifts as more raw data arrives.
         // #65 3A: dismissedSleeps now reads the UNION of the imported + computed ids, so a tombstone
         // written under EITHER namespace (an imported night writes "my-whoop", a computed one writes
-        // "my-whoop-noop") is found. The overlap-suppression predicate lives in DismissedSleepGuard,
+        // "my-whoop-biolog") is found. The overlap-suppression predicate lives in DismissedSleepGuard,
         // the JVM-tested twin of Swift's DismissedSleepSpans.
         val dismissedWindows = repo.dismissedSleeps(importedDeviceId).map { it.startTs to it.endTs }
         val skipWindows = editedWindows + dismissedWindows
@@ -2183,7 +2183,7 @@ object IntelligenceEngine {
         // estimate them: calibrate the strap's daily MOTION VOLUME against the phone's real step count on
         // the days both exist, then apply that personal coefficient to the strap-only days. Engine =
         // StepsEstimateEngine (fully unit-tested); this block is pure orchestration , gather points, fit,
-        // store under the same "-noop" source, and hand the fit back to the caller for ProfileStore.
+        // store under the same "-biolog" source, and hand the fit back to the caller for ProfileStore.
         // Idempotent: re-upserts the same (computedId, day, "steps_est") rows. Inert until there's a
         // calibration , a single-source / no-phone user sees no estimate until they set a manual `k`.
         // Mirrors the Swift IntelligenceEngine steps-estimate block byte-for-byte (60-day window, the
@@ -2309,7 +2309,7 @@ object IntelligenceEngine {
     private fun colliderSourceLabel(source: String): String {
         val s = source.lowercase()
         return when {
-            s.endsWith("-noop") -> "detected"
+            s.endsWith("-biolog") -> "detected"
             s == "manual" -> "manual"
             s == "lifting" -> "lifting"
             s == "activity-file" -> "activityFile"
@@ -2789,7 +2789,7 @@ object IntelligenceEngine {
     suspend fun recomputeFitnessAgeOnly(
         repo: WhoopRepository, profile: UserProfile, importedDeviceId: String, maxDays: Int = 21,
     ): Boolean {
-        val computedId = importedDeviceId + "-noop"
+        val computedId = importedDeviceId + "-biolog"
         val nowSeconds = System.currentTimeMillis() / 1_000L
         val tzOffsetSeconds = java.util.TimeZone.getDefault().getOffset(nowSeconds * 1_000L) / 1_000L
         val nowLocalMidnight = midnightLocal(nowSeconds, tzOffsetSeconds)
@@ -3308,7 +3308,7 @@ object IntelligenceEngine {
         val meanLog = if (inBedBpms.isEmpty()) "nil"
             else Math.round(inBedBpms.sum().toDouble() / inBedBpms.size).toString()
         return "rhr day=$day floor=$floor nightMean=$meanLog inBedSamples=${inBedBpms.size} " +
-            "(floor = WHOOP-style lowest-sustained = NOOP RHR; mean = sleeping-HR-app number)"
+            "(floor = WHOOP-style lowest-sustained = BioLog RHR; mean = sleeping-HR-app number)"
     }
 
     /**

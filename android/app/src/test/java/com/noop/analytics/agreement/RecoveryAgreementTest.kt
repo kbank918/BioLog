@@ -55,7 +55,7 @@ class RecoveryAgreementTest {
                 assertNull("case $i expected null recovery", got)
             } else {
                 val exp = c.getDouble("expectedRecovery")
-                requireNotNull(got) { "case $i: noop returned null, expected $exp" }
+                requireNotNull(got) { "case $i: biolog returned null, expected $exp" }
                 assertEquals("case $i recovery", exp, got, 1e-6)
                 maxErr = maxOf(maxErr, kotlin.math.abs(exp - got))
             }

@@ -54,8 +54,8 @@ import com.noop.analytics.ClockFormat
 // + honesty rules live in com.noop.analytics.CaffeineDecay (cross-platform parity). Reuses the journal's
 // SharedPreferences + showToast (Toast) patterns.
 
-private const val CAFFEINE_PREFS = "noop_prefs"
-private const val CAFFEINE_KEY = "noop.caffeineIntakes"
+private const val CAFFEINE_PREFS = "biolog_prefs"
+private const val CAFFEINE_KEY = "biolog.caffeineIntakes"
 /** Drop intakes older than this many hours on load — well past the decay horizon, so the estimate is
  *  unchanged but the stored blob can't grow without bound. Matches Swift CaffeineLogStore.retentionHours. */
 private const val CAFFEINE_RETENTION_HOURS = 48.0

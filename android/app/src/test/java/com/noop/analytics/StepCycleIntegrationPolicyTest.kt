@@ -11,7 +11,7 @@ import org.junit.Test
 
 class StepCycleIntegrationPolicyTest {
     private fun sleep(owner: String, start: Long, end: Long) = SleepSession(
-        deviceId = "$owner-noop",
+        deviceId = "$owner-biolog",
         startTs = start,
         endTs = end,
         stagesJSON = "[{\"start\":$start,\"end\":$end,\"stage\":\"light\"}]",
@@ -35,9 +35,9 @@ class StepCycleIntegrationPolicyTest {
         )
 
         val updated = DayCycleIntelligenceIntegration.apply(
-            DailyMetric(deviceId = "strap-noop", day = day, steps = 1, strain = 2.0,
+            DailyMetric(deviceId = "strap-biolog", day = day, steps = 1, strain = 2.0,
                 activeKcalEst = 3.0, exerciseCount = 4),
-            result, "strap-noop", mutableListOf(),
+            result, "strap-biolog", mutableListOf(),
         )
 
         assertEquals(42, updated.steps)
@@ -152,10 +152,10 @@ class StepCycleIntegrationPolicyTest {
 
     @Test fun markerRewriteCleansEveryNamespaceThatRecoveryMayRead() {
         assertEquals(
-            listOf("strap-b-noop", "my-whoop-noop", "strap-a-noop"),
+            listOf("strap-b-biolog", "my-whoop-biolog", "strap-a-biolog"),
             DayCycleIntelligenceIntegration.markerRewriteSourceIds(
-                currentComputedSources = listOf("strap-b-noop", "my-whoop-noop"),
-                candidateComputedSources = listOf("strap-b-noop", "strap-a-noop", "strap-a-noop"),
+                currentComputedSources = listOf("strap-b-biolog", "my-whoop-biolog"),
+                candidateComputedSources = listOf("strap-b-biolog", "strap-a-biolog", "strap-a-biolog"),
             ),
         )
     }
@@ -174,8 +174,8 @@ class StepCycleIntegrationPolicyTest {
         )
 
         // Model the transaction: every old candidate marker was deleted; only emitted rows survive.
-        val rewritten = DayCycleIntelligenceIntegration.recoveredMarkerRows(pass1) { "$it-noop" }
-        val pass2Markers = rewritten.groupBy { it.deviceId.removeSuffix("-noop") }
+        val rewritten = DayCycleIntelligenceIntegration.recoveredMarkerRows(pass1) { "$it-biolog" }
+        val pass2Markers = rewritten.groupBy { it.deviceId.removeSuffix("-biolog") }
             .mapValues { (_, rows) -> rows.associate { it.day to it.value.toLong() } }
         val pass2 = DayCycleIntelligenceIntegration.persistedBoundaries(
             candidates = listOf("strap-b" to 0, "strap-a" to 4),
@@ -187,7 +187,7 @@ class StepCycleIntegrationPolicyTest {
         )
 
         assertEquals(pass1.map { it.boundary }, pass2.map { it.boundary })
-        assertEquals("strap-a-noop", rewritten.single().deviceId)
+        assertEquals("strap-a-biolog", rewritten.single().deviceId)
     }
 
     @Test fun staleMarkerWithoutMatchingMainSleepSessionIsNeverResurrected() {
@@ -202,7 +202,7 @@ class StepCycleIntegrationPolicyTest {
             habitualMidsleepSec = null,
         )
         assertTrue(recovered.isEmpty())
-        assertTrue(DayCycleIntelligenceIntegration.recoveredMarkerRows(recovered) { "$it-noop" }.isEmpty())
+        assertTrue(DayCycleIntelligenceIntegration.recoveredMarkerRows(recovered) { "$it-biolog" }.isEmpty())
     }
 
     @Test fun currentDetectedOrEditedBoundaryWinsOverArchivedPersistence() {

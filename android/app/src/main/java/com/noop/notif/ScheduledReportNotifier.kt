@@ -130,7 +130,7 @@ object ScheduledReportPolicy {
 }
 
 object ScheduledReportNotifier {
-    private const val CHANNEL_ID = "noop_scheduled_reports"
+    private const val CHANNEL_ID = "biolog_scheduled_reports"
     // #297: distinct ids so a report never silently replaces another notifier's (tagless notify()).
     // Map: 4201 connection, 4202 illness, 4203 inactivity, 4204 smart alarm, 4205/4206/4207 battery.
     private const val MORNING_NOTIF_ID = 4208

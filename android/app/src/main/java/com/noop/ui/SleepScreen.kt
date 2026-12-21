@@ -232,7 +232,7 @@ fun SleepScreen(
     // Every recorded sleep BLOCK, oldest→newest — the hero's ◀/▶ chevrons walk this whole list,
     // including same-day naps / split sleep that `sleepSessionsMerged` collapses to one-per-night
     // for the dashboard (#170). Derived un-deduplicated: every imported session, plus the computed
-    // "-noop" sessions on days the import doesn't cover (imported-wins / computed-fills, mirroring
+    // "-biolog" sessions on days the import doesn't cover (imported-wins / computed-fills, mirroring
     // mergeSleep but WITHOUT the per-night collapse). Keyed on `days` so a sync/import (which always
     // rewrites dailyMetric too) reloads; these reads have no Flow. (#160, #170)
     var sleeps by remember { mutableStateOf<List<SleepSession>>(emptyList()) }
@@ -1112,7 +1112,7 @@ private fun SleepUndoBanner(undo: SleepUndoState, onUndo: () -> Unit) {
     val message = when {
         undo.fromEdit -> uiString(R.string.l10n_sleep_screen_sleep_outside_the_new_times_was_6229881e)
         session.userEdited -> "Sleep deleted."
-        else -> "Sleep deleted. NOOP won't detect sleep between $startText and $endText again."
+        else -> "Sleep deleted. BioLog won't detect sleep between $startText and $endText again."
     }
     NoopCard(tint = Palette.restColor) {
         Row(

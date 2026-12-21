@@ -38,10 +38,10 @@ class DataBackupWriteIntegrityTest {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zip ->
             if (comment != null) zip.setComment(comment)
-            zip.putNextEntry(ZipEntry("noop-backup.sqlite"))
+            zip.putNextEntry(ZipEntry("biolog-backup.sqlite"))
             zip.write(dbBody)
             zip.closeEntry()
-            zip.putNextEntry(ZipEntry("noop-settings.json"))
+            zip.putNextEntry(ZipEntry("biolog-settings.json"))
             zip.write("{}".toByteArray())
             zip.closeEntry()
         }
@@ -101,7 +101,7 @@ class DataBackupWriteIntegrityTest {
     fun `a zip without the database entry is refused`() {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zip ->
-            zip.putNextEntry(ZipEntry("noop-settings.json"))
+            zip.putNextEntry(ZipEntry("biolog-settings.json"))
             zip.write("{}".toByteArray())
             zip.closeEntry()
         }

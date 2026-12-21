@@ -66,7 +66,7 @@ class AiCoach(
 
     /** The source id native (in-app) journal answers are stored under (matches the UI's
      *  JOURNAL_DEVICE_ID); used for the opt-in on-device-signals context only. */
-    private val journalDeviceId = "noop-journal"
+    private val journalDeviceId = "biolog-journal"
 
     /** Internal (not private) so a test can script the provider; production never reassigns it. */
     internal var http: OkHttpClient = OkHttpClient.Builder()
@@ -113,7 +113,7 @@ class AiCoach(
 
         // Include the user's data ONLY with explicit consent; otherwise a note, never their numbers.
         val groundedFull = if (consent) {
-            // Merged read, NOT raw days(): a live-strap user's scores live under "my-whoop-noop"
+            // Merged read, NOT raw days(): a live-strap user's scores live under "my-whoop-biolog"
             // and a raw read misses them, the coach then claimed it had no data. (#124)
             val days = runCatching { repo.daysMerged(activeStrapId()) }.getOrDefault(emptyList())
             // Derived stress: a single Baevsky Stress Index summary line over TODAY's R-R, read the
@@ -353,7 +353,7 @@ class AiCoach(
     /**
      * Contextual suggestion chips for the composer, derived from today's bands via
      * [CoachSuggestions]. Reads only on-device `daysMerged` (the same merged read the context
-     * builder uses, so a live strap's scores under "my-whoop-noop" are not missed); pure,
+     * builder uses, so a live strap's scores under "my-whoop-biolog" are not missed); pure,
      * byte-identical to the Swift twin `AICoachEngine.suggestions`. Returns the stable generic
      * fallback when there is no usable data. Best-effort: a repo failure yields the fallback,
      * never throws.
@@ -608,7 +608,7 @@ class AiCoach(
         val latestByMarker = runCatching { latestLabMarkers() }.getOrDefault(emptyList())
         if (latestByMarker.isNotEmpty()) {
             if (sb.isNotEmpty()) sb.append("\n")
-            sb.append("LAB BOOK (numbers the user entered themselves from their own reports; NOOP does not ")
+            sb.append("LAB BOOK (numbers the user entered themselves from their own reports; BioLog does not ")
             sb.append("test or interpret them — never assert whether a value is normal/high/low):\n")
             for (row in latestByMarker) {
                 val name = MarkerCatalog.definition(row.markerKey)?.displayName

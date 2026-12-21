@@ -38,7 +38,7 @@ class ActiveWorkoutStore(private val prefs: SharedPreferences) {
     }
 
     companion object {
-        private const val PREFS = "noop_active_workout"
+        private const val PREFS = "biolog_active_workout"
         private const val KEY_SNAPSHOT = "activeWorkout.snapshot"
 
         fun from(context: Context): ActiveWorkoutStore =

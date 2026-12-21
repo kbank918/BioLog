@@ -92,7 +92,7 @@ class HealthConnectLedgerTest {
      */
     @Test
     fun `an unparseable id is never retracted`() {
-        val junk = setOf("${p}not-a-number", "noop-sleep-", "some-other-app-record")
+        val junk = setOf("${p}not-a-number", "biolog-sleep-", "some-other-app-record")
         assertTrue(
             HealthConnectLedger.staleClientIds(
                 previous = junk, current = emptySet(),

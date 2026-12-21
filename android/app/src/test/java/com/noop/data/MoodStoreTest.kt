@@ -45,7 +45,7 @@ class MoodStoreTest {
 
         assertEquals(1, fake.rows.size)
         val row = fake.rows.values.single()
-        assertEquals("noop-mood", row.deviceId)
+        assertEquals("biolog-mood", row.deviceId)
         assertEquals("mood", row.key)
         assertEquals("2026-06-12", row.day)
         assertEquals(4.0, row.value, 0.0)

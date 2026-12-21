@@ -163,7 +163,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         day: String,
         metricKey: String,
     ): ScoreInputProvider? {
-        val sourceId = if (resolvedSource.endsWith("-noop")) {
+        val sourceId = if (resolvedSource.endsWith("-biolog")) {
             repository.scoreInputSource(resolvedSource, day, metricKey) ?: return null
         } else {
             resolvedSource
@@ -242,7 +242,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** #1410: record an `APP_VERSION_CHANGED` event on the first launch after an update. `"noop-app"` is a
      *  synthetic, non-strap deviceId sentinel (strap ids are BLE UUIDs, so it can't collide). */
     private suspend fun recordAppVersionChange() {
-        val prefs = appContext.getSharedPreferences("noop_provenance", android.content.Context.MODE_PRIVATE)
+        val prefs = appContext.getSharedPreferences("biolog_provenance", android.content.Context.MODE_PRIVATE)
         val current = com.noop.BuildConfig.VERSION_NAME
         val last = prefs.getString("lastSeenVersion", null)
         if (com.noop.data.AppVersionEvent.shouldRecord(last, current)) {
@@ -250,7 +250,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // insert (or a not-yet-ready store) retries next launch instead of silently dropping the change.
             val recorded = runCatching {
                 repository.recordEvent(
-                    deviceId = "noop-app",
+                    deviceId = "biolog-app",
                     ts = System.currentTimeMillis() / 1000,
                     kind = com.noop.data.AppVersionEvent.KIND,
                     payloadJSON = com.noop.data.AppVersionEvent.payloadJson(
@@ -765,7 +765,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Recent daily metrics (newest last), backing the Today grid + illness watch.
-     * MERGED: imported "my-whoop" rows win per day; on-device computed "my-whoop-noop"
+     * MERGED: imported "my-whoop" rows win per day; on-device computed "my-whoop-biolog"
      * rows (from [IntelligenceEngine]) gap-fill, so recovery/strain/sleep populate from
      * the strap with no WHOOP import.
      */
@@ -1178,7 +1178,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
         // Turn the strap's offloaded raw data into dashboard scores on launch and every
         // 15 minutes, so recovery / strain / sleep populate from the strap itself with no
-        // import. IntelligenceEngine computes, persists under "my-whoop-noop", and the
+        // import. IntelligenceEngine computes, persists under "my-whoop-biolog", and the
         // merged daysMergedFlow above republishes the freshly computed scores to the UI.
         // Mirrors macOS AppModel's launch + 15-min analyze loop.
         viewModelScope.launch {
@@ -1877,7 +1877,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     //
     // The screen observes [workouts]; every mutation re-loads it so the list reflects the new state
     // immediately. Loads ALL sources — strap (imported + manual), Apple Health / Health Connect, and
-    // grandfathered DETECTED bouts under "<deviceId>-noop" — then filters out dismissed detected bouts
+    // grandfathered DETECTED bouts under "<deviceId>-biolog" — then filters out dismissed detected bouts
     // so legacy history remains visible and removable. Mirrors macOS
     // Repository.workoutRows.
 
@@ -3236,7 +3236,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         /** Daily re-arm cadence for the single-instant strap firmware alarm (secondary buzz cue). */
         const val STRAP_ALARM_REARM_INTERVAL_MS = 24 * 60 * 60 * 1_000L
         /** SharedPreferences key for the persisted double-tap action (stored as the enum NAME). */
-        const val DOUBLE_TAP_ACTION_KEY = "noop.doubleTapAction"
+        const val DOUBLE_TAP_ACTION_KEY = "biolog.doubleTapAction"
     }
 }
 

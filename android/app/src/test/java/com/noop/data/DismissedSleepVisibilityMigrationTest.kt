@@ -33,13 +33,13 @@ class DismissedSleepVisibilityMigrationTest {
 
     @Test
     fun newTombstonesRemainVisibleByDefault() {
-        assertTrue(DismissedSleep("my-whoop-noop", 100L, 200L).managementVisible)
+        assertTrue(DismissedSleep("my-whoop-biolog", 100L, 200L).managementVisible)
     }
 
     @Test
     fun hiddenMarkerStillReachesDetectorButNotManagementList() = runBlocking {
         val hidden = DismissedSleep("my-whoop", 100L, 200L, managementVisible = false)
-        val shown = DismissedSleep("my-whoop-noop", 300L, 400L)
+        val shown = DismissedSleep("my-whoop-biolog", 300L, 400L)
         val dao = proxyDao { method, _ ->
             when (method) {
                 "dismissedSleeps" -> listOf(hidden, shown)
@@ -65,8 +65,8 @@ class DismissedSleepVisibilityMigrationTest {
             }
         }
 
-        assertTrue(WhoopRepository(dao).hideDeletedSleepWindow("strap-noop", 123L))
-        assertEquals("strap-noop" to 123L, key)
+        assertTrue(WhoopRepository(dao).hideDeletedSleepWindow("strap-biolog", 123L))
+        assertEquals("strap-biolog" to 123L, key)
     }
 
     private fun proxyDao(call: (String, Array<out Any?>) -> Any?): WhoopDao =

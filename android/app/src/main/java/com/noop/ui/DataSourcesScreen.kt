@@ -173,7 +173,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
         // under "whoop-<uuid>" is included instead of silently under-reported. `daysMerged` is Android's
         // merged-history counterpart to Swift `Repository.days`
         // (mergeActivityFileSteps(mergeDaily(imported, computed))), so this
-        // matches the iOS badge count, including a strap-only user's computed-only ("-noop") days that an
+        // matches the iOS badge count, including a strap-only user's computed-only ("-biolog") days that an
         // imported-only count would miss. workoutsUnion mirrors Swift's dataVolumeSnapshot workout union.
         whoopDays = vm.repo.daysMerged(vm.activeStrapId).size
         whoopWorkouts = vm.repo.workoutsUnion(vm.activeStrapId, 0L, nowS).size

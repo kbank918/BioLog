@@ -182,7 +182,7 @@ internal enum class Destination(
     SmartAlarm("smart_alarm", R.string.nav_alarms, Icons.Filled.Alarm),
     Devices("devices", R.string.nav_devices, Icons.Filled.Sensors),
     // The plain 4.0 vs 5.0/MG capability grid — what NOOP reads live off each strap vs import-only.
-    NoopLimitations("noop_limitations", R.string.nav_noop_limitations, Icons.AutoMirrored.Filled.Rule),
+    NoopLimitations("biolog_limitations", R.string.nav_noop_limitations, Icons.AutoMirrored.Filled.Rule),
     DataSources("data_sources", R.string.nav_data_sources, Icons.Filled.Storage),
     BackupSync("backup_sync", R.string.nav_backup_sync, Icons.Filled.CloudSync),
     FusedRecord("fused_record", R.string.nav_fused_record, Icons.AutoMirrored.Filled.CompareArrows),
@@ -269,7 +269,7 @@ private fun defaultExpandedHeaders(): Set<String> =
  * stored string is a valid state (everything collapsed), distinct from "never set" (which yields the seed).
  */
 internal object MoreSectionPrefs {
-    const val KEY = "noop.more.expandedSections"
+    const val KEY = "biolog.more.expandedSections"
 
     /** Read the expanded-header set; returns [default] when the key was never written (first run). */
     fun read(prefs: android.content.SharedPreferences, default: Set<String>): Set<String> {

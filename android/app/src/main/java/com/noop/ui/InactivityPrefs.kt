@@ -23,7 +23,7 @@ import com.noop.analytics.SedentaryState
  * "active hours excludes nighttime sleep" actually hold.
  */
 object InactivityPrefs {
-    private const val FILE = "noop_inactivity_prefs"
+    private const val FILE = "biolog_inactivity_prefs"
 
     const val ENABLED = "inactivity.enabled"
     const val THRESHOLD_MIN = "inactivity.thresholdMinutes"

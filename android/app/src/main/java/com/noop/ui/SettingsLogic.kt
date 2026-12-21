@@ -100,7 +100,7 @@ internal val SEX_OPTIONS = listOf(
  * fact: a regression that ships it defaulting open would dump the full wall of cards on first run again.
  */
 internal object SettingsDisclosurePrefs {
-    const val KEY = "noop.settingsAdvancedOpen"
+    const val KEY = "biolog.settingsAdvancedOpen"
     const val DEFAULT_OPEN = false
 
     fun read(prefs: SharedPreferences): Boolean = prefs.getBoolean(KEY, DEFAULT_OPEN)

@@ -27,7 +27,7 @@ class RecoveryDriversUiTest {
         sleepMin: Double? = 450.0,
         skinTempDevC: Double? = null,
     ) = DailyMetric(
-        deviceId = "my-whoop-noop", day = d, avgHrv = hrv, restingHr = rhr, respRateBpm = resp,
+        deviceId = "my-whoop-biolog", day = d, avgHrv = hrv, restingHr = rhr, respRateBpm = resp,
         recovery = recovery, efficiency = efficiency, totalSleepMin = sleepMin, skinTempDevC = skinTempDevC,
     )
 

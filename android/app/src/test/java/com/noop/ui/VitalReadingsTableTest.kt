@@ -13,7 +13,7 @@ import org.junit.Test
  * [vitalReadingRows] the VitalDetailScreen table renders: rows and the "N readings" header derive from the
  * SAME windowed list (so their counts can't disagree), rows are NEWEST-FIRST, each raw source id resolves
  * through the shared [provenanceDisplayLabel] (strap → "Whoop", Health Connect → "Health Connect", Apple
- * Health → "Apple Health", the "-noop" sibling → "On-device"), and each value reuses the model's own
+ * Health → "Apple Health", the "-biolog" sibling → "On-device"), and each value reuses the model's own
  * formatter + unit. Blood Oxygen (SpO2) is the acceptance case.
  */
 class VitalReadingsTableTest {
@@ -66,7 +66,7 @@ class VitalReadingsTableTest {
 
     @Test fun computedStrapSiblingReadsOnDevice() {
         val rows = vitalReadingRows(
-            listOf(VitalReading("2026-01-04", 55.0, "$strap-noop")),
+            listOf(VitalReading("2026-01-04", 55.0, "$strap-biolog")),
             "yrs",
             strap,
             { it.roundToInt().toString() },
@@ -105,7 +105,7 @@ class VitalReadingsTableTest {
     @Test fun unitlessMetricLeavesNoTrailingSpace() {
         // Vitality has an empty unit; the value must not carry a dangling space.
         val rows = vitalReadingRows(
-            listOf(VitalReading("2026-01-01", 72.0, "$strap-noop")),
+            listOf(VitalReading("2026-01-01", 72.0, "$strap-biolog")),
             "",
             strap,
             { it.roundToInt().toString() },

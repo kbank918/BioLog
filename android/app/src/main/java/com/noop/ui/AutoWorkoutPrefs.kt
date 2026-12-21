@@ -16,7 +16,7 @@ import com.noop.analytics.AutoWorkoutDetector
  * created or deleted by the auto-detect feature unless the user taps Save.
  */
 object AutoWorkoutPrefs {
-    private const val FILE = "noop_auto_workout_prefs"
+    private const val FILE = "biolog_auto_workout_prefs"
     private const val KEY_DISMISSED = "workouts.autoDetectDismissed"
 
     /**

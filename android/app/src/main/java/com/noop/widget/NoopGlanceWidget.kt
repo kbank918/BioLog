@@ -52,7 +52,7 @@ class NoopGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         // A corrupt pref must degrade to the empty-state widget, not throw mid-provide.
         val snap = runCatching { WidgetSnapshotStore.load(context) }.getOrDefault(WidgetSnapshot())
-        // Follow the app's Light/Dark/System theme (read straight from noop_prefs; the widget runs in a
+        // Follow the app's Light/Dark/System theme (read straight from biolog_prefs; the widget runs in a
         // separate process so it can't see the in-app snapshot state). System resolves off the device's
         // night-mode config. Any failure degrades to dark (the historical default).
         val dark = WidgetTheme.isDark(context)
@@ -194,7 +194,7 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {
                         ClockFormat.hourMinutePattern(ClockPrefs.uses24Hour(androidx.glance.LocalContext.current)),
                         java.util.Locale.getDefault(),
                     ).format(Date(snap.updatedAtMs))
-                else -> "Open NOOP to connect"
+                else -> "Open BioLog to connect"
             },
             style = TextStyle(color = textSecondary, fontSize = 11.sp),
         )

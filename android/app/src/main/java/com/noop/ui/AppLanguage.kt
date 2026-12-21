@@ -36,8 +36,8 @@ enum class AppLanguage(val storageValue: String?, val autonym: String) {
  * selected UI language instead of leaking the phone language into otherwise translated copy.
  */
 object AppLanguagePrefs {
-    private const val FILE = "noop_prefs"
-    private const val KEY = "noop.appLanguage"
+    private const val FILE = "biolog_prefs"
+    private const val KEY = "biolog.appLanguage"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE)

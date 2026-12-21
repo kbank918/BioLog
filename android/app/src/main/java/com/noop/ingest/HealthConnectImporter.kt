@@ -56,7 +56,7 @@ import kotlin.reflect.KClass
  *     -> [AppleDaily] under deviceId "apple-health".
  *   - WHOOP-style autonomic markers (resting-HR / HRV / sleep-minutes / SpO2 / respiration)
  *     -> [DailyMetric] under deviceId "my-whoop", BUT only for days the strap does NOT already
- *     cover — where "cover" means either a raw "my-whoop" daily row OR a computed "my-whoop-noop"
+ *     cover — where "cover" means either a raw "my-whoop" daily row OR a computed "my-whoop-biolog"
  *     row (the derived recovery/strain/sleep source). Strap data is richer (recovery/strain/
  *     stages), so we never clobber it — we only backfill days the strap left empty. A strap-only
  *     user has NO raw "my-whoop" rows, so the computed source is what marks their days as owned.
@@ -73,11 +73,11 @@ object HealthConnectImporter {
 
     private const val WHOOP = "my-whoop"
     // The computed/derived source IntelligenceEngine writes recovery/strain/sleep+stages under,
-    // namely "<importedDeviceId>-noop" with importedDeviceId == WHOOP. For a strap-only WHOOP user
+    // namely "<importedDeviceId>-biolog" with importedDeviceId == WHOOP. For a strap-only WHOOP user
     // there are NO raw "my-whoop" daily rows — the strap's nights live only here — so the backfill
     // guard below must treat a day the strap COMPUTED as already-owned too, or the sparse HC row
     // (recovery/strain/stages all null) shadows it and blanks Today / regresses Sleep stages (#112).
-    private const val WHOOP_COMPUTED = "$WHOOP-noop"
+    private const val WHOOP_COMPUTED = "$WHOOP-biolog"
     // Health Connect data is stored under its OWN source ("health-connect"), NOT the shared
     // "apple-health" bucket — otherwise it's mis-attributed to Apple Health in the UI (issue #34).
     // (The recovery/sleep backfill still lands under "my-whoop"; only the external-health aggregates
@@ -263,8 +263,8 @@ object HealthConnectImporter {
             ?.filterTo(linkedSetOf()) { it.isNotBlank() }
             .orEmpty()
 
-    private const val PERMISSION_SIGNATURE_KEY = "noop.hc.permissionSignature"
-    private const val CATEGORY_SELECTION_KEY = "noop.hc.importCategories"
+    private const val PERMISSION_SIGNATURE_KEY = "biolog.hc.permissionSignature"
+    private const val CATEGORY_SELECTION_KEY = "biolog.hc.importCategories"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(NoopPrefs.NAME, Context.MODE_PRIVATE)
@@ -320,7 +320,7 @@ object HealthConnectImporter {
         try { repo.refileLegacyHealthConnect() } catch (_: Exception) { /* best-effort */ }
         // #112 follow-up heal: purge the shadow rows earlier imports wrote while the covered-days
         // gate missed active-strap ids — sparse HC-shaped "my-whoop" sleep/daily rows sitting over
-        // nights the strap's computed ("-noop") source already covers. Runs BEFORE this import's
+        // nights the strap's computed ("-biolog") source already covers. Runs BEFORE this import's
         // own gate is read so the healed coverage is what gets consulted. Idempotent, best-effort
         // like the refile above.
         try { repo.purgeHcShadowedStrapDays() } catch (_: Exception) { /* best-effort */ }
@@ -743,7 +743,7 @@ object HealthConnectImporter {
 
         // Days the strap already covers: read ONCE so we never clobber richer strap data. This is
         // the UNION across EVERY strap-native source id — the canonical raw "my-whoop" + computed
-        // "my-whoop-noop" pair AND any actively paired strap's "whoop-<mac>" / "whoop-<mac>-noop"
+        // "my-whoop-biolog" pair AND any actively paired strap's "whoop-<mac>" / "whoop-<mac>-biolog"
         // rows (#112 follow-up: the gate previously knew only the canonical pair, so a re-paired
         // strap's fresh nights were invisible to it and the sparse HC backfill shadowed them). The
         // computed rows are the ONLY source for a strap-only WHOOP user (no raw daily rows exist),
@@ -1058,7 +1058,7 @@ object HealthConnectImporter {
 
     /**
      * True when [id] is a strap-native daily-metric source: the canonical raw "my-whoop", ANY
-     * on-device computed "-noop" source, or an actively paired strap's raw "whoop-<mac>" id.
+     * on-device computed "-biolog" source, or an actively paired strap's raw "whoop-<mac>" id.
      * These are the sources whose days the HC backfill must never shadow; importer-owned sources
      * ("health-connect", "apple-health", band importers) are NOT strap coverage. Internal (not
      * private) so the #112 skip-set semantics stay unit-testable without Room/Context, like
@@ -1066,7 +1066,7 @@ object HealthConnectImporter {
      */
     internal fun isStrapNativeSourceId(id: String): Boolean {
         val s = id.lowercase()
-        return s == WHOOP || s.endsWith("-noop") || s.startsWith("whoop-")
+        return s == WHOOP || s.endsWith("-biolog") || s.startsWith("whoop-")
     }
 
     /**

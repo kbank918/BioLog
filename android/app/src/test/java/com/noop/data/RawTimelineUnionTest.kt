@@ -40,11 +40,11 @@ class RawTimelineUnionTest {
     @Test
     fun motionSourcesPreferSessionOwnerThenActiveAndCanonicalComputed() {
         assertEquals(
-            listOf("whoop-old-noop", "whoop-new-noop", "my-whoop-noop"),
-            WhoopRepository.motionSourceIdsFor("whoop-new", "whoop-old-noop"),
+            listOf("whoop-old-biolog", "whoop-new-biolog", "my-whoop-biolog"),
+            WhoopRepository.motionSourceIdsFor("whoop-new", "whoop-old-biolog"),
         )
         assertEquals(
-            listOf("my-whoop-noop"),
+            listOf("my-whoop-biolog"),
             WhoopRepository.motionSourceIdsFor("my-whoop", "my-whoop"),
         )
     }

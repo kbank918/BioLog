@@ -91,10 +91,10 @@ class FusionDayAdapterCoverageTest {
 
     @Test
     fun computedSiblingAlsoFollowsTheActiveStrapId() = runBlocking {
-        // The on-device computed sibling is "<activeStrapId>-noop", not "my-whoop-noop".
+        // The on-device computed sibling is "<activeStrapId>-biolog", not "my-whoop-biolog".
         val activeId = "garmin-hrm"
         val repo = repo(
-            mapOf("$activeId-noop" to listOf(sleepRow("$activeId-noop", dayA, 421.0))),
+            mapOf("$activeId-biolog" to listOf(sleepRow("$activeId-biolog", dayA, 421.0))),
         )
         val rec = FusionDayAdapter.buildFor(repo, dayA, activeStrapId = activeId)
         val sleep = rec.rows.firstOrNull { it.point.metric == "sleep_total_min" }

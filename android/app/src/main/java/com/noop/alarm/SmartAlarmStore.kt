@@ -108,7 +108,7 @@ class SmartAlarmStore(private val prefs: SharedPreferences) {
         set(v) = prefs.edit().putLong(KEY_WINDOW_START_MS, v).apply()
 
     companion object {
-        private const val PREFS = "noop_smart_alarm"
+        private const val PREFS = "biolog_smart_alarm"
         private const val KEY_ENABLED = "alarm.enabled"
         private const val KEY_TARGET = "alarm.targetMinutes"
         private const val KEY_WINDOW = "alarm.windowMinutes"

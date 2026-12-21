@@ -27,7 +27,7 @@ object WindDownScheduler {
 
     private const val REQUEST_CODE = 7311
     const val ACTION_NUDGE = "com.noop.alarm.action.WIND_DOWN_NUDGE"
-    const val CHANNEL_ID = "noop_wind_down"
+    const val CHANNEL_ID = "biolog_wind_down"
     private const val NOTIF_ID = 4311
 
     /**

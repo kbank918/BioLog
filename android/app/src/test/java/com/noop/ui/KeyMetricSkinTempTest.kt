@@ -40,7 +40,7 @@ class KeyMetricSkinTempTest {
     }
 
     private fun day(skinTempDevC: Double?) =
-        DailyMetric(deviceId = "my-whoop-noop", day = "2026-08-25", skinTempDevC = skinTempDevC)
+        DailyMetric(deviceId = "my-whoop-biolog", day = "2026-08-25", skinTempDevC = skinTempDevC)
 
     private fun value(d: DailyMetric?, carriedDay: DailyMetric?, skinTempCarryDay: DailyMetric?) =
         resolveSkinTempReading(d, carriedDay, skinTempCarryDay)?.value

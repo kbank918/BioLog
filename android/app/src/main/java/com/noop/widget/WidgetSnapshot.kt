@@ -58,7 +58,7 @@ data class WidgetSnapshot(
  * widget starves on stale prefs forever while the strap streams.
  */
 object WidgetSnapshotStore {
-    private const val FILE = "noop_widget"
+    private const val FILE = "biolog_widget"
 
     /** Prefs key for the encoded heart-rate trace (#1957). Its own key so an older build, or a wipe of
      *  the trace, leaves every scalar the other widgets read untouched. */

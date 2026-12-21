@@ -41,7 +41,7 @@ import java.util.concurrent.TimeUnit
 object CoachBriefScheduler {
 
     /** Unique work name so every (re)schedule + cancel addresses the SAME daily job. */
-    private const val WORK_NAME = "noop_coach_brief_daily"
+    private const val WORK_NAME = "biolog_coach_brief_daily"
 
     /**
      * (Re)schedule the daily brief from the persisted [CoachBriefSettings]. No-op + cancels any
@@ -148,7 +148,7 @@ object CoachBriefScheduler {
         return firstLine.take(maxLength).trimEnd() + "…"
     }
 
-    private const val CHANNEL_ID = "noop_coach_brief"
+    private const val CHANNEL_ID = "biolog_coach_brief"
     private const val NOTIF_ID = 4213
     private const val NOTIF_ID_UNAVAILABLE = 4214
 
@@ -173,7 +173,7 @@ object CoachBriefScheduler {
     }
 
     private fun writeBriefToWidgetPrefs(context: Context, text: String?) {
-        val prefs = context.getSharedPreferences("noop_widget", Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences("biolog_widget", Context.MODE_PRIVATE)
         val e = prefs.edit()
         if (text != null) {
             e.putString(WIDGET_BRIEF_KEY, text)
@@ -323,7 +323,7 @@ class CoachBriefSettings(private val prefs: SharedPreferences) {
     }
 
     companion object {
-        private const val PREFS = "noop_coach_brief"
+        private const val PREFS = "biolog_coach_brief"
         private const val KEY_ENABLED = "coachBrief.enabled"
         private const val KEY_TIME = "coachBrief.timeMinutes"
         private const val KEY_LAST_RUN = "coachBrief.lastRunDayKey"

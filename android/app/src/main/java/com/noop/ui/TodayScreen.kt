@@ -588,9 +588,9 @@ fun TodayScreen(
         // Read each pinned card from the SAME source its own detail screen reads, the proven path that
         // already shows real numbers there (and the resolution iOS's exploreSeries uses). Stress is derived
         // from the imported strap data (StressScreen reads "my-whoop"); Fitness age + Vitality are
-        // NOOP-COMPUTED weekly scores the IntelligenceEngine writes under "<activeStrapId>-noop". Read them
-        // through the computed UNION (active strap's sibling + canonical "my-whoop-noop"), the same helper
-        // HealthScreen uses — a hardcoded "my-whoop-noop" misses a live-BLE strap's "whoop-<mac>-noop" (#349).
+        // NOOP-COMPUTED weekly scores the IntelligenceEngine writes under "<activeStrapId>-biolog". Read them
+        // through the computed UNION (active strap's sibling + canonical "my-whoop-biolog"), the same helper
+        // HealthScreen uses — a hardcoded "my-whoop-biolog" misses a live-BLE strap's "whoop-<mac>-biolog" (#349).
         // Take the latest value (series are day-ascending), null → the card shows a dash, never a fabricated number.
         // #753: build the SAME StressModel the detail screen (StressScreen) shows and take `model.score`,
         // rather than the stress series' last banked row. StressModel.build prefers today's stored stress row
@@ -908,7 +908,7 @@ fun TodayScreen(
         )
     }
 
-    // On-device steps ESTIMATE for the selected day (key "steps_est", computed "-noop" source). The
+    // On-device steps ESTIMATE for the selected day (key "steps_est", computed "-biolog" source). The
     // Steps tile prefers a REAL step count (strap @57 counter / imported Health Connect); only when a
     // day has NEITHER does it fall back to this estimate, shown with an "est." caption so it's never read
     // as a measured count. resolvedSeries reads the computed source for the my-whoop key, exactly like
@@ -990,7 +990,7 @@ fun TodayScreen(
 
     // Provenance (COMPONENT 4): the REAL per-metric merge winner for the selected day's three hero scores,
     // keyed by metric key ("recovery" / "strain" / "sleep_performance"); each value is the RAW source id the resolver
-    // returned (e.g. "my-whoop", "my-whoop-noop", "apple-health"). resolvedSeries applies the SAME
+    // returned (e.g. "my-whoop", "my-whoop-biolog", "apple-health"). resolvedSeries applies the SAME
     // imported-WHOOP > NOOP-computed > Apple-Health precedence the dashboard merge uses field-by-field
     // (WhoopRepository.mergeDaily), then computed rows resolve through durable input provenance so the
     // card-level badge names the sensor/import providers rather than where NOOP ran the math.
@@ -1120,7 +1120,7 @@ fun TodayScreen(
     }
     // PER-FIELD SpO₂ / skin-temp carries, the twin of lastVitalsDay for the two fields its predicate does
     // NOT check. The on-device engine writes spo2Pct = null (only raw spo2Red/spo2Ir), so every computed
-    // "-noop" row lacks a percentage; only imported rows carry one. A whole-row carry (lastScoredRecoveryDay
+    // "-biolog" row lacks a percentage; only imported rows carry one. A whole-row carry (lastScoredRecoveryDay
     // or lastVitalsDay) therefore lands on a row with null spo2Pct/skinTempDevC and the Blood Oxygen /
     // Skin Temp cards read "No Data" even though an imported row holds a real reading. Resolving the two
     // fields independently (last strictly-prior row with the field non-null) mirrors iOS
@@ -2908,9 +2908,9 @@ private fun LiquidBatteryRing(batteryPct: Double?, isRing: Boolean, onClick: () 
     }
 }
 
-// MARK: - NOOP wordmark (iOS LiquidWordmark parity — centred, with a tap easter egg)
+// MARK: - BioLog wordmark (iOS LiquidWordmark parity — centred, with a tap easter egg)
 //
-// The subtle "N O O P" wordmark that sits on the sky between the header and the hero. Built as a row of
+// The subtle "BioLog" wordmark that sits on the sky between the header and the hero. Built as a row of
 // letters (not one tracked string, which adds a trailing gap after the last glyph and pushes the word
 // off-centre), so it sits DEAD centre, white @ ~50% opacity. A tap plays one of several random one-shot
 // animations — wiggle / shake / flip / spin / bounce / jelly squash. Mirrors iOS LiquidWordmark.
@@ -2961,10 +2961,10 @@ private fun LiquidWordmark() {
                 translationX = animDx
             }
             .clearAndSetSemantics {}, // decorative wordmark — invisible to TalkBack
-        horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        "NOOP".forEach { ch ->
+        "BioLog".forEach { ch ->
             Text(
                 ch.toString(),
                 style = NoopType.number(16f, weight = FontWeight.Bold)
@@ -4668,7 +4668,7 @@ private fun DashboardCardRow(
 @Composable
 private fun stepsCalibrationPrompt(context: Context, profileStore: ProfileStore): String? {
     val model = context.getSharedPreferences(NoopPrefs.NAME, Context.MODE_PRIVATE)
-        .getString("noop.selectedWhoopModel", null) ?: return null
+        .getString("biolog.selectedWhoopModel", null) ?: return null
     if (model != WhoopModel.WHOOP4.name) return null
     // Already calibrated? Then a blank day is just a quiet one — the estimate exists, this day simply did
     // not move enough to earn a number, and there is nothing for the user to go and do. Saying otherwise
@@ -6438,7 +6438,7 @@ private fun LiquidKeyTile(
 // Deduped here (not per-consumer) with the Workouts screen's #687 semantics: a live strap recording
 // and its thin Health Connect import collapse to the richer row, so neither the feed shows a
 // duplicate card nor the HR trend a doubled sport glyph. dropDetectedShadows/filterDismissed are
-// deliberately absent: `detected` rows live under `<deviceId>-noop`, which this union never queries.
+// deliberately absent: `detected` rows live under `<deviceId>-biolog`, which this union never queries.
 private suspend fun WhoopRepository.workoutsAllSources(
     activeDeviceId: String,
     from: Long,
@@ -8003,10 +8003,10 @@ private fun intString(v: Double): String {
     return if (kotlin.math.abs(n) >= 1000) String.format(Locale.getDefault(), "%,d", n) else "$n"
 }
 
-private const val NO_DATA = "noop:no-data"
+private const val NO_DATA = "biolog:no-data"
 
 /** The dashboard-card placeholder for a baseline-relative metric (Stress) that is still seeding its window,  *  an honest "building your baseline" state rather than a bare dash (#706/#684). Rendered dimmed like NO_DATA. */
-private const val STRESS_CALIBRATING = "noop:calibrating"
+private const val STRESS_CALIBRATING = "biolog:calibrating"
 
 @Composable
 private fun localizedMetricValue(value: String): String = when (value) {

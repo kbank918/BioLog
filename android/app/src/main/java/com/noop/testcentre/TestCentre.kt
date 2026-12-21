@@ -7,15 +7,15 @@ import org.json.JSONObject
 /**
  * The Test Centre orchestration surface (Kotlin twin of the Swift TestCentre).
  *
- * Backed by a SINGLE SharedPreferences file "noop_testcentre" for all NEW Test Centre flags,
- * consolidating what used to be scattered across noop_prefs / noop_experiments / noop_debug_export and
+ * Backed by a SINGLE SharedPreferences file "biolog_testcentre" for all NEW Test Centre flags,
+ * consolidating what used to be scattered across biolog_prefs / biolog_experiments / biolog_debug_export and
  * ~10 non-reactive mutableStateOf mirrors in SettingsScreen. The legacy experiment + debug-export keys
  * are PRESERVED in their own files (read through their existing accessors), so activation never changes a
  * legacy setting (spec section 10). [active] is the zero-cost gate engines check before emitting a tagged line.
  *
  * The constructor takes a [SharedPreferences] directly so the surface is exercisable on the plain JVM
  * (no Robolectric, matching the rest of the suite, see DeviceRegistryTest / MoodStoreTest); production
- * uses [from] to bind the real "noop_testcentre" file.
+ * uses [from] to bind the real "biolog_testcentre" file.
  */
 class TestCentre internal constructor(private val prefs: SharedPreferences) {
 
@@ -75,7 +75,7 @@ class TestCentre internal constructor(private val prefs: SharedPreferences) {
     fun cumulativeDrainedRows(): Long = prefs.getLong(CUMULATIVE_DRAINED_KEY, 0L)
 
     companion object {
-        private const val PREFS = "noop_testcentre"
+        private const val PREFS = "biolog_testcentre"
         private const val ACTIVE_PREFIX = "testcentre.active."
         private const val STARTED_PREFIX = "testcentre.startedAt."
         private const val ANSWERS_PREFIX = "testcentre.answers."

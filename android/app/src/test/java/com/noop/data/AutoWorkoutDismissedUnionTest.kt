@@ -10,9 +10,9 @@ class AutoWorkoutDismissedUnionTest {
     @Test fun dismissalUnionIncludesActiveArchivedAndCanonicalComputedNamespaces() = runBlocking {
         val requested = mutableListOf<String>()
         val rows = mapOf(
-            "whoop-active-noop" to listOf(DismissedWorkout("whoop-active-noop", 100L, 200L)),
-            "whoop-archived-noop" to listOf(DismissedWorkout("whoop-archived-noop", 300L, 400L)),
-            "my-whoop-noop" to listOf(DismissedWorkout("my-whoop-noop", 500L, 600L)),
+            "whoop-active-biolog" to listOf(DismissedWorkout("whoop-active-biolog", 100L, 200L)),
+            "whoop-archived-biolog" to listOf(DismissedWorkout("whoop-archived-biolog", 300L, 400L)),
+            "my-whoop-biolog" to listOf(DismissedWorkout("my-whoop-biolog", 500L, 600L)),
         )
         val paired = listOf(
             pairedWhoop("whoop-active", "active", 1L),
@@ -41,7 +41,7 @@ class AutoWorkoutDismissedUnionTest {
         val result = WhoopRepository(dao).dismissedDetectedUnion("whoop-active")
 
         assertEquals(
-            listOf("whoop-active-noop", "whoop-archived-noop", "my-whoop-noop"),
+            listOf("whoop-active-biolog", "whoop-archived-biolog", "my-whoop-biolog"),
             requested,
         )
         assertEquals(listOf(100L, 300L, 500L), result.map { it.startTs })

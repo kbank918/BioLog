@@ -16,10 +16,10 @@ import org.junit.Test
 class BackgroundImagePrefsParityTest {
 
     @Test fun keyLiterals_matchTheIosContract() {
-        assertEquals("noop.backgroundImageEnabled", NoopPrefs.KEY_BACKGROUND_IMAGE_ENABLED)
-        assertEquals("noop.backgroundFillMode", NoopPrefs.KEY_BACKGROUND_FILL_MODE)
-        assertEquals("noop.backgroundImagePresent", NoopPrefs.KEY_BACKGROUND_IMAGE_PRESENT)
-        assertEquals("noop.backgroundRecents", NoopPrefs.KEY_BACKGROUND_RECENTS)
+        assertEquals("biolog.backgroundImageEnabled", NoopPrefs.KEY_BACKGROUND_IMAGE_ENABLED)
+        assertEquals("biolog.backgroundFillMode", NoopPrefs.KEY_BACKGROUND_FILL_MODE)
+        assertEquals("biolog.backgroundImagePresent", NoopPrefs.KEY_BACKGROUND_IMAGE_PRESENT)
+        assertEquals("biolog.backgroundRecents", NoopPrefs.KEY_BACKGROUND_RECENTS)
     }
 
     @Test fun fillModeRawValues_matchTheIosContract() {

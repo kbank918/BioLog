@@ -29,13 +29,13 @@ object DemoSeeder {
 
     private const val WHOOP = "my-whoop"
     private const val APPLE = "apple-health"
-    // The NOOP-COMPUTED strap source ("<strap>-noop") the IntelligenceEngine persists its derived weekly
+    // The NOOP-COMPUTED strap source ("<strap>-biolog") the IntelligenceEngine persists its derived weekly
     // scores under (fitness_age / vo2max_est / vitality / body_age). The Health screen + Today "Your cards"
     // + Trends resolve these through the computed UNION (WhoopRepository.metricSeriesComputedUnion), which in
-    // the demo (activeStrapId "my-whoop") reads "my-whoop-noop" — so the demo MUST seed them here, not under
+    // the demo (activeStrapId "my-whoop") reads "my-whoop-biolog" — so the demo MUST seed them here, not under
     // the imported "my-whoop" source, or those surfaces read empty ("No Data") while the rest of the demo is
     // full. Mirrors the real engine's write target.
-    private const val WHOOP_NOOP = "$WHOOP-noop"
+    private const val WHOOP_NOOP = "$WHOOP-biolog"
     private const val DAYS = 120
 
     /** Effort rescale factor: the old 0–21 strain scale → the new 0–100 Effort scale (100/21). */

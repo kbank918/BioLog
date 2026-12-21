@@ -278,7 +278,7 @@ private fun CoachChat(vm: CoachViewModel, onOpenSettings: () -> Unit) {
     val suggestions by vm.suggestions.collectAsStateWithLifecycle()
     // K15: the composer draft is persisted to SharedPreferences so it survives an app relaunch.
     // Restored on first composition, saved on every change. Keyed identically to the iOS twin.
-    val draftPrefs = remember { context.getSharedPreferences("noop_coach_draft", android.content.Context.MODE_PRIVATE) }
+    val draftPrefs = remember { context.getSharedPreferences("biolog_coach_draft", android.content.Context.MODE_PRIVATE) }
     var input by remember { mutableStateOf(draftPrefs.getString("draft", "") ?: "") }
     // K2: confirmation gate for the destructive "Clear conversation" action.
     var showClearConfirm by remember { mutableStateOf(false) }

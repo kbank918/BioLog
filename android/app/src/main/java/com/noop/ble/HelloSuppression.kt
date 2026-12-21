@@ -209,4 +209,4 @@ internal fun giveUpSuppressesHello(authRefusal: Boolean): Boolean = !authRefusal
  * under a second key instead of reading the first.
  */
 internal fun helloSuppressionPrefKey(peripheralId: String?): String? =
-    peripheralId?.trim()?.takeIf { it.isNotEmpty() }?.let { "noop.helloUnanswered.${it.lowercase()}" }
+    peripheralId?.trim()?.takeIf { it.isNotEmpty() }?.let { "biolog.helloUnanswered.${it.lowercase()}" }

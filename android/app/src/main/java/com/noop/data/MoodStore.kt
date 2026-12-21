@@ -65,7 +65,7 @@ class MoodStore(
     companion object {
         /** Dedicated source id (deviceId column) for native mood rows — shared contract
          *  with the Swift Mind lane, value-for-value. */
-        const val MOOD_DEVICE_ID = "noop-mood"
+        const val MOOD_DEVICE_ID = "biolog-mood"
 
         /** The metricSeries key under which moods are stored. */
         const val MOOD_KEY = "mood"

@@ -23,7 +23,7 @@ import com.noop.ui.appLaunchIntent
  * the master before reporting `shouldBuzz`.
  */
 object InactivityNotifier {
-    private const val CHANNEL_ID = "noop_inactivity"
+    private const val CHANNEL_ID = "biolog_inactivity"
     private const val NOTIF_ID = 4203   // 4201 = ongoing connection, 4202 = illness watch
 
     @SuppressLint("MissingPermission") // guarded by areNotificationsEnabled() + runCatching

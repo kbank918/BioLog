@@ -81,12 +81,12 @@ class AllSleepSessionsUnionTest {
         val dayEnd = 1_781_476_800L // 2026-06-14 22:40:00 UTC
         val imported = SleepSession(deviceId = "whoop-new", startTs = dayEnd - 8 * 3_600L, endTs = dayEnd)
         val computed = SleepSession(
-            deviceId = "whoop-new-noop",
+            deviceId = "whoop-new-biolog",
             startTs = dayEnd - 7 * 3_600L,
             endTs = dayEnd - 3_600L,
         )
         val repo = WhoopRepository(
-            proxyDao(mapOf("whoop-new" to listOf(imported), "whoop-new-noop" to listOf(computed))),
+            proxyDao(mapOf("whoop-new" to listOf(imported), "whoop-new-biolog" to listOf(computed))),
         )
 
         val sessions = repo.allSleepSessionsUnion("whoop-new", days = 4000)

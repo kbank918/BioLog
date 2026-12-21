@@ -14,10 +14,10 @@ class ActiveCycleStepsResolverTest {
         assertEquals(2000L, activeDayCycleStart(DayCycleMode.SLEEP_ONSET, null, 2000L))
     }
     private fun day(key: String, steps: Int?) =
-        DailyMetric(deviceId = "my-whoop-noop", day = key, steps = steps)
+        DailyMetric(deviceId = "my-whoop-biolog", day = key, steps = steps)
 
     private fun onset(day: String, ts: Long) = MetricSeriesRow(
-        deviceId = "my-whoop-noop",
+        deviceId = "my-whoop-biolog",
         day = day,
         key = "day_cycle_onset_ts",
         value = ts.toDouble(),

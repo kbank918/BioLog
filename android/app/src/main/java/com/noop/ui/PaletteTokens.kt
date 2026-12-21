@@ -188,10 +188,10 @@ enum class BackgroundFillMode(val storageValue: String) {
     }
 }
 
-/** Chart-colour preference, persisted in `noop_prefs` and mirrored in snapshot state so a flip
+/** Chart-colour preference, persisted in `biolog_prefs` and mirrored in snapshot state so a flip
  *  re-colours every gauge/chart live (the Palette ramp accessors read [ChartStylePrefs.style]). */
 object ChartStylePrefs {
-    private const val FILE = "noop_prefs"
+    private const val FILE = "biolog_prefs"
     private const val KEY = "chart.style"
     private fun prefs(ctx: Context): SharedPreferences =
         ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -285,10 +285,10 @@ enum class GaugeNumeralStyle(val storageValue: String) {
     }
 }
 
-/** Theme preference, persisted in `noop_prefs` and mirrored in snapshot state so the toggle is live.
+/** Theme preference, persisted in `biolog_prefs` and mirrored in snapshot state so the toggle is live.
  *  [load] is called once from MainActivity before first composition (no flash); [set] writes + flips. */
 object AppearancePrefs {
-    private const val FILE = "noop_prefs"
+    private const val FILE = "biolog_prefs"
     private const val KEY = "theme.appearance"
     private const val GAUGE_KEY = "appearance.gaugeNumerals"
 
@@ -357,11 +357,11 @@ enum class AccentColor(val storageValue: String, val label: String) {
     }
 }
 
-/** Chrome-accent preference, persisted in `noop_prefs` + snapshot state so the picker is live. [load] is
+/** Chrome-accent preference, persisted in `biolog_prefs` + snapshot state so the picker is live. [load] is
  *  called once from MainActivity; [setColor]/[setCustomHex] write + flip. Twin of the macOS
  *  `@AppStorage(AccentColor.storageKey/customHexKey)` app-root wiring. */
 object AccentPrefs {
-    private const val FILE = "noop_prefs"
+    private const val FILE = "biolog_prefs"
     private const val KEY_COLOR = "accent.color"
     private const val KEY_CUSTOM = "accent.customHex"
 

@@ -205,7 +205,7 @@ object HealthConnectWriter {
     }
 
     private fun meta(metric: String, day: String, version: Long) = Metadata(
-        clientRecordId = "noop-$metric-$day",
+        clientRecordId = "biolog-$metric-$day",
         clientRecordVersion = version,
     )
 
@@ -267,7 +267,7 @@ object HealthConnectWriter {
     /**
      * #528 — export finalized sleep sessions with the detailed stage timeline NOOP computed. Uses the
      * MERGED view (imported wins, on-device-computed gap-fills) so a
-     * strap-only user's locally-computed nights (stored under the "-noop" computed id) are included.
+     * strap-only user's locally-computed nights (stored under the "-biolog" computed id) are included.
      * #364 — fragments are grouped into BRIDGED NIGHTS (the same #561 bridge the daily totals score
      * with), so a night split by a brief mid-night wake exports as ONE record whose gap is an AWAKE
      * stage; the clientRecordId keys off the group's earliest fragment's immutable detected startTs,
@@ -372,7 +372,7 @@ object HealthConnectWriter {
      *
      * Read through [WhoopRepository.metricSeriesComputedUnion], which is what that series' own doc says
      * the weekly computed scores MUST use: it merges the active strap's computed sibling with the
-     * canonical "my-whoop-noop", so a re-added strap does not silently export half its history.
+     * canonical "my-whoop-biolog", so a re-added strap does not silently export half its history.
      *
      * Declared as MEASUREMENT_METHOD_OTHER rather than HEART_RATE_RATIO. The stored value is whichever
      * estimator ran — the Nes multivariable regression when a waist is set, the Uth HR-ratio formula
@@ -448,7 +448,7 @@ object HealthConnectWriter {
             ExerciseSessionRecord(
                 startTime = start, startZoneOffset = offset, endTime = end, endZoneOffset = offset,
                 exerciseType = exerciseType, title = row.sport,
-                metadata = Metadata(clientRecordId = "noop-workout-${row.startTs}", clientRecordVersion = row.endTs),
+                metadata = Metadata(clientRecordId = "biolog-workout-${row.startTs}", clientRecordVersion = row.endTs),
             ),
         )
         row.distanceM?.let {
@@ -456,7 +456,7 @@ object HealthConnectWriter {
                 DistanceRecord(
                     startTime = start, startZoneOffset = offset, endTime = end, endZoneOffset = offset,
                     distance = Length.meters(it),
-                    metadata = Metadata(clientRecordId = "noop-workout-dist-${row.startTs}", clientRecordVersion = row.endTs),
+                    metadata = Metadata(clientRecordId = "biolog-workout-dist-${row.startTs}", clientRecordVersion = row.endTs),
                 ),
             )
         }
@@ -483,11 +483,11 @@ object HealthConnectWriter {
         val client = HealthConnectClient.getOrCreate(context)
         runCatching {
             client.deleteRecords(ExerciseSessionRecord::class,
-                recordIdsList = emptyList(), clientRecordIdsList = listOf("noop-workout-$startTs"))
+                recordIdsList = emptyList(), clientRecordIdsList = listOf("biolog-workout-$startTs"))
         }
         runCatching {
             client.deleteRecords(DistanceRecord::class,
-                recordIdsList = emptyList(), clientRecordIdsList = listOf("noop-workout-dist-$startTs"))
+                recordIdsList = emptyList(), clientRecordIdsList = listOf("biolog-workout-dist-$startTs"))
         }
     }
 }

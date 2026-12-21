@@ -150,7 +150,7 @@ class GroundTruthCollector private constructor(private val context: Context) {
         if (current.active && current.sessionId == sessionId) return false
         if (sessions().none { it.id == sessionId }) return false
 
-        val payloadFiles = listOf(File(context.cacheDir, "logs/noop-5mg-raw-$sessionId.zip"))
+        val payloadFiles = listOf(File(context.cacheDir, "logs/biolog-5mg-raw-$sessionId.zip"))
         // Each step aborts on the first failure, so a delete is all-or-nothing from the user's side:
         // whatever survives is still owned by a session that is still listed, never orphaned. That
         // relies on deleteFiles() being idempotent - a missing directory reads as success - so the
@@ -294,7 +294,7 @@ class GroundTruthCollector private constructor(private val context: Context) {
             else fullFrom
         val imuComplete = covers(imuSegments, coverageFrom, fullTo)
         val outDir = File(context.cacheDir, "logs").apply { mkdirs() }
-        val zip = File(outDir, "noop-5mg-raw-$id.zip")
+        val zip = File(outDir, "biolog-5mg-raw-$id.zip")
         ZipOutputStream(zip.outputStream().buffered()).use { out ->
             var v18Count: Int
             out.putNextEntry(ZipEntry("v18-aux.csv"))
@@ -367,7 +367,7 @@ class GroundTruthCollector private constructor(private val context: Context) {
         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
             type = "application/zip"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "NOOP 5/MG raw-data session")
+            putExtra(Intent.EXTRA_SUBJECT, "BioLog 5/MG raw-data session")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }, "Export raw-data session").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
@@ -469,7 +469,7 @@ class GroundTruthCollector private constructor(private val context: Context) {
 
     companion object {
         private const val KIND_MARKER = "marker"
-        private const val PREFS = "noop_ground_truth_collector"
+        private const val PREFS = "biolog_ground_truth_collector"
         private const val MAX_RANGE_MS = 7L * 24 * 60 * 60 * 1_000
 
         fun from(context: Context) = GroundTruthCollector(context.applicationContext)

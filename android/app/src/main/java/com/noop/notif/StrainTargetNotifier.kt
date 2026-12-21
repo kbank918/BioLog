@@ -57,7 +57,7 @@ object StrainTargetPolicy {
 
 object StrainTargetNotifier {
     // Reuse the daily-reports channel the scheduled reports post to (same family, same importance).
-    private const val CHANNEL_ID = "noop_scheduled_reports"
+    private const val CHANNEL_ID = "biolog_scheduled_reports"
     // #297: distinct id so this never silently replaces another notifier's (4208 morning, 4209 workout).
     private const val STRAIN_TARGET_NOTIF_ID = 4210
 

@@ -13,7 +13,7 @@ import java.time.format.ResolverStyle
 import java.util.Locale
 
 /** One windowed reading behind a vital's detail chart: its day ("YYYY-MM-DD"), the value, and the RAW
- *  source id it came from (a strap id, the "-noop" computed sibling, "apple-health", or "health-connect").
+ *  source id it came from (a strap id, the "-biolog" computed sibling, "apple-health", or "health-connect").
  *  The readings TABLE and the "N readings" header both derive from this ONE list, so they can never
  *  disagree; the raw source maps to a human label via [provenanceDisplayLabel] — the SAME resolver Today
  *  uses, so we never invent a source vocabulary (task #8). */
@@ -233,7 +233,7 @@ internal data class VitalReadingRow(
  * vital series carry one aggregated reading per night, so a row's "time" is its calendar date, localized;
  * the date always shows since a charted window spans 2+ days) with the model's own [format]ted value +
  * [unit] and the source label resolved by [provenanceDisplayLabel] — no new source vocabulary (a strap id
- * → "Whoop", its "-noop" sibling → "On-device", "apple-health" → "Apple Health", "health-connect" →
+ * → "Whoop", its "-biolog" sibling → "On-device", "apple-health" → "Apple Health", "health-connect" →
  * "Health Connect"). [strapDeviceId] is the active strap id the label resolver needs.
  */
 internal fun vitalReadingRows(

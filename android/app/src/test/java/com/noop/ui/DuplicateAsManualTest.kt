@@ -44,7 +44,7 @@ class DuplicateAsManualTest {
 
     /** A grandfathered detected bout also replaces: the repository retires the original with its marker. */
     @Test fun editingADetectedBoutStillReplacesIt() {
-        val detected = row("my-whoop-noop")
+        val detected = row("my-whoop-biolog")
         assertEquals(detected, WorkoutEditing.replacingRowFor(detected, isCopy = false))
     }
 

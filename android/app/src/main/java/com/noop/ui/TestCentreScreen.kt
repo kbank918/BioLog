@@ -92,7 +92,7 @@ fun TestCentreScreen(vm: AppViewModel, onOpenGroundTruthCollector: () -> Unit = 
     val publishedActiveStrapId by vm.activeStrapIdFlow.collectAsStateWithLifecycle()
     val activeStrapId = publishedActiveStrapId ?: vm.activeStrapId
     val selectedModelName = remember {
-        NoopPrefs.of(context).getString("noop.selectedWhoopModel", null)
+        NoopPrefs.of(context).getString("biolog.selectedWhoopModel", null)
     }
     // Match the Settings `showFiveMGControls` gate exactly: pref OR a live-detected 5/MG this session, so a
     // 5/MG connected before its pref is written still sees the experimental block. (SettingsScreen.kt:346.)
@@ -293,7 +293,7 @@ fun TestCentreScreen(vm: AppViewModel, onOpenGroundTruthCollector: () -> Unit = 
                     DeveloperToggleRow(
                         title = stringResource(R.string.raw_diag_clear_stale_bond),
                         detail = "When a bonded fast-path connect keeps dropping before it reaches a " +
-                            "session, the phone is holding a pairing the strap no longer honours. NOOP " +
+                            "session, the phone is holding a pairing the strap no longer honours. BioLog " +
                             "already shows the forget-and-re-pair guide at two failures; with this on it " +
                             "does that step for you at five, once, and only until the strap bonds again. " +
                             "It cannot make a strap that refuses pairing pair. Leave it off unless you " +
@@ -553,7 +553,7 @@ private suspend fun buildPending(
     vm: AppViewModel,
 ): PendingReport {
     // #1002 REAL storage probe, replacing the Phase-1 zeros in meta.json:
-    //  - db_bytes: the Room store's on-disk footprint (noop_whoop.db + its -wal/-shm sidecars);
+    //  - db_bytes: the Room store's on-disk footprint (biolog_whoop.db + its -wal/-shm sidecars);
     //  - rows: per-table row counts via the store (WhoopRepository.storageRowCounts);
     //  - raw_capture_bytes: the 5/MG frame-recorder JSONL on disk (both rotation generations).
     // Everything read, never guessed; when nothing was readable the probe stays null and meta keeps the
@@ -589,7 +589,7 @@ private suspend fun buildPending(
     }
     // #1002: the connected model - the scan/connect path persists the DETECTED family to this pref, so
     // it reflects the strap that actually linked; the display name matches the Swift wire value.
-    val strapModel = NoopPrefs.of(context).getString("noop.selectedWhoopModel", null)
+    val strapModel = NoopPrefs.of(context).getString("biolog.selectedWhoopModel", null)
         ?.let { name -> runCatching { WhoopModel.valueOf(name).displayName }.getOrNull() }
     val entries = TestBundleAssembler.assemble(context, mode.domain, logText, storage, strapModel)
     val modeInactive = mode.domain != TestDomain.MASTER && !TestCentre.from(context).active(mode.domain)
@@ -898,7 +898,7 @@ private fun DiagnosticToolsCard(vm: AppViewModel) {
                 ToggleRowTC(
                     title = "Polar debug logging",
                     description = "$identity.\nLogs this identification to the strap log on each connect, " +
-                        "so a Polar bug report shows the model NOOP resolved your strap to.",
+                        "so a Polar bug report shows the model BioLog resolved your strap to.",
                     checked = polarDebugLogging,
                     onCheckedChange = { polarDebugLogging = it; vm.setPolarDebugLogging(it) },
                 )
@@ -1008,7 +1008,7 @@ private fun ExportCard(vm: AppViewModel, onReport: () -> Unit) {
     SettingsSectionTC(
         icon = Icons.Filled.Upload,
         title = uiString(R.string.l10n_test_centre_screen_export_f3e4fadb),
-        blurb = "Report a bug with your log, or have NOOP drop a daily copy into its export folder.",
+        blurb = "Report a bug with your log, or have BioLog drop a daily copy into its export folder.",
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             NoopButton(
@@ -1162,7 +1162,7 @@ private fun ExperimentalAlgorithmsCard(vm: AppViewModel) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             ToggleRowTC(
                 title = uiString(R.string.l10n_test_centre_screen_hr_from_ppg_sub_lag_interpolation_a3ed1536),
-                description = "When NOOP reconstructs heart rate from the WHOOP 5/MG v26 optical waveform (the " +
+                description = "When BioLog reconstructs heart rate from the WHOOP 5/MG v26 optical waveform (the " +
                     "seconds the strap stored no HR), refine the autocorrelation peak with a parabolic sub-lag " +
                     "fit so the estimate is not quantized to roughly 16 bpm steps near a high HR. It only fills " +
                     "seconds the strap never reported; it never overrides a stored HR. 5/MG only, off by default.",

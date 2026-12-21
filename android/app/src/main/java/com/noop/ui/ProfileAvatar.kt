@@ -46,12 +46,12 @@ import java.io.File
 
 /**
  * The on-device profile avatar. Snapshot-backed so the header + Settings avatars update live, with the
- * actual bytes persisted to `filesDir/avatar.jpg` and the path/flag in the same `noop_profile`
+ * actual bytes persisted to `filesDir/avatar.jpg` and the path/flag in the same `biolog_profile`
  * SharedPreferences file the [ProfileStore] uses. [load] is called once from MainActivity before first
  * composition; [setAvatarFromUri] / [clearAvatar] write through and flip the live state.
  */
 object ProfileAvatarStore {
-    private const val PREFS = "noop_profile"
+    private const val PREFS = "biolog_profile"
     private const val KEY_HAS_AVATAR = "avatar_present"
     private const val FILE_NAME = "avatar.jpg"
 

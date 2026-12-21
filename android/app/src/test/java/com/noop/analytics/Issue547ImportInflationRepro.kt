@@ -58,7 +58,7 @@ import org.junit.Test
  *      414 (the import would CORRECT a 721, not cause it). Nothing in the import path produces 721.
  *
  * CONCLUSION the asserts document: pikapik's constant 721 = 12h01m is TIME-IN-BED produced on the COMPUTED
- * (my-whoop-noop) side by analyzeDay→SleepStager.detectSleep over his raw WHOOP-4.0 streams (the existing
+ * (my-whoop-biolog) side by analyzeDay→SleepStager.detectSleep over his raw WHOOP-4.0 streams (the existing
  * #547 bad-strap-clock theory), NOT by imported Apple data participating as a dict sleep session. The v6.0.0
  * dict branch is real but inert for this symptom: its sole consumer returns ASLEEP (414), and it is never on
  * pikapik's no-edits Android scoring path at all.
@@ -194,7 +194,7 @@ class Issue547ImportInflationRepro {
         // asleep, 414 (AppleHealthImporter.kt: totalSleepMin = d.asleepMin). It NEVER writes the in-bed 721.
         val appleDaily = DailyMetric(deviceId = "apple-health", day = day, totalSleepMin = asleepMin)
         // A computed strap row that (per the #547 bad-clock theory) holds the inflated 721 in-bed total.
-        val computedDaily = DailyMetric(deviceId = "my-whoop-noop", day = day, totalSleepMin = inBedMin)
+        val computedDaily = DailyMetric(deviceId = "my-whoop-biolog", day = day, totalSleepMin = inBedMin)
 
         // mergeDaily coalesces imported-over-computed: total = imported.total ?: computed.total.
         val merged = WhoopRepository.mergeDaily(imported = listOf(appleDaily), computed = listOf(computedDaily))

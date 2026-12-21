@@ -193,7 +193,7 @@ class NoopApplication : Application() {
     }
 
     /** The WHOOP family last seen advertising, persisted by [WhoopBleClient.persistSelectedModel] under
-     *  "noop.selectedWhoopModel" in the shared noop_prefs store. Defaults to [WhoopModel.WHOOP4] when
+     *  "biolog.selectedWhoopModel" in the shared biolog_prefs store. Defaults to [WhoopModel.WHOOP4] when
      *  unset or unparseable (the historical connect() default), so a fresh install is unchanged. Used to
      *  reconnect on the right service after a WHOOP->WHOOP switch (#74). */
     private fun persistedWhoopModel(): WhoopModel = persistedWhoopModelOrNull() ?: WhoopModel.WHOOP4
@@ -208,7 +208,7 @@ class NoopApplication : Application() {
      * silently reset to WHOOP4.
      */
     internal fun persistedWhoopModelOrNull(): WhoopModel? =
-        NoopPrefs.of(this).getString("noop.selectedWhoopModel", null)
+        NoopPrefs.of(this).getString("biolog.selectedWhoopModel", null)
             ?.let { runCatching { WhoopModel.valueOf(it) }.getOrNull() }
 
     companion object {

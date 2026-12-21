@@ -14,7 +14,7 @@ import kotlin.math.sin
 import kotlin.math.roundToInt
 
 /**
- * Basic coverage for [SleepStagerV2] (V7 Pillar 3b, reimplemented from @sunny-noop's recipe), the Android
+ * Basic coverage for [SleepStagerV2] (V7 Pillar 3b, reimplemented from @sunny-biolog's recipe), the Android
  * twin of SleepStagerV2Tests.swift — the recipe that stages a normal user's nights, since the stored
  * `experimentalSleepV2` preference is default TRUE (#277 promoted it over V1; #351 extended it to every
  * strap family). Asserts the drop-in CONTRACT — same [SleepStager.stageSession] signature + return shape,

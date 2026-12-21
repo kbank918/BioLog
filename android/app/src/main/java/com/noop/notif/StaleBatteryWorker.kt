@@ -56,7 +56,7 @@ class StaleBatteryWorker(
     }
 
     companion object {
-        private const val WORK = "noop.staleBattery"
+        private const val WORK = "biolog.staleBattery"
 
         /** Battery moves slowly and the warning is about hours of silence, so a half hour is ample. */
         const val INTERVAL_MINUTES = 30L

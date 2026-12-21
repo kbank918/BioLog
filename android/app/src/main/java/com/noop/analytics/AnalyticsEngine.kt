@@ -997,7 +997,7 @@ object AnalyticsEngine {
 
         // ── Assemble DailyMetric ──────────────────────────────────────────────
         // deviceId is stamped by the caller (IntelligenceEngine persists under
-        // "<deviceId>-noop"); use the imported source id as a placeholder here so
+        // "<deviceId>-biolog"); use the imported source id as a placeholder here so
         // the value type is complete. The caller copies with its computed id.
         val daily = DailyMetric(
             deviceId = "",

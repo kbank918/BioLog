@@ -22,7 +22,7 @@ import com.noop.ui.appLaunchIntent
  * turning wrist alerts off silences it. Twin of [InactivityNotifier].
  */
 object SmartAlarmNotifier {
-    private const val CHANNEL_ID = "noop_smart_alarm"
+    private const val CHANNEL_ID = "biolog_smart_alarm"
     private const val NOTIF_ID = 4204   // 4201 = connection, 4202 = illness, 4203 = inactivity
 
     @SuppressLint("MissingPermission") // guarded by areNotificationsEnabled() + runCatching

@@ -153,7 +153,7 @@ import kotlin.math.roundToInt
  *     dist · source).
  *
  * Sessions are loaded by the ViewModel from EVERY cached source — strap ("my-whoop": imported +
- * manual), Apple Health / Health Connect, and the on-device DETECTED bouts under "my-whoop-noop" —
+ * manual), Apple Health / Health Connect, and the on-device DETECTED bouts under "my-whoop-biolog" —
  * merged newest first, with dismissed detected bouts filtered out (#107). Each row carries a source
  * badge (Whoop / Apple / HC / Detected / Manual) and an overflow menu to edit, re-label, dismiss or
  * delete. The windowing is anchored to the LATEST session (not "now"), so an old log still resolves;

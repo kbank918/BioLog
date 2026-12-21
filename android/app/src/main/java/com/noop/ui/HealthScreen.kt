@@ -641,7 +641,7 @@ private fun ContributorBar(
 //
 // The on-device "Fitness Age": a weekly number (the engine keys it to each week's Saturday) that maps
 // resting HR + recent activity against population norms for your age. The AUTHORITATIVE value is the
-// latest "fitness_age" the IntelligenceEngine writes into metricSeries under the computed "-noop"
+// latest "fitness_age" the IntelligenceEngine writes into metricSeries under the computed "-biolog"
 // source — this section only READS it; it never recomputes the headline. Honest framing throughout:
 // it's a fitness comparison (± 5 yr band), never a biological age, and weight/height/waist live under
 // "Sharpens your VO₂max", never as if they sharpen the age. When no value exists yet we show the
@@ -1808,7 +1808,7 @@ internal data class VitalDetailModel(
  *  (Fitness Age + Vitality under the computed strap, Steps estimate, Apple active energy). Each Today
  *  dashboard card taps through to ITS OWN focused trend here (2026-07-03), so these load their
  *  series from the repo on demand rather than off the cached `days` columns. Mirrors iOS metricDetail. */
-// #1391/#1404: vo2max_est is a COMPUTED weekly series under the "-noop" spine, like fitness_age/vitality —
+// #1391/#1404: vo2max_est is a COMPUTED weekly series under the "-biolog" spine, like fitness_age/vitality —
 // so its detail must route to buildSeriesVitalDetail (which reads metricSeriesComputedUnion), NOT the
 // DailyMetric-backed buildVitalDetail. #1404 added the vo2max_est CASE to the series builder but omitted it
 // here, so isSeriesBacked was false and the tap-through fell to the DailyMetric builder → empty trend.
@@ -2573,7 +2573,7 @@ internal suspend fun buildSeriesVitalDetail(vm: AppViewModel, key: String): Vita
         format = { it.roundToInt().toString() },
     )
     // #1391: the VO₂max card (opt-in, #1393) taps through here. Like its sibling computed metrics
-    // (fitness_age / vitality above), the weekly estimate is persisted under the "-noop" computed spine
+    // (fitness_age / vitality above), the weekly estimate is persisted under the "-biolog" computed spine
     // (IntelligenceEngine writes "vo2max_est"), so its trend reads the COMPUTED union — not the raw
     // resolvedSeries the imported vitals use, which carries no vo2max_est. Without this case the tap-through
     // fell to the default and the trend chart was empty (the reported bug). Parity with iOS, which handles

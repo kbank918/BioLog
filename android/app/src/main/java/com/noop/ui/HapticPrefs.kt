@@ -15,7 +15,7 @@ import android.content.Context
  * Byte-parity twin of the Apple `HapticPrefs` (same key strings, same default-on).
  */
 object HapticPrefs {
-    private const val NAME = "noop_haptics_prefs"
+    private const val NAME = "biolog_haptics_prefs"
     private fun p(ctx: Context) = ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE)
 
     // In-session cue keys. BREATHING also covers the resonance / biofeedback session cues (on Android those

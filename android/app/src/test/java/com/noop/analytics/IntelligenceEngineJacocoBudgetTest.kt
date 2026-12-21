@@ -298,7 +298,7 @@ class IntelligenceEngineJacocoBudgetTest {
             emptyList<DailyMetric>(),
             emptyList<DailyMetric>(),
             UserProfile(),
-            "strap-noop",
+            "strap-biolog",
             "1970-01-01",
             diag,
             0L,

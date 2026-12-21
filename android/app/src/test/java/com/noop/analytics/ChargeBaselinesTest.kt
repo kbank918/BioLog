@@ -209,7 +209,7 @@ class ChargeBaselinesTest {
     @Test fun resolveFoldsRestingHROnTheRecoveryEpoch() {
         val own = (0 until 20).map { back ->
             DailyMetric(
-                deviceId = "my-whoop-noop", day = dayKey(anchorEpochDay - back),
+                deviceId = "my-whoop-biolog", day = dayKey(anchorEpochDay - back),
                 restingHr = if (back < 5) 50 else 60, avgHrv = 50.0,
             )
         }

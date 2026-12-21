@@ -21,8 +21,8 @@ class WorkoutHrDeviceKeyTest {
     @Test fun `strap-native sources are classified as strap-native`() {
         assertTrue(WhoopRepository.isStrapNativeWorkout("manual"))
         assertTrue(WhoopRepository.isStrapNativeWorkout("MANUAL"))          // case-insensitive
-        assertTrue(WhoopRepository.isStrapNativeWorkout("my-whoop-noop"))   // detected (canonical)
-        assertTrue(WhoopRepository.isStrapNativeWorkout("whoop-aabbcc-noop")) // detected (2nd WHOOP)
+        assertTrue(WhoopRepository.isStrapNativeWorkout("my-whoop-biolog"))   // detected (canonical)
+        assertTrue(WhoopRepository.isStrapNativeWorkout("whoop-aabbcc-biolog")) // detected (2nd WHOOP)
     }
 
     @Test fun `imported sources are NOT strap-native`() {
@@ -31,20 +31,20 @@ class WorkoutHrDeviceKeyTest {
         assertFalse(WhoopRepository.isStrapNativeWorkout("Health Connect"))
         assertFalse(WhoopRepository.isStrapNativeWorkout("activity-file"))
         assertFalse(WhoopRepository.isStrapNativeWorkout("lifting"))
-        assertFalse(WhoopRepository.isStrapNativeWorkout("my-whoop"))       // WHOOP CSV import (ends -whoop, not -noop)
+        assertFalse(WhoopRepository.isStrapNativeWorkout("my-whoop"))       // WHOOP CSV import (ends -whoop, not -biolog)
     }
 
     @Test fun `detected row reads HR under its own base strap, not the active strap`() {
-        // A detected bout on a SECOND WHOOP lives under "whoop-aabbcc-noop"; its HR is banked under
+        // A detected bout on a SECOND WHOOP lives under "whoop-aabbcc-biolog"; its HR is banked under
         // "whoop-aabbcc". The active strap being something else must NOT redirect the read.
         assertEquals(
             "whoop-aabbcc",
-            WhoopRepository.workoutHrDeviceIds("whoop-aabbcc-noop", "whoop-aabbcc-noop", activeStrapId = "my-whoop").first(),
+            WhoopRepository.workoutHrDeviceIds("whoop-aabbcc-biolog", "whoop-aabbcc-biolog", activeStrapId = "my-whoop").first(),
         )
         // Canonical single-WHOOP detected row is unchanged from the old "my-whoop" behaviour.
         assertEquals(
             "my-whoop",
-            WhoopRepository.workoutHrDeviceIds("my-whoop-noop", "my-whoop-noop", activeStrapId = "my-whoop").first(),
+            WhoopRepository.workoutHrDeviceIds("my-whoop-biolog", "my-whoop-biolog", activeStrapId = "my-whoop").first(),
         )
     }
 
@@ -78,7 +78,7 @@ class WorkoutHrDeviceKeyTest {
         // fillWorkoutHrFromStrap calls hrWindowStats(hrIds[0], hrIds.getOrElse(1) { hrIds[0] }, ...) — exactly
         // two. A third id would be silently dropped, so any future widening of this key has to fail here
         // first rather than lose a read at the call site.
-        for (source in listOf("manual", "apple-health", "activity-file", "whoop-aabbcc-noop", "my-whoop-noop")) {
+        for (source in listOf("manual", "apple-health", "activity-file", "whoop-aabbcc-biolog", "my-whoop-biolog")) {
             for (active in listOf("my-whoop", "whoop-aabbcc")) {
                 val ids = WhoopRepository.workoutHrDeviceIds(source, "whoop-ddeeff", activeStrapId = active)
                 assertTrue("$source/$active produced ${ids.size} ids", ids.isNotEmpty() && ids.size <= 2)
@@ -104,7 +104,7 @@ class WorkoutHrDeviceKeyTest {
         // imported cases above for the union path.)
         assertEquals(
             "whoop-aabbcc",
-            WhoopRepository.workoutHrDeviceIds("whoop-aabbcc-noop", "whoop-aabbcc", activeStrapId = "ignored").first(),
+            WhoopRepository.workoutHrDeviceIds("whoop-aabbcc-biolog", "whoop-aabbcc", activeStrapId = "ignored").first(),
         )
     }
 

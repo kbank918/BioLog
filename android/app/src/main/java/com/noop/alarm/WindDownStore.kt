@@ -92,7 +92,7 @@ class WindDownStore(private val prefs: SharedPreferences) {
         fun nudgeDayShift(wakeMinutes: Int, sleepNeedMinutes: Int, leadMinutes: Int): Int =
             Math.floorDiv(wakeMinutes - sleepNeedMinutes - leadMinutes, 24 * 60)
 
-        private const val PREFS = "noop_wind_down"
+        private const val PREFS = "biolog_wind_down"
         private const val KEY_ENABLED = "windDown.enabled"
         private const val KEY_SLEEP_NEED = "windDown.sleepNeedMinutes"
         private const val KEY_LEAD = "windDown.leadMinutes"

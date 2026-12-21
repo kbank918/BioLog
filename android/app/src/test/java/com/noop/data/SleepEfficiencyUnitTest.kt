@@ -86,7 +86,7 @@ class SleepEfficiencyUnitTest {
             days = listOf(
                 daily("2026-06-08", 0.5),
                 daily("2026-06-09", 0.75),
-                daily("2026-06-10", 0.875, source = "$strap-noop"),
+                daily("2026-06-10", 0.875, source = "$strap-biolog"),
             ),
         )
 

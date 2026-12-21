@@ -7,7 +7,7 @@ package com.noop.ingest
  * [HealthConnectImporter.sumKcalInWindow]. [HealthConnectWriter] turns these descriptors into
  * actual Health Connect records (the untestable SDK glue is kept thin, as in `buildExerciseRecords`).
  *
- * #528 (reimplemented from @sunny-noop): close the export gaps so a strap-only user surfaces the
+ * #528 (reimplemented from @sunny-biolog): close the export gaps so a strap-only user surfaces the
  * metrics NOOP genuinely computed — daily steps, active energy, heart-rate series, sleep sessions —
  * into Health Connect for other apps. Honest: only days/samples NOOP actually has are emitted; a
  * day with no steps and no active kcal produces nothing (never a fabricated zero).
@@ -59,7 +59,7 @@ object HealthExportPlan {
         var cur = ArrayList<HrPoint>()
         fun flush() {
             if (cur.isEmpty()) return
-            chunks.add(HrChunk("noop-hr-${cur.first().tsSec}", cur.first().tsSec, cur.last().tsSec, ArrayList(cur)))
+            chunks.add(HrChunk("biolog-hr-${cur.first().tsSec}", cur.first().tsSec, cur.last().tsSec, ArrayList(cur)))
             cur = ArrayList()
         }
         for (p in kept) {
@@ -120,12 +120,12 @@ object HealthExportPlan {
             }
             val rep = frags.minOf { it.keyStartTs }
             out.add(SleepPlan(
-                clientId = "noop-sleep-$rep",
+                clientId = "biolog-sleep-$rep",
                 startSec = frags.first().startTs,
                 endSec = frags.maxOf { it.endTs },
                 stages = stages,
                 absorbedClientIds = frags.map { it.keyStartTs }.filter { it != rep }
-                    .sorted().map { "noop-sleep-$it" },
+                    .sorted().map { "biolog-sleep-$it" },
             ))
         }
         return out

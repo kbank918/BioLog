@@ -102,7 +102,7 @@ class HelloSuppressionTest {
 
     @Test
     fun `the pref key is per device and case-insensitive`() {
-        assertEquals("noop.hellounanswered.fd:d4:f7:24:53:4a".replace("unanswered", "Unanswered"),
+        assertEquals("biolog.hellounanswered.fd:d4:f7:24:53:4a".replace("unanswered", "Unanswered"),
             helloSuppressionPrefKey("FD:D4:F7:24:53:4A"))
         assertEquals(helloSuppressionPrefKey("fd:d4:f7:24:53:4a"), helloSuppressionPrefKey("  FD:D4:F7:24:53:4A  "))
         assertEquals(null, helloSuppressionPrefKey("   "))

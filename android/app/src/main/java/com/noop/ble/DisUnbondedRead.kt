@@ -37,7 +37,7 @@ internal fun shouldReadDisUnbonded(
 /** Persisted key for "this strap refused an unbonded DIS read". Per device and lowercased, for the same
  *  reason [firmwarePrefKey] is. */
 internal fun disRefusedPrefKey(peripheralId: String?): String? =
-    peripheralId?.trim()?.takeIf { it.isNotEmpty() }?.let { "noop.disRefused.${it.lowercase()}" }
+    peripheralId?.trim()?.takeIf { it.isNotEmpty() }?.let { "biolog.disRefused.${it.lowercase()}" }
 
 /**
  * The line for a DIS read that came back with a failure status.

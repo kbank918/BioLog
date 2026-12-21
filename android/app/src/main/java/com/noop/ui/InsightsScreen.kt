@@ -507,7 +507,7 @@ fun InsightsScreen(vm: AppViewModel, onOpenInsightsHub: () -> Unit = {}) {
             // No journal yet, explain, without dead-ending on a paid export.
             DataPendingNote(
                 title = uiString(R.string.l10n_insights_screen_insights_read_your_journal_and_outcomes_6ec8aaf9),
-                body = "Log behaviours above. After a few days of answers, NOOP ranks how each " +
+                body = "Log behaviours above. After a few days of answers, BioLog ranks how each " +
                     "one moves your recovery, HRV and sleep. Importing a WHOOP export (which " +
                     "includes its journal) backfills history instantly.",
             )
@@ -1429,12 +1429,12 @@ private fun mean(values: List<Double>): Double? =
 
 // MARK: - Experiment persistence (SharedPreferences, parity with Swift @AppStorage keys)
 
-private const val EXP_PREFS = "noop_prefs"
-private const val EXP_BEHAVIOUR = "noop.experiment.behaviour"
-private const val EXP_OUTCOME = "noop.experiment.outcome"
-private const val EXP_STARTED = "noop.experiment.startedDay"
-private const val EXP_DURATION = "noop.experiment.durationDays"
-private const val EXP_BASELINE = "noop.experiment.baselineDays"
+private const val EXP_PREFS = "biolog_prefs"
+private const val EXP_BEHAVIOUR = "biolog.experiment.behaviour"
+private const val EXP_OUTCOME = "biolog.experiment.outcome"
+private const val EXP_STARTED = "biolog.experiment.startedDay"
+private const val EXP_DURATION = "biolog.experiment.durationDays"
+private const val EXP_BASELINE = "biolog.experiment.baselineDays"
 
 private fun loadExperimentString(context: Context, key: String): String =
     context.getSharedPreferences(EXP_PREFS, Context.MODE_PRIVATE).getString(key, "") ?: ""

@@ -41,7 +41,7 @@ import java.time.LocalDate
 /** Native answers are written under this dedicated source id, NEVER under "my-whoop": journal's
  *  PK is (deviceId, day, question) and has no source column, so a CSV re-import would silently
  *  overwrite in-app answers (and clears could delete imported rows). */
-const val JOURNAL_DEVICE_ID = "noop-journal"
+const val JOURNAL_DEVICE_ID = "biolog-journal"
 
 /** Starter behaviour catalog (mirrors WHOOP's most popular journal questions, full-question
  *  phrasing matching the export style). Question strings are opaque exact-match labels to the
@@ -124,12 +124,12 @@ internal fun journalDayChipLabel(offset: Long): String = when (offset) {
 
 // MARK: - Custom-question persistence
 //
-// Stored in the shared "noop_prefs" file under a "noop."-prefixed key, newline-joined (a string
+// Stored in the shared "biolog_prefs" file under a "noop."-prefixed key, newline-joined (a string
 // set loses order). Kept here rather than in NoopPrefs so the logging card is self-contained.
 
-private const val JOURNAL_PREFS = "noop_prefs"
-private const val JOURNAL_CUSTOM_KEY = "noop.journalCustomQuestions"
-private const val JOURNAL_HIDDEN_KEY = "noop.journalHiddenQuestions"
+private const val JOURNAL_PREFS = "biolog_prefs"
+private const val JOURNAL_CUSTOM_KEY = "biolog.journalCustomQuestions"
+private const val JOURNAL_HIDDEN_KEY = "biolog.journalHiddenQuestions"
 
 private fun loadJournalList(context: Context, key: String): List<String> =
     (context.getSharedPreferences(JOURNAL_PREFS, Context.MODE_PRIVATE)

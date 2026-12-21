@@ -10,7 +10,7 @@ import org.json.JSONObject
  * (reimplemented from @cbarrado's PR #569 under NoopApp identity). Deliberately NO Room: a nap candidate
  * is a tiny, transient review item, not a first-class data row — it lives only until the user accepts it
  * (→ `WhoopRepository.addManualNap`, the #508 hand-corrected-nap path) or dismisses it. Mirrors the
- * CaffeineLog JSON-list pattern (org.json + the shared "noop_prefs" store); nothing leaves the device.
+ * CaffeineLog JSON-list pattern (org.json + the shared "biolog_prefs" store); nothing leaves the device.
  *
  * A candidate carries a stable [NapCandidate]-derived id (start|end) so re-detecting the SAME window on a
  * later offload is idempotent — it won't double-queue, and a window the user already dismissed stays
@@ -21,9 +21,9 @@ import org.json.JSONObject
  */
 object NapStore {
 
-    private const val PREFS = "noop_prefs"
-    private const val KEY_PENDING = "noop.napPending"
-    private const val KEY_DISMISSED = "noop.napDismissedIds"
+    private const val PREFS = "biolog_prefs"
+    private const val KEY_PENDING = "biolog.napPending"
+    private const val KEY_DISMISSED = "biolog.napDismissedIds"
 
     /** Drop pending/dismissed entries whose window ended more than this many hours ago — a stale, never
      *  reviewed candidate shouldn't linger, and the blob must stay bounded. */

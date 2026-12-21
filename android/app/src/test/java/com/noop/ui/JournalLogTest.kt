@@ -19,19 +19,19 @@ class JournalLogTest {
     @Test
     fun nativeWinsOnCollision() {
         val imported = listOf(e("my-whoop", "2026-06-09", "Did you drink any alcohol?", false))
-        val native = listOf(e("noop-journal", "2026-06-09", "Did you drink any alcohol?", true))
+        val native = listOf(e("biolog-journal", "2026-06-09", "Did you drink any alcohol?", true))
         val merged = mergeJournalEntries(imported, native)
         assertEquals(1, merged.size)
         assertEquals(true, merged[0].answeredYes)
-        assertEquals("noop-journal", merged[0].deviceId)
+        assertEquals("biolog-journal", merged[0].deviceId)
     }
 
     @Test
     fun disjointKeysUnionAndSort() {
         val imported = listOf(e("my-whoop", "2026-06-09", "B?", true))
         val native = listOf(
-            e("noop-journal", "2026-06-10", "A?", false),
-            e("noop-journal", "2026-06-09", "A?", true),
+            e("biolog-journal", "2026-06-10", "A?", false),
+            e("biolog-journal", "2026-06-09", "A?", true),
         )
         val merged = mergeJournalEntries(imported, native)
         assertEquals(3, merged.size)

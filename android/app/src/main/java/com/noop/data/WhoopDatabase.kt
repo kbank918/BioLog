@@ -77,7 +77,7 @@ abstract class WhoopDatabase : RoomDatabase() {
     fun pushDao(): PushDao = PushDao(this)
 
     companion object {
-        const val DB_NAME = "noop_whoop.db"
+        const val DB_NAME = "biolog_whoop.db"
         /** Room schema version — MUST equal the `@Database(version = …)` above. Surfaced in the backup
          *  manifest (#1410) so an export states its schema. Bump both together on a migration. */
         const val SCHEMA_VERSION = 43

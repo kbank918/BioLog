@@ -42,8 +42,8 @@ object LogExport {
         java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(nowMs)
 
     /** The scheduled-export filenames, kept together so the formatter + extensions live in one place. */
-    fun strapLogFilename(nowMs: Long = System.currentTimeMillis()) = "noop-straplog-${exportStamp(nowMs)}.txt"
-    fun rawCaptureFilename(nowMs: Long = System.currentTimeMillis()) = "noop-straplog-${exportStamp(nowMs)}.bin"
+    fun strapLogFilename(nowMs: Long = System.currentTimeMillis()) = "biolog-straplog-${exportStamp(nowMs)}.txt"
+    fun rawCaptureFilename(nowMs: Long = System.currentTimeMillis()) = "biolog-straplog-${exportStamp(nowMs)}.bin"
 
     /**
      * Profile-tagged, self-describing bundle filename: `noop-<profile>-<platform>-v<version>-<yyMMdd-HHmm>.zip`
@@ -53,7 +53,7 @@ object LogExport {
      */
     fun bundleName(profile: String, platform: String, version: String, nowMs: Long = System.currentTimeMillis()): String {
         val stamp = java.text.SimpleDateFormat("yyMMdd-HHmm", java.util.Locale.US).format(nowMs)
-        return "noop-$profile-$platform-v$version-$stamp.zip"
+        return "biolog-$profile-$platform-v$version-$stamp.zip"
     }
 
     /**
@@ -136,7 +136,7 @@ object LogExport {
 
             val dynamic = com.noop.testcentre.AndroidDiagnostics.dynamicLines(context)
             val header = buildString {
-                appendLine("NOOP strap log (scheduled debug export)")
+                appendLine("BioLog strap log (scheduled debug export)")
                 appendLine(com.noop.testcentre.AndroidDiagnostics.appIdentityLine)
                 // #453: the rolling BODY is scrubbed by WhoopBleClient.log(), but these HEADER lines never pass
                 // through it - and they carry device ids, which embed a BLE address for a re-added or second
@@ -184,7 +184,7 @@ object LogExport {
      *  distinct from the interactive-share prefixes (`noop-strap-log-`, `noop-raw-capture-`) so retention
      *  and the manual clear action only ever touch scheduled drops, never an interactive share sitting in
      *  the same cache/logs dir. */
-    private const val SCHEDULED_PREFIX = "noop-straplog-"
+    private const val SCHEDULED_PREFIX = "biolog-straplog-"
 
     /**
      * The `yyyyMMdd-HHmmss` stamp embedded in one scheduled-export filename (log `.txt` or raw `.bin`),
@@ -251,7 +251,7 @@ object LogExport {
         mirrorToRollingBuffer(logText)
         val dynamic = com.noop.testcentre.AndroidDiagnostics.dynamicLines(context)
         val header = buildString {
-            appendLine("NOOP strap log")
+            appendLine("BioLog strap log")
             appendLine(com.noop.testcentre.AndroidDiagnostics.appIdentityLine)
             // #453: the rolling BODY is scrubbed by WhoopBleClient.log(), but these HEADER lines never pass
             // through it - and they carry device ids, which embed a BLE address for a re-added or second
@@ -269,7 +269,7 @@ object LogExport {
         val crashText = crashSection(com.noop.CrashCapture.lastCrash(context))
 
         val dir = File(context.cacheDir, "logs").apply { mkdirs() }
-        val file = File(dir, "noop-strap-log-${timestamp()}.txt")
+        val file = File(dir, "biolog-strap-log-${timestamp()}.txt")
         file.writeText(header + "\n" + body + crashText)
         return file
     }
@@ -293,12 +293,12 @@ object LogExport {
         // frames can reach the writer at all.
         if (captureHasFrames(main.length(), prev.length()).not()) return null
         val header = buildString {
-            appendLine("# NOOP 5/MG raw backfill capture (JSONL; one frame per line)")
+            appendLine("# BioLog 5/MG raw backfill capture (JSONL; one frame per line)")
             appendLine("# App: ${BuildConfig.VERSION_NAME} (${BuildConfig.TIER}) · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}")
             appendLine("# NOTE: contains raw biometric frames (heart rate, R-R, skin temp, motion) and the strap's console text. Share only if you're comfortable with that.")
         }
         val dir = File(context.cacheDir, "logs").apply { mkdirs() }
-        val out = File(dir, "noop-raw-capture-${timestamp()}.jsonl")
+        val out = File(dir, "biolog-raw-capture-${timestamp()}.jsonl")
         out.outputStream().bufferedWriter().use { w ->
             w.write(header)
             // Oldest first: previous generation (if rotated), then the live file.
@@ -326,7 +326,7 @@ object LogExport {
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_STREAM, fileUri(context, out))
-                putExtra(Intent.EXTRA_SUBJECT, "NOOP detailed capture log")
+                putExtra(Intent.EXTRA_SUBJECT, "BioLog detailed capture log")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(send, "Share captured log"))
@@ -344,11 +344,11 @@ object LogExport {
         // so a toggle switched on with nothing yet logged would share a header and no log under it.
         if (captureHasFrames(main.length(), prev.length()).not()) return null
         val header = buildString {
-            appendLine("# NOOP detailed capture — rolling strap log (PII-scrubbed at source)")
+            appendLine("# BioLog detailed capture — rolling strap log (PII-scrubbed at source)")
             appendLine("# App: ${BuildConfig.VERSION_NAME} (${BuildConfig.TIER}) · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}")
         }
         val dir = File(context.cacheDir, "logs").apply { mkdirs() }
-        val out = File(dir, "noop-capture-${timestamp()}.txt")
+        val out = File(dir, "biolog-capture-${timestamp()}.txt")
         out.outputStream().bufferedWriter().use { w ->
             w.write(header)
             for (f in listOf(prev, main)) if (f.exists()) f.bufferedReader().use { r -> r.copyTo(w) }
@@ -367,7 +367,7 @@ object LogExport {
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_STREAM, fileUri(context, file))
-                putExtra(Intent.EXTRA_SUBJECT, "NOOP strap log")
+                putExtra(Intent.EXTRA_SUBJECT, "BioLog strap log")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(send, "Share strap log"))
@@ -483,7 +483,7 @@ object LogExport {
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_STREAM, fileUri(context, out))
-                putExtra(Intent.EXTRA_SUBJECT, "NOOP 5/MG protocol capture")
+                putExtra(Intent.EXTRA_SUBJECT, "BioLog 5/MG protocol capture")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(send, "Share 5/MG capture"))
@@ -516,7 +516,7 @@ object LogExport {
             if (!hasCapture) {
                 Toast.makeText(context, noCaptureMsg(context, whoop5Connected, encryptedBond, sharingLog = true), Toast.LENGTH_LONG).show()
             }
-            val name = "noop-export-${timestamp()}.zip"
+            val name = "biolog-export-${timestamp()}.zip"
             exportBundle(context, entries, name)
         }.onFailure {
             Toast.makeText(context, "Couldn't export the pair: ${it.message}", Toast.LENGTH_LONG).show()

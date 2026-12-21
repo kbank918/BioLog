@@ -550,7 +550,7 @@ internal class InsightsHubViewModel {
     val state: StateFlow<Snapshot> = _state.asStateFlow()
 
     companion object {
-        const val DOSE_SOURCE = "noop-journal-dose"
+        const val DOSE_SOURCE = "biolog-journal-dose"
         private val OUTCOME_KEYS = listOf("recovery", "hrv", "sleep_performance", "rhr")
 
         fun doseKey(behavior: DosedBehavior): String = "dose_${behavior.raw}"

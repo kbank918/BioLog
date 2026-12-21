@@ -25,7 +25,7 @@ import kotlin.math.abs
  */
 class Vo2MaxWaistProfileTest {
 
-    private val computedId = "my-whoop-noop"
+    private val computedId = "my-whoop-biolog"
     private val satKey = "2026-08-15"
 
     /** Seven nights of wear, comfortably past the 4-day coverage floor, with a fit user's resting HR. */

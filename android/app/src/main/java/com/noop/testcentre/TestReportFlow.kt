@@ -24,7 +24,7 @@ object TestReportFlow {
         fun bundleName(profile: TestDomain, platform: String, version: String,
                        nowMs: Long = System.currentTimeMillis()): String {
             val stamp = java.text.SimpleDateFormat("yyMMdd-HHmm", java.util.Locale.US).format(nowMs)
-            return "noop-${profile.id}-$platform-v$version-$stamp.zip"
+            return "biolog-${profile.id}-$platform-v$version-$stamp.zip"
         }
 
         /** Identical copy to the Swift toast so testers see the same wording on every platform.

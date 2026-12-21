@@ -22,13 +22,13 @@ object WorkoutEditing {
 
     /**
      * Classify a row's origin from its `source`. Order matters: the computed detected source
-     * "<id>-noop" also contains "whoop", so the "-noop" suffix is checked FIRST — otherwise a
+     * "<id>-biolog" also contains "whoop", so the "-biolog" suffix is checked FIRST — otherwise a
      * detected bout would read as an imported WHOOP row and become un-dismissable.
      */
     fun classify(source: String): WorkoutSource {
         val s = source.lowercase()
         return when {
-            s.endsWith("-noop") -> WorkoutSource.DETECTED // BEFORE whoop: "my-whoop-noop" contains "whoop"
+            s.endsWith("-biolog") -> WorkoutSource.DETECTED // BEFORE whoop: "my-whoop-biolog" contains "whoop"
             s == "manual" -> WorkoutSource.MANUAL
             s == "lifting" -> WorkoutSource.LIFTING       // imported Hevy / Liftosaur strength session
             s == "activity-file" -> WorkoutSource.ACTIVITY_FILE // imported GPX / TCX / FIT activity file

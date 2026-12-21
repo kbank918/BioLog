@@ -34,7 +34,7 @@ class SleepEditDurabilityTest {
         userEdited: Boolean = false,
         startTsAdjusted: Long? = null,
     ) = SleepSession(
-        deviceId = "my-whoop-noop",
+        deviceId = "my-whoop-biolog",
         startTs = start,
         endTs = end,
         userEdited = userEdited,

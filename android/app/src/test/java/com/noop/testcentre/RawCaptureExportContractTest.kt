@@ -67,9 +67,9 @@ class RawCaptureExportContractTest {
     @Test fun exportArchiveIsDeletedFromThePathTheExportWroteIt() {
         val collector = source("GroundTruthCollector.kt")
         assertTrue(collector.contains("val outDir = File(context.cacheDir, \"logs\").apply { mkdirs() }"))
-        assertTrue(collector.contains("val zip = File(outDir, \"noop-5mg-raw-\$id.zip\")"))
+        assertTrue(collector.contains("val zip = File(outDir, \"biolog-5mg-raw-\$id.zip\")"))
         assertTrue(collector.contains(
-            "val payloadFiles = listOf(File(context.cacheDir, \"logs/noop-5mg-raw-\$sessionId.zip\"))"))
+            "val payloadFiles = listOf(File(context.cacheDir, \"logs/biolog-5mg-raw-\$sessionId.zip\"))"))
         assertTrue(collector.contains(
             "if (!payloadFiles.all { file -> !file.exists() || file.delete() }) return false"))
     }

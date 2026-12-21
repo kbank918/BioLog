@@ -92,13 +92,13 @@ class InsightsRestOutcomeTest {
     fun restByDay_resolvesImportedComputedAndDerivedNights() = runBlocking {
         val strap = "whoop-ABC123"
         val derived = DailyMetric(
-            deviceId = "$strap-noop", day = "2026-06-10", totalSleepMin = 450.0, efficiency = 0.92,
+            deviceId = "$strap-biolog", day = "2026-06-10", totalSleepMin = 450.0, efficiency = 0.92,
             deepMin = 90.0, remMin = 110.0, lightMin = 250.0,
         )
         val series = listOf(
             MetricSeriesRow("my-whoop", "2026-06-08", "sleep_performance", 83.0),
-            MetricSeriesRow("$strap-noop", "2026-06-08", "sleep_performance", 70.0),
-            MetricSeriesRow("$strap-noop", "2026-06-09", "sleep_performance", 77.0),
+            MetricSeriesRow("$strap-biolog", "2026-06-08", "sleep_performance", 70.0),
+            MetricSeriesRow("$strap-biolog", "2026-06-09", "sleep_performance", 77.0),
         )
         val dao = Proxy.newProxyInstance(
             WhoopDao::class.java.classLoader,

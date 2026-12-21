@@ -15,7 +15,7 @@ class SleepWearHistoryWindowTest {
     }
 
     @Test fun repairNeverWidensWritesAcrossUnscoredHistory() {
-        val source = "test-noop"
+        val source = "test-biolog"
         val days = listOf("2024-02-01", "2024-04-01")
         val window = IntelligencePersistence.ComputedWindow(
             deviceId = source, from = "2020-01-01", to = "2026-01-01",

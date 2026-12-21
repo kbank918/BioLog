@@ -52,9 +52,9 @@ object AndroidDiagnostics {
      * The strap family a diagnostic export should REPORT — the one that actually advertised, when we know
      * it, and `null` when we genuinely do not.
      *
-     * Two prefs hold a model and they disagree. `noop.selectedWhoopModel` is written by
+     * Two prefs hold a model and they disagree. `biolog.selectedWhoopModel` is written by
      * `WhoopBleClient.persistSelectedModel` from the family that actually advertised, so it is the truth.
-     * `noop.lastDeviceModel` is the pair-time memory, and `NoopPrefs.lastDevice` widens a missing value to
+     * `biolog.lastDeviceModel` is the pair-time memory, and `NoopPrefs.lastDevice` widens a missing value to
      * `WHOOP4` — a sensible default for RECONNECTING (the code must pick a service to try) but a lie in a
      * report, which is read as an observation.
      *
@@ -65,7 +65,7 @@ object AndroidDiagnostics {
      */
     private fun reportedModel(context: Context): com.noop.ble.WhoopModel? {
         val prefs = com.noop.ui.NoopPrefs.of(context)
-        val detected = prefs.getString("noop.selectedWhoopModel", null)
+        val detected = prefs.getString("biolog.selectedWhoopModel", null)
         val remembered = prefs.getString(com.noop.ui.NoopPrefs.KEY_LAST_DEVICE_MODEL, null)
         return (detected ?: remembered)
             ?.let { runCatching { com.noop.ble.WhoopModel.valueOf(it) }.getOrNull() }
@@ -320,7 +320,7 @@ object AndroidDiagnostics {
             val days = repo.days("my-whoop")
             add("History:     ${days.size} day rows (my-whoop spine)")
             // Last sleep/recov read the MERGED view (imported ∪ computed), not the import spine alone: a
-            // strap-only user's freshest scored day lives under the "-noop" computed sibling, so reading the
+            // strap-only user's freshest scored day lives under the "-biolog" computed sibling, so reading the
             // spine showed a stale value (could be a month old) while the app displayed today's. Twin of
             // Swift DebugDataDiagnostics, which already reads the merged `repo.days`.
             //
@@ -366,7 +366,7 @@ object AndroidDiagnostics {
             // #1150: resolve the ACTIVE strap id (mirrors Swift's `did = repo.deviceId`). A single-WHOOP
             // install resolves to "my-whoop" ⇒ every read below collapses to the canonical id and is
             // byte-identical to the old hardcoded path; a re-added strap reads its own "whoop-<uuid>" raws
-            // and "<uuid>-noop" computed sessions (the engine writes computed under `<importedDeviceId>-noop`
+            // and "<uuid>-biolog" computed sessions (the engine writes computed under `<importedDeviceId>-biolog`
             // and both analyzeRecent callers pass the active strap as importedDeviceId).
             val id = runCatching {
                 (context.applicationContext as? com.noop.NoopApplication)?.deviceRegistry?.activeDeviceId()
@@ -377,7 +377,7 @@ object AndroidDiagnostics {
             // fresh gap night read "skin=0" and the funnel never saw a real night. Walk newest→oldest.
             var recent = repo.sleepSessionsUnion(id, nowSec - 14L * 86400L, nowSec, 200)
             if (recent.isEmpty()) {
-                // #1150: a Bluetooth-only strap banks every night under the COMPUTED "-noop" source, so the
+                // #1150: a Bluetooth-only strap banks every night under the COMPUTED "-biolog" source, so the
                 // imported union above is empty and the funnel used to report "no session in 14 days" for a
                 // 4.0 user whose nights are all computed. Fall back to the computed union so a real night is
                 // analysed. Only on an empty imported read ⇒ an imported install's funnel is unchanged.
@@ -517,7 +517,7 @@ object AndroidDiagnostics {
             }.getOrNull() ?: "unknown"
             add("Active deviceId: $active" + if (active == "my-whoop") "" else "  (imports + spine under my-whoop)")
             // Per-source STORED counts; ids de-duped so a single-WHOOP install (active == my-whoop) lists once.
-            val ids = listOf(active, "my-whoop", "$active-noop", "my-whoop-noop",
+            val ids = listOf(active, "my-whoop", "$active-biolog", "my-whoop-biolog",
                 "activity-file", "lifting", "apple-health", "health-connect").distinct()
             val perSource = ids.map { it to repo.workouts(it, 0L, now) }
             add("Stored: " + perSource.joinToString("  ") { "${it.first}=${it.second.size}" })
@@ -536,7 +536,7 @@ object AndroidDiagnostics {
                     suggestionCardEnabled = com.noop.ui.NoopPrefs.autoDetectWorkouts(context),
                     storedDetectedRows = perSource.flatMap { it.second }.count { it.sport == "detected" },
                     // Summed over the SAME strap ids whose rows were counted above. A two-strap install
-                    // banks detected rows under both "<active>-noop" and "my-whoop-noop", so reading
+                    // banks detected rows under both "<active>-biolog" and "my-whoop-biolog", so reading
                     // dismissals for the active strap alone could print "detected=52 dismissed=0" while
                     // the dismissals sat under the other id, sending a reader after the #107 mechanism.
                     dismissedMarkers = runCatching {
@@ -559,7 +559,7 @@ object AndroidDiagnostics {
             val active = runCatching {
                 (context.applicationContext as com.noop.NoopApplication).activeDeviceId
             }.getOrNull() ?: "unknown"
-            val ids = listOf(active, "my-whoop", "$active-noop", "my-whoop-noop",
+            val ids = listOf(active, "my-whoop", "$active-biolog", "my-whoop-biolog",
                 "apple-health", "health-connect").distinct()
             val dayCounts = ids.map { it to repo.days(it).size }
             add("Days: " + dayCounts.joinToString("  ") { "${it.first}=${it.second}" })
@@ -577,14 +577,14 @@ object AndroidDiagnostics {
                     "steps=${recent.count { it.steps != null }}/$n  " +
                     "kcal=${recent.count { it.activeKcalEst != null }}/$n")
             } else add("Recent: no day rows")
-            // …and on the COMPUTED "-noop" spine, where steps/activeKcalEst are actually written. Compare the
+            // …and on the COMPUTED "-biolog" spine, where steps/activeKcalEst are actually written. Compare the
             // two: if kcal/steps are populated here but 0 on the raw line above, the raw-spine merge/view is
             // dropping them (cosmetic); if 0 on BOTH, the value genuinely wasn't computed (a real gap).
-            val recentNoop = repo.days("my-whoop-noop").takeLast(7)
+            val recentNoop = repo.days("my-whoop-biolog").takeLast(7)
             if (recentNoop.isNotEmpty()) {
                 val nn = recentNoop.size
                 val spanNoop = "${recentNoop.first().day}…${recentNoop.last().day}"
-                add("Recent ${nn}d (my-whoop-noop, computed, $spanNoop): " +
+                add("Recent ${nn}d (my-whoop-biolog, computed, $spanNoop): " +
                     "sleep=${recentNoop.count { (it.totalSleepMin ?: 0.0) > 0 }}/$nn  " +
                     "recovery=${recentNoop.count { it.recovery != null }}/$nn  " +
                     "steps=${recentNoop.count { it.steps != null }}/$nn  " +
@@ -628,7 +628,7 @@ object AndroidDiagnostics {
                     add(
                         "Model: ${com.noop.ble.WhoopModel.WHOOP5_MG.displayName} · " +
                             "Protocol probes (Test Centre): " +
-                            if (exp) "on" else "off → NOOP does not arm the firmware alarm (one sent earlier may still be set)",
+                            if (exp) "on" else "off → BioLog does not arm the firmware alarm (one sent earlier may still be set)",
                     )
                 }
                 com.noop.ble.WhoopModel.WHOOP4 -> add("Model: ${com.noop.ble.WhoopModel.WHOOP4.displayName}")
@@ -968,7 +968,7 @@ object AndroidDiagnostics {
         // Single source of truth for the aggressive-vendor set (#386): the same list the Settings
         // "Keep NOOP alive overnight" row gates on, so the diagnostic and the fix never disagree.
         if (com.noop.ble.BackgroundHealth.isAggressiveVendor(manufacturer))
-            "aggressive vendor (${manufacturer.lowercase()}), whitelist NOOP to keep it alive"
+            "aggressive vendor (${manufacturer.lowercase()}), whitelist BioLog to keep it alive"
         else "standard"
 
     /** Charging state from the sticky battery intent / BatteryManager. */

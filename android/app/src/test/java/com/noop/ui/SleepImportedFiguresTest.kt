@@ -55,7 +55,7 @@ class SleepImportedFiguresTest {
         val days = listOf(day("2026-06-01", 420.0), day("2026-06-02", 410.0))
         val imported = ImportedSleepSeries(debtMin = mapOf("2026-06-01" to 60.0))
         val m = buildSleepModel(days, session = null, imported = imported, todayKey = pinnedToday)!!
-        assertFalse("the latest debt is NOOP's own ledger", m.sleepDebtFromWhoop)
+        assertFalse("the latest debt is BioLog's own ledger", m.sleepDebtFromWhoop)
     }
 
     @Test

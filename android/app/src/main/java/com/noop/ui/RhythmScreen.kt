@@ -87,10 +87,10 @@ object RhythmConsent {
     const val CURRENT_VERSION = "1.0"
 
     /** SharedPreferences key holding the accepted consent version ("" = never accepted). */
-    const val KEY_ACCEPTED_VERSION = "noop.rhythmConsentVersion"
+    const val KEY_ACCEPTED_VERSION = "biolog.rhythmConsentVersion"
 
     /** SharedPreferences key for the feature on/off flag (default OFF). */
-    const val KEY_ENABLED = "noop.rhythmScreening"
+    const val KEY_ENABLED = "biolog.rhythmScreening"
 
     fun acceptedVersion(context: Context): String =
         NoopPrefs.of(context).getString(KEY_ACCEPTED_VERSION, "") ?: ""
@@ -120,7 +120,7 @@ object RhythmConsent {
         "Variation is normal and often benign" to
             "Beat-to-beat timing varies for many ordinary reasons: breathing, movement, an imperfect optical reading, or the occasional extra or skipped beat that most healthy people have.",
         "It is not a substitute for a professional" to
-            "If you feel unwell or are worried about your heart, contact a qualified professional; in an emergency, your local emergency service. Do not rely on NOOP.",
+            "If you feel unwell or are worried about your heart, contact a qualified professional; in an emergency, your local emergency service. Do not rely on BioLog.",
         "Everything stays on your device" to
             "All of this is computed on your own device from data you already have. No heartbeat data leaves it.",
     )

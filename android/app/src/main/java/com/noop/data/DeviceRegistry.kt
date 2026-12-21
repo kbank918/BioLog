@@ -92,11 +92,11 @@ class DeviceRegistry(
                 } else {
                     dao.upsertPairedDevice(active.copy(id = serialId))
                 }
-                // BOTH id shapes. Every strap also owns a COMPUTED sibling keyed `<deviceId>-noop` (see
+                // BOTH id shapes. Every strap also owns a COMPUTED sibling keyed `<deviceId>-biolog` (see
                 // WhoopRepository.computedDeviceId) holding scored days, legacy detected workouts and metric
                 // series. That id never equals activeId, so re-keying only the pairing's
                 // own id left the computed history stranded under an id nothing reads again while the next
-                // scoring pass wrote under `<serialId>-noop` — the orphaned history this adoption exists to
+                // scoring pass wrote under `<serialId>-biolog` — the orphaned history this adoption exists to
                 // prevent, displaced onto the computed half. A ring has no computed sibling, which is why the
                 // shipped Oura path never surfaced it.
                 reKeyDeviceScopedRows(activeId, serialId)
@@ -115,7 +115,7 @@ class DeviceRegistry(
 
     /** Suffix of the COMPUTED sibling every device id owns; twin of `WhoopRepository.computedDeviceId`
      *  and the Swift `DeviceRegistryStore.computedSuffix`. */
-    private val COMPUTED_SUFFIX = "-noop"
+    private val COMPUTED_SUFFIX = "-biolog"
 
     /** Move every device-scoped row from [from] onto [to], canonical winning a PK clash, then clear the
      *  source. Registry rows are deliberately NOT touched here: a computed sibling has none, so the

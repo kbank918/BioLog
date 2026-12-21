@@ -20,7 +20,7 @@ class HealthConnectVo2MaxExportTest {
     private val version = 1_700_000_000L
 
     private fun row(day: String, value: Double) =
-        MetricSeriesRow(deviceId = "my-whoop-noop", day = day, key = "vo2max_est", value = value)
+        MetricSeriesRow(deviceId = "my-whoop-biolog", day = day, key = "vo2max_est", value = value)
 
     private fun build(vararg rows: MetricSeriesRow) =
         HealthConnectWriter.buildVo2MaxRecords(rows.toList(), version, zone)
@@ -76,7 +76,7 @@ class HealthConnectVo2MaxExportTest {
     @Test
     fun keysTheRecordByDaySoReExportsUpsert() {
         val r = build(row("2026-08-22", 44.0)).single()
-        assertEquals("noop-vo2max-2026-08-22", r.metadata.clientRecordId)
+        assertEquals("biolog-vo2max-2026-08-22", r.metadata.clientRecordId)
         assertEquals(version, r.metadata.clientRecordVersion)
     }
 }

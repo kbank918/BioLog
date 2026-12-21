@@ -16,7 +16,7 @@ import java.security.MessageDigest
  */
 object CrashCapture {
     private const val FILE = "last_crash.txt"
-    private const val PREFS = "noop_crash_capture"
+    private const val PREFS = "biolog_crash_capture"
     private const val ACKNOWLEDGED = "acknowledged_fingerprint"
 
     fun install(context: Context) {

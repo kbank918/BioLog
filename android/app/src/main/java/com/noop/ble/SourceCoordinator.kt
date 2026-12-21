@@ -532,7 +532,7 @@ class SourceCoordinator(
             },
             persistSleepSession = { s: com.noop.oura.OuraSleepSession, deviceId: String ->
                 // The ring-PROVIDED hypnogram night, upserted under the ring's OWN id (imported/measured
-                // side, NOT the "-noop" computed sibling) so mergeSleepRichness surfaces Oura's SleepNet
+                // side, NOT the "-biolog" computed sibling) so mergeSleepRichness surfaces Oura's SleepNet
                 // staging over NOOP's sparse-motion computed night (#325).
                 scope.launch {
                     runCatching {
@@ -608,7 +608,7 @@ class SourceCoordinator(
         // allowKeyInstall wired from it) — the caller connects only after this returns, so the order holds.
         if (OuraInstallKeyStore.consumePendingAdopt(ctx, id)) {
             source.setAdoptIntent(true)
-            straplog("Oura: adopt consent granted - this session may install NOOP's key")
+            straplog("Oura: adopt consent granted - this session may install BioLog's key")
         }
         // Mirror this source's live adopt outcome + honest needs-pairing message so the wizard can leave its
         // Adopting step on a confirmed streaming (success) or an honest Failed. Reset on teardown.

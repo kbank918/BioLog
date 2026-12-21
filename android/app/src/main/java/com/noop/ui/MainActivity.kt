@@ -231,8 +231,8 @@ internal fun appLaunchIntent(context: Context): Intent =
 //
 // Two persisted flags decide what the user sees on launch, exactly like the macOS
 // ZStack-over-RootView:
-//   • "noop.onboarded"               (Boolean, default false)
-//   • "noop.lastSeenChangelogVersion" (String,  default "")
+//   • "biolog.onboarded"               (Boolean, default false)
+//   • "biolog.lastSeenChangelogVersion" (String,  default "")
 //
 // Gate:
 //   !onboarded                              → OnboardingScreen. On finish, mark onboarded
@@ -247,16 +247,16 @@ internal fun appLaunchIntent(context: Context): Intent =
 
 /** Shared accessor for the onboarding / changelog flags (the macOS @AppStorage equivalent). */
 object NoopPrefs {
-    const val NAME = "noop_prefs"
-    const val KEY_ONBOARDED = "noop.onboarded"
-    const val KEY_LAST_SEEN_CHANGELOG = "noop.lastSeenChangelogVersion"
+    const val NAME = "biolog_prefs"
+    const val KEY_ONBOARDED = "biolog.onboarded"
+    const val KEY_LAST_SEEN_CHANGELOG = "biolog.lastSeenChangelogVersion"
 
     /** "Keep connected in the background", drives [com.noop.ble.WhoopConnectionService]. Default on. */
-    const val KEY_BACKGROUND_CONNECTION = "noop.backgroundConnection"
+    const val KEY_BACKGROUND_CONNECTION = "biolog.backgroundConnection"
 
     /** Boundary used by additive daily metrics. Sleep onset is the product default; midnight restores
      * the conventional civil-day view. Naps never become boundaries. */
-    const val KEY_DAY_CYCLE_MODE = "noop.dayCycleMode"
+    const val KEY_DAY_CYCLE_MODE = "biolog.dayCycleMode"
 
     fun dayCycleMode(context: Context): com.noop.analytics.DayCycleMode =
         com.noop.analytics.DayCycleMode.fromPersisted(
@@ -271,7 +271,7 @@ object NoopPrefs {
      *  realtime HR stream armed even with no Live screen open, so the strap banks beat-to-beat R-R 24/7
      *  for far better overnight HRV/recovery/sleep. Uses more battery (continuous HR streaming). Default
      *  OFF. Drives [com.noop.ble.WhoopBleClient.setKeepStreamForData] via [AppViewModel]. */
-    const val KEY_CONTINUOUS_HRV = "noop.continuousHrv"
+    const val KEY_CONTINUOUS_HRV = "biolog.continuousHrv"
 
     /** "Overnight only" refinement of Continuous HRV capture (#927): when on (with [KEY_CONTINUOUS_HRV]),
      *  the dense realtime stream is armed only inside the nightly quiet-hours window (22:00 to 07:00 by
@@ -279,7 +279,7 @@ object NoopPrefs {
      *  ON for fresh installs and OFF for anyone who has already used Continuous HRV (#1008), so existing
      *  users keep the always-on behaviour with no migration. Read by
      *  [com.noop.ble.WhoopBleClient] at every arm site (re-derived at arm time, never cached). */
-    const val KEY_CONTINUOUS_HRV_OVERNIGHT = "noop.continuousHrvOvernight"
+    const val KEY_CONTINUOUS_HRV_OVERNIGHT = "biolog.continuousHrvOvernight"
 
     /** #103: "Blood Oxygen: strap estimate" opt-in. When ON, the WHOOP 5/MG `spo2_candidate_82` nightly
      *  mean is surfaced in the Blood Oxygen tile as a "strap estimate (unverified)" fallback when no
@@ -287,14 +287,14 @@ object NoopPrefs {
      *  split cross-device evidence (corr +0.99 on 8 nights, but 2 nights moved opposite on the original
      *  device), so it ships behind a default-off toggle per the derived-biosignal rule (CLAUDE.md).
      *  Mirrors iOS `PuffinExperiment.spo2CandidateDisplayKey`. */
-    const val KEY_SPO2_CANDIDATE_DISPLAY = "noop.spo2CandidateDisplay"
+    const val KEY_SPO2_CANDIDATE_DISPLAY = "biolog.spo2CandidateDisplay"
 
     /** "Personal daytime-stress baseline" (#463). When ON, the intraday stress timeline scores TODAY
      *  against a PERSONAL cross-day rolling baseline (Oura-style `.baselineRelative`) instead of the
      *  day's own calm hours (`.dayRelative`, the default). Default OFF — the validated r≈0.6 HR-only
      *  margin is single-subject so far, so it ships as a chooseable lens, not a silent default, per the
      *  derived-biosignal rule (CLAUDE.md). Mirrors iOS `PuffinExperiment.stressPersonalBaselineKey`. */
-    const val KEY_STRESS_PERSONAL_BASELINE = "noop.stressPersonalBaseline"
+    const val KEY_STRESS_PERSONAL_BASELINE = "biolog.stressPersonalBaseline"
 
     /** Opt-in "Banister Effort" (#1545): score Effort with Banister's EXPONENTIAL TRIMP instead of the
      *  default Edwards 5-zone summation.
@@ -310,7 +310,7 @@ object NoopPrefs {
      *  history. Each method maps a theoretical maximum day to exactly 100 via its own log denominator
      *  ([StrainScorer.logMapDenominator]), so the two share an axis. Mirrors iOS
      *  `PuffinExperiment.banisterEffortKey`. */
-    const val KEY_BANISTER_EFFORT = "noop.banisterEffort"
+    const val KEY_BANISTER_EFFORT = "biolog.banisterEffort"
 
     fun banisterEffort(context: Context): Boolean = of(context).getBoolean(KEY_BANISTER_EFFORT, false)
 
@@ -321,30 +321,30 @@ object NoopPrefs {
 
     /** The calendar day (yyyy-MM-dd) on which the morning-journal nudge was last shown, keeps the
      *  Sleep screen's "Good morning" sheet to at most once per day. */
-    const val KEY_LAST_JOURNAL_PROMPT = "noop.lastJournalPromptDay"
+    const val KEY_LAST_JOURNAL_PROMPT = "biolog.lastJournalPromptDay"
 
     /** "Journal reminder" (#627). When ON, Today shows a dismissible card whenever nothing has been
      *  logged to today's journal yet, and the Sleep screen's morning sheet may fire — one switch gates
      *  both surfaces. Default ON. Mirrors iOS @AppStorage("noopJournalReminder"). */
-    const val KEY_JOURNAL_REMINDER_ENABLED = "noop.journalReminder"
+    const val KEY_JOURNAL_REMINDER_ENABLED = "biolog.journalReminder"
 
     /** The calendar day (yyyy-MM-dd) on which the Today journal-reminder card was last dismissed, so an
      *  X hides it until the next day (per-day, like [KEY_LAST_JOURNAL_PROMPT]). */
-    const val KEY_JOURNAL_REMINDER_DISMISSED_DAY = "noop.journalReminderDismissedDay"
+    const val KEY_JOURNAL_REMINDER_DISMISSED_DAY = "biolog.journalReminderDismissedDay"
 
     /** "Debug logging", when on, the strap log is also written to logcat (`adb`). Default OFF so a
      *  normal user never emits the connection log to the system log; the in-app ring buffer (and the
      *  "Share strap log" export) work regardless. See [com.noop.ble.WhoopBleClient.debugLogcat]. */
-    const val KEY_DEBUG_LOGGING = "noop.debugLogging"
+    const val KEY_DEBUG_LOGGING = "biolog.debugLogging"
 
     /** "Broadcast heart rate", when on, NOOP acts as a standard BLE Heart Rate peripheral (0x180D /
      *  0x2A37) and re-broadcasts the live strap HR so a gym treadmill / Zwift / Peloton can read it.
      *  LOCAL Bluetooth only, nothing leaves the device. Default OFF. Drives [com.noop.ble.HrBroadcaster]
      *  via [AppViewModel]. Distinct from the WHOOP strap's own "broadcast HR" firmware config. */
-    const val KEY_HR_BROADCAST = "noop.hrBroadcast"
+    const val KEY_HR_BROADCAST = "biolog.hrBroadcast"
 
-    const val KEY_ANALYZE_WATERMARK = "noop.analyzeWatermark"
-    const val KEY_STEPS_MOTION_CACHE = "noop.stepsMotionCache.v1"
+    const val KEY_ANALYZE_WATERMARK = "biolog.analyzeWatermark"
+    const val KEY_STEPS_MOTION_CACHE = "biolog.stepsMotionCache.v1"
 
     /** "Power saving" (#477): when on, NOOP stretches its periodic strap-sync cadence (15 → 45 min) while
      *  the STRAP is discharging at/below [KEY_POWER_SAVING_BATTERY_PCT].
@@ -358,10 +358,10 @@ object NoopPrefs {
      *
      *  Benign — the strap banks to flash meanwhile, so sync just batches; no data loss, no link risk.
      *  Default OFF. Drives [com.noop.ble.WhoopBleClient.setLowBatteryOffloadThrottle] via [AppViewModel]. */
-    const val KEY_POWER_SAVING = "noop.powerSaving"
+    const val KEY_POWER_SAVING = "biolog.powerSaving"
     const val KEY_LOW_REFRESH = "low_refresh"
     /** Battery-% threshold for [KEY_POWER_SAVING] (10/15/20/25/30). Default 20. */
-    const val KEY_POWER_SAVING_BATTERY_PCT = "noop.powerSavingBatteryPct"
+    const val KEY_POWER_SAVING_BATTERY_PCT = "biolog.powerSavingBatteryPct"
     /** "Pause HRV capture when the strap is low" (#477): when on, NOOP releases the held-open background
      *  continuous-HRV stream while the STRAP is discharging at/below [KEY_POWER_SAVING_BATTERY_PCT]
      *  (a Live screen still arms it on demand).
@@ -378,7 +378,7 @@ object NoopPrefs {
      *  A sub-option of [KEY_POWER_SAVING] — only effective while the master is on. Default ON (so enabling
      *  Power saving pauses capture by default; the user can turn it off). Drives
      *  [com.noop.ble.WhoopBleClient.setPauseCaptureOnPowerSave] via [AppViewModel]. */
-    const val KEY_PAUSE_HRV_ON_POWER_SAVE = "noop.pauseHrvOnPowerSave"
+    const val KEY_PAUSE_HRV_ON_POWER_SAVE = "biolog.pauseHrvOnPowerSave"
 
     fun of(context: Context): SharedPreferences =
         context.getSharedPreferences(NAME, Context.MODE_PRIVATE)
@@ -423,7 +423,7 @@ object NoopPrefs {
      *  DEFAULT OFF and behind an "(experimental)" label on purpose: BLE behaviour cannot be CI- or
      *  Linux-tested, so both the speedup and its battery cost need real-strap field reports before this
      *  could ever be considered for default-on. */
-    const val KEY_FAST_HISTORY_SYNC = "noop.fastHistorySync"
+    const val KEY_FAST_HISTORY_SYNC = "biolog.fastHistorySync"
 
     fun fastHistorySync(context: Context): Boolean =
         of(context).getBoolean(KEY_FAST_HISTORY_SYNC, false)
@@ -448,7 +448,7 @@ object NoopPrefs {
      *
      *  CLAMPED to 0 or 10..30 on read: settable out-of-band on a debug build, and an unclamped 95 would
      *  engage the throttle at essentially all times, which is a foot-gun rather than a test. */
-    const val KEY_IDLE_THROTTLE_BATTERY_PCT = "noop.idleThrottleBatteryPct"
+    const val KEY_IDLE_THROTTLE_BATTERY_PCT = "biolog.idleThrottleBatteryPct"
 
     fun idleThrottleBatteryPct(context: Context): Int =
         clampIdleThrottlePct(of(context).getInt(KEY_IDLE_THROTTLE_BATTERY_PCT, 0))
@@ -472,7 +472,7 @@ object NoopPrefs {
      *  DEFAULT OFF: it is a preference the strap may decline, 2M trades range for speed, and BLE behaviour
      *  can't be CI-tested — the negotiated PHY and the speedup both need real-strap field reports. The
      *  request always allows 1M too, so the controller can fall back. */
-    const val KEY_FAST_LINK_PHY = "noop.fastLinkPhy"
+    const val KEY_FAST_LINK_PHY = "biolog.fastLinkPhy"
 
     fun fastLinkPhy(context: Context): Boolean =
         of(context).getBoolean(KEY_FAST_LINK_PHY, false)
@@ -668,7 +668,7 @@ object NoopPrefs {
     /** Whether a connecting Polar strap logs the model NOOP identifies it as (+ its PMD/HRV capability
      *  summary) to the strap log. Default off; the Test Centre only exposes it when a Polar strap is
      *  paired. Diagnostic-only — nothing gates behaviour on it. Twin of iOS AppModel.polarDebugLoggingKey. */
-    const val KEY_POLAR_DEBUG_LOGGING = "noop.polarDebugLogging"
+    const val KEY_POLAR_DEBUG_LOGGING = "biolog.polarDebugLogging"
 
     fun polarDebugLogging(context: Context): Boolean =
         of(context).getBoolean(KEY_POLAR_DEBUG_LOGGING, false)
@@ -681,7 +681,7 @@ object NoopPrefs {
      *  on, an Oura hypnogram persist keys its startTs on the rounded 0x49 onset and a completeness guard
      *  suppresses/replaces a duplicate re-serve BEFORE it is banked. A hardware-validation toggle; no effect
      *  without an Oura ring. Twin of iOS AppModel.ouraOnsetKeyingKey. */
-    const val KEY_OURA_ONSET_KEYING = "noop.ouraOnsetKeying"
+    const val KEY_OURA_ONSET_KEYING = "biolog.ouraOnsetKeying"
 
     fun ouraOnsetKeying(context: Context): Boolean =
         of(context).getBoolean(KEY_OURA_ONSET_KEYING, false)
@@ -695,7 +695,7 @@ object NoopPrefs {
      *  the official app (9x the drain throughput) and NOOP's session never gets that shape; the mask is the
      *  first candidate switch (OURA_PROTOCOL.md s2.3). Read once per connect, so turning it off restores `3f`
      *  on the next session — nothing persists on the ring. Twin of iOS AppModel.ouraNotifyMaskFullKey. */
-    const val KEY_OURA_NOTIFY_MASK_FULL = "noop.ouraNotifyMaskFull"
+    const val KEY_OURA_NOTIFY_MASK_FULL = "biolog.ouraNotifyMaskFull"
 
     fun ouraNotifyMaskFull(context: Context): Boolean =
         of(context).getBoolean(KEY_OURA_NOTIFY_MASK_FULL, false)
@@ -706,7 +706,7 @@ object NoopPrefs {
 
     /** #1121: whether the opt-in "detailed capture" rolling strap-log file is on. Persisted so capture
      *  RESUMES after the process is killed (AppViewModel re-arms the BLE client from this on launch). */
-    const val KEY_DETAILED_CAPTURE = "noop.detailedCapture"
+    const val KEY_DETAILED_CAPTURE = "biolog.detailedCapture"
     fun detailedCapture(context: Context): Boolean =
         of(context).getBoolean(KEY_DETAILED_CAPTURE, false)
 
@@ -724,7 +724,7 @@ object NoopPrefs {
 
     /** "Buzz WHOOP 4" (#536): arm the strap's firmware alarm at the phone smart alarm's earliest wake
      *  time, so the strap buzzes first and the OS alarm fires at the hard deadline as backup. Default OFF. */
-    const val KEY_BUZZ_WHOOP4_WITH_ALARM = "noop.buzzWhoop4WithAlarm"
+    const val KEY_BUZZ_WHOOP4_WITH_ALARM = "biolog.buzzWhoop4WithAlarm"
     fun buzzWhoop4WithAlarm(context: Context): Boolean =
         of(context).getBoolean(KEY_BUZZ_WHOOP4_WITH_ALARM, false)
 
@@ -736,7 +736,7 @@ object NoopPrefs {
      *  the default); true = blued/dark-blue titanium (.IconNavy). The actual swap is done by
      *  enabling exactly one of the two <activity-alias> entries via PackageManager, this bool just
      *  records the user's choice so the App Icon control reflects it across restarts. */
-    const val KEY_APP_ICON_NAVY = "noop.appIconNavy"
+    const val KEY_APP_ICON_NAVY = "biolog.appIconNavy"
 
     fun appIconNavy(context: Context): Boolean =
         of(context).getBoolean(KEY_APP_ICON_NAVY, false)
@@ -747,17 +747,17 @@ object NoopPrefs {
 
     /** #1839: hide the overlay bottom bar while scrolling down, restore it on scrolling up. Default
      *  ON (#1841). Only meaningful with the overlay layout, where the bar sits over content. */
-    const val KEY_BOTTOM_BAR_AUTO_HIDE = "noop.bottomBarAutoHide"
+    const val KEY_BOTTOM_BAR_AUTO_HIDE = "biolog.bottomBarAutoHide"
 
     /** #1836 follow-up: the bar's glass alpha, as one of eight steps. See [com.noop.ui.alphaForOpacityStep]. */
-    const val KEY_BOTTOM_BAR_OPACITY_STEP = "noop.bottomBarOpacityStep"
+    const val KEY_BOTTOM_BAR_OPACITY_STEP = "biolog.bottomBarOpacityStep"
 
     /** #1836 follow-up: how much bigger the bar is drawn, one of [com.noop.ui.BOTTOM_BAR_SCALES]. */
-    const val KEY_BOTTOM_BAR_SCALE = "noop.bottomBarScale"
+    const val KEY_BOTTOM_BAR_SCALE = "biolog.bottomBarScale"
 
     /** #1836: draw the bottom bar as an overlay (glass over the screen's backdrop) instead of a reserved
      *  Scaffold slot. Default ON (#1841), after the overlay was confirmed on a device. */
-    const val KEY_OVERLAY_BOTTOM_BAR = "noop.overlayBottomBar"
+    const val KEY_OVERLAY_BOTTOM_BAR = "biolog.overlayBottomBar"
 
     /** #1821: Clock format ("system" / "twelveHour" / "twentyFourHour"). Shares its stored vocabulary
      *  with the Apple @AppStorage binding via [com.noop.analytics.ClockFormatPreference]. */
@@ -800,9 +800,9 @@ object NoopPrefs {
 
     /** Health Connect periodic auto-sync (Samsung Health → Health Connect → NOOP). Default OFF.
      *  Interval in hours (default 12). Last successful sync as epoch millis (0 = never). */
-    const val KEY_HC_AUTO_SYNC = "noop.hcAutoSync"
-    const val KEY_HC_SYNC_HOURS = "noop.hcSyncHours"
-    const val KEY_HC_LAST_SYNC = "noop.hcLastSync"
+    const val KEY_HC_AUTO_SYNC = "biolog.hcAutoSync"
+    const val KEY_HC_SYNC_HOURS = "biolog.hcSyncHours"
+    const val KEY_HC_LAST_SYNC = "biolog.hcLastSync"
 
     fun hcAutoSync(context: Context): Boolean =
         of(context).getBoolean(KEY_HC_AUTO_SYNC, false)
@@ -826,8 +826,8 @@ object NoopPrefs {
     }
 
     /** Health Connect writeback (NOOP's computed metrics → HC, for other apps). Default OFF. */
-    const val KEY_HC_WRITEBACK = "noop.hcWriteback"
-    const val KEY_HC_VO2MAX_ASKED = "noop.hcVo2MaxAsked"
+    const val KEY_HC_WRITEBACK = "biolog.hcWriteback"
+    const val KEY_HC_VO2MAX_ASKED = "biolog.hcVo2MaxAsked"
 
     /**
      * #1525: have we already asked this install for the VO2 max write permission? Health Connect grants
@@ -851,9 +851,9 @@ object NoopPrefs {
     /** Last writeback OUTCOME (#660) — surfaced in Data Sources so a silently-failing share (revoked
      *  permission, provider error) is visible instead of a healthy-looking toggle. [KEY_HC_WB_STATUS]
      *  holds a PII-safe category ([HC_WB_OK] / [HC_WB_PERMISSION_DENIED] / [HC_WB_REMOTE_ERROR]); "" = never. */
-    const val KEY_HC_WB_STATUS = "noop.hcWritebackStatus"
-    const val KEY_HC_WB_AT = "noop.hcWritebackAtMs"
-    const val KEY_HC_WB_WRITTEN = "noop.hcWritebackWritten"
+    const val KEY_HC_WB_STATUS = "biolog.hcWritebackStatus"
+    const val KEY_HC_WB_AT = "biolog.hcWritebackAtMs"
+    const val KEY_HC_WB_WRITTEN = "biolog.hcWritebackWritten"
     const val HC_WB_OK = "OK"
     const val HC_WB_PERMISSION_DENIED = "PERMISSION_DENIED"
     const val HC_WB_REMOTE_ERROR = "REMOTE_ERROR"
@@ -871,7 +871,7 @@ object NoopPrefs {
 
     /** #528, last HR sample epoch-second exported to Health Connect (0 = nothing exported yet). The
      *  HR share-back only emits samples newer than this, so each writeback is incremental. */
-    const val KEY_HC_HR_FRONTIER = "noop.hcHrFrontierTs"
+    const val KEY_HC_HR_FRONTIER = "biolog.hcHrFrontierTs"
 
     fun hcHrFrontier(context: Context): Long =
         of(context).getLong(KEY_HC_HR_FRONTIER, 0L)
@@ -881,8 +881,8 @@ object NoopPrefs {
     }
 
     /** Smart alarm: arm the strap's firmware alarm to buzz at a wake time. Default off; default time 07:00. */
-    const val KEY_SMART_ALARM = "noop.smartAlarmEnabled"
-    const val KEY_SMART_ALARM_MINUTES = "noop.smartAlarmMinutes"
+    const val KEY_SMART_ALARM = "biolog.smartAlarmEnabled"
+    const val KEY_SMART_ALARM_MINUTES = "biolog.smartAlarmMinutes"
 
     fun smartAlarmEnabled(context: Context): Boolean =
         of(context).getBoolean(KEY_SMART_ALARM, false)
@@ -902,7 +902,7 @@ object NoopPrefs {
     /** Weekdays the smart alarm fires on (Calendar.DAY_OF_WEEK: 1=Sun … 7=Sat). Empty = every day,      *  the backward-compatible default for anyone upgrading from before per-day scheduling (#539). Stored
      *  as a string set; only valid day numbers (1…7) are kept so a corrupted entry can't schedule a
      *  bogus day. Mirrors macOS `BehaviorStore.smartAlarmWeekdays`. */
-    const val KEY_SMART_ALARM_WEEKDAYS = "noop.smartAlarmWeekdays"
+    const val KEY_SMART_ALARM_WEEKDAYS = "biolog.smartAlarmWeekdays"
 
     fun smartAlarmWeekdays(context: Context): Set<Int> =
         of(context).getStringSet(KEY_SMART_ALARM_WEEKDAYS, emptySet())
@@ -917,7 +917,7 @@ object NoopPrefs {
      *  (1=Sun…7=Sat) → minute-of-day. A day with no entry uses the default [smartAlarmMinutes]. Stored as
      *  a "dow:minute" string set; only valid days (1…7) and minutes [0,1440) survive a load, so a corrupt
      *  entry can never schedule a bogus time. Empty = no overrides (the pre-#554 behaviour). */
-    const val KEY_SMART_ALARM_OVERRIDES = "noop.smartAlarmDayOverrides"
+    const val KEY_SMART_ALARM_OVERRIDES = "biolog.smartAlarmDayOverrides"
 
     fun smartAlarmDayOverrides(context: Context): Map<Int, Int> =
         of(context).getStringSet(KEY_SMART_ALARM_OVERRIDES, emptySet())
@@ -943,8 +943,8 @@ object NoopPrefs {
      *  recovery buzz is on, on dropping back to Zone 1. Zone-based off the profile's HR-max; mirrors
      *  macOS. Coaching default off; recovery buzz default on (matches macOS's always-both behaviour).
      *  Reimplemented from @cbarrado's PR #350. */
-    const val KEY_ZONE_COACHING = "noop.zoneCoaching"
-    const val KEY_ZONE_COACH_RECOVERY = "noop.zoneCoachRecovery"
+    const val KEY_ZONE_COACHING = "biolog.zoneCoaching"
+    const val KEY_ZONE_COACH_RECOVERY = "biolog.zoneCoachRecovery"
 
     fun zoneCoaching(context: Context): Boolean =
         of(context).getBoolean(KEY_ZONE_COACHING, false)
@@ -963,7 +963,7 @@ object NoopPrefs {
 
     /** Illness early-warning (banner + notification). Default ON, the watch has always run on
      *  Android, so this is an opt-OUT; macOS is opt-in (behavior.illnessWatch, default off). */
-    const val KEY_ILLNESS_WATCH = "noop.illnessWatch"
+    const val KEY_ILLNESS_WATCH = "biolog.illnessWatch"
 
     fun illnessWatch(context: Context): Boolean =
         of(context).getBoolean(KEY_ILLNESS_WATCH, true)
@@ -975,7 +975,7 @@ object NoopPrefs {
     /** Cycle awareness (v5): read a coarse menstrual-cycle PHASE from the nightly skin-temperature
      *  shift. OPT-IN, default OFF (manual-first ethos), the Health hub's Cycle card only renders once
      *  this is on. Awareness only; never contraception / fertility / diagnosis. */
-    const val KEY_CYCLE_TRACKING = "noop.cycleTracking"
+    const val KEY_CYCLE_TRACKING = "biolog.cycleTracking"
 
     fun cycleTracking(context: Context): Boolean =
         of(context).getBoolean(KEY_CYCLE_TRACKING, false)
@@ -987,7 +987,7 @@ object NoopPrefs {
     /** #hide-cycle: the user's "not for me" opt-out. When true, the cycle-awareness offer is suppressed on
      *  Today + Health (reversible from Settings). USER-controlled, never age-based. Twin of the iOS
      *  `AppModel.cycleAwarenessHiddenKey`. */
-    const val KEY_CYCLE_AWARENESS_HIDDEN = "noop.cycleAwarenessHidden"
+    const val KEY_CYCLE_AWARENESS_HIDDEN = "biolog.cycleAwarenessHidden"
 
     fun cycleAwarenessHidden(context: Context): Boolean =
         of(context).getBoolean(KEY_CYCLE_AWARENESS_HIDDEN, false)
@@ -1000,7 +1000,7 @@ object NoopPrefs {
      *  buttons. OPT-IN, default OFF (manual-first ethos), the Today "Hydration" card and the detail
      *  feature only appear once this is on. Nothing is synced; the day total lives in the local
      *  metric-series store. */
-    const val KEY_HYDRATION_TRACKING = "noop.hydrationTracking"
+    const val KEY_HYDRATION_TRACKING = "biolog.hydrationTracking"
 
     fun hydrationTracking(context: Context): Boolean =
         of(context).getBoolean(KEY_HYDRATION_TRACKING, false)
@@ -1013,8 +1013,8 @@ object NoopPrefs {
      *  Today screen. Default ON, it's the v7 atmosphere. Some people find the moving scene distracting
      *  and want a plain dark canvas, so turning this off makes TodayScreen drop the SceneScreenBackground
      *  and fall back to the flat surface; the cards already sit on an opaque canvas, so they stay just as
-     *  readable. Mirrors macOS @AppStorage("noop.showDayCycleBackground"). */
-    const val KEY_SHOW_DAY_CYCLE_BACKGROUND = "noop.showDayCycleBackground"
+     *  readable. Mirrors macOS @AppStorage("biolog.showDayCycleBackground"). */
+    const val KEY_SHOW_DAY_CYCLE_BACKGROUND = "biolog.showDayCycleBackground"
 
     fun showDayCycleBackground(context: Context): Boolean =
         of(context).getBoolean(KEY_SHOW_DAY_CYCLE_BACKGROUND, true)
@@ -1026,7 +1026,7 @@ object NoopPrefs {
     /** Card-surface opacity as a PERCENT (0 = fully see-through, 100 = solid; default 100). Drives the
      *  "Card transparency" setting — every frosted card (Heart Rate, Key Metrics, Recovery Vitals, …)
      *  reads it via [CardAppearance]. Only the glass surface fades; the card content stays readable. */
-    const val KEY_CARD_OPACITY = "noop.cardOpacityPercent"
+    const val KEY_CARD_OPACITY = "biolog.cardOpacityPercent"
 
     fun cardOpacityPercent(context: Context): Int =
         of(context).getInt(KEY_CARD_OPACITY, 100).coerceIn(0, 100)
@@ -1038,7 +1038,7 @@ object NoopPrefs {
     /** "Sky behind cards" (opt-in, default OFF): extend the day-cycle sky behind the WHOLE Today scroll
      *  (not just the top band) so the Card-transparency slider reveals it under every card. Pairs with
      *  [showDayCycleBackground] — no effect when the scene is off. Read once on Today entry. */
-    const val KEY_SKY_BEHIND_CARDS = "noop.skyBehindCards"
+    const val KEY_SKY_BEHIND_CARDS = "biolog.skyBehindCards"
 
     // Default ON: the day-cycle sky extends behind the whole scroll out of the box. Still user-toggleable
     // in Settings ("Sky behind cards"); only never-toggled users pick up the new default. Twin of the iOS
@@ -1055,7 +1055,7 @@ object NoopPrefs {
      *  image itself is a device-local file (see [BackgroundImageStore]) — like the avatar it is
      *  deliberately kept OUT of the .noopbak whitelist. The three key strings are byte-identical to the
      *  iOS BackgroundImagePrefs. */
-    const val KEY_BACKGROUND_IMAGE_ENABLED = "noop.backgroundImageEnabled"
+    const val KEY_BACKGROUND_IMAGE_ENABLED = "biolog.backgroundImageEnabled"
 
     fun backgroundImageEnabled(context: Context): Boolean =
         of(context).getBoolean(KEY_BACKGROUND_IMAGE_ENABLED, false)
@@ -1065,7 +1065,7 @@ object NoopPrefs {
     }
 
     /** The [BackgroundFillMode] rawValue (default "fill"). */
-    const val KEY_BACKGROUND_FILL_MODE = "noop.backgroundFillMode"
+    const val KEY_BACKGROUND_FILL_MODE = "biolog.backgroundFillMode"
 
     fun backgroundFillMode(context: Context): BackgroundFillMode =
         BackgroundFillMode.fromStorage(of(context).getString(KEY_BACKGROUND_FILL_MODE, null))
@@ -1076,7 +1076,7 @@ object NoopPrefs {
 
     /** Whether a background image file has been stored (so the UI can offer Remove and the backdrop can
      *  skip a decode when absent). Default false. */
-    const val KEY_BACKGROUND_IMAGE_PRESENT = "noop.backgroundImagePresent"
+    const val KEY_BACKGROUND_IMAGE_PRESENT = "biolog.backgroundImagePresent"
 
     fun backgroundImagePresent(context: Context): Boolean =
         of(context).getBoolean(KEY_BACKGROUND_IMAGE_PRESENT, false)
@@ -1087,7 +1087,7 @@ object NoopPrefs {
 
     /** Recent background images (MRU, up to 3), serialized as `"<file>,<fillMode>;…"` — see
      *  BackgroundImageStore. Default "". Device-local like the image files, NOT in the .noopbak whitelist. */
-    const val KEY_BACKGROUND_RECENTS = "noop.backgroundRecents"
+    const val KEY_BACKGROUND_RECENTS = "biolog.backgroundRecents"
 
     fun backgroundRecents(context: Context): String =
         of(context).getString(KEY_BACKGROUND_RECENTS, "") ?: ""
@@ -1098,7 +1098,7 @@ object NoopPrefs {
 
     /** "Reduce motion in NOOP" (opt-in, default OFF). The literal key matches Apple so the setting has
      *  one cross-platform identity. [rememberQuietMotion] observes it live for every looping surface. */
-    const val KEY_QUIET_MOTION = "noop.quietMotion"
+    const val KEY_QUIET_MOTION = "biolog.quietMotion"
 
     fun quietMotion(context: Context): Boolean =
         of(context).getBoolean(KEY_QUIET_MOTION, false)
@@ -1109,7 +1109,7 @@ object NoopPrefs {
 
     /** Which gauge Today draws: the GlowRing arc (default) or the liquid vessel it replaced (#2311).
      *
-     *  Android-only, and deliberately NOT Apple's `noop.liquidTodayEnabled`. That key switches between two
+     *  Android-only, and deliberately NOT Apple's `biolog.liquidTodayEnabled`. That key switches between two
      *  whole Today SCREENS on iOS and macOS, `LiquidTodayView` (the default there) and the classic
      *  `TodayView`. Android has a single Today screen, so this chooses a gauge inside it and nothing else.
      *
@@ -1119,7 +1119,7 @@ object NoopPrefs {
      *
      *  Defaults to the rings, which is what #2311 shipped; the vessels stay available for anyone who
      *  preferred them. */
-    const val KEY_TODAY_RING_GAUGES = "noop.todayRingGauges"
+    const val KEY_TODAY_RING_GAUGES = "biolog.todayRingGauges"
 
     fun todayRingGauges(context: Context): Boolean =
         of(context).getBoolean(KEY_TODAY_RING_GAUGES, true)
@@ -1136,10 +1136,10 @@ object NoopPrefs {
      * new build for every model release. The built-in lists stay as the offline seed.
      */
     fun coachModelsRefreshedAt(context: Context, provider: String): Long =
-        of(context).getLong("noop.coachModelsRefreshed.$provider", 0L)
+        of(context).getLong("biolog.coachModelsRefreshed.$provider", 0L)
 
     fun setCoachModelsRefreshedAt(context: Context, provider: String, atMillis: Long) {
-        of(context).edit().putLong("noop.coachModelsRefreshed.$provider", atMillis).apply()
+        of(context).edit().putLong("biolog.coachModelsRefreshed.$provider", atMillis).apply()
     }
 
     /** Master switch for the AI Coach, offered in Settings under Bottom bar because the Coach tab is
@@ -1155,7 +1155,7 @@ object NoopPrefs {
      *
      *  Saved provider keys are deliberately KEPT. The switch is meant to be reversible, and wiping a key
      *  a wearer pasted in would make turning it back on a re-setup rather than a flip. */
-    const val KEY_COACH_ENABLED = "noop.coachEnabled"
+    const val KEY_COACH_ENABLED = "biolog.coachEnabled"
 
     fun coachEnabled(context: Context): Boolean =
         of(context).getBoolean(KEY_COACH_ENABLED, true)
@@ -1167,7 +1167,7 @@ object NoopPrefs {
     /** Coach on-device signals (v5): when ON, the opt-in BYO-key Coach's grounding context may include a
      *  SUMMARY-ONLY line of on-device correlations + Lab Book markers (no raw egress). A SECOND opt-in on
      *  top of the existing "let the coach use my data" consent. Default OFF, keeps the anonymity posture. */
-    const val KEY_COACH_SIGNALS = "noop.coachSignals"
+    const val KEY_COACH_SIGNALS = "biolog.coachSignals"
 
     fun coachSignals(context: Context): Boolean =
         of(context).getBoolean(KEY_COACH_SIGNALS, false)
@@ -1179,7 +1179,7 @@ object NoopPrefs {
     /** K11: Coach multimodal chart image (opt-in, default OFF). When ON and the provider is Gemini,
      *  a chart snapshot is sent as inline_data alongside the text. A THIRD opt-in on top of the
      *  existing data consent. Only Gemini supports multimodal input. */
-    const val KEY_COACH_MULTIMODAL = "noop.coachMultimodal"
+    const val KEY_COACH_MULTIMODAL = "biolog.coachMultimodal"
 
     fun coachMultimodal(context: Context): Boolean =
         of(context).getBoolean(KEY_COACH_MULTIMODAL, false)
@@ -1191,7 +1191,7 @@ object NoopPrefs {
     /** The user's EDITED Coach system prompt. Empty/absent means "use the built-in default". A small,
      *  non-secret text key, read FRESH per request so an edit takes effect on the next message. Mirrors
      *  macOS/iOS UserDefaults "ai.systemPrompt". */
-    const val KEY_COACH_SYSTEM_PROMPT = "noop.coachSystemPrompt"
+    const val KEY_COACH_SYSTEM_PROMPT = "biolog.coachSystemPrompt"
 
     /** The stored prompt override, or empty string when nothing custom is set. */
     fun coachSystemPrompt(context: Context): String =
@@ -1209,7 +1209,7 @@ object NoopPrefs {
      *  suggesting you save it, it NEVER creates a workout on its own (the user taps Save). Default OFF;
      *  when off no detection runs and no card shows, while existing workout history is retained. Mirrors
      *  macOS/iOS @AppStorage("autoDetectWorkouts"). */
-    const val KEY_AUTO_DETECT_WORKOUTS = "noop.autoDetectWorkouts"
+    const val KEY_AUTO_DETECT_WORKOUTS = "biolog.autoDetectWorkouts"
 
     fun autoDetectWorkouts(context: Context): Boolean =
         of(context).getBoolean(KEY_AUTO_DETECT_WORKOUTS, false)
@@ -1227,7 +1227,7 @@ object NoopPrefs {
 
     /** Last local day (ISO yyyy-MM-dd) an illness notification was posted, the once-a-day gate,
      *  persisted so the app-open and background-service call sites can't double-post. */
-    const val KEY_ILLNESS_LAST_NOTIFIED_DAY = "noop.illnessLastNotifiedDay"
+    const val KEY_ILLNESS_LAST_NOTIFIED_DAY = "biolog.illnessLastNotifiedDay"
 
     fun illnessLastNotifiedDay(context: Context): String? =
         of(context).getString(KEY_ILLNESS_LAST_NOTIFIED_DAY, null)
@@ -1240,7 +1240,7 @@ object NoopPrefs {
      *  edge survives process death. It used to live only in memory (a service field and a StateFlow
      *  that starts null), so every cold start re-armed the edge and the once-a-day gate then allowed a
      *  fresh notification about an alert that had not transitioned at all (#2586). */
-    const val KEY_ILLNESS_WAS_RAISED = "noop.illnessWasRaised"
+    const val KEY_ILLNESS_WAS_RAISED = "biolog.illnessWasRaised"
 
     /** Null means no evaluable history has established a previous state yet. Treating it as clear
      *  would invent a transition on upgrade when an existing two-night warning is already raised. */
@@ -1256,7 +1256,7 @@ object NoopPrefs {
 
     /** Battery alerts, low (≤15%) + charge-complete (100%) strap notifications (#368, thanks @ujix).
      *  Default ON; gated here and behind the OS notification permission. */
-    const val KEY_BATTERY_ALERTS = "noop.batteryAlerts"
+    const val KEY_BATTERY_ALERTS = "biolog.batteryAlerts"
 
     fun batteryAlerts(context: Context): Boolean =
         of(context).getBoolean(KEY_BATTERY_ALERTS, true)
@@ -1268,7 +1268,7 @@ object NoopPrefs {
     /** Predictive "recharge tonight" warning at ~24h of estimated runtime left. Sub-gate under
      *  KEY_BATTERY_ALERTS (both must be on). Default ON so pre-toggle behavior is unchanged.
      *  iOS/macOS twin key: behavior.batteryPredictiveAlerts. */
-    const val KEY_BATTERY_PREDICTIVE_ALERTS = "noop.batteryPredictiveAlerts"
+    const val KEY_BATTERY_PREDICTIVE_ALERTS = "biolog.batteryPredictiveAlerts"
 
     fun predictiveBatteryAlerts(context: Context): Boolean =
         of(context).getBoolean(KEY_BATTERY_PREDICTIVE_ALERTS, true)
@@ -1280,8 +1280,8 @@ object NoopPrefs {
     /** Persisted once-per-crossing flags behind BatteryAlertPolicy, they survive process death so a
      *  battery hovering near a threshold fires exactly once per cycle (low re-arms above 25%, full
      *  re-arms below 100%). */
-    const val KEY_BATTERY_LOW_ALERTED = "noop.batteryLowAlerted"
-    const val KEY_BATTERY_FULL_ALERTED = "noop.batteryFullAlerted"
+    const val KEY_BATTERY_LOW_ALERTED = "biolog.batteryLowAlerted"
+    const val KEY_BATTERY_FULL_ALERTED = "biolog.batteryFullAlerted"
 
     fun batteryLowAlerted(context: Context): Boolean =
         of(context).getBoolean(KEY_BATTERY_LOW_ALERTED, false)
@@ -1293,7 +1293,7 @@ object NoopPrefs {
     /** The banked reading `onStrapNotSeen` last warned about, as its epoch SECONDS (#2556). Keyed on the
      *  reading rather than a boolean so one stale value cannot re-notify on every app open, while a NEWER
      *  low reading still counts as a new fact. 0 means never. */
-    const val KEY_BATTERY_STALE_ALERTED_TS = "noop.batteryStaleAlertedTs"
+    const val KEY_BATTERY_STALE_ALERTED_TS = "biolog.batteryStaleAlertedTs"
 
     fun batteryStaleAlertedTs(context: Context): Long? =
         of(context).getLong(KEY_BATTERY_STALE_ALERTED_TS, 0L).takeIf { it > 0L }
@@ -1312,7 +1312,7 @@ object NoopPrefs {
     /** Persisted once-per-discharge gate behind BatteryEstimator.runtimeAlert (the predictive
      *  "~X left" alert; fires ≤24 h, re-arms ≥36 h). Same survive-process-death contract as the
      *  SoC flags above. */
-    const val KEY_BATTERY_RUNTIME_ALERTED = "noop.batteryRuntimeAlerted"
+    const val KEY_BATTERY_RUNTIME_ALERTED = "biolog.batteryRuntimeAlerted"
 
     fun batteryRuntimeAlerted(context: Context): Boolean =
         of(context).getBoolean(KEY_BATTERY_RUNTIME_ALERTED, false)
@@ -1328,8 +1328,8 @@ object NoopPrefs {
      *  - BEDTIME (BatteryEstimator.bedtimeAlert): once per NIGHT — it re-arms whenever the pre-bed
      *    window is not open, so it speaks again tomorrow without needing a charge.
      *  iOS/macOS twin keys: behavior.batteryCriticalAlerted / behavior.batteryBedtimeAlerted. */
-    const val KEY_BATTERY_CRITICAL_ALERTED = "noop.batteryCriticalAlerted"
-    const val KEY_BATTERY_BEDTIME_ALERTED = "noop.batteryBedtimeAlerted"
+    const val KEY_BATTERY_CRITICAL_ALERTED = "biolog.batteryCriticalAlerted"
+    const val KEY_BATTERY_BEDTIME_ALERTED = "biolog.batteryBedtimeAlerted"
 
     fun batteryCriticalAlerted(context: Context): Boolean =
         of(context).getBoolean(KEY_BATTERY_CRITICAL_ALERTED, false)
@@ -1355,13 +1355,13 @@ object NoopPrefs {
      *  The dedupe state ([KEY_REPORT_MORNING_DAY] / [KEY_REPORT_LAST_WORKOUT_TS]) survives process death
      *  so the app-open and background call sites can't double-post. Mirrors the BatteryAlert/Illness gate
      *  idiom (a persisted "last fired" marker behind a pure policy object). */
-    const val KEY_REPORT_MORNING = "noop.report.morningRecap"
-    const val KEY_REPORT_WORKOUT = "noop.report.postWorkout"
-    const val KEY_REPORT_MORNING_DAY = "noop.report.lastMorningDay"
+    const val KEY_REPORT_MORNING = "biolog.report.morningRecap"
+    const val KEY_REPORT_WORKOUT = "biolog.report.postWorkout"
+    const val KEY_REPORT_MORNING_DAY = "biolog.report.lastMorningDay"
     // #593 target-strain nudge: opt-in enable flag + the once-per-day dedupe (last local day it fired).
-    const val KEY_REPORT_STRAIN_TARGET = "noop.report.strainTarget"
-    const val KEY_REPORT_STRAIN_TARGET_DAY = "noop.report.lastStrainTargetDay"
-    const val KEY_REPORT_LAST_WORKOUT_TS = "noop.report.lastWorkoutTs"
+    const val KEY_REPORT_STRAIN_TARGET = "biolog.report.strainTarget"
+    const val KEY_REPORT_STRAIN_TARGET_DAY = "biolog.report.lastStrainTargetDay"
+    const val KEY_REPORT_LAST_WORKOUT_TS = "biolog.report.lastWorkoutTs"
 
     fun morningReportEnabled(context: Context): Boolean =
         of(context).getBoolean(KEY_REPORT_MORNING, false)
@@ -1415,8 +1415,8 @@ object NoopPrefs {
      *  bedtime) and flags an intake logged after that cutoff. [KEY_CAFFEINE_BEDTIME_MIN] is the user's
      *  bedtime as minutes-since-midnight (default 23:00) the cutoff is computed back from. On-device, no
      *  notification, a quiet inline hint, matching the manual-first caffeine card. */
-    const val KEY_CAFFEINE_CUTOFF = "noop.caffeine.cutoffNudge"
-    const val KEY_CAFFEINE_BEDTIME_MIN = "noop.caffeine.bedtimeMinutes"
+    const val KEY_CAFFEINE_CUTOFF = "biolog.caffeine.cutoffNudge"
+    const val KEY_CAFFEINE_BEDTIME_MIN = "biolog.caffeine.bedtimeMinutes"
 
     fun caffeineCutoffEnabled(context: Context): Boolean =
         of(context).getBoolean(KEY_CAFFEINE_CUTOFF, false)
@@ -1435,7 +1435,7 @@ object NoopPrefs {
 
     /** Whether the one-shot #313 full-history Effort rescore has run. Set true once it completes so the
      *  on-upgrade pass that regenerates deep-history strain on the 0–100 axis never re-runs. */
-    const val KEY_EFFORT_RESCORE_DONE = "noop.effortRescore.v313.done"
+    const val KEY_EFFORT_RESCORE_DONE = "biolog.effortRescore.v313.done"
 
     fun effortRescoreDone(context: Context): Boolean =
         of(context).getBoolean(KEY_EFFORT_RESCORE_DONE, false)
@@ -1457,7 +1457,7 @@ object NoopPrefs {
     /** Whether the one-shot #547 implausible-timestamp heal has run. Set true once it completes so the
      *  on-upgrade purge of bad-strap-clock rows (far-past / future-dated) never re-runs. Re-running is
      *  harmless (the deletes are idempotent), but the flag avoids the work on every launch. */
-    const val KEY_TS_HEAL_DONE = "noop.tsHeal.v547.done"
+    const val KEY_TS_HEAL_DONE = "biolog.tsHeal.v547.done"
 
     fun tsHealDone(context: Context): Boolean =
         of(context).getBoolean(KEY_TS_HEAL_DONE, false)
@@ -1469,7 +1469,7 @@ object NoopPrefs {
     /** #547 RE-POLLUTION re-arm: set true by the BLE layer when a sync's ingest gate dropped implausible
      *  (bad-clock) records, so the next analyze tick re-runs the purge even after [KEY_TS_HEAL_DONE] is set,      *  a wandering-clock strap re-sends bad-dated records across syncs, and may have banked similar garbage
      *  on an OLDER build whose gate was weaker. Cleared once the re-heal runs. */
-    const val KEY_TS_HEAL_PENDING = "noop.tsHeal.v547.pending"
+    const val KEY_TS_HEAL_PENDING = "biolog.tsHeal.v547.pending"
 
     fun tsHealPending(context: Context): Boolean =
         of(context).getBoolean(KEY_TS_HEAL_PENDING, false)
@@ -1480,8 +1480,8 @@ object NoopPrefs {
 
     /** The last strap we bonded to (address + model), persisted so NOOP can reconnect to it directly on
      *  the next launch, e.g. after an APK update restarts the process (#67). On-device only; never sent. */
-    const val KEY_LAST_DEVICE_ADDR = "noop.lastDeviceAddress"
-    const val KEY_LAST_DEVICE_MODEL = "noop.lastDeviceModel"
+    const val KEY_LAST_DEVICE_ADDR = "biolog.lastDeviceAddress"
+    const val KEY_LAST_DEVICE_MODEL = "biolog.lastDeviceModel"
 
     fun setLastDevice(context: Context, address: String, model: WhoopModel) {
         of(context).edit()
@@ -1506,7 +1506,7 @@ object NoopPrefs {
     /** Wall-clock (unix seconds) of the last history offload that ran to HISTORY_COMPLETE. Persisted
      *  (reimpl of @tavelli's PR #556) so the Live screen's "Last synced N ago" SURVIVES a BLE-client
      *  recreation / process restart and stops reverting to "Never". 0 = never synced on this install. */
-    const val KEY_LAST_SYNC_AT = "noop.lastSyncAtSec"
+    const val KEY_LAST_SYNC_AT = "biolog.lastSyncAtSec"
 
     /** LEGACY global reader. Kept only as [com.noop.ble.resolveLastSync]'s single-strap fallback, so an
      *  install that has one strap keeps its timestamp across the upgrade. No longer written. */
@@ -1538,7 +1538,7 @@ object NoopPrefs {
 
     /** Last-known strap firmware string, persisted on connect so the debug export can name it OFFLINE
      *  (LiveState.strapFirmware is cleared on disconnect and gone in the scheduled/background export). */
-    const val KEY_LAST_FIRMWARE = "noop.lastFirmware"
+    const val KEY_LAST_FIRMWARE = "biolog.lastFirmware"
 
     fun lastFirmware(context: Context): String? = of(context).getString(KEY_LAST_FIRMWARE, null)
 

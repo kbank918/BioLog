@@ -25,7 +25,7 @@ class MergeSleepLocalDayTest {
     @After fun restore() { TimeZone.setDefault(saved) }
 
     private fun session(startUtc: Long, endUtc: Long, stages: String? = null) =
-        SleepSession(deviceId = "my-whoop-noop", startTs = startUtc, endTs = endUtc, stagesJSON = stages)
+        SleepSession(deviceId = "my-whoop-biolog", startTs = startUtc, endTs = endUtc, stagesJSON = stages)
 
     private val someStages = """[{"start":0,"end":3600,"stage":"deep"}]"""
 

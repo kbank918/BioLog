@@ -18,11 +18,11 @@ import com.noop.data.Vo2MaxEstimator
  */
 internal fun dayOwnerSource(deviceId: String?): FusionSource? = when {
     deviceId == null -> null
-    deviceId.endsWith("-noop") -> FusionSource.NOOP_COMPUTED
+    deviceId.endsWith("-biolog") -> FusionSource.NOOP_COMPUTED
     deviceId == WhoopRepository.APPLE_HEALTH_SOURCE -> FusionSource.APPLE_HEALTH
     deviceId == WhoopRepository.HEALTH_CONNECT_SOURCE -> FusionSource.HEALTH_CONNECT
     // The merged Today rows carry the imported strap deviceId ("my-whoop") on days a real WHOOP import
-    // covers, and the "-noop" sibling otherwise; any other strap deviceId is still an imported strap day.
+    // covers, and the "-biolog" sibling otherwise; any other strap deviceId is still an imported strap day.
     else -> FusionSource.WHOOP_IMPORT
 }
 
@@ -44,9 +44,9 @@ internal fun provenanceBadgeLabel(owner: FusionSource?): DisplayText? = when (ow
 
 /**
  * PURE mapper (unit-tested), a RAW resolver source id (as returned by [WhoopRepository.resolvedSeries]'s
- * winning point, e.g. "my-whoop", "my-whoop-noop", "apple-health") onto the spec's provenance labels,
- * given the strap's real [deviceId]. ANY NOOP-computed strap sibling (a "-noop"-suffixed id, not just the
- * active strap's) reads "On-device" - matching by suffix rather than "$deviceId-noop" so a computed row
+ * winning point, e.g. "my-whoop", "my-whoop-biolog", "apple-health") onto the spec's provenance labels,
+ * given the strap's real [deviceId]. ANY NOOP-computed strap sibling (a "-biolog"-suffixed id, not just the
+ * active strap's) reads "On-device" - matching by suffix rather than "$deviceId-biolog" so a computed row
  * from a non-active strap can't fall through to [FusionSource.NOOP_COMPUTED]'s raw "NOOP" displayName
  * (the internal id must never surface); the imported strap source ([deviceId], normally "my-whoop") reads
  * "Whoop"; the Apple-Health source reads "Apple Health". Any other real source (Health Connect, Mi Band,
@@ -69,7 +69,7 @@ internal fun provenanceDisplayLabel(
     if (rawSource == SPO2_CANDIDATE_ATTRIBUTION_SOURCE) {
         return DisplayText.Resource(R.string.spo2_strap_estimate_caption)
     }
-    if (rawSource.endsWith("-noop")) return DisplayText.Resource(R.string.today_source_on_device)
+    if (rawSource.endsWith("-biolog")) return DisplayText.Resource(R.string.today_source_on_device)
     if (rawSource == deviceId || rawSource == WhoopRepository.WHOOP_SOURCE) return DisplayText.Resource(R.string.today_source_whoop)
     if (rawSource == WhoopRepository.APPLE_HEALTH_SOURCE) return DisplayText.Resource(R.string.today_source_apple_health)
     // Fall back to the FusionSource display name for any other known source; else the raw id verbatim.

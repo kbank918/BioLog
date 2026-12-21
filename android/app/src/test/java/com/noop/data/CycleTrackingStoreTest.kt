@@ -38,7 +38,7 @@ class CycleTrackingStoreTest {
 
         assertEquals(1, fake.rows.size)
         val row = fake.rows.values.single()
-        assertEquals("noop-cycle", row.deviceId)
+        assertEquals("biolog-cycle", row.deviceId)
         assertEquals("period_start", row.key)
         assertEquals(1.0, row.value, 0.0)
         assertEquals(listOf("2026-06-12"), store.starts())

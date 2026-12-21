@@ -33,7 +33,7 @@ import java.util.Date
 
 /**
  * K10: Home-screen widget showing the stored Coach morning brief (Android twin of the iOS
- * `CoachBriefWidget`). Renders purely from the `noop_widget` SharedPreferences — no network,
+ * `CoachBriefWidget`). Renders purely from the `biolog_widget` SharedPreferences — no network,
  * no DB. The brief is generated on a schedule by [com.noop.ui.CoachBriefScheduler] (K5) and
  * mirrored into the widget's prefs via `publishToWidget`. Tap → opens the app.
  *
@@ -43,7 +43,7 @@ import java.util.Date
 class CoachBriefGlanceWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val prefs = context.getSharedPreferences("noop_widget", Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences("biolog_widget", Context.MODE_PRIVATE)
         val briefText = prefs.getString("coachBriefText", null)
         val briefDateMs = prefs.getLong("coachBriefDateMs", 0L)
         val dark = WidgetTheme.isDark(context)

@@ -29,7 +29,7 @@ import java.util.concurrent.TimeUnit
  */
 object StressWidgetRefresh {
 
-    private const val WORK = "noop.stressWidgetRefresh"
+    private const val WORK = "biolog.stressWidgetRefresh"
 
     /**
      * Fifteen minutes because that is WorkManager's floor AND the cadence the service already rescores

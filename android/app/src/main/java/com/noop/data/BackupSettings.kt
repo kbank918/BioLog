@@ -122,22 +122,22 @@ object BackupSettingsCodec {
  * stays plain-JVM testable (this object needs a real Context).
  *
  * Storage mapping (canonical key → where it actually lives here):
- *  - `profile.*`  → the `noop_profile` prefs via [ProfileStore.backupSnapshot]/[ProfileStore.applyBackup]
+ *  - `profile.*`  → the `biolog_profile` prefs via [ProfileStore.backupSnapshot]/[ProfileStore.applyBackup]
  *                   (canonical `profile.hrMax` ↔ ProfileStore's `hr_max_override`).
  *  - `units.*` / `effort.scale` → [NoopPrefs] under the SAME literal key strings as the canonical names
  *                   (they were already kept identical to the Apple @AppStorage keys).
  */
 object BackupSettingsBridge {
 
-    /** Journal-catalog storage keys in `noop_prefs` (#1361). The v2 items blob is the LIVE store; the
+    /** Journal-catalog storage keys in `biolog_prefs` (#1361). The v2 items blob is the LIVE store; the
      *  legacy custom/hidden keys are read ONCE by `JournalCatalog.loadJournalCatalogItems` to migrate into
      *  v2, then never again. So export pulls custom names out of the v2 blob (parsed raw here to avoid a
      *  data→ui dependency — the JSON shape mirrors `JournalCatalog.encodeJournalCatalog`), and restore
      *  writes the names to the legacy custom key and CLEARS the v2 blob so the next load re-migrates them
      *  (a restore requires an app restart, #57). Must match `JournalCatalog`. Mirrors the iOS bridge. */
-    private const val JOURNAL_CATALOG_V2_PREF = "noop.journalCatalogV2"
-    private const val JOURNAL_LEGACY_CUSTOM_PREF = "noop.journalCustomQuestions"
-    private const val JOURNAL_LEGACY_HIDDEN_PREF = "noop.journalHiddenQuestions"
+    private const val JOURNAL_CATALOG_V2_PREF = "biolog.journalCatalogV2"
+    private const val JOURNAL_LEGACY_CUSTOM_PREF = "biolog.journalCustomQuestions"
+    private const val JOURNAL_LEGACY_HIDDEN_PREF = "biolog.journalHiddenQuestions"
 
     /** The whitelisted, user-SET settings of this device as the `settings.json` string, or null. */
     fun snapshotJson(context: Context): String? {

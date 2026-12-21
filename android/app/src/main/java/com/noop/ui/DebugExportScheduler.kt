@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit
 object DebugExportScheduler {
 
     /** Unique work name so every (re)schedule + cancel addresses the SAME daily job. */
-    private const val WORK_NAME = "noop_debug_export_daily"
+    private const val WORK_NAME = "biolog_debug_export_daily"
 
     /**
      * (Re)schedule the daily export from the persisted [DebugExportSettings]. No-op + cancels any existing
@@ -131,7 +131,7 @@ class DebugExportSettings(private val prefs: SharedPreferences) {
         set(v) = prefs.edit().putInt(KEY_KEEP, v.coerceIn(1, 100)).apply()
 
     companion object {
-        private const val PREFS = "noop_debug_export"
+        private const val PREFS = "biolog_debug_export"
         private const val KEY_ENABLED = "debugExport.enabled"
         private const val KEY_TIME = "debugExport.timeMinutes"
         private const val KEY_KEEP = "debugExport.keepCount"

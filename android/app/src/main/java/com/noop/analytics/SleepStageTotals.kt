@@ -15,7 +15,7 @@ import org.json.JSONObject
  *   - IMPORTED (WhoopCsvImporter.stagesJson): `[{stage,min}]` — per-stage MINUTE totals.
  * The on-device stager calls awake "wake"; the importer "awake" — both map to `awake`.
  *
- * The edit/recompute path only ever feeds the COMPUTED (`-noop`) source's `[{start,end,stage}]` stages
+ * The edit/recompute path only ever feeds the COMPUTED (`-biolog`) source's `[{start,end,stage}]` stages
  * here (the daily override is computed-source-only, mirroring iOS scope), but [minutes] handles both
  * shapes so the helper is a complete twin of the Swift one and is robust to either input.
  */

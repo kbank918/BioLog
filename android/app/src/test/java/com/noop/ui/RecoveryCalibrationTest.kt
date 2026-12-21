@@ -19,7 +19,7 @@ class RecoveryCalibrationTest {
 
     private val seed = Baselines.minNightsSeed // 4
 
-    private fun day(d: String, hrv: Double?) = DailyMetric(deviceId = "my-whoop-noop", day = d, avgHrv = hrv)
+    private fun day(d: String, hrv: Double?) = DailyMetric(deviceId = "my-whoop-biolog", day = d, avgHrv = hrv)
 
     /** The UTC day-start epoch (seconds) for a "yyyy-MM-dd" key, computed exactly as
      *  [Baselines.foldHistory] does, so a test epoch lands on a real night boundary. */

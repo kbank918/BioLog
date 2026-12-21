@@ -292,7 +292,7 @@ internal fun unbondedProbeSupersedesLine(explicitBondOptedIn: Boolean): String =
 /** Prefix of every persisted refusal latch, so opting back in can clear them all without knowing which
  *  straps carry one (#2135). Same reason [UNBONDED_PROBE_SILENT_LINKS_KEY_PREFIX] is a constant, and the
  *  key below is built FROM it so the writer and the sweeper cannot drift apart. */
-internal const val UNBONDED_OFFLOAD_REFUSED_KEY_PREFIX = "noop.unbondedOffloadRefused."
+internal const val UNBONDED_OFFLOAD_REFUSED_KEY_PREFIX = "biolog.unbondedOffloadRefused."
 
 /** Persisted key for "this strap refused the unbonded puffin subscriptions". Per device and lowercased,
  *  for the same reason [firmwarePrefKey] is. */
@@ -313,7 +313,7 @@ internal fun unbondedProbeBudgetRearms(optedInNow: Boolean, optedInBefore: Boole
 
 /** Prefix of every persisted silence budget, so opting back in can clear them all without knowing which
  *  straps have one. Sole reason it is a constant rather than an inlined string. */
-internal const val UNBONDED_PROBE_SILENT_LINKS_KEY_PREFIX = "noop.unbondedOffloadSilentLinks."
+internal const val UNBONDED_PROBE_SILENT_LINKS_KEY_PREFIX = "biolog.unbondedOffloadSilentLinks."
 
 /**
  * Persisted key for "how many links on this strap subscribed the puffin characteristics and drew no
@@ -332,7 +332,7 @@ internal fun unbondedProbeSilentLinksPrefKey(peripheralId: String?): String? =
 /** Prefix of every persisted inconclusive budget, cleared alongside the silence budget when the
  *  experiment is re-armed. #1804: a local teardown charges this instead of the silence budget, and
  *  it has its own larger cap ([UNBONDED_PROBE_MAX_INCONCLUSIVE_LINKS]). */
-internal const val UNBONDED_PROBE_INCONCLUSIVE_LINKS_KEY_PREFIX = "noop.unbondedOffloadInconclusiveLinks."
+internal const val UNBONDED_PROBE_INCONCLUSIVE_LINKS_KEY_PREFIX = "biolog.unbondedOffloadInconclusiveLinks."
 
 /** Persisted key for "how many probe links on this strap ended in a LOCAL teardown (status=22)" —
  *  the inconclusive budget of [UNBONDED_PROBE_MAX_INCONCLUSIVE_LINKS], per device. */
@@ -636,6 +636,6 @@ internal fun unbondedProbeAnsweredLine(): String =
  * answers it directly, which is why it is the stage before the transfer rather than after it.
  */
 internal fun unbondedProbeBacklogCaveatLine(): String =
-    "Unbonded offload probe: note that this strap has never been clocked by NOOP, and an un-clocked 5/MG" +
+    "Unbonded offload probe: note that this strap has never been clocked by BioLog, and an un-clocked 5/MG" +
         " does not save sensor data to flash — so GET_DATA_RANGE may legitimately report little or nothing" +
         " banked. That would mean history works from now on, not that the probe failed (#1635)."
