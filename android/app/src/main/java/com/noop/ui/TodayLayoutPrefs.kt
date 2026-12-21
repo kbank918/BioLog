@@ -24,6 +24,7 @@ import com.noop.R
  */
 enum class TodaySection(val raw: String, @StringRes val titleRes: Int) {
     HERO("hero", R.string.today_section_hero),
+    LIVE_HR("liveHr", R.string.action_live_hr),
     LIVE_SESSION("liveSession", R.string.today_section_live_session),
     SYNTHESIS("synthesis", R.string.today_section_synthesis),
     KEY_METRICS("keyMetrics", R.string.today_section_key_metrics),
@@ -45,8 +46,8 @@ enum class TodaySection(val raw: String, @StringRes val titleRes: Int) {
         /** The original, hard-coded section order — the default when the layout isn't customised. The
          *  journal widget (#656) is last by default, where it was first added, above the data-sources card. */
         val defaultOrder: List<TodaySection> = listOf(
-            HERO, LIVE_SESSION, SYNTHESIS, KEY_METRICS, WORKOUTS, HEART_RATE, RECOVERY_VITALS, YOUR_CARDS,
-            MENSTRUAL_CYCLE, JOURNAL, ADDED_CARDS,
+            HERO, LIVE_HR, LIVE_SESSION, SYNTHESIS, KEY_METRICS, WORKOUTS, HEART_RATE, RECOVERY_VITALS,
+            YOUR_CARDS, MENSTRUAL_CYCLE, JOURNAL, ADDED_CARDS,
         )
     }
 }

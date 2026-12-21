@@ -2517,6 +2517,10 @@
     <string name="today_update_scores_building_title">Live now. Your scores are building.</string>
     <string name="today_update_scores_building_message">Charge, Effort and Rest build over your next few nights of wear.</string>
     <string name="today_pending_scores_body">Your live heart rate is working from the strap, and recovery, strain and sleep build from it over your next few nights of wear, sharpening as it learns your baseline. Want your full history instantly? Import your WHOOP export in Data Sources and it backfills in about a minute.</string>
+    <string name="today_live_hr_waiting">Waiting for a reading</string>
+    <string name="today_live_hr_off_wrist">Strap is off your wrist</string>
+    <string name="today_live_hr_zone">Zone %1$d</string>
+    <string name="today_live_hr_below_zones">Below Zone 1</string>
     <string name="today_live_session_running">Session running</string>
     <string name="today_live_session_ended">Session ended</string>
     <string name="today_live_session_start">Start session</string>

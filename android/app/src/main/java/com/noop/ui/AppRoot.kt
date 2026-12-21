@@ -664,6 +664,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                             viewModel.openActiveWorkout()
                             nav.navigate(Destination.Live.route)
                         },
+                        onOpenLive = { nav.navigate(Destination.Live.route) },
                         // The liquid header's strap battery ring taps through to Devices (iOS parity: the
                         // battery ring → router.openDevices()).
                         onOpenDevices = { nav.navigateTopLevel(Destination.Devices.route) },

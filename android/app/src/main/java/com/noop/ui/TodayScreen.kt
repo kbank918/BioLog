@@ -152,6 +152,7 @@ import android.view.HapticFeedbackConstants
 import android.widget.Toast
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.noop.R
@@ -324,6 +325,7 @@ fun TodayScreen(
     // The "workout in progress" indicator card routes to Live and re-opens the in-exercise overlay. Defaulted
     // to a no-op so the call site stays compiling; AppRoot binds it to openActiveWorkout() + nav.navigate(Live).
     onOpenActiveWorkout: () -> Unit = {},
+    onOpenLive: () -> Unit = {},
     // The liquid header battery ring taps through to Devices (iOS parity: the battery ring → router.openDevices()).
     // Defaulted to fall back to Settings so the call site stays compiling; AppRoot binds it to the Devices route.
     onOpenDevices: () -> Unit = onOpenSettings,
@@ -520,6 +522,14 @@ fun TodayScreen(
     var showLayoutEditor by remember { mutableStateOf(false) }
     var sectionOrder by remember { mutableStateOf(TodayLayoutPrefs.order(context)) }
     var hiddenSections by remember { mutableStateOf(TodayLayoutPrefs.hidden(context)) }
+    // The live HR card needs the strap's realtime stream, which costs strap battery: hold it only while
+    // today's page is in the foreground with the card enabled. Armed here, not in the card, so scrolling
+    // the card off screen does not toggle the strap.
+    val streamLiveHr = selectedDayOffset == 0 && TodaySection.LIVE_HR !in hiddenSections
+    LifecycleStartEffect(streamLiveHr) {
+        if (streamLiveHr) viewModel.requestRealtimeHr()
+        onStopOrDispose { if (streamLiveHr) viewModel.releaseRealtimeHr() }
+    }
     // #today-layout (hold-to-drag): the hoisted list state (the drag math needs layoutInfo + scrollBy) and
     // the live drag state. The frame loop below runs ONLY while a section is lifted: each frame it retries
     // the swap (so a card held still at a viewport edge keeps reordering as the list scrolls under it —
@@ -1662,6 +1672,7 @@ fun TodayScreen(
                         (it != DashboardCard.COACH || BottomBarStyleStore.coachEnabled)
             }
             val sectionVisible = when (section) {
+                TodaySection.LIVE_HR -> selectedDayOffset == 0
                 TodaySection.LIVE_SESSION ->
                     selectedDayOffset == 0 && (liveSessionsEnabled || activeLiveSession != null)
                 TodaySection.YOUR_CARDS ->
@@ -1755,6 +1766,7 @@ fun TodayScreen(
                                 }
                             }
                         }
+                        TodaySection.LIVE_HR -> LiveHeartRateCard(viewModel, onOpen = onOpenLive)
                         // LIVE SESSIONS (beta): the compact "Start session · BETA" entry. Today only
                         // (offset 0 — a session is a now-thing), gated on the Settings beta flag; a RUNNING
                         // session keeps the card visible regardless (it is the designed way back into the
@@ -2239,6 +2251,72 @@ private fun WorkoutInProgressCard(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Current heart rate and zone; tapping opens the Live screen. The ~1 Hz bpm is collected INSIDE this card
+ * so each tick recomposes the card, never the Today body. TodayScreen arms the strap's stream.
+ */
+@Composable
+private fun LiveHeartRateCard(viewModel: AppViewModel, onOpen: () -> Unit) {
+    val live by viewModel.live.collectAsStateWithLifecycle()
+    val smoothed by viewModel.bpm.collectAsStateWithLifecycle()
+    val bpm = todayLiveBpm(smoothed, live)
+    val context = LocalContext.current
+    val profile = remember { ProfileStore.from(context.applicationContext) }
+    val zones = remember(profile.hrMax, profile.hrZoneThresholds) { profile.hrZoneSet }
+    val zone = bpm?.let { zones.zoneNumber(it.toDouble()) } ?: 0
+    val tint = when {
+        bpm == null -> Palette.textTertiary
+        zone >= 1 -> Palette.hrZoneColor(zone)
+        else -> Palette.effortColor
+    }
+    val title = uiString(R.string.action_live_hr)
+    val detail = when {
+        !live.connected -> uiString(R.string.today_not_connected)
+        !live.worn -> uiString(R.string.today_live_hr_off_wrist)
+        bpm == null -> uiString(R.string.today_live_hr_waiting)
+        zone >= 1 -> uiString(R.string.today_live_hr_zone, zone)
+        else -> uiString(R.string.today_live_hr_below_zones)
+    }
+    val unit = uiString(R.string.today_unit_bpm)
+    val interaction = remember { MutableInteractionSource() }
+    NoopCard(
+        tint = tint,
+        modifier = Modifier
+            .liquidPress(interaction)
+            .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
+            .semantics(mergeDescendants = true) {
+                contentDescription = listOfNotNull(title, bpm?.let { "$it $unit" }, detail).joinToString(", ")
+            },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Metrics.space12),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Filled.Favorite, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = NoopType.headline, color = Palette.textPrimary)
+                Text(detail, style = NoopType.footnote, color = Palette.textTertiary)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space4)) {
+                Text(
+                    bpm?.toString() ?: "—",
+                    style = NoopType.number(28f),
+                    color = if (bpm != null) Palette.textPrimary else Palette.textTertiary,
+                    modifier = Modifier.alignByBaseline(),
+                )
+                Text(unit, style = NoopType.footnote, color = Palette.textTertiary, modifier = Modifier.alignByBaseline())
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = Palette.textTertiary,
+                modifier = Modifier.size(Metrics.iconSmall),
+            )
         }
     }
 }

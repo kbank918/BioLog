@@ -89,4 +89,14 @@ class LiveHrSamplingTest {
         // The oldest 20 ticks fell off the front.
         assertEquals(20_000L, history.first().timeMs)
     }
+
+    /** Today's card must never show a held number once readings can no longer be arriving. */
+    @Test
+    fun todayCardBlanksWhenDisconnectedOrOffWrist() {
+        val on = com.noop.ble.LiveState(connected = true, worn = true)
+        assertEquals(72, todayLiveBpm(72, on))
+        assertEquals(null, todayLiveBpm(null, on))
+        assertEquals(null, todayLiveBpm(72, on.copy(worn = false)))
+        assertEquals(null, todayLiveBpm(72, on.copy(connected = false)))
+    }
 }

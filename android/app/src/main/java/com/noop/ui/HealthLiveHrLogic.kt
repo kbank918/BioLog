@@ -21,6 +21,10 @@ internal fun displayHr(bpm: Int?, live: LiveState): Int? {
 internal fun hrIsDerived(live: LiveState): Boolean =
     (live.heartRate ?: 0) <= 0 && live.rr.isNotEmpty()
 
+/** The bpm Today's live card may show: the smoothed value, and only while a strap is connected and on the
+ *  wrist. The smoothed value holds its last number when readings stop, so off-wrist must blank it. */
+internal fun todayLiveBpm(bpm: Int?, live: LiveState): Int? = bpm?.takeIf { live.connected && live.worn }
+
 /** HR as a fraction of HR-max (0..1). */
 internal fun hrFraction(hr: Int?, hrMax: Int): Double {
     if (hr == null || hrMax <= 0) return 0.0
