@@ -2071,8 +2071,8 @@ fun SettingsScreen(
             }
         }
 
-        // --- App icon (v3 "Titanium & Gold") ---
-        // Two staged launcher icons — machined titanium (default) and blued/dark-blue titanium. The
+        // --- App icon ---
+        // Two launcher icons, the same heart on white (default) or on navy. The
         // swap is done by enabling exactly one <activity-alias> (.IconDefault / .IconNavy) at runtime;
         // the launcher may take a beat (or briefly disappear/redraw) while it re-reads the icon.
         SettingsCard(
@@ -2084,7 +2084,7 @@ fun SettingsScreen(
                 SegmentedPillControl(
                     items = listOf(false, true),
                     selection = appIconNavy,
-                    label = { if (it) "Blue Titanium" else "Titanium" },
+                    label = { if (it) "Heart on navy" else "Heart on white" },
                     onSelect = { navy ->
                         appIconNavy = navy
                         setAppIcon(context, navy)

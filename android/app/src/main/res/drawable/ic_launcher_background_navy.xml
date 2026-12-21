@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher background for the dark icon choice in Settings. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#0B1530"/>
+</shape>
