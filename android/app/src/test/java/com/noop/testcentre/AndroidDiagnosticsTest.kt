@@ -23,7 +23,7 @@ class AndroidDiagnosticsTest {
     }
 
     @Test fun standardVendorsAreNotFlagged() {
-        for (vendor in listOf("Google", "Samsung", "Sony", "Motorola")) {
+        for (vendor in listOf("Google", "Sony", "Motorola")) {
             assertEquals("standard", AndroidDiagnostics.oemKillHeuristic(vendor))
         }
     }
@@ -31,6 +31,8 @@ class AndroidDiagnosticsTest {
     @Test fun heuristicIsCaseInsensitive() {
         assertTrue(AndroidDiagnostics.oemKillHeuristic("XIAOMI").startsWith("aggressive vendor"))
         assertTrue(AndroidDiagnostics.oemKillHeuristic("xiaomi").startsWith("aggressive vendor"))
+        // Fork: Samsung is flagged (One UI kills the strap link overnight).
+        assertTrue(AndroidDiagnostics.oemKillHeuristic("samsung").startsWith("aggressive vendor"))
     }
 
     /**

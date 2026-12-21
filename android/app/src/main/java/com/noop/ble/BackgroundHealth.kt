@@ -37,11 +37,12 @@ object BackgroundHealth {
 
     /**
      * Manufacturers whose proprietary battery managers kill background work regardless of the AOSP
-     * foreground-service contract (the dontkillmyapp.com set). ONE canonical list — [AndroidDiagnostics]
+     * foreground-service contract (the dontkillmyapp.com set, plus Samsung: One UI's "sleeping apps" and
+     * adaptive battery kill the strap link overnight on the owner's phone). ONE canonical list — [AndroidDiagnostics]
      * and the Settings toggle both read it here so the two can never drift. Pure.
      */
     val AGGRESSIVE_VENDORS: List<String> =
-        listOf("xiaomi", "oppo", "vivo", "huawei", "oneplus", "realme", "meizu")
+        listOf("xiaomi", "oppo", "vivo", "huawei", "oneplus", "realme", "meizu", "samsung")
 
     /** True when [manufacturer] is one whose ROM aggressively kills background apps. Pure + Context-free
      *  so it unit-tests without Robolectric. Defaults to this device's manufacturer. */

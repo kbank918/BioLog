@@ -687,12 +687,17 @@ class WhoopConnectionService : Service() {
                 }
         }
 
-        // START_NOT_STICKY: the FGS's job is to keep this process *alive* (which it does while
-        // running, making OS kills unlikely). We deliberately do NOT resurrect after a kill, because
-        // a fresh process has no strap/model context to reconnect with — the user reopening the app
-        // re-establishes it. Resurrecting would only show a "Reconnecting…" notification that never
-        // resolves.
-        return START_NOT_STICKY
+        // Fork: One UI kills this process overnight even with the FGS up, and upstream's NOT_STICKY then left
+        // the strap unsynced until the app was reopened (upstream #2908). A sticky restart arrives with a null
+        // intent; the saved bonded strap (NoopPrefs.lastDevice) IS the context needed to reconnect, so redial it
+        // the way AppViewModel.autoReconnectOnLaunch does. No saved strap / background off → stay NOT_STICKY.
+        val saved = NoopPrefs.lastDevice(this)
+        val background = NoopPrefs.backgroundConnection(this)
+        if (intent == null && background && saved != null) {
+            runCatching { ble.reconnectToAddress(saved.first, saved.second) }
+            ble.externalLog("Service: restarted by the OS, redialling the saved strap")
+        }
+        return restartMode(background, saved != null)
     }
 
     /** Promote to the foreground. Returns false (rather than throwing) if the platform refuses. When
@@ -871,6 +876,10 @@ class WhoopConnectionService : Service() {
                 )
             }
         }
+
+        /** Sticky only when there is a strap to redial and the user wants the link kept up in the background. */
+        internal fun restartMode(backgroundConnection: Boolean, hasSavedStrap: Boolean): Int =
+            if (backgroundConnection && hasSavedStrap) Service.START_STICKY else Service.START_NOT_STICKY
 
         /** Drop the foreground promotion. The connection itself is torn down by the caller. */
         fun stop(context: Context) {

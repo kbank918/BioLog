@@ -23,20 +23,21 @@ class BackgroundHealthTest {
             "HUAWEI", "Huawei",
             "OnePlus", "oneplus",
             "Meizu",
+            "samsung", "Samsung",
         ).forEach { assertTrue("$it should be aggressive", BackgroundHealth.isAggressiveVendor(it)) }
     }
 
     @Test
     fun `standard vendors do not match`() {
-        listOf("Google", "samsung", "Samsung", "motorola", "Nothing", "Sony", "Fairphone", "")
+        listOf("Google", "motorola", "Nothing", "Sony", "Fairphone", "")
             .forEach { assertFalse("$it should NOT be aggressive", BackgroundHealth.isAggressiveVendor(it)) }
     }
 
     @Test
-    fun `the canonical set is exactly the dontkillmyapp vendors`() {
+    fun `the canonical set is the dontkillmyapp vendors plus samsung`() {
         // Pin the list so a future edit is a deliberate, reviewed change (it drives who gets prompted).
         assertEquals(
-            listOf("xiaomi", "oppo", "vivo", "huawei", "oneplus", "realme", "meizu"),
+            listOf("xiaomi", "oppo", "vivo", "huawei", "oneplus", "realme", "meizu", "samsung"),
             BackgroundHealth.AGGRESSIVE_VENDORS,
         )
     }
