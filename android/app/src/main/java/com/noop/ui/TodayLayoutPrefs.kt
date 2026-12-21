@@ -43,11 +43,10 @@ enum class TodaySection(val raw: String, @StringRes val titleRes: Int) {
     companion object {
         fun fromRaw(raw: String?): TodaySection? = entries.firstOrNull { it.raw == raw }
 
-        /** The original, hard-coded section order — the default when the layout isn't customised. The
-         *  journal widget (#656) is last by default, where it was first added, above the data-sources card. */
+        /** Readiness first, then health, the day's activity and the check-in; the detailed cards follow. */
         val defaultOrder: List<TodaySection> = listOf(
-            HERO, LIVE_HR, LIVE_SESSION, SYNTHESIS, KEY_METRICS, WORKOUTS, HEART_RATE, RECOVERY_VITALS,
-            YOUR_CARDS, MENSTRUAL_CYCLE, JOURNAL, ADDED_CARDS,
+            HERO, SYNTHESIS, RECOVERY_VITALS, LIVE_HR, LIVE_SESSION, WORKOUTS, JOURNAL, YOUR_CARDS,
+            MENSTRUAL_CYCLE, HEART_RATE, KEY_METRICS, ADDED_CARDS,
         )
     }
 }

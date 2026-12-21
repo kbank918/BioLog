@@ -35,17 +35,17 @@ class TodayLayoutPrefsTest {
     }
 
     /** The v1 upgrade path: an order saved by the FIRST cut (6 sections — no hero/liveSession, which were
-     *  pinned then) must surface the two new sections at the TOP (their default position), not teleport
+     *  pinned then) must surface the new sections at their default position, not teleport
      *  them to the bottom of the user's saved order. */
     @Test
     fun decode_savedOrderFromFirstCut_insertsHeroAndSessionAtTheirDefaultPosition() {
         val firstCut = "synthesis,keyMetrics,workouts,heartRate,recoveryVitals,yourCards"
         assertEquals(
             listOf(
-                TodaySection.HERO, TodaySection.LIVE_HR, TodaySection.LIVE_SESSION,
-                TodaySection.SYNTHESIS, TodaySection.KEY_METRICS, TodaySection.WORKOUTS,
-                TodaySection.HEART_RATE, TodaySection.RECOVERY_VITALS, TodaySection.YOUR_CARDS,
-                TodaySection.MENSTRUAL_CYCLE, TodaySection.JOURNAL, TodaySection.ADDED_CARDS,
+                TodaySection.HERO, TodaySection.SYNTHESIS, TodaySection.LIVE_HR,
+                TodaySection.LIVE_SESSION, TodaySection.JOURNAL, TodaySection.MENSTRUAL_CYCLE,
+                TodaySection.KEY_METRICS, TodaySection.WORKOUTS, TodaySection.HEART_RATE,
+                TodaySection.RECOVERY_VITALS, TodaySection.YOUR_CARDS, TodaySection.ADDED_CARDS,
             ),
             TodayLayoutPrefs.decodeOrder(firstCut),
         )
@@ -60,13 +60,10 @@ class TodayLayoutPrefsTest {
         assertEquals(TodaySection.entries.size, decoded.size)
         assertEquals(
             listOf(
-                // hero(0), liveSession(1), workouts(4) all precede heartRate(5) in default order, so all
-                // insert before the saved heartRate, in default order among themselves:
-                TodaySection.HERO, TodaySection.LIVE_HR, TodaySection.LIVE_SESSION, TodaySection.WORKOUTS,
-                TodaySection.HEART_RATE, TodaySection.SYNTHESIS, TodaySection.KEY_METRICS,
-                TodaySection.RECOVERY_VITALS,
-                TodaySection.YOUR_CARDS, TodaySection.MENSTRUAL_CYCLE, TodaySection.JOURNAL,
-                TodaySection.ADDED_CARDS,
+                TodaySection.HERO, TodaySection.LIVE_HR, TodaySection.LIVE_SESSION,
+                TodaySection.WORKOUTS, TodaySection.JOURNAL, TodaySection.YOUR_CARDS,
+                TodaySection.MENSTRUAL_CYCLE, TodaySection.HEART_RATE, TodaySection.SYNTHESIS,
+                TodaySection.KEY_METRICS, TodaySection.RECOVERY_VITALS, TodaySection.ADDED_CARDS,
             ),
             decoded,
         )
@@ -79,12 +76,10 @@ class TodayLayoutPrefsTest {
         assertEquals(TodaySection.entries.size, decoded.size)
         assertEquals(
             listOf(
-                // Every missing section's default index precedes yourCards(7), so each inserts before it,
-                // accumulating in default order; the saved yourCards→heartRate order is preserved at the end.
-                TodaySection.HERO, TodaySection.LIVE_HR, TodaySection.LIVE_SESSION, TodaySection.SYNTHESIS,
-                TodaySection.KEY_METRICS, TodaySection.WORKOUTS, TodaySection.RECOVERY_VITALS,
-                TodaySection.YOUR_CARDS, TodaySection.HEART_RATE,
-                TodaySection.MENSTRUAL_CYCLE, TodaySection.JOURNAL, TodaySection.ADDED_CARDS,
+                TodaySection.HERO, TodaySection.SYNTHESIS, TodaySection.RECOVERY_VITALS,
+                TodaySection.LIVE_HR, TodaySection.LIVE_SESSION, TodaySection.WORKOUTS,
+                TodaySection.JOURNAL, TodaySection.YOUR_CARDS, TodaySection.MENSTRUAL_CYCLE,
+                TodaySection.HEART_RATE, TodaySection.KEY_METRICS, TodaySection.ADDED_CARDS,
             ),
             decoded,
         )
@@ -107,10 +102,10 @@ class TodayLayoutPrefsTest {
         val order = "heartRate,hero,yourCards,liveSession,synthesis,keyMetrics,workouts,recoveryVitals,journal"
         assertEquals(
             listOf(
-                TodaySection.LIVE_HR,
-                TodaySection.HEART_RATE, TodaySection.YOUR_CARDS, TodaySection.LIVE_SESSION,
-                TodaySection.SYNTHESIS, TodaySection.KEY_METRICS, TodaySection.RECOVERY_VITALS,
-                TodaySection.MENSTRUAL_CYCLE, TodaySection.JOURNAL, TodaySection.ADDED_CARDS,
+                TodaySection.LIVE_HR, TodaySection.MENSTRUAL_CYCLE, TodaySection.HEART_RATE,
+                TodaySection.YOUR_CARDS, TodaySection.LIVE_SESSION, TodaySection.SYNTHESIS,
+                TodaySection.KEY_METRICS, TodaySection.RECOVERY_VITALS, TodaySection.JOURNAL,
+                TodaySection.ADDED_CARDS,
             ),
             TodayLayoutPrefs.visibleOrder(order, "hero,workouts"),
         )

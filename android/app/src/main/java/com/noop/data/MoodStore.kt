@@ -55,6 +55,15 @@ class MoodStore(
     suspend fun mood(day: String): Double? =
         queryRows(MOOD_DEVICE_ID, MOOD_KEY, day, day).firstOrNull()?.value
 
+    /** Save (or overwrite) the 1–10 energy rating for [day]. A second key beside the mood, never mixed with it. */
+    suspend fun setEnergy(day: String, value: Int) {
+        upsertRows(listOf(MetricSeriesRow(MOOD_DEVICE_ID, day, ENERGY_KEY, value.coerceIn(1, 10).toDouble())))
+    }
+
+    /** The energy rating for [day], or null when it was not rated. */
+    suspend fun energy(day: String): Int? =
+        queryRows(MOOD_DEVICE_ID, ENERGY_KEY, day, day).firstOrNull()?.value?.toInt()
+
     /** All check-ins in [from, to] (inclusive day keys), oldest first, as (day, value).
      *  Defaults to the full history. One pair per day by the storage contract. */
     suspend fun moodSeries(from: String = DAY_MIN, to: String = DAY_MAX): List<Pair<String, Double>> =
@@ -69,6 +78,9 @@ class MoodStore(
 
         /** The metricSeries key under which moods are stored. */
         const val MOOD_KEY = "mood"
+
+        /** The metricSeries key for the 1–10 energy rating. */
+        const val ENERGY_KEY = "energy"
 
         /** 5-face scale bounds (😞=1 … 😄=5). */
         const val MOOD_MIN = 1.0

@@ -47,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -1148,10 +1147,9 @@ private fun HeartReadout(
             // The live HR GAUGE as a liquid VESSEL — fills to bpm/hrMax in the zone tint, sloshing live once
             // a real HR is streaming (animated only when bpm != null, so an idle console poses static and
             // doesn't churn an empty canvas). Mirrors the liquid Today HeroScoreVessel idiom.
-            LiquidVessel(
+            RingGauge(
                 value = fraction,
                 tint = tint,
-                animated = bpm != null,
                 modifier = Modifier.fillMaxSize(),
             )
             // The bpm number rolled up over the vessel — white, tabular, a soft shadow for legibility, and
@@ -1162,9 +1160,8 @@ private fun HeartReadout(
                     CountUpText(
                         value = bpm.toDouble(),
                         format = { it.roundToInt().toString() },
-                        style = NoopType.number(64f, weight = FontWeight.Bold)
-                            .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                        color = Color.White,
+                        style = NoopType.number(64f, weight = FontWeight.Bold),
+                        color = Palette.textPrimary,
                         modifier = Modifier.clearAndSetSemantics {},
                     )
                 } else {

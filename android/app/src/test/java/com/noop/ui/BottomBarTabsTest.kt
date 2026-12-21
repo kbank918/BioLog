@@ -27,16 +27,22 @@ class BottomBarTabsTest {
         assertTrue("a bar tab must not also appear in the More sheet, found $both", both.isEmpty())
     }
 
-    /** Matching iOS: Today, Trends, Sleep, Coach, then More, which the bar appends itself. */
+    /** Today and Sleep, the centre + (not a destination), then Vitals and Trends. */
     @Test
-    fun theBarCarriesTheSameFourNamedTabsAsIOS() {
-        assertEquals(
-            listOf(Destination.Today, Destination.Trends, Destination.Sleep, Destination.Coach),
-            barTabs.map { it.dest },
-        )
+    fun theBarCarriesTheFourTabsOfTheNewDesign() {
+        assertEquals(listOf(Destination.Today, Destination.Sleep), barLeadingTabs.map { it.dest })
+        assertEquals(listOf(Destination.Health, Destination.Trends), barTrailingTabs.map { it.dest })
     }
 
-    /** A destination cannot occupy two slots; the More slot's selected state derives from this list. */
+    /** Coach left the bar, so More must carry it, and only while its switch is on. */
+    @Test
+    fun coachIsListedInMoreOnlyWhileEnabled() {
+        val group = drawerGroups.single { Destination.Coach in it.items }
+        assertEquals(group.items, drawerItemsFor(group, coachEnabled = true))
+        assertEquals(group.items - Destination.Coach, drawerItemsFor(group, coachEnabled = false))
+    }
+
+    /** A destination cannot occupy two slots; the bar's selected state derives from this list. */
     @Test
     fun theBarHasNoDuplicateDestinations() {
         assertEquals(barTabs.map { it.dest }.distinct().size, barTabs.size)

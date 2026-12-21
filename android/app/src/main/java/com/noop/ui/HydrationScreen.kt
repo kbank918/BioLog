@@ -44,7 +44,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -211,10 +210,9 @@ fun HydrationScreen(viewModel: AppViewModel) {
                         // The vessel fills to the goal fraction in the hydration accent. It runs LIVE (per-frame
                         // slosh + tilt) once anything is logged today; a fresh empty day poses it static so the
                         // launch isn't fighting a live canvas. Honours Reduce Motion internally.
-                        LiquidVessel(
+                        RingGauge(
                             value = fraction.toDouble().coerceIn(0.0, 1.0),
                             tint = accent,
-                            animated = totalMl > 0.0,
                             modifier = Modifier.size(184.dp),
                         )
                         // The litre count-up over the vessel — white, tabular, a soft shadow for legibility,
@@ -227,29 +225,22 @@ fun HydrationScreen(viewModel: AppViewModel) {
                             CountUpText(
                                 value = totalMl / 1000.0,
                                 format = { String.format(Locale.US, "%.1f", it) },
-                                style = NoopType.number(40f, weight = FontWeight.Bold).copy(
-                                    shadow = Shadow(
-                                        color = Color.Black.copy(alpha = 0.5f),
-                                        offset = Offset(0f, 1f),
-                                        blurRadius = 6f,
-                                    ),
-                                ),
-                                color = Color.White,
+                                style = NoopType.number(40f, weight = FontWeight.Bold),
+                                color = Palette.textPrimary,
                             )
                             Text(
                                 String.format(Locale.US, "of %.1f L", goalMl / 1000.0),
                                 style = NoopType.subhead,
-                                color = Color.White.copy(alpha = 0.72f),
+                                color = Palette.textSecondary,
                             )
                         }
                     }
                     // DAILY GOAL — a genuine single-value progress bar, so it reads as a LiquidTube (static:
                     // it sits in a detail hero, not a live surface). Same goal fraction as the vessel.
-                    LiquidTube(
+                    BarGauge(
                         frac = fraction.toDouble().coerceIn(0.0, 1.0),
                         tint = accent,
                         height = Metrics.progressHeight,
-                        animated = false,
                         modifier = Modifier
                             .fillMaxWidth()
                             .semantics {
@@ -260,7 +251,7 @@ fun HydrationScreen(viewModel: AppViewModel) {
                     Text(
                         uiString(R.string.l10n_hydration_screen_kotlin_math_min_100_fraction_100_72f2dfde, kotlin.math.min(100, (fraction * 100).toInt())),
                         style = NoopType.footnote,
-                        color = Color.White.copy(alpha = 0.6f),
+                        color = Palette.textTertiary,
                     )
                 }
             }

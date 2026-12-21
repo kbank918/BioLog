@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -305,7 +304,7 @@ private fun HeroCard(
     onTap: () -> Unit,
 ) {
     val a11y = when {
-        recovery != null -> "Recovery ${recovery.roundToInt()} percent. See what shaped your Charge"
+        recovery != null -> "Recovery ${recovery.roundToInt()} percent. See what shaped your Recovery"
         calibrationNights != null ->
             "Recovery calibrating, $calibrationNights of ${Baselines.minNightsSeed} nights"
         else -> "Recovery, no data yet"
@@ -330,7 +329,7 @@ private fun HeroCard(
             .clickable(
                 interactionSource = interaction,
                 indication = null,
-                onClickLabel = "See what shaped your Charge",
+                onClickLabel = "See what shaped your Recovery",
                 onClick = onTap,
             )
             .semantics { contentDescription = a11y },
@@ -346,15 +345,12 @@ private fun HeroCard(
                     // recovery colour, with the number counting up over it (the Today HeroScoreVessel idiom).
                     // A carried (not-yet-rescored) morning reads dimmed, the Today #802 idiom. Empty (no score)
                     // draws an empty vessel and the centre stack shows the "No Data" token instead of a number.
-                    LiquidVessel(
+                    RingGauge(
                         value = ((recovery ?: 0.0) / 100.0).coerceIn(0.0, 1.0),
                         tint = if (recovery != null) Palette.recoveryColor(recovery) else Palette.chargeColor,
-                        animated = animated,
                         modifier = Modifier
                             .size(232.dp)
                             .alpha(if (isCarrying) 0.8f else 1f),
-                        // Without this the whole 232dp ring, which is most of the card, is a dead zone.
-                        onTap = onTap,
                     )
                     HeroCentre(recovery = recovery, readinessLevel = readinessLevel)
                 }
@@ -397,9 +393,8 @@ private fun HeroCentre(recovery: Double?, readinessLevel: ReadinessEngine.Level)
             CountUpText(
                 value = recovery,
                 format = { "${it.roundToInt()}%" },
-                style = NoopType.number(56f, weight = FontWeight.Bold)
-                    .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                color = Color.White,
+                style = NoopType.number(56f, weight = FontWeight.Bold),
+                color = Palette.textPrimary,
                 modifier = Modifier.clearAndSetSemantics {},
             )
         } else {
@@ -460,28 +455,25 @@ private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double
                     Text(strainBandWord(dayStrain21 / COUPLED_STRAIN_OUT_OF), style = NoopType.overline, color = Palette.effortColor)
                     Spacer(Modifier.size(4.dp))
                     Box(modifier = Modifier.size(148.dp), contentAlignment = Alignment.Center) {
-                        LiquidVessel(
+                        RingGauge(
                             value = strainFrac,
                             tint = Palette.effortTint(strainFrac),
-                            animated = true,
                             modifier = Modifier.size(148.dp),
                         )
                         CountUpText(
                             value = dayStrain21,
                             format = { String.format(Locale.US, "%.1f", it) },
-                            style = NoopType.number(30f, weight = FontWeight.Bold)
-                                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                            color = Color.White,
+                            style = NoopType.number(30f, weight = FontWeight.Bold),
+                            color = Palette.textPrimary,
                             modifier = Modifier.clearAndSetSemantics {},
                         )
                     }
                 } else {
                     // No scored effort yet: an empty (posed) vessel so the card never reads as broken, with
                     // the honest caption below it, mirroring the empty-hero treatment on Today.
-                    LiquidVessel(
+                    RingGauge(
                         value = 0.0,
                         tint = Palette.effortColor,
-                        animated = false,
                         modifier = Modifier.size(148.dp),
                     )
                     Text(uiString(R.string.l10n_coupled_screen_no_effort_yet_f622f99d), style = NoopType.footnote, color = Palette.textTertiary, modifier = Modifier.padding(top = 6.dp))
@@ -534,11 +526,10 @@ private fun OptimalStat(title: String, recovery: Double?) {
         Text(optimalStrainRangeText(recovery), style = NoopType.number(20f), color = Palette.chargeColor)
         // animated = false matches the Swift call: the stat stack is a read-out, not an instrument, and a
         // posed tube costs nothing per frame.
-        LiquidTube(
+        BarGauge(
             frac = optimalUpperFraction(recovery),
             tint = Palette.chargeColor,
             height = 8.dp,
-            animated = false,
         )
     }
 }
@@ -588,20 +579,17 @@ private fun SleepCard(
                 // The sleep-performance ring becomes a liquid VESSEL filled to the performance fraction in the
                 // rest tint, with the number counting up over it (the Today HeroScoreVessel idiom). Empty draws
                 // a posed empty vessel, no number.
-                LiquidVessel(
+                RingGauge(
                     value = ((sleepPerformance ?: 0.0) / 100.0).coerceIn(0.0, 1.0),
                     tint = Palette.restColor,
-                    animated = sleepPerformance != null,
                     modifier = Modifier.size(96.dp),
-                    onTap = onOpenSleep,
                 )
                 if (sleepPerformance != null) {
                     CountUpText(
                         value = sleepPerformance,
                         format = { it.roundToInt().toString() },
-                        style = NoopType.number(26f, weight = FontWeight.Bold)
-                            .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                        color = Color.White,
+                        style = NoopType.number(26f, weight = FontWeight.Bold),
+                        color = Palette.textPrimary,
                         modifier = Modifier.clearAndSetSemantics {},
                     )
                 }

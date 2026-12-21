@@ -59,7 +59,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -600,10 +599,9 @@ fun BreatheScreen(viewModel: AppViewModel) {
                         .height(280.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    LiquidVessel(
+                    RingGauge(
                         value = orbProgress.toDouble(),
                         tint = Palette.restBright,
-                        animated = running,
                         modifier = Modifier.height(280.dp),
                     )
                     Column(
@@ -612,9 +610,8 @@ fun BreatheScreen(viewModel: AppViewModel) {
                     ) {
                         Text(
                             bpm?.toString() ?: "—",
-                            style = NoopType.number(40f, weight = FontWeight.Bold)
-                                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                            color = Color.White,
+                            style = NoopType.number(40f, weight = FontWeight.Bold),
+                            color = Palette.textPrimary,
                         )
                         Text("BPM", style = NoopType.footnote.copy(letterSpacing = 0.8.sp), color = Palette.textTertiary)
                     }
@@ -860,10 +857,9 @@ private fun CoherenceCard(rmssd: Double?) {
             // Normalized bar — RMSSD 0..120ms → 0..1 — as a liquid tube (a genuine single-value fill).
             // Static (animated = false): it settles to the level, no per-frame clock, matching the pilot's
             // tube usage on non-live contributor bars.
-            LiquidTube(
+            BarGauge(
                 frac = frac.toDouble(),
                 tint = Palette.restBright,
-                animated = false,
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
@@ -1500,10 +1496,9 @@ private fun calmDidNotFall(
 private fun ProgressBar(frac: Float) {
     // The sweep progress as a liquid tube — a single-value fill. Static (animated = false): it settles to
     // the current sweep fraction with no per-frame clock, matching the pilot's tube usage.
-    LiquidTube(
+    BarGauge(
         frac = frac.toDouble(),
         tint = Palette.restBright,
-        animated = false,
         modifier = Modifier.fillMaxWidth(),
     )
 }

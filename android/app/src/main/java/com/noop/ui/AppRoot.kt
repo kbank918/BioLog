@@ -1,5 +1,8 @@
 package com.noop.ui
 
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.CubicBezierEasing
@@ -70,6 +73,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -122,7 +129,7 @@ import com.noop.push.SelfHostedPushScreen
 // MARK: - Navigation model
 //
 // The macOS app's sidebar holds many sections; on Android (mirroring the iOS RootTabView) we surface
-// them through a unified floating "glass" bottom bar (Today · Trends · Sleep · More) for the everyday
+// them through a unified floating "glass" bottom bar (Today · Sleep · + · Vitals · Trends) for the everyday
 // screens, with a "More" sheet that lists the full grouped set — so every destination is one tap away
 // without a global hamburger/drawer. Destinations are grouped exactly as the sidebar groups them.
 // Routes whose screens belong to later waves point at a ComingSoon placeholder so the app compiles today.
@@ -229,20 +236,15 @@ internal data class DrawerGroup(
     val defaultExpanded: Boolean,
 )
 
-// Mirrors the iOS RootTabView `moreTab` grouping + order one-for-one. Today / Trends / Sleep / Coach
-// are NOT listed (they're bottom-bar tabs, exactly as on iOS). Android-only screens (Vital Signs, Wake
-// Window, Notifications, Devices) are slotted into the matching iOS group.
+// The bar's own tabs (Today / Sleep / Vitals / Trends) are NOT listed here.
 internal val drawerGroups: List<DrawerGroup> = listOf(
     DrawerGroup("Insights", R.string.more_group_insights, listOf(
-        // Coach is a bottom-bar tab now and is deliberately absent here, matching iOS: "K3: Coach
-        // promoted to a top-level tab — no longer listed under More." Leaving it would have put the
-        // same destination in two places at once, which is the duplication the note above says this
-        // list exists to avoid. (#2218)
-        Destination.InsightsHub, Destination.Intelligence,
+        // Hidden by [drawerItemsFor] while the Coach switch is off.
+        Destination.Coach, Destination.InsightsHub, Destination.Intelligence,
         Destination.Insights, Destination.Explore, Destination.Compare,
     ), defaultExpanded = true),
     DrawerGroup("Body", R.string.more_group_body, listOf(
-        Destination.Live, Destination.Workouts, Destination.Health, Destination.VitalSigns,
+        Destination.Live, Destination.Workouts, Destination.VitalSigns,
         Destination.LabBook, Destination.Stress, Destination.Breathe, Destination.Intervals,
         Destination.Rhythm,
     ), defaultExpanded = true),
@@ -255,6 +257,10 @@ internal val drawerGroups: List<DrawerGroup> = listOf(
         Destination.TestCentre, Destination.PowerSaving, Destination.Settings,
     ), defaultExpanded = false),
 )
+
+/** A group's rows, minus Coach while its switch is off. */
+internal fun drawerItemsFor(group: DrawerGroup, coachEnabled: Boolean): List<Destination> =
+    if (coachEnabled) group.items else group.items - Destination.Coach
 
 /** The headers open by default at first run, derived from [drawerGroups.defaultExpanded] (Insights +
  *  Body), so the seed lives in one place and the persistence default can't drift from the UI default. */
@@ -375,7 +381,7 @@ object BottomBarStyleStore {
     var opacityStep by mutableStateOf(DEFAULT_OPACITY_STEP)
         private set
 
-    /** The alpha for [opacityStep]. Step 1 = 0.30 ... step 6 = 0.80 (the shipped value) ... step 8 = 1.00. */
+    /** The alpha for [opacityStep]; see [alphaForOpacityStep]. */
     val barAlpha: Float get() = alphaForOpacityStep(opacityStep)
 
     /**
@@ -434,7 +440,7 @@ object BottomBarStyleStore {
     }
 
     /** #1839: hide the overlay bar while scrolling down, bring it back on scrolling up. Default ON. */
-    var autoHide by mutableStateOf(true)
+    var autoHide by mutableStateOf(false)
         private set
 
     fun setAutoHide(ctx: Context, value: Boolean) {
@@ -482,7 +488,7 @@ object BottomBarStyleStore {
     fun load(ctx: Context) {
         val prefs = NoopPrefs.of(ctx.applicationContext)
         overlay = prefs.getBoolean(NoopPrefs.KEY_OVERLAY_BOTTOM_BAR, true)
-        autoHide = prefs.getBoolean(NoopPrefs.KEY_BOTTOM_BAR_AUTO_HIDE, true)
+        autoHide = prefs.getBoolean(NoopPrefs.KEY_BOTTOM_BAR_AUTO_HIDE, false)
         coachEnabled = NoopPrefs.coachEnabled(ctx.applicationContext)
         // Both are read through the same clamps the setters use, so a hand-edited or downgraded pref
         // cannot put the bar in a state the UI has no way to leave.
@@ -587,6 +593,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         onTabSelected = { dest ->
                             if (dest.route != currentRoute) nav.navigateTopLevel(dest.route)
                         },
+                        onQuickActions = { showQuickActions = true },
                     )
                 }
             },
@@ -629,16 +636,13 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 composable(Destination.Today.route) {
                     TodayScreen(
                         viewModel = viewModel,
-                        // The quick-action "+" lives in the Today header's top-right now (off the
-                        // bottom bar) — it opens the same quick-action sheet the bar used to.
-                        onQuickActions = { showQuickActions = true },
                         // The Updates "ringer" — the bell sits before the +, and opens the inbox
                         // sheet AppRoot presents (it owns the nav for deep-links).
                         updateStore = updateStore,
                         onOpenUpdates = { showUpdatesInbox = true },
-                        // The leading profile avatar opens Settings (where the photo is set/changed),
-                        // mirroring iOS's avatar-leading Today header. The drawer hamburger is unchanged.
-                        onOpenSettings = { nav.navigateTopLevel(Destination.Settings.route) },
+                        // The avatar is the door to everything that is not a tab, Settings included.
+                        onOpenMore = { nav.navigate(Destination.More.route) },
+                        onOpenWorkouts = { nav.navigate(Destination.Workouts.route) },
                         // The opt-in Hydration card (only shown when Hydration tracking is on) pushes its
                         // detail. A normal push so the back-stack returns to Today.
                         onOpenHydration = { nav.navigate(Destination.Hydration.route) },
@@ -944,6 +948,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
             onTabSelected = { dest ->
                 if (dest.route != currentRoute) nav.navigateTopLevel(dest.route)
             },
+            onQuickActions = { showQuickActions = true },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .graphicsLayer {
@@ -1018,11 +1023,12 @@ private fun MoreScreen(onNavigate: (String) -> Unit) {
                     },
                 )
                 if (isOpen) {
+                    val items = drawerItemsFor(group, BottomBarStyleStore.coachEnabled)
                     NoopCard(padding = 0.dp) {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            group.items.forEachIndexed { i, dest ->
+                            items.forEachIndexed { i, dest ->
                                 MoreRow(dest = dest, onClick = { onNavigate(dest.route) })
-                                if (i < group.items.lastIndex) {
+                                if (i < items.lastIndex) {
                                     HorizontalDivider(
                                         color = Palette.hairline,
                                         modifier = Modifier.padding(start = 50.dp),
@@ -1106,124 +1112,77 @@ private fun MoreRow(dest: Destination, onClick: () -> Unit) {
 /** A single bottom-bar nav slot: the destination it switches to, plus the bar-specific icon/label. */
 internal data class BarTab(val dest: Destination, val icon: ImageVector, @StringRes val labelRes: Int)
 
-/** The nav slots in iOS order: Today · Trends · Sleep · Coach · More.
- *  More is special-cased (it opens the sheet rather than a route), so it is appended at the call site. */
+/** The four tabs either side of the centre quick-action button: Today · Sleep · [+] · Vitals · Trends.
+ *  Coach and everything else live on the More page, one tap from the avatar on Today or from the + sheet. */
 internal val barLeadingTabs = listOf(
     BarTab(Destination.Today, Icons.Outlined.GridView, R.string.nav_today),
-    // chart.line.uptrend.xyaxis on iOS — the rising-trend glyph, not a flat bar chart.
+    BarTab(Destination.Sleep, Icons.Filled.Bedtime, R.string.nav_sleep),
+)
+internal val barTrailingTabs = listOf(
+    BarTab(Destination.Health, Icons.Filled.MonitorHeart, R.string.nav_vitals),
     BarTab(Destination.Trends, Icons.AutoMirrored.Filled.TrendingUp, R.string.nav_trends),
 )
-/**
- * The trailing tabs, as shipped. [barTrailingTabsFor] is what the bar actually draws: Coach is
- * conditional, so this list is the full set rather than the visible one.
- */
-internal val barTrailingTabs = listOf(
-    BarTab(Destination.Sleep, Icons.Filled.Bedtime, R.string.nav_sleep),
-    // #2218: Coach was promoted to a top-level tab on iOS and this side did not follow, so it sat in
-    // the More list while the comment above claimed the two bars matched. AutoAwesome is the sparkles
-    // glyph iOS uses, and the same one the More row already shows, so the entry a wearer has learned
-    // keeps its face when it moves up.
-    BarTab(Destination.Coach, Icons.Filled.AutoAwesome, R.string.nav_coach),
-)
-
-/**
- * The trailing tabs to draw for a given Coach setting.
- *
- * A function rather than a filter written inline at the bar so the Kotlin unit tests can assert the
- * two shapes directly, and so every surface that needs "which tabs are there" agrees by construction
- * instead of by two copies of the same predicate.
- */
-internal fun barTrailingTabsFor(coachEnabled: Boolean): List<BarTab> =
-    if (coachEnabled) barTrailingTabs else barTrailingTabs.filterNot { it.dest == Destination.Coach }
 
 @Composable
 private fun GlassBottomBar(
     current: Destination,
     onTabSelected: (Destination) -> Unit,
+    onQuickActions: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // One binding, used by BOTH the slots and the More-lit predicate below. #2218's note applies here
-    // twice over: a second copy of "which tabs exist" is what let Coach light two slots at once, and a
-    // conditional tab makes that failure available again to anyone who filters in one place only.
-    val visibleTrailing = barTrailingTabsFor(BottomBarStyleStore.coachEnabled)
-    val barShape = RoundedCornerShape(50)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            // Clear the gesture-nav bar (home indicator) first, then add breathing room so the capsule
-            // floats free of the bottom edge rather than jamming against it — iOS clears the home-indicator
-            // safe area + 4pt; here navigationBarsPadding + 12dp gives the same lift.
-            .navigationBarsPadding()
-            .padding(horizontal = 22.dp)
-            .padding(top = 4.dp, bottom = Metrics.space12),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            shape = barShape,
-            // "Glass": a translucent raised surface — a frosted island, not a hard slab. Compose has no
-            // cheap blur, so translucency (≈0.80) + a hairline rim is the Liquid-Glass stand-in. A soft,
-            // low drop shadow reads as floating without a glow.
-            // The glass alpha is the user's transparency step; 0.80 was the shipped constant and remains
-            // the default (step 6), so an untouched install is unchanged.
-            color = Palette.surfaceRaised.copy(alpha = BottomBarStyleStore.barAlpha),
-            tonalElevation = 2.dp,
-            shadowElevation = 4.dp,
+    val scale = BottomBarStyleStore.scale
+    // The + rises above the bar, so the bar starts lower than the box that holds both.
+    val rise = 14.dp * scale
+    Box(modifier = modifier.fillMaxWidth()) {
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                // Cap the width so the pill stays a centred floating island on tablets, not a full-bleed bar.
+                .matchParentSize()
+                .padding(top = rise)
+                .background(Palette.surfaceRaised.copy(alpha = BottomBarStyleStore.barAlpha)),
+        ) { HorizontalDivider(color = Palette.hairline) }
+        Row(
+            modifier = Modifier
+                .align(Alignment.Center)
                 .widthIn(max = 480.dp)
-                .border(0.5.dp, Palette.hairline.copy(alpha = 0.6f), barShape),
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.Bottom,
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // Scaling the PADDING and the slot contents grows the bar honestly - the touch
-                    // targets grow with it, and `barHeight` is measured afterwards so screens keep
-                    // clearing the bar at any size. A graphics scale would blur it and leave the hit
-                    // areas behind.
-                    .padding(horizontal = 8.dp, vertical = 7.dp * BottomBarStyleStore.scale),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                barLeadingTabs.forEach { tab ->
-                    BarSlot(
-                        icon = tab.icon,
-                        label = stringResource(tab.labelRes),
-                        active = current == tab.dest,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onTabSelected(tab.dest) },
-                    )
-                }
-                visibleTrailing.forEach { tab ->
-                    BarSlot(
-                        icon = tab.icon,
-                        label = stringResource(tab.labelRes),
-                        active = current == tab.dest,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onTabSelected(tab.dest) },
-                    )
-                }
+            val slot = @Composable { tab: BarTab ->
                 BarSlot(
-                    icon = Icons.Filled.MoreHoriz,
-                    label = stringResource(R.string.nav_more),
-                    // Selected on the More page itself, and also kept lit whenever the current screen is
-                    // one reached THROUGH More (i.e. not one of the bar's own tabs) — so drilling into
-                    // any grouped destination still reads as "you're in More", never "nowhere".
-                    //
-                    // Derived from the bar's own lists rather than restated. Spelling the tabs out here
-                    // is what made adding Coach a two-part change: the slot alone would have lit Coach
-                    // AND More together, because this predicate had never heard of it. (#2218)
-                    active = barLeadingTabs.none { it.dest == current } &&
-                        visibleTrailing.none { it.dest == current },
-                    modifier = Modifier.weight(1f),
-                    onClick = { onTabSelected(Destination.More) },
+                    icon = tab.icon,
+                    label = stringResource(tab.labelRes),
+                    active = current == tab.dest,
+                    modifier = Modifier.weight(1f).padding(top = rise),
+                    onClick = { onTabSelected(tab.dest) },
                 )
             }
+            barLeadingTabs.forEach { slot(it) }
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                Surface(
+                    onClick = onQuickActions,
+                    shape = CircleShape,
+                    color = Palette.accent,
+                    contentColor = Palette.goldDeepText,
+                    shadowElevation = 6.dp,
+                    modifier = Modifier.padding(bottom = 10.dp).size(56.dp * scale),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Filled.Add,
+                            contentDescription = stringResource(R.string.l10n_today_screen_quick_actions_e47e8042),
+                            modifier = Modifier.size(26.dp * scale),
+                        )
+                    }
+                }
+            }
+            barTrailingTabs.forEach { slot(it) }
         }
     }
 }
 
-/** One nav slot: an icon over a small label. Active = gold accent (semibold), inactive = textSecondary.
+/** One nav slot: an icon over a small label. Active = accent (semibold), inactive = textSecondary.
  *  No selection pill, no glow — just the colour swap, matching the iOS bar. */
 @Composable
 private fun BarSlot(
@@ -1242,7 +1201,8 @@ private fun BarSlot(
                 indication = null,
                 onClick = onClick,
             )
-            .padding(vertical = 3.dp * BottomBarStyleStore.scale)
+            .heightIn(min = 56.dp * BottomBarStyleStore.scale)
+            .padding(vertical = 8.dp * BottomBarStyleStore.scale)
             .semantics { contentDescription = label },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -1250,11 +1210,11 @@ private fun BarSlot(
         // Icon and label scale together with the padding above, so the slot grows as one piece rather
         // than a bigger box around the same small glyph.
         Icon(icon, contentDescription = null, tint = tint,
-             modifier = Modifier.size(Metrics.iconSmall * BottomBarStyleStore.scale))
+             modifier = Modifier.size(22.dp * BottomBarStyleStore.scale))
         Text(
             label,
             style = NoopType.footnote.copy(
-                fontSize = 10.sp * BottomBarStyleStore.scale,
+                fontSize = 11.sp * BottomBarStyleStore.scale,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
             ),
             color = tint,
@@ -1279,6 +1239,7 @@ private val quickActions: List<QuickAction> = listOf(
     QuickAction(R.string.action_start_workout, Icons.Filled.FitnessCenter, Destination.Workouts.route),
     QuickAction(R.string.action_log_journal, Icons.Filled.Edit, Destination.Insights.route),
     QuickAction(R.string.action_breathe, Icons.Filled.Air, Destination.Breathe.route),
+    QuickAction(R.string.nav_more, Icons.Filled.MoreHoriz, Destination.More.route),
 )
 
 // MARK: - Navigation motion (README §Motion)
@@ -1293,43 +1254,15 @@ private val NavEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 /** ~240ms crossfade on the calm easing — the README "Tab crossfade" between roots. */
 private val navFadeSpec = tween<Float>(durationMillis = 240, easing = NavEasing)
 
-/**
- * BrandMark — the NOOP logo glyph at a small in-app size: an OPEN recovery ring (≈80%
- * arc, round caps, starting at −90° / 12 o'clock, clockwise) in the gold gradient with a
- * solid gold core dot at the centre. This is the same brand glyph the RecoveryRing hero
- * carries (the "O" of NOOP), shrunk for the top bar / drawer header so the logo reads in
- * app. CLEAN/flat per the v3 restraint brief — no bloom, no halo, just the gradient ring.
- * Token-only (gold gradient + hairline track); decorative, so it carries no content label.
- */
+/** The app's heart, as on the launcher icon. Decorative, so it carries no content label. */
 @Composable
-internal fun BrandMark(size: Dp = 22.dp) {
-    Canvas(modifier = Modifier.size(size)) {
-        val stroke = this.size.minDimension * 0.13f          // ~2px-equivalent at 22dp
-        val radius = (this.size.minDimension - stroke) / 2f
-        val topLeft = Offset(center.x - radius, center.y - radius)
-        val arcSize = Size(radius * 2f, radius * 2f)
-        val capStroke = Stroke(width = stroke, cap = StrokeCap.Round)
-
-        // Faint full-ring track (navy hairline) behind the open arc.
-        drawCircle(
-            color = Palette.hairline.copy(alpha = 0.5f),
-            radius = radius,
-            center = center,
-            style = capStroke,
-        )
-        // Open recovery-ring arc: ~80% (288°), −90° start (12 o'clock), clockwise.
-        drawArc(
-            color = Palette.chargeColor,
-            startAngle = -90f,
-            sweepAngle = 288f,
-            useCenter = false,
-            topLeft = topLeft,
-            size = arcSize,
-            style = capStroke,
-        )
-        // Solid WHITE "on-device core" dot at the centre (green ring + white core — iOS parity, no gold).
-        drawCircle(color = Color.White, radius = stroke * 0.62f, center = center)
-    }
+internal fun BrandMark(size: Dp, modifier: Modifier = Modifier) {
+    Image(
+        painterResource(R.drawable.ic_launcher_foreground),
+        contentDescription = null,
+        // The launcher layer keeps a wide safe margin; zoom past it.
+        modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).scale(1.6f),
+    )
 }
 
 /** Navigate to a top-level destination with single-top + state save/restore. */

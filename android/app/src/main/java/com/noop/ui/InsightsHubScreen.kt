@@ -485,9 +485,9 @@ internal enum class InsightsOutcome(
     val pick: (DailyMetric, Map<String, Double>) -> Double?,
     val format: (Double) -> String,
 ) {
-    Recovery("Charge", "Charge", "recovery", true, DomainTheme.Charge, { d, _ -> d.recovery }, { "${it.roundToInt()}%" }),
+    Recovery("Recovery", "Recovery", "recovery", true, DomainTheme.Charge, { d, _ -> d.recovery }, { "${it.roundToInt()}%" }),
     Hrv("HRV", "HRV", "hrv", true, DomainTheme.Rest, { d, _ -> d.avgHrv }, { "${it.roundToInt()} ms" }),
-    Sleep("Rest", "Rest", "sleep_performance", true, DomainTheme.Rest, { d, restByDay -> restByDay[d.day] }, { "${it.roundToInt()}%" }),
+    Sleep("Sleep", "Sleep", "sleep_performance", true, DomainTheme.Rest, { d, restByDay -> restByDay[d.day] }, { "${it.roundToInt()}%" }),
     Rhr("RHR", "Resting HR", "rhr", false, DomainTheme.Stress, { d, _ -> d.restingHr?.toDouble() }, { "${it.roundToInt()} bpm" }),
 }
 
@@ -564,9 +564,9 @@ internal class InsightsHubViewModel {
         }
 
         fun outcomeKeyFor(engineName: String): String = when (engineName) {
-            "Charge" -> "recovery"
+            "Recovery" -> "recovery"
             "HRV" -> "hrv"
-            "Rest" -> "sleep_performance"
+            "Sleep" -> "sleep_performance"
             "Resting HR" -> "rhr"
             else -> "recovery"
         }

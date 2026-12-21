@@ -110,7 +110,11 @@ object Palette {
     /** Ordered gradient stops for the recovery scale (Titanium gold, or Classic red→green). */
     val recoveryStops: List<Pair<Float, Color>>
         get() = if (isClassic) classic.recovery
-                else listOf(0.00f to recovery000, 0.30f to recovery030, 0.55f to recovery055, 0.78f to recovery078, 1.00f to recovery100)
+                // Three flat bands, not a blend: red to 33, amber 34 to 66, green from 67 (rounded score).
+                else listOf(
+                    0.0f to recovery000, 0.3349f to recovery030, 0.3349f to recovery055,
+                    0.6649f to recovery055, 0.6649f to recovery078, 1.0f to recovery100,
+                )
 
     // Strain / Effort ramp.
     val strain000 get() = active.strain000
@@ -267,11 +271,9 @@ object Palette {
 
     /** The state word for a recovery score, per spec §9.3. */
     fun recoveryState(score: Double): String = when {
-        score < 25 -> "DEPLETED"
-        score < 50 -> "LOW"
-        score < 70 -> "MODERATE"
-        score < 88 -> "PRIMED"
-        else -> "PEAK"
+        score < 33.5 -> "REST ADVISED"
+        score < 66.5 -> "BALANCED"
+        else -> "PEAK READINESS"
     }
 
     /** HR-zone color for a 1..5 zone index (clamped). */
@@ -405,7 +407,7 @@ object Metrics {
     val space18 = 18.dp
     val space24 = 24.dp
     val sourceBadgeHeight = 18.dp
-    val cardRadius = 18.dp   // Bevel continuous radius (18–22dp)
+    val cardRadius = 24.dp
     val cornerXs = 2.dp
     val cornerSm = 12.dp
     val cornerBadge = 6.dp
@@ -417,8 +419,8 @@ object Metrics {
     // and LazyScreenScaffold use this for `spacedBy(...)`, so every Today/Explore card sits on the same
     // rhythm instead of a bare `20.dp` literal repeated per scaffold (and Today no longer injects ad-hoc
     // Spacer rows that broke that rhythm). One token = uniform, consistent gaps across the screens.
-    val screenRowSpacing = 20.dp
-    val screenPadding = 24.dp
+    val screenRowSpacing = 16.dp
+    val screenPadding = 16.dp
     val tileHeight = 108.dp   // every metric tile is this tall
     val chartHeight = 220.dp
     val dialogScrollableMaxHeight = 560.dp

@@ -71,9 +71,6 @@
     <string name="today_customize_hide">Ukryj %1$s</string>
     <string name="today_customize_show">Pokaż %1$s</string>
     <string name="trends_subtitle">Jak zmieniały się Twoje wyniki i pomiary ciała na przestrzeni dni, tygodni i miesięcy.</string>
-    <string name="trends_trailing">Kończący</string>
-    <string name="trends_trailing_days">Końcowe dni %1$d</string>
-    <string name="trends_all_history">Cała historia</string>
     <string name="trends_trend">Tendencja</string>
     <string name="trends_trend_a11y">Trend: %1$s</string>
     <plurals name="trends_n_days">
@@ -477,7 +474,6 @@
     <string name="l10n_health_screen_item_label_item_detail_5985e927">%1$s: %2$s</string>
     <string name="l10n_health_screen_lab_book_f966c140">Książka Laboratorium</string>
     <string name="l10n_health_screen_loading_33ce4174">Załadunek…</string>
-    <string name="l10n_health_screen_longer_ranges_unlock_as_more_history_d7da5fee">Dłuższe zasięgi odblokowują się wraz z rozwojem historii.</string>
     <string name="l10n_health_screen_no_biometrics_yet_7c594a6c">Nie ma jeszcze danych biometrycznych</string>
     <string name="l10n_health_screen_no_strap_connected_fb37b99e">Brak podłączonego paska</string>
     <string name="l10n_health_screen_not_enough_history_in_this_range_2da72f80">Za mało historii w tym zakresie</string>
@@ -1375,7 +1371,6 @@
     <string name="l10n_health_screen_drives_your_fitness_age_9d0d1219">Napędza Twój wiek sprawnościowy</string>
     <string name="l10n_health_screen_effort_8c974bc6">Wysiłek</string>
     <string name="l10n_health_screen_fitness_age_12383b4a">Wiek sprawnościowy</string>
-    <string name="l10n_health_screen_health_monitor_c4abc3fc">Monitor zdrowia</string>
     <string name="l10n_health_screen_heart_rate_variability_20f0069e">Zmienność tętna</string>
     <string name="l10n_health_screen_it_compares_your_resting_heart_rate_e83e00f5">Porównuje Twoje tętno spoczynkowe i ostatnią aktywność z wynikami osób w Twoim wieku. Wear your strap for a full week and it appears here.</string>
     <string name="l10n_health_screen_label_readout_3f166607">%1$s %2$s</string>
@@ -2355,21 +2350,7 @@
     <string name="today_steps_estimated_detail">szac. · %1$s</string>
     <string name="today_steps_estimated_short">szac.</string>
     <string name="today_steps_manual_coefficient">ręczne k=%1$s</string>
-    <string name="today_synthesis_charge_low">Energia jest niska.</string>
-    <string name="today_synthesis_charge_low_sleep_consistent">Energia jest niska, a sen był regularny.</string>
-    <string name="today_synthesis_charge_low_sleep_short">Energia jest niska, a sen był za krótki.</string>
-    <string name="today_synthesis_charge_steady">Energia jest stabilna.</string>
-    <string name="today_synthesis_charge_steady_sleep_consistent">Energia jest stabilna, a sen był regularny.</string>
-    <string name="today_synthesis_charge_steady_sleep_short">Energia jest stabilna, ale sen był za krótki.</string>
-    <string name="today_synthesis_charge_strong">Energia jest wysoka.</string>
-    <string name="today_synthesis_charge_strong_sleep_consistent">Energia jest wysoka, a sen był regularny.</string>
-    <string name="today_synthesis_charge_strong_sleep_short">Energia jest wysoka, ale sen był za krótki.</string>
-    <string name="today_synthesis_depleted">Wyczerpanie</string>
-    <string name="today_synthesis_low">Niski</string>
     <string name="today_synthesis_no_metrics">Brak pomiarów. Zaimportuj dane WHOOP lub zacznij nosić opaskę.</string>
-    <string name="today_synthesis_peak">Szczyt</string>
-    <string name="today_synthesis_steady">Stabilnie</string>
-    <string name="today_synthesis_strong">Silny</string>
     <string name="today_unit_bpm">ud./min</string>
     <string name="today_unit_ms">ms</string>
     <string name="today_unit_rpm">oddechów/min</string>

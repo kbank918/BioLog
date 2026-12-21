@@ -73,9 +73,6 @@
     <string name="today_customize_hide">Ocultar %1$s</string>
     <string name="today_customize_show">Mostrar %1$s</string>
     <string name="trends_subtitle">Como as tuas pontuações e medições do corpo mudaram ao longo de dias, semanas e meses.</string>
-    <string name="trends_trailing">Últimos</string>
-    <string name="trends_trailing_days">Últimos %1$d dias</string>
-    <string name="trends_all_history">Todo o histórico</string>
     <string name="trends_trend">Tendência</string>
     <string name="trends_trend_a11y">Tendência: %1$s</string>
     <plurals name="trends_n_days">
@@ -485,7 +482,6 @@
     <string name="l10n_health_screen_item_label_item_detail_5985e927">%1$s: %2$s</string>
     <string name="l10n_health_screen_lab_book_f966c140">Caderno de laboratório</string>
     <string name="l10n_health_screen_loading_33ce4174">A carregar…</string>
-    <string name="l10n_health_screen_longer_ranges_unlock_as_more_history_d7da5fee">Alcances mais longos são desbloqueados à medida que mais histórico é construída.</string>
     <string name="l10n_health_screen_no_biometrics_yet_7c594a6c">Ainda não há biometria</string>
     <string name="l10n_health_screen_no_strap_connected_fb37b99e">Nenhuma bracelete ligada</string>
     <string name="l10n_health_screen_not_enough_history_in_this_range_2da72f80">Não há histórico suficiente neste intervalo</string>
@@ -1381,7 +1377,6 @@
     <string name="l10n_health_screen_drives_your_fitness_age_9d0d1219">Impulsiona a tua idade de fitness</string>
     <string name="l10n_health_screen_effort_8c974bc6">Esforço</string>
     <string name="l10n_health_screen_fitness_age_12383b4a">Idade de condicionamento físico</string>
-    <string name="l10n_health_screen_health_monitor_c4abc3fc">Monitor de Saúde</string>
     <string name="l10n_health_screen_heart_rate_variability_20f0069e">Variabilidade da frequência cardíaca</string>
     <string name="l10n_health_screen_it_compares_your_resting_heart_rate_e83e00f5">Compara a tua frequência cardíaca em repouso e as atividades recentes com pessoas da tua idade. Wear your strap for a full week and it appears here.</string>
     <string name="l10n_health_screen_label_readout_3f166607">%1$s %2$s</string>
@@ -2349,21 +2344,7 @@
     <string name="today_steps_estimated_detail">estim. · %1$s</string>
     <string name="today_steps_estimated_short">estim.</string>
     <string name="today_steps_manual_coefficient">k manual=%1$s</string>
-    <string name="today_synthesis_charge_low">A energia está baixa.</string>
-    <string name="today_synthesis_charge_low_sleep_consistent">A energia está baixa e o sono foi consistente.</string>
-    <string name="today_synthesis_charge_low_sleep_short">A energia está baixa e o sono foi curto.</string>
-    <string name="today_synthesis_charge_steady">A energia está estável.</string>
-    <string name="today_synthesis_charge_steady_sleep_consistent">A energia está estável e o sono foi consistente.</string>
-    <string name="today_synthesis_charge_steady_sleep_short">A energia está estável, mas o sono foi curto.</string>
-    <string name="today_synthesis_charge_strong">A energia está forte.</string>
-    <string name="today_synthesis_charge_strong_sleep_consistent">A energia está forte e o sono foi consistente.</string>
-    <string name="today_synthesis_charge_strong_sleep_short">A energia está forte, mas o sono foi curto.</string>
-    <string name="today_synthesis_depleted">Esgotado</string>
-    <string name="today_synthesis_low">Baixa</string>
     <string name="today_synthesis_no_metrics">Ainda não existem métricas. Importe a exportação WHOOP ou use a pulseira.</string>
-    <string name="today_synthesis_peak">Pico</string>
-    <string name="today_synthesis_steady">Estável</string>
-    <string name="today_synthesis_strong">Forte</string>
     <string name="today_unit_bpm">bpm</string>
     <string name="today_unit_ms">ms</string>
     <string name="today_unit_rpm">resp./min</string>

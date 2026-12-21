@@ -59,7 +59,7 @@ object DoseResponsePriors {
      * Alcohol's headline effect is on Charge; caffeine's is on HRV (timing proxy).
      */
     fun defaultOutcome(behavior: DosedBehavior): String = when (behavior) {
-        DosedBehavior.ALCOHOL -> "Charge"
+        DosedBehavior.ALCOHOL -> "Recovery"
         DosedBehavior.CAFFEINE -> "HRV"
     }
 
@@ -69,7 +69,7 @@ object DoseResponsePriors {
      * - Caffeine → HRV:   ≈ −4 ms per step later in the day (clamped −20…+4).
      */
     internal val table: List<DoseResponsePrior> = listOf(
-        DoseResponsePrior(DosedBehavior.ALCOHOL, "Charge", -5.0, -15.0, 2.0),
+        DoseResponsePrior(DosedBehavior.ALCOHOL, "Recovery", -5.0, -15.0, 2.0),
         DoseResponsePrior(DosedBehavior.CAFFEINE, "HRV", -4.0, -20.0, 4.0),
     )
 

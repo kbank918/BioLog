@@ -222,6 +222,8 @@ private val knownSeriesMetrics: Map<String, MetricSpec> = mapOf(
         Palette.metricCyan, null, 0),
     "mood" to MetricSpec("mood", uiString(R.string.explore_metric_mood), "/5", uiString(R.string.explore_category_mind),
         Palette.metricPurple, true, 0),
+    "energy" to MetricSpec("energy", uiString(R.string.explore_metric_energy), "/10", uiString(R.string.explore_category_mind),
+        Palette.metricAmber, true, 0),
 )
 
 // MARK: - A loaded series point (day string + value), oldest first.

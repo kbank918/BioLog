@@ -53,7 +53,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -165,7 +164,7 @@ fun HealthScreen(
     val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
     LazyScreenScaffold(
-        title = uiString(R.string.l10n_health_screen_health_monitor_c4abc3fc),
+        title = uiString(R.string.nav_vitals),
         subtitle = "Live vitals, streamed from the strap.",
         topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
@@ -179,10 +178,6 @@ fun HealthScreen(
             item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
             item { HealthEmptyState() }
         } else {
-            // Manual "Sync now" + honest sync status (#364) — the first section so the strap-history
-            // control is reachable above the live hero. Mirrors HealthView.swift's top Sync section.
-            item { SyncStatusSection(vm = vm, onSyncNow = { vm.syncNow() }) }
-            item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
             // ScreenScaffold applies a 20dp arrangement gap between its direct children;
             // a small top-up reaches the section gap (28dp) used between macOS sections.
             item { HeartRateSection(vm = vm, hrMax = hrMax) }
@@ -233,6 +228,8 @@ fun HealthScreen(
             // labelled progress bars in the shared stage/zone bar style, mirroring Today's section.
             item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
             item { HealthContributorsSection(today) }
+            item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
+            item { SyncStatusSection(vm = vm, onSyncNow = { vm.syncNow() }) }
             // RECORDS & SOURCES (Swift parity) — deep-link rows into the local Lab Book and the
             // "Your Data, Fused" record, so both are discoverable from Health, not just the drawer.
             item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
@@ -921,19 +918,17 @@ private fun HealthHeroVessel(
     format: (Double) -> String = { it.roundToInt().toString() },
 ) {
     Box(modifier = modifier.size(diameter), contentAlignment = Alignment.Center) {
-        LiquidVessel(
+        RingGauge(
             value = fraction.coerceIn(0.0, 1.0),
             tint = tint,
-            animated = animated,
             modifier = Modifier.size(diameter),
         )
         val numberSp = (diameter.value * 0.27f).coerceIn(20f, 30f)
         CountUpText(
             value = value,
             format = format,
-            style = NoopType.number(numberSp, weight = FontWeight.Bold)
-                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-            color = Color.White,
+            style = NoopType.number(numberSp, weight = FontWeight.Bold),
+            color = Palette.textPrimary,
             modifier = Modifier.clearAndSetSemantics {},
         )
     }
@@ -1396,10 +1391,11 @@ private fun HeartRateSection(vm: AppViewModel, hrMax: Int) {
 
                 // Hero chart: a tall HR line tinted to the current zone, with a status
                 // pill floated top-trailing. Falls back to a big number when R-R is sparse.
+                val chartHeight = if (series.size > 1) Metrics.chartHeight else 132.dp
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(Metrics.chartHeight)
+                        .height(chartHeight)
                         .semantics {
                             contentDescription = if (hasLiveHr) {
                                 "Live heart rate over time, $displayHr beats per minute, zone $zone"
@@ -1412,11 +1408,11 @@ private fun HeartRateSection(vm: AppViewModel, hrMax: Int) {
                         LiveHrTimeChart(
                             samples = series,
                             color = zoneColor,
-                            modifier = Modifier.fillMaxWidth().height(Metrics.chartHeight),
+                            modifier = Modifier.fillMaxSize(),
                         )
                     } else {
                         Column(
-                            modifier = Modifier.fillMaxWidth().height(Metrics.chartHeight),
+                            modifier = Modifier.fillMaxSize(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
@@ -1426,13 +1422,13 @@ private fun HeartRateSection(vm: AppViewModel, hrMax: Int) {
                                 CountUpText(
                                     value = displayHr.toDouble(),
                                     format = { it.roundToInt().toString() },
-                                    style = NoopType.display(72f),
+                                    style = NoopType.display(56f),
                                     color = zoneColor,
                                 )
                             } else {
                                 Text(
                                     text = "—",
-                                    style = NoopType.display(72f),
+                                    style = NoopType.display(56f),
                                     color = Palette.textTertiary,
                                 )
                             }
@@ -1693,7 +1689,7 @@ private fun VitalTile(
             Text(
                 text = value,
                 style = NoopType.tileValueLarge,
-                color = accent,
+                color = Palette.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1962,7 +1958,14 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
     else remember(days, key, tempUnit, effortScale, spo2CandidateByDay, skinTempPreferred) {
         buildVitalDetail(days, key, tempUnit, effortScale, spo2CandidateByDay, skinTempPreferred)
     }
-    var range by remember { mutableStateOf(VitalDetailRange.MONTH) }
+    var range by remember { mutableStateOf(ChartRange.MONTH) }
+    // The only daily vital with a reading through the day behind it.
+    val hourly by produceState(emptyList<com.noop.data.HrBucket>(), key) {
+        if (key == "rhr") {
+            val now = System.currentTimeMillis() / 1000
+            value = runCatching { vm.repo.hrBucketsUnion(vm.activeStrapId, now - 86_400, now) }.getOrDefault(emptyList())
+        }
+    }
 
     // The subtitle tracks how much history the metric has, so we never promise a "historical trend" the
     // view isn't showing: Fitness Age with no reading yet -> what it still needs; ANY metric with a single
@@ -2038,7 +2041,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                         Text(
                             text = uiString(R.string.l10n_health_screen_detail_format_one_second_detail_unit_6fde90d3, detail.format(one.second), detail.unit).trim(),
                             style = NoopType.chartValueLarge,
-                            color = detail.color,
+                            color = Palette.textPrimary,
                         )
                         Text(
                             text = uiString(R.string.l10n_health_screen_as_of_one_first_2b409612, one.first),
@@ -2069,14 +2072,13 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
             return@ScreenScaffold
         }
 
-        // #943 (ryanbr): gate the range chips by available history so short history can't draw six
-        // byte-identical charts. A locked selection (e.g. the MONTH default during the first week)
-        // coerces DOWN to the largest unlocked range so a calibrating user always has a live chart.
-        val unlockedRanges = remember(detail) { unlockedVitalRanges(vitalHistorySpanDays(detail.points)) }
-        val effectiveRange = coercedVitalRange(range, unlockedRanges)
-        // The trend chart, the "N readings" header, AND the readings table all derive from this ONE
-        // windowed list, so the count and the rows can never disagree (task #8). filteredPoints is just
-        // its (day, value) projection for the existing chart/stat code.
+        val unlocked = remember(detail, hourly) {
+            unlockedRanges(detail.readings, minPoints = if (isStepsDetail) 1 else 2) +
+                listOf(ChartRange.HOURS).filter { hourly.size >= 2 }
+        }
+        val effectiveRange = if (range in unlocked) range else unlocked.lastOrNull() ?: ChartRange.DAY
+        val showsHours = effectiveRange == ChartRange.HOURS
+        // The chart, the "N readings" header and the table all come from this one windowed list (task #8).
         val filteredReadings = remember(detail, effectiveRange, isStepsDetail) {
             if (isStepsDetail) filterStepReadings(detail.readings, effectiveRange)
             else filterVitalReadings(detail.readings, effectiveRange)
@@ -2084,24 +2086,30 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
         val stepsSeries = remember(detail, effectiveRange, isStepsDetail) {
             if (isStepsDetail) projectStepsDetail(detail.readings, effectiveRange) else null
         }
-        val filteredPoints = stepsSeries?.points ?: filteredReadings.map { it.day to it.value }
-        if (filteredPoints.isEmpty() || (!isStepsDetail && filteredPoints.size < 2)) {
+        // VO2max keeps its raw readings: averaging would mix two estimators whose numbers do not compare.
+        val chartReadings = remember(filteredReadings, key, effectiveRange) {
+            if (key == "vo2max_est") filteredReadings
+            else effectiveRange.points(filteredReadings.map { it.day to it.value }).map { VitalReading(it.first, it.second, "") }
+        }
+        val filteredPoints = stepsSeries?.points ?: chartReadings.map { it.day to it.value }
+        if (!showsHours && (filteredPoints.isEmpty() || (!isStepsDetail && filteredPoints.size < 2))) {
             DataPendingNote(
                 title = uiString(R.string.l10n_health_screen_not_enough_history_in_this_range_2da72f80),
-                body = if (isStepsDetail) uiString(R.string.steps_empty_range) else "Try a longer interval like 3M, 6M, 1Y, or ALL to see this vital’s trend.",
+                body = if (isStepsDetail) uiString(R.string.steps_empty_range) else uiString(R.string.chart_range_not_enough),
             )
             return@ScreenScaffold
         }
 
-        val values = filteredPoints.map { it.second }
+        val values = if (showsHours) hourly.map { it.avgBpm } else filteredPoints.map { it.second }
         // #1600: remembered, unlike the plain projections above it. `shortDayLabel` parses a LocalDate and
         // runs a DateTimeFormatter PER POINT, so leaving it inline would re-parse every day in the window
         // on every recomposition — and the recompositions that matter are the ones a finger dragging
         // across this chart produces. Keyed on `filteredPoints`, whose structural equality holds it stable
         // across recompositions that do not change the window.
-        val dayLabels = remember(filteredPoints) { filteredPoints.map { shortDayLabel(it.first) } }
-        val latest = filteredPoints.last()
-        val latestLabel = stepsSeries?.selectionLabels?.lastOrNull() ?: latest.first
+        val dayLabels = remember(filteredPoints, effectiveRange) { filteredPoints.map { effectiveRange.axisLabel(it.first) } }
+        // The newest reading itself, not the average of the week or month it falls in.
+        val latest = if (isStepsDetail) filteredPoints.last() else filteredReadings.last().let { it.day to it.value }
+        val latestLabel = stepsSeries?.selectionLabels?.lastOrNull() ?: vitalReadingDateLabel(latest.first)
         val min = values.minOrNull()
         val max = values.maxOrNull()
         val avg = values.average()
@@ -2119,7 +2127,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                         Text(
                             text = uiString(R.string.l10n_health_screen_detail_format_latest_second_detail_unit_9664278b, detail.format(latest.second), detail.unit).trim(),
                             style = NoopType.chartValueLarge,
-                            color = detail.color,
+                            color = Palette.textPrimary,
                         )
                         Text(
                             text = uiString(if (isStepsDetail) R.string.steps_as_of else R.string.l10n_health_screen_as_of_latest_first_726f20bb, latestLabel),
@@ -2137,20 +2145,18 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                     }
                 }
                 SegmentedPillControl(
-                    items = VitalDetailRange.entries,
+                    items = ChartRange.entries.filter { it != ChartRange.HOURS || hourly.isNotEmpty() },
                     selection = effectiveRange,
-                    label = { if (isStepsDetail) context.resources.getStringArray(R.array.steps_ranges)[it.ordinal] else it.label },
+                    label = { uiString(it.labelRes) },
                     onSelect = { range = it },
                     adaptsToAvailableWidth = true,
-                    enabled = { it in unlockedRanges },
+                    enabled = { it in unlocked },
                 )
-                if (unlockedRanges.size < VitalDetailRange.entries.size) {
-                    Text(
-                        uiString(if (isStepsDetail) R.string.steps_ranges_hint else R.string.l10n_health_screen_longer_ranges_unlock_as_more_history_d7da5fee),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
-                    )
-                }
+                Text(
+                    uiString(if (showsHours) R.string.chart_range_heart_rate_24h else effectiveRange.longRes),
+                    style = NoopType.footnote,
+                    color = Palette.textTertiary,
+                )
                 // BARS or a line is the user's chart-style setting, and nothing else. #2008's follow-up
                 // decided it per METRIC here, forcing bars for the daily scores because a line asserts a
                 // continuity a daily score never travelled. That reasoning holds and the slot layout below
@@ -2173,16 +2179,18 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                 // normal, which does not change because they narrowed the range to a week. Null for every
                 // metric but HRV and resting HR, and null until the baseline is trusted.
                 val baseline = remember(detail.readings, key) { vitalBaseline(key, detail.readings) }
-                val bars = remember(filteredReadings, stepsSeries, key, chartStyle) {
+                val bars = remember(chartReadings, stepsSeries, key, chartStyle, effectiveRange) {
                     when {
                         stepsSeries != null -> stepsSeries.points
-                        vitalChartIsBars(key, chartStyle) -> densifyByDay(filteredReadings)
-                        else -> null
+                        showsHours || !vitalChartIsBars(key, chartStyle) -> null
+                        // Weekly and monthly averages are already one bar each; only days can have gaps.
+                        effectiveRange == ChartRange.WEEK || effectiveRange == ChartRange.YEAR -> filteredPoints
+                        else -> densifyByDay(chartReadings)
                     }
                 }
                 val barValues = remember(bars) { bars?.map { it.second } }
                 val barLabels = remember(bars, stepsSeries) {
-                    stepsSeries?.selectionLabels ?: bars?.map { shortDayLabel(it.first) }
+                    stepsSeries?.selectionLabels ?: bars?.map { effectiveRange.axisLabel(it.first) }
                 }
                 if (barValues != null && barLabels != null) {
                     val chart: @Composable () -> Unit = {
@@ -2194,7 +2202,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                             selectionEnabled = true,
                             selectionLabels = barLabels,
                             axisStep = if (isStepsDetail) 5000.0 else null,
-                            showValueLabels = isStepsDetail && (effectiveRange == VitalDetailRange.WEEK || effectiveRange == VitalDetailRange.TWO_WEEK),
+                            showValueLabels = isStepsDetail && (effectiveRange == ChartRange.DAY || effectiveRange == ChartRange.WEEK),
                             largeSelectionReadout = isStepsDetail,
                             formatValue = { value ->
                                 stepsSeries?.let {
@@ -2229,11 +2237,11 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                     // Derived from `filteredPoints`, the same (day, value) list `values` comes from, so the
                     // two are equal in length by construction rather than by luck — `LineChart` drops
                     // mismatched labels SILENTLY, which is a failure that looks exactly like doing nothing.
-                    selectionLabels = dayLabels,
+                    selectionLabels = if (showsHours) null else dayLabels,
                     // Position by DATE, not by reading index: a four-day gap now occupies four days of
                     // width, which is what makes the break across it read as "nothing measured here"
                     // rather than as a chopped line. Days that do not parse fall back to index spacing.
-                    timestamps = dayEpochSeconds(filteredReadings),
+                    timestamps = if (showsHours) hourly.map { it.bucket } else dayEpochSeconds(chartReadings),
                     // #1662: the metric's OWN formatter AND unit — byte-for-byte what the Min/Avg/Max
                     // row below renders. Without it the scrub read-out falls back to LineChart's
                     // default, which prints a decimal for any non-integer, so a rounded metric answered
@@ -2249,10 +2257,10 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                     // Anchor the metrics whose natural range IS their interesting range, so a calm one
                     // stops being drawn as violently as a wild one.
                     yDomain = vitalChartYDomain(key),
-                    baselineValue = baseline,
+                    baselineValue = if (showsHours) null else baseline,
                     // A daily trend has few enough readings for a marker each, and they are what say where
                     // the measurements actually are once gaps stretch the line between them.
-                    showsPoints = true,
+                    showsPoints = !showsHours,
                 )
                 }
                 // #1662: the VO2max line is SPLIT on purpose wherever the estimator changes, so two

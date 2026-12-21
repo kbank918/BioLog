@@ -10,7 +10,7 @@ class StepsDetailIntegrationTest {
     private fun reading(day: String, value: Double) = VitalReading(day, value, "steps-source")
 
     // Plain JVM tests provide presentation strings without attaching an Android Application.
-    private fun projectStepsDetail(readings: List<VitalReading>, range: VitalDetailRange) =
+    private fun projectStepsDetail(readings: List<VitalReading>, range: ChartRange) =
         com.noop.ui.projectStepsDetail(readings, range) { id, args ->
             when (id) {
                 com.noop.R.string.steps_no_data -> "No data"
@@ -38,7 +38,7 @@ class StepsDetailIntegrationTest {
     fun `one raw step reading remains one daily bar`() {
         val series = projectStepsDetail(
             readings = listOf(reading("2026-09-10", 4_321.0)),
-            range = VitalDetailRange.WEEK,
+            range = ChartRange.DAY,
         )
 
         assertEquals(listOf("2026-09-10" to 4_321.0), series.points)
@@ -53,7 +53,7 @@ class StepsDetailIntegrationTest {
                 reading("2026-08-02", 1_000.0),
                 reading("2026-08-20", 2_000.0),
             ),
-            range = VitalDetailRange.SIX_MONTH,
+            range = ChartRange.YEAR,
         )
 
         assertEquals(listOf("2026-08-01" to 1_500.0), series.points)
@@ -66,16 +66,13 @@ class StepsDetailIntegrationTest {
     @Test
     fun `every range maps to the shared projector contract`() {
         val expected = listOf(
-            StepsDetailGranularity.DAILY,
-            StepsDetailGranularity.DAILY,
-            StepsDetailGranularity.DAILY,
+            StepsDetailGranularity.DAILY, // HOURS, never offered for steps
             StepsDetailGranularity.DAILY,
             StepsDetailGranularity.WEEKLY,
-            StepsDetailGranularity.MONTHLY,
-            StepsDetailGranularity.MONTHLY,
+            StepsDetailGranularity.DAILY,
             StepsDetailGranularity.MONTHLY,
         )
-        assertEquals(expected, VitalDetailRange.entries.map { projectStepsDetail(emptyList(), it).granularity })
+        assertEquals(expected, ChartRange.entries.map { projectStepsDetail(emptyList(), it).granularity })
     }
 
     @Test
@@ -88,11 +85,11 @@ class StepsDetailIntegrationTest {
             reading("2026-03-01", 3_000.0),
         )
 
-        val series = projectStepsDetail(readings, VitalDetailRange.WEEK)
+        val series = projectStepsDetail(readings, ChartRange.DAY)
         assertEquals(listOf("2026-03-01" to 3_000.0), series.points)
         assertEquals(
             listOf("not-a-day", "2026-03-01"),
-            filterStepReadings(readings, VitalDetailRange.WEEK).map { it.day },
+            filterStepReadings(readings, ChartRange.DAY).map { it.day },
         )
     }
 }

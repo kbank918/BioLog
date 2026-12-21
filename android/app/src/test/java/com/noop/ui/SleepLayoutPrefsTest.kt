@@ -32,17 +32,16 @@ class SleepLayoutPrefsTest {
     }
 
     /** A saved order that leads with `asleepDuration` and ends on `sleepMarks` keeps those two placements
-     *  while every card missing from the save inserts at its default position (all before asleepDuration,
-     *  since each has a lower default index). */
+     *  while every card missing from the save inserts at its default position relative to those two. */
     @Test
     fun decode_insertsMissingCardsAtDefaultPositionRelativeToSaved_neverHides() {
         val decoded = SleepLayoutPrefs.decodeOrder("asleepDuration,sleepMarks")
         assertEquals(SleepSection.entries.size, decoded.size)
         assertEquals(
             listOf(
-                SleepSection.STAGES, SleepSection.BODY_CLOCK, SleepSection.NIGHT_DETAIL, SleepSection.SLEEP_DEBT,
-                SleepSection.STAGES_VS_TYPICAL, SleepSection.ASLEEP_DURATION, SleepSection.SLEEP_MARKS,
-                SleepSection.HOURS_VS_NEEDED, SleepSection.CONSISTENCY,
+                SleepSection.STAGES, SleepSection.NIGHT_DETAIL, SleepSection.STAGES_VS_TYPICAL,
+                SleepSection.ASLEEP_DURATION, SleepSection.HOURS_VS_NEEDED, SleepSection.CONSISTENCY,
+                SleepSection.SLEEP_DEBT, SleepSection.BODY_CLOCK, SleepSection.SLEEP_MARKS,
             ),
             decoded,
         )
@@ -76,8 +75,9 @@ class SleepLayoutPrefsTest {
         val order = "nightDetail,sleepMarks,asleepDuration,stages,sleepDebt,stagesVsTypical"
         assertEquals(
             listOf(
-                SleepSection.BODY_CLOCK, SleepSection.NIGHT_DETAIL, SleepSection.SLEEP_MARKS, SleepSection.STAGES,
-                SleepSection.STAGES_VS_TYPICAL, SleepSection.HOURS_VS_NEEDED, SleepSection.CONSISTENCY,
+                SleepSection.NIGHT_DETAIL, SleepSection.HOURS_VS_NEEDED, SleepSection.CONSISTENCY,
+                SleepSection.BODY_CLOCK, SleepSection.SLEEP_MARKS, SleepSection.STAGES,
+                SleepSection.STAGES_VS_TYPICAL,
             ),
             SleepLayoutPrefs.visibleOrder(order, "asleepDuration,sleepDebt"),
         )

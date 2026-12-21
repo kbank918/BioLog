@@ -333,7 +333,6 @@
     <string name="l10n_health_screen_item_label_item_detail_5985e927">%1$s: %2$s</string>
     <string name="l10n_health_screen_lab_book_f966c140">Carnet de laboratoire</string>
     <string name="l10n_health_screen_loading_33ce4174">Chargement...</string>
-    <string name="l10n_health_screen_longer_ranges_unlock_as_more_history_d7da5fee">Des plages plus longues déverrouillent comme plus d\'histoire construit.</string>
     <string name="l10n_health_screen_no_biometrics_yet_7c594a6c">Pas encore de biométrie</string>
     <string name="l10n_health_screen_no_strap_connected_fb37b99e">Aucun bracelet connecté</string>
     <string name="l10n_health_screen_not_enough_history_in_this_range_2da72f80">Pas assez d\'histoire dans cette gamme</string>
@@ -1231,7 +1230,6 @@
     <string name="l10n_health_screen_drives_your_fitness_age_9d0d1219">Détermine votre âge fitness</string>
     <string name="l10n_health_screen_effort_8c974bc6">Effort</string>
     <string name="l10n_health_screen_fitness_age_12383b4a">Âge fitness</string>
-    <string name="l10n_health_screen_health_monitor_c4abc3fc">Moniteur de santé</string>
     <string name="l10n_health_screen_heart_rate_variability_20f0069e">Variabilité de la fréquence cardiaque</string>
     <string name="l10n_health_screen_it_compares_your_resting_heart_rate_e83e00f5">Il compare votre fréquence cardiaque au repos et votre activité récente contre les personnes de votre âge. Wear your strap for a full week and it appears here.</string>
     <string name="l10n_health_screen_label_readout_3f166607">%1$s %2$s</string>
@@ -1660,9 +1658,6 @@
     <string name="today_customize_hide">Masquer %1$s</string>
     <string name="today_customize_show">Afficher %1$s</string>
     <string name="trends_subtitle">Comment vos scores et vos mesures corporelles ont évolué au fil des jours, des semaines et des mois.</string>
-    <string name="trends_trailing">Derniers</string>
-    <string name="trends_trailing_days">%1$d derniers jours</string>
-    <string name="trends_all_history">Tout l’historique</string>
     <string name="trends_trend">Tendance</string>
     <string name="trends_trend_a11y">Tendance : %1$s</string>
     <plurals name="trends_n_days">
@@ -2354,21 +2349,7 @@
     <string name="today_steps_estimated_detail">estim. · %1$s</string>
     <string name="today_steps_estimated_short">estim.</string>
     <string name="today_steps_manual_coefficient">k manuel=%1$s</string>
-    <string name="today_synthesis_charge_low">L’énergie est faible.</string>
-    <string name="today_synthesis_charge_low_sleep_consistent">L’énergie est faible et le sommeil était régulier.</string>
-    <string name="today_synthesis_charge_low_sleep_short">L’énergie est faible et le sommeil a été trop court.</string>
-    <string name="today_synthesis_charge_steady">L’énergie est stable.</string>
-    <string name="today_synthesis_charge_steady_sleep_consistent">L’énergie est stable et le sommeil était régulier.</string>
-    <string name="today_synthesis_charge_steady_sleep_short">L’énergie est stable, mais le sommeil a été trop court.</string>
-    <string name="today_synthesis_charge_strong">L’énergie est forte.</string>
-    <string name="today_synthesis_charge_strong_sleep_consistent">L’énergie est forte et le sommeil était régulier.</string>
-    <string name="today_synthesis_charge_strong_sleep_short">L’énergie est forte, mais le sommeil a été trop court.</string>
-    <string name="today_synthesis_depleted">Épuisé</string>
-    <string name="today_synthesis_low">Faible</string>
     <string name="today_synthesis_no_metrics">Pas encore de mesures. Importez votre export WHOOP ou portez le bracelet.</string>
-    <string name="today_synthesis_peak">Pic</string>
-    <string name="today_synthesis_steady">Stable</string>
-    <string name="today_synthesis_strong">Fort</string>
     <string name="today_unit_bpm">bpm</string>
     <string name="today_unit_ms">ms</string>
     <string name="today_unit_rpm">resp./min</string>

@@ -71,9 +71,6 @@
     <string name="today_customize_hide">隐藏%1$s</string>
     <string name="today_customize_show">显示%1$s</string>
     <string name="trends_subtitle">你的分数和身体读数在几天、几周和几个月里的变化。</string>
-    <string name="trends_trailing">近</string>
-    <string name="trends_trailing_days">近 %1$d 天</string>
-    <string name="trends_all_history">全部历史</string>
     <string name="trends_trend">趋势</string>
     <string name="trends_trend_a11y">趋势：%1$s</string>
     <plurals name="trends_n_days">
@@ -464,7 +461,6 @@
     <string name="l10n_health_screen_item_label_item_detail_5985e927">%1$s: %2$s</string>
     <string name="l10n_health_screen_lab_book_f966c140">实验室</string>
     <string name="l10n_health_screen_loading_33ce4174">加载中…</string>
-    <string name="l10n_health_screen_longer_ranges_unlock_as_more_history_d7da5fee">随着历史数据的积累，您将解锁更长时间跨度的分析。</string>
     <string name="l10n_health_screen_no_biometrics_yet_7c594a6c">暂无生理指标数据</string>
     <string name="l10n_health_screen_no_strap_connected_fb37b99e">未连接手环</string>
     <string name="l10n_health_screen_not_enough_history_in_this_range_2da72f80">该时间范围内历史数据不足</string>
@@ -1354,7 +1350,6 @@
     <string name="l10n_health_screen_drives_your_fitness_age_9d0d1219">决定您的体能年龄(Fitness Age)</string>
     <string name="l10n_health_screen_effort_8c974bc6">负荷(Effort)</string>
     <string name="l10n_health_screen_fitness_age_12383b4a">体能年龄</string>
-    <string name="l10n_health_screen_health_monitor_c4abc3fc">健康监测仪</string>
     <string name="l10n_health_screen_heart_rate_variability_20f0069e">心率变异性(HRV)</string>
     <string name="l10n_health_screen_it_compares_your_resting_heart_rate_e83e00f5">它会将您的静息心率和近期活动水平与同龄人进行对比。 Wear your strap for a full week and it appears here.</string>
     <string name="l10n_health_screen_label_readout_3f166607">%1$s %2$s</string>
@@ -2274,21 +2269,7 @@
     <string name="today_steps_estimated_detail">估算 · %1$s</string>
     <string name="today_steps_estimated_short">估算</string>
     <string name="today_steps_manual_coefficient">手动 k=%1$s</string>
-    <string name="today_synthesis_charge_low">能量偏低。</string>
-    <string name="today_synthesis_charge_low_sleep_consistent">能量偏低，睡眠较稳定。</string>
-    <string name="today_synthesis_charge_low_sleep_short">能量偏低，且睡眠不足。</string>
-    <string name="today_synthesis_charge_steady">能量稳定。</string>
-    <string name="today_synthesis_charge_steady_sleep_consistent">能量稳定，睡眠也较规律。</string>
-    <string name="today_synthesis_charge_steady_sleep_short">能量稳定，但睡眠不足。</string>
-    <string name="today_synthesis_charge_strong">能量充足。</string>
-    <string name="today_synthesis_charge_strong_sleep_consistent">能量充足，睡眠也较规律。</string>
-    <string name="today_synthesis_charge_strong_sleep_short">能量充足，但睡眠不足。</string>
-    <string name="today_synthesis_depleted">耗尽</string>
-    <string name="today_synthesis_low">偏低</string>
     <string name="today_synthesis_no_metrics">尚无指标。请导入 WHOOP 数据或佩戴腕带开始记录。</string>
-    <string name="today_synthesis_peak">巅峰</string>
-    <string name="today_synthesis_steady">稳定</string>
-    <string name="today_synthesis_strong">强劲</string>
     <string name="today_unit_bpm">次/分</string>
     <string name="today_unit_ms">毫秒</string>
     <string name="today_unit_rpm">次呼吸/分</string>

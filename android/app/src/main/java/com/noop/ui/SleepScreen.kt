@@ -63,7 +63,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalContext
@@ -1244,7 +1243,7 @@ private val LIQUID_HERO_RADIUS: Dp = 26.dp
 @Composable
 private fun RestHero(score: Double?, asleepMin: Double?, source: String, overline: String) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader("Sleep performance", overline = overline, trailing = "Rest")
+        SectionHeader("Sleep performance", overline = overline, trailing = "Sleep")
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1308,10 +1307,9 @@ private fun RestHero(score: Double?, asleepMin: Double?, source: String, overlin
 @Composable
 private fun SleepHeroVessel(fraction: Double, value: Double, tint: Color, diameter: Dp) {
     Box(modifier = Modifier.size(diameter), contentAlignment = Alignment.Center) {
-        LiquidVessel(
+        RingGauge(
             value = fraction.coerceIn(0.0, 1.0),
             tint = tint,
-            animated = true,
             modifier = Modifier.size(diameter),
         )
         // Count-up number over the vessel — white, tabular, a soft shadow for legibility, hit-transparent so
@@ -1320,9 +1318,8 @@ private fun SleepHeroVessel(fraction: Double, value: Double, tint: Color, diamet
         CountUpText(
             value = value,
             format = { it.roundToInt().toString() },
-            style = NoopType.number(numberSp, weight = FontWeight.Bold)
-                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-            color = Color.White,
+            style = NoopType.number(numberSp, weight = FontWeight.Bold),
+            color = Palette.textPrimary,
             modifier = Modifier.clearAndSetSemantics {},
         )
     }

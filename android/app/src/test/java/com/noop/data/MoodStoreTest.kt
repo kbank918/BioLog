@@ -54,6 +54,19 @@ class MoodStoreTest {
     }
 
     @Test
+    fun energyIsItsOwnKeyOnAOneToTenScale() = runBlocking {
+        val fake = FakeSeries()
+        val store = storeOf(fake)
+        store.setMood("2026-06-12", 2.0)
+        assertNull(store.energy("2026-06-12"))
+        store.setEnergy("2026-06-12", 7)
+        store.setEnergy("2026-06-13", 12)
+        assertEquals(7, store.energy("2026-06-12"))
+        assertEquals(10, store.energy("2026-06-13"))
+        assertEquals(2.0, store.mood("2026-06-12")!!, 0.0)
+    }
+
+    @Test
     fun clampsValueToScale() = runBlocking {
         val fake = FakeSeries()
         val store = storeOf(fake)

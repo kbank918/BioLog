@@ -266,17 +266,6 @@ internal fun vitalReadingDateLabel(
     }
 }
 
-internal enum class VitalDetailRange(val label: String, val days: Long?) {
-    WEEK("W", 7),
-    TWO_WEEK("2W", 14),
-    THREE_WEEK("3W", 21),
-    MONTH("M", 30),
-    THREE_MONTH("3M", 90),
-    SIX_MONTH("6M", 180),
-    YEAR("1Y", 365),
-    ALL("ALL", null),
-}
-
 /** Android-facing view of the shared steps projection. Every chart-facing surface consumes this one
  * bucket list; the daily readings table deliberately continues to consume [VitalReading] instead. */
 internal data class StepsDetailUiSeries(
@@ -287,26 +276,23 @@ internal data class StepsDetailUiSeries(
     val accessibilitySummary: String,
 )
 
-private fun VitalDetailRange.stepsRange(): StepsDetailRange = when (this) {
-    VitalDetailRange.WEEK -> StepsDetailRange.WEEK
-    VitalDetailRange.TWO_WEEK -> StepsDetailRange.TWO_WEEKS
-    VitalDetailRange.THREE_WEEK -> StepsDetailRange.THREE_WEEKS
-    VitalDetailRange.MONTH -> StepsDetailRange.MONTH
-    VitalDetailRange.THREE_MONTH -> StepsDetailRange.THREE_MONTHS
-    VitalDetailRange.SIX_MONTH -> StepsDetailRange.SIX_MONTHS
-    VitalDetailRange.YEAR -> StepsDetailRange.YEAR
-    VitalDetailRange.ALL -> StepsDetailRange.ALL
+private fun ChartRange.stepsRange(): StepsDetailRange = when (this) {
+    ChartRange.HOURS, ChartRange.DAY -> StepsDetailRange.WEEK
+    ChartRange.WEEK -> StepsDetailRange.THREE_MONTHS
+    ChartRange.MONTH -> StepsDetailRange.MONTH
+    ChartRange.YEAR -> StepsDetailRange.ALL
 }
 
 /** Project the already source-resolved daily readings through P1's calendar contract. */
 internal fun projectStepsDetail(
     readings: List<VitalReading>,
-    range: VitalDetailRange,
+    range: ChartRange,
     resolveString: (Int, Array<out Any>) -> String = ::uiString,
 ): StepsDetailUiSeries {
     val sharedRange = range.stepsRange()
     val buckets = StepsDetailDensity.project(
-        readings.map { StepsDetailReading(day = it.day, value = it.value) },
+        // Windowed here, so the shared projector only decides daily, weekly or monthly bars.
+        filterStepReadings(readings, range).map { StepsDetailReading(day = it.day, value = it.value) },
         sharedRange,
     )
     val granularity = sharedRange.granularity()
@@ -359,76 +345,28 @@ private fun strictLocalDay(text: String): LocalDate? =
  * keys remain visible in the table, as required by the projection contract, but never enter buckets. */
 internal fun filterStepReadings(
     readings: List<VitalReading>,
-    range: VitalDetailRange,
+    range: ChartRange,
 ): List<VitalReading> {
     val validValues = readings.filter { it.value.isFinite() && it.value >= 0.0 }
-    val windowDays = range.days ?: return validValues
     val anchor = validValues.mapNotNull { strictLocalDay(it.day) }.maxOrNull()
         ?: return validValues.filter { strictLocalDay(it.day) == null }
-    val cutoff = anchor.minusDays(windowDays - 1)
+    val cutoff = range.start(anchor)
     return validValues.filter { reading ->
         strictLocalDay(reading.day)?.let { !it.isBefore(cutoff) && !it.isAfter(anchor) } ?: true
     }
 }
 
-/** Days spanned by a vital's history: last point's day minus first point's day in epoch days (0 for
- *  a single day or unparseable bounds). Points arrive oldest-first from buildVitalDetail. */
-internal fun vitalHistorySpanDays(points: List<Pair<String, Double>>): Long {
-    val first = points.firstOrNull()?.first?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return 0L
-    val last = points.lastOrNull()?.first?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return 0L
-    return (last.toEpochDay() - first.toEpochDay()).coerceAtLeast(0L)
-}
-
-/** #943 (ryanbr): which range chips have anything NEW to show. filterVitalReadings windows off the
- *  LATEST reading, so with under a week of history every window returned the identical full point set
- *  and all six chips drew the same line (a week of data stretched full-width under a "1Y" label). A
- *  range only differs from its predecessor once the data span EXCEEDS the predecessor's window, so the
- *  unlocked set is a contiguous prefix: W always, 2W once span > 7 days, 3W once > 14, M once > 21,
- *  3M once > 30, 6M once > 90, 1Y once > 180, ALL once > 365. (The 1D/2D experiment was dropped: daily
- *  metrics hold at most one point per day, so those windows could never draw a line.) Locked chips render
- *  disabled rather than hidden so a calibrating user still learns the longer views exist; W (the shortest)
- *  staying unconditional means nobody is ever stranded with zero ranges. */
-/**
- * The range the chips + caption actually describe, resolved NON-DESTRUCTIVELY (Swift parity with
- * MetricExplorerView.coercedSelection). A locked selection renders as the largest unlocked range with
- * a real finite window that is <= the selection, else WEEK. NOT ALL: coercing a locked default to ALL
- * would jump a calibrating user to the everything view. An unlocked selection is used verbatim, so the
- * chip un-coerces on its own once history grows.
- */
-internal fun coercedVitalRange(range: VitalDetailRange, unlocked: List<VitalDetailRange>): VitalDetailRange {
-    if (range in unlocked) return range
-    return VitalDetailRange.entries
-        .filter { it.days != null && it.ordinal <= range.ordinal && it in unlocked }
-        .maxByOrNull { it.ordinal }
-        ?: VitalDetailRange.WEEK
-}
-
-internal fun unlockedVitalRanges(spanDays: Long): List<VitalDetailRange> {
-    val ranges = VitalDetailRange.entries
-    val unlocked = mutableListOf(ranges.first())
-    for (i in 1 until ranges.size) {
-        val previousWindow = ranges[i - 1].days ?: break
-        if (spanDays > previousWindow) unlocked += ranges[i] else break
+/** The ranges whose window holds at least [minPoints] chart points; the others would draw nothing. */
+internal fun unlockedRanges(readings: List<VitalReading>, minPoints: Int): List<ChartRange> =
+    ChartRange.entries.filter { range ->
+        range != ChartRange.HOURS &&
+            range.points(filterVitalReadings(readings, range).map { it.day to it.value }).size >= minPoints
     }
-    // ALL is never gated (Swift parity): a calibrating user can always see their full history,
-    // even when it happens to draw the same points as a shorter window.
-    val all = ranges.last()
-    if (all.days == null && all !in unlocked) unlocked += all
-    return unlocked
-}
 
-/** Latest-relative window used by the vital chart, reading count, and source-carrying table.
- * Unparseable latest dates fall back to the last window-sized set of readings. */
-internal fun filterVitalReadings(
-    readings: List<VitalReading>,
-    range: VitalDetailRange,
-): List<VitalReading> {
-    val windowDays = range.days ?: return readings
-    val latestDate = readings.lastOrNull()?.day?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        ?: return readings.takeLast(windowDays.toInt())
-    val cutoff = latestDate.minusDays(windowDays - 1)
-    val filtered = readings.filter { reading ->
-        runCatching { LocalDate.parse(reading.day) }.getOrNull()?.let { !it.isBefore(cutoff) } ?: false
-    }
-    return filtered.ifEmpty { readings.takeLast(windowDays.toInt()) }
+/** Latest-relative window used by the vital chart, reading count, and source-carrying table. Readings
+ *  whose day does not parse are left out. */
+internal fun filterVitalReadings(readings: List<VitalReading>, range: ChartRange): List<VitalReading> {
+    val latest = readings.mapNotNull { parseDay(it.day) }.maxOrNull() ?: return emptyList()
+    val cutoff = range.start(latest)
+    return readings.filter { reading -> parseDay(reading.day)?.let { it >= cutoff } ?: false }
 }

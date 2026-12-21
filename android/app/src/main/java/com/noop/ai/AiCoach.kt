@@ -592,7 +592,7 @@ class AiCoach(
         val days = runCatching { repo.daysMerged(activeStrapId()) }.getOrDefault(emptyList())
         if (behaviours.isNotEmpty() && days.isNotEmpty()) {
             val recoveryByDay = days.mapNotNull { d -> d.recovery?.let { d.day to it } }.toMap()
-            val ranked = runCatching { EffectRanker.rank(behaviours, controls, recoveryByDay, "Charge") }
+            val ranked = runCatching { EffectRanker.rank(behaviours, controls, recoveryByDay, "Recovery") }
                 .getOrDefault(emptyList())
                 .take(3)
             if (ranked.isNotEmpty()) {
@@ -1400,7 +1400,7 @@ class AiCoach(
                 "methodology. You may be given a summary of the user's own wearable data (charge " +
                 "0-100, effort 0-100, rest/sleep and its deep/REM/light breakdown, sleep " +
                 "efficiency, HRV, resting heart rate) and recent workouts. " +
-                "Charge is the daily recovery/readiness score; effort is the day's cardiovascular " +
+                "Recovery is the daily recovery/readiness score; strain is the day's cardiovascular " +
                 "load. Coach using autoregulation: charge 67-100 = green light to build/push, " +
                 "higher effort is fine; 34-66 = maintain, quality over volume, keep it controlled; " +
                 "0-33 = active recovery only (Zone 2, mobility, extra sleep) and protect against " +

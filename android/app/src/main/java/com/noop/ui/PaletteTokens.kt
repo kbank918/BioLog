@@ -14,8 +14,7 @@ import androidx.compose.ui.graphics.Color
 // is snapshot state, so every `Palette.X` read (in a composable OR a Canvas DrawScope) re-resolves
 // automatically when the theme flips — ZERO call-site changes across the ~1,740 references.
 //
-// Dark values mirror StrandPalette.swift's dark; light values are the approved "Warm Paper" set
-// (docs/superpowers/specs/2026-06-16-light-theme-design.md). Names/order match the Swift palette.
+// Names/order match the Swift palette; the values are BioLog's own.
 
 data class PaletteTokens(
     val surfaceBase: Color,
@@ -98,66 +97,60 @@ data class PaletteTokens(
     val heroBorder: Color,
 )
 
-// WHOOP-reset dark palette (gold killed 2026-06-22). Values match StrandPalette.swift's DARK
-// Titanium column byte-for-byte: blue-grey canvas, WHOOP red→yellow→green recovery, green Charge,
-// blue Effort, slate Rest, amber Stress. NO gold anywhere — accent/gold tokens point to WHOOP blue.
+// BioLog design: "Dark Pro" and "Light Clean". Heart red, recovery green/amber/red, sleep indigo, strain
+// blue. The status* tokens are darker (light) or lighter (dark) steps of the same hues because they colour TEXT.
 val DarkTokens = PaletteTokens(
-    surfaceBase = Color(0xFF121518), surfaceRaised = Color(0xFF25292C), surfaceOverlay = Color(0xFF1C1F26),
-    surfaceInset = Color(0xFF1F2229), hairline = Color(0xFF21304A), hairlineStrong = Color(0xFF2E3C57),
-    textPrimary = Color(0xFFF4F6F8), textSecondary = Color(0xFFC8CFD8), textTertiary = Color(0xFF8A94A4),
-    glowAmbient = Color(0xFF3A2D0A),
-    // Brand accent → mint, parity with iOS #1068 (NoopVisualStyle.mint/mintGlow). accentMuted is a dark
-    // teal muted surface (green-shifted analog of the old navy 0xFF16233A). Gold stays in the recovery world.
-    accent = Color(0xFF69DDB8), accentHover = Color(0xFF54E6BD), accentMuted = Color(0xFF163329), focusRing = Color(0xFF69DDB8),
-    recovery000 = Color(0xFFE0463C), recovery030 = Color(0xFFE8743C), recovery055 = Color(0xFFF9DF4A),
-    recovery078 = Color(0xFF8FD86A), recovery100 = Color(0xFF03E095),
-    strain000 = Color(0xFF9C5A14), strain033 = Color(0xFFC2762A), strain066 = Color(0xFFD98A3D), strain100 = Color(0xFFF0A85A),
-    sleepAwake = Color(0xFFC2CCDA), sleepLight = Color(0xFF4A90E2), sleepDeep = Color(0xFF2F6FCB), sleepREM = Color(0xFF6FA8E8),
-    zone1 = Color(0xFF4A90E2), zone2 = Color(0xFF3FA9C9), zone3 = Color(0xFFE8B84B), zone4 = Color(0xFFD98A3D), zone5 = Color(0xFFE0662F),
-    statusPositive = Color(0xFF03E095), statusWarning = Color(0xFFF0A020), statusCritical = Color(0xFFE0662F),
-    metricCyan = Color(0xFF3FA9C9), metricPurple = Color(0xFF4A90E2), metricAmber = Color(0xFFD98A3D), metricRose = Color(0xFFE0662F),
-    chargeColor = Color(0xFF03E095), chargeDeep = Color(0xFF0B9D62), chargeBright = Color(0xFF6BF0B4), chargeGlow = Color(0xFF03E095),
-    effortColor = Color(0xFF4090E0), effortDeep = Color(0xFF2A6FB0), effortBright = Color(0xFF74B6F0), effortGlow = Color(0xFF4090E0),
-    restColor = Color(0xFF83A0B8), restDeep = Color(0xFF2F6FCB), restBright = Color(0xFF6FA8E8), restGlow = Color(0xFF4A90E2),
-    stressColor = Color(0xFFF0A020), stressDeep = Color(0xFF4A90E2), stressBright = Color(0xFFE0662F), stressGlow = Color(0xFFF0A020),
-    scenicCenter = Color(0xFF1C2128), scenicEdge = Color(0xFF121518), scenicStar = Color(0xFFC8CFD8),
-    cardFillTop = Color(0xFF15243C), cardFillBottom = Color(0xFF0B1424),
-    gold = Color(0xFF60A0E0), goldLight = Color(0xFF9FC8F0), goldDeep = Color(0xFF3A78C8),
-    goldDeepText = Color(0xFFFFFFFF), signalYellow = Color(0xFFFFD63D),
-    titaniumTop = Color(0xFFF1F3F5), titaniumMid = Color(0xFFC9CFD4), titaniumLow = Color(0xFF969DA4), titaniumDeep = Color(0xFF6B737B),
-    tipCore = Color(0xFFFFFFFF),
-    heroFill = Color(0xCC0D0E14), heroBorder = Color(0x1CFFFFFF),
+    surfaceBase = Color(0xFF0B0E14), surfaceRaised = Color(0xFF141923), surfaceOverlay = Color(0xFF1B2130),
+    surfaceInset = Color(0xFF232A39), hairline = Color(0x14FFFFFF), hairlineStrong = Color(0x33FFFFFF),
+    textPrimary = Color(0xFFF1F4F9), textSecondary = Color(0xFFC3CBD8), textTertiary = Color(0xFF9AA5B6),
+    glowAmbient = Color(0xFF3A1D24), accent = Color(0xFFFF5C7C), accentHover = Color(0xFFFF8099),
+    accentMuted = Color(0xFF3A1D24), focusRing = Color(0xFF60A5FA), recovery000 = Color(0xFFEF4444),
+    recovery030 = Color(0xFFEF4444), recovery055 = Color(0xFFF59E0B), recovery078 = Color(0xFF10B981),
+    recovery100 = Color(0xFF10B981), strain000 = Color(0xFF2563EB), strain033 = Color(0xFF3B82F6),
+    strain066 = Color(0xFF60A5FA), strain100 = Color(0xFF93C5FD), sleepAwake = Color(0xFFD97706),
+    sleepLight = Color(0xFF8B8FF7), sleepDeep = Color(0xFF5046E5), sleepREM = Color(0xFF0D9488),
+    zone1 = Color(0xFF64748B), zone2 = Color(0xFF3B82F6), zone3 = Color(0xFF10B981), zone4 = Color(0xFFF59E0B),
+    zone5 = Color(0xFFEF4444), statusPositive = Color(0xFF34D399), statusWarning = Color(0xFFF59E0B),
+    statusCritical = Color(0xFFF87171), metricCyan = Color(0xFF14B8A6), metricPurple = Color(0xFF7C7FF5),
+    metricAmber = Color(0xFFF07B3F), metricRose = Color(0xFFFF2D55), chargeColor = Color(0xFF10B981),
+    chargeDeep = Color(0xFF047857), chargeBright = Color(0xFF34D399), chargeGlow = Color(0xFF10B981),
+    effortColor = Color(0xFF3B82F6), effortDeep = Color(0xFF1D4ED8), effortBright = Color(0xFF60A5FA),
+    effortGlow = Color(0xFF3B82F6), restColor = Color(0xFF7C7FF5), restDeep = Color(0xFF5046E5),
+    restBright = Color(0xFFA5A8FA), restGlow = Color(0xFF7C7FF5), stressColor = Color(0xFFE08A1E),
+    stressDeep = Color(0xFF3B82F6), stressBright = Color(0xFFEF4444), stressGlow = Color(0xFFE08A1E),
+    scenicCenter = Color(0xFF141923), scenicEdge = Color(0xFF0B0E14), scenicStar = Color(0xFFC3CBD8),
+    cardFillTop = Color(0xFF141923), cardFillBottom = Color(0xFF141923), gold = Color(0xFFFF5C7C),
+    goldLight = Color(0xFFFF5C7C), goldDeep = Color(0xFFFF5C7C), goldDeepText = Color(0xFF0B0E14),
+    signalYellow = Color(0xFFF59E0B), titaniumTop = Color(0xFFE6E9EF), titaniumMid = Color(0xFFCBD2DD),
+    titaniumLow = Color(0xFF94A0B2), titaniumDeep = Color(0xFF5B6474), tipCore = Color(0xFFFFFFFF),
+    heroFill = Color(0xFF141923), heroBorder = Color(0x14FFFFFF),
 )
 
 val LightTokens = PaletteTokens(
-    surfaceBase = Color(0xFFEAE3D4), surfaceRaised = Color(0xFFFFFFFF), surfaceOverlay = Color(0xFFFFFFFF),
-    surfaceInset = Color(0xFFDFD8C8), hairline = Color(0xFFD8D0BD), hairlineStrong = Color(0xFFC7BCA4),
-    textPrimary = Color(0xFF1A2230), textSecondary = Color(0xFF4C5564), textTertiary = Color(0xFF7C8696),
-    glowAmbient = Color(0xFFF0E4C0),
-    // Light chrome accent → brand mint, parity with iOS #1068 (NoopVisualStyle.mint/mintGlow, light side).
-    // accentMuted is a pale mint tint (green-shifted analog of the old pale blue 0xFFE4ECF6); note Android's
-    // light theme is a WARM paper theme, so this shade may want an on-device tweak. Gold stays in recovery.
-    accent = Color(0xFF149A78), accentHover = Color(0xFF38C99E), accentMuted = Color(0xFFDCEDE6), focusRing = Color(0xFF149A78),
-    recovery000 = Color(0xFF8F6212), recovery030 = Color(0xFFA87718), recovery055 = Color(0xFFC28E26),
-    recovery078 = Color(0xFFD2A23A), recovery100 = Color(0xFFE0B44C),
-    strain000 = Color(0xFF7E460E), strain033 = Color(0xFFA4621B), strain066 = Color(0xFFC2792E), strain100 = Color(0xFFD89240),
-    sleepAwake = Color(0xFF97A2B2), sleepLight = Color(0xFF3A80D6), sleepDeep = Color(0xFF234F9E), sleepREM = Color(0xFF5790DA),
-    zone1 = Color(0xFF3A80D6), zone2 = Color(0xFF2E92B4), zone3 = Color(0xFFC28E26), zone4 = Color(0xFFC2792E), zone5 = Color(0xFFC84E1E),
-    statusPositive = Color(0xFFB07D17), statusWarning = Color(0xFFC2792E), statusCritical = Color(0xFFC84E1E),
-    metricCyan = Color(0xFF2E92B4), metricPurple = Color(0xFF3A80D6), metricAmber = Color(0xFFC2792E), metricRose = Color(0xFFC84E1E),
-    chargeColor = Color(0xFFB88421), chargeDeep = Color(0xFF8F6212), chargeBright = Color(0xFFE0B44C), chargeGlow = Color(0xFFC8902F),
-    effortColor = Color(0xFFB26A1C), effortDeep = Color(0xFF7E460E), effortBright = Color(0xFFD89240), effortGlow = Color(0xFFB26A1C),
-    restColor = Color(0xFF3A80D6), restDeep = Color(0xFF234F9E), restBright = Color(0xFF5790DA), restGlow = Color(0xFF3A80D6),
-    stressColor = Color(0xFFB88421), stressDeep = Color(0xFF3A80D6), stressBright = Color(0xFFC84E1E), stressGlow = Color(0xFFB88421),
-    scenicCenter = Color(0xFFFBF6EA), scenicEdge = Color(0xFFEDE6D6), scenicStar = Color(0xFFD8CDB6),
-    cardFillTop = Color(0xFFFFFFFF), cardFillBottom = Color(0xFFFAF7F0),
-    gold = Color(0xFFDBA52A), goldLight = Color(0xFFECC766), goldDeep = Color(0xFF9A6B12),
-    goldDeepText = Color(0xFF3A2708), signalYellow = Color(0xFFE8A800),
-    titaniumTop = Color(0xFFDDE1E6), titaniumMid = Color(0xFFBBC2C9), titaniumLow = Color(0xFF98A0A8), titaniumDeep = Color(0xFF6B737B),
-    tipCore = Color(0xFF241B06),
-    // Frosted WHITE hero in light mode (#1160), subtle dark edge. (Hero text uses the flip-able text*
-    // tokens now, so no separate label token is needed.)
-    heroFill = Color(0xD9FFFFFF), heroBorder = Color(0x1A000000),
+    surfaceBase = Color(0xFFF6F7FA), surfaceRaised = Color(0xFFFFFFFF), surfaceOverlay = Color(0xFFFFFFFF),
+    surfaceInset = Color(0xFFECEEF3), hairline = Color(0x140F172A), hairlineStrong = Color(0x330F172A),
+    textPrimary = Color(0xFF0F172A), textSecondary = Color(0xFF475063), textTertiary = Color(0xFF5B6474),
+    glowAmbient = Color(0xFFFDE7EC), accent = Color(0xFFE11D48), accentHover = Color(0xFFBE123C),
+    accentMuted = Color(0xFFFDE7EC), focusRing = Color(0xFF3B82F6), recovery000 = Color(0xFFEF4444),
+    recovery030 = Color(0xFFEF4444), recovery055 = Color(0xFFF59E0B), recovery078 = Color(0xFF10B981),
+    recovery100 = Color(0xFF10B981), strain000 = Color(0xFF60A5FA), strain033 = Color(0xFF3B82F6),
+    strain066 = Color(0xFF2563EB), strain100 = Color(0xFF1D4ED8), sleepAwake = Color(0xFFD97706),
+    sleepLight = Color(0xFF818CF8), sleepDeep = Color(0xFF4338CA), sleepREM = Color(0xFF0D9488),
+    zone1 = Color(0xFF93B4E8), zone2 = Color(0xFF3B82F6), zone3 = Color(0xFF10B981), zone4 = Color(0xFFF59E0B),
+    zone5 = Color(0xFFEF4444), statusPositive = Color(0xFF047857), statusWarning = Color(0xFFB45309),
+    statusCritical = Color(0xFFDC2626), metricCyan = Color(0xFF0D9488), metricPurple = Color(0xFF6366F1),
+    metricAmber = Color(0xFFC2410C), metricRose = Color(0xFFFF2D55), chargeColor = Color(0xFF10B981),
+    chargeDeep = Color(0xFF047857), chargeBright = Color(0xFF34D399), chargeGlow = Color(0xFF10B981),
+    effortColor = Color(0xFF3B82F6), effortDeep = Color(0xFF1D4ED8), effortBright = Color(0xFF60A5FA),
+    effortGlow = Color(0xFF3B82F6), restColor = Color(0xFF6366F1), restDeep = Color(0xFF4338CA),
+    restBright = Color(0xFF818CF8), restGlow = Color(0xFF6366F1), stressColor = Color(0xFFD97706),
+    stressDeep = Color(0xFF3B82F6), stressBright = Color(0xFFEF4444), stressGlow = Color(0xFFD97706),
+    scenicCenter = Color(0xFFFFFFFF), scenicEdge = Color(0xFFF6F7FA), scenicStar = Color(0xFFCBD2DD),
+    cardFillTop = Color(0xFFFFFFFF), cardFillBottom = Color(0xFFFFFFFF), gold = Color(0xFFE11D48),
+    goldLight = Color(0xFFE11D48), goldDeep = Color(0xFFE11D48), goldDeepText = Color(0xFFFFFFFF),
+    signalYellow = Color(0xFFF59E0B), titaniumTop = Color(0xFFE6E9EF), titaniumMid = Color(0xFFCBD2DD),
+    titaniumLow = Color(0xFF94A0B2), titaniumDeep = Color(0xFF5B6474), tipCore = Color(0xFFFFFFFF),
+    heroFill = Color(0xFFFFFFFF), heroBorder = Color(0x140F172A),
 )
 
 // MARK: - Chart style (data-viz colour mode) + the Classic throwback ramps
@@ -328,13 +321,13 @@ object AppearancePrefs {
 /** The user's CHROME accent colour (buttons/links/selection/focus). Chrome only — the recovery/strain/
  *  sleep DATA colour worlds are never themed by this. Twin of macOS `AccentColor` (StrandDesign). */
 enum class AccentColor(val storageValue: String, val label: String) {
-    MINT("mint", "Mint"),
+    MINT("mint", "BioLog red"),
     WHOOP_BLUE("whoopBlue", "WHOOP Blue"),
     CUSTOM("custom", "Custom");
 
     companion object {
-        /** Seeds the custom picker (mint) so a fresh Custom selection is not black. */
-        const val DEFAULT_CUSTOM_HEX = "#149A78"
+        /** Seeds the custom picker so a fresh Custom selection is not black. */
+        const val DEFAULT_CUSTOM_HEX = "#E11D48"
 
         fun fromStorage(raw: String?): AccentColor =
             entries.firstOrNull { it.storageValue == raw } ?: MINT
@@ -350,7 +343,7 @@ enum class AccentColor(val storageValue: String, val label: String) {
 
         /** Blend a hex toward white by [amount] (0..1) — the deterministic hover for a custom accent. */
         fun lighten(hex: String, amount: Float = 0.24f): Color {
-            val c = parseHex(hex, Color(0xFF149A78))
+            val c = parseHex(hex, Color(0xFFE11D48))
             fun up(x: Float) = (x + (1 - x) * amount).coerceIn(0f, 1f)
             return Color(up(c.red), up(c.green), up(c.blue), 1f)
         }
@@ -403,10 +396,10 @@ enum class ThemePreset(
     val backdrop: Boolean,
     val cardOpacity: Int,       // percent, 100 = solid
 ) {
-    MINT("mint", "Mint", AccentColor.MINT, ChartStyle.TITANIUM, true, 100),
+    MINT("mint", "BioLog", AccentColor.MINT, ChartStyle.TITANIUM, false, 100),
     OCEAN("ocean", "Ocean", AccentColor.WHOOP_BLUE, ChartStyle.TITANIUM, true, 100),
     CLASSIC("classic", "Classic", AccentColor.WHOOP_BLUE, ChartStyle.CLASSIC, true, 100),
-    MIDNIGHT("midnight", "Midnight", AccentColor.MINT, ChartStyle.TITANIUM, false, 100),
+    MIDNIGHT("midnight", "Day sky", AccentColor.MINT, ChartStyle.TITANIUM, true, 100),
     FROSTED("frosted", "Frosted", AccentColor.MINT, ChartStyle.TITANIUM, true, 85),
     CUSTOM("custom", "Custom", null, null, true, 100);
 

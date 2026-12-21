@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -434,10 +433,9 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    LiquidVessel(
+                    RingGauge(
                         value = fraction,
                         tint = bandColor,
-                        animated = true,
                         modifier = Modifier.size(112.dp),
                     )
                     // Count-up value over the vessel — white, tabular, a soft shadow for legibility, and
@@ -445,9 +443,8 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                     CountUpText(
                         value = model.score,
                         format = { String.format(Locale.US, "%.1f", it) },
-                        style = NoopType.number(30f, weight = FontWeight.Bold)
-                            .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                        color = Color.White,
+                        style = NoopType.number(30f, weight = FontWeight.Bold),
+                        color = Palette.textPrimary,
                         modifier = Modifier.clearAndSetSemantics {},
                     )
                 }
@@ -1245,11 +1242,10 @@ private fun TimeInBandRow(band: StressTotalsBand, hours: Int, total: Double) {
             color = if (hours > 0) band.color else Palette.textTertiary,
             modifier = Modifier.width(72.dp),
         )
-        LiquidTube(
+        BarGauge(
             frac = frac,
             tint = band.color,
             height = Metrics.progressHeight,
-            animated = false,
             modifier = Modifier.weight(1f),
         )
         Text(

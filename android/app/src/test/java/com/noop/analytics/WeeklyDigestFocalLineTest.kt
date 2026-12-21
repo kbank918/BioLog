@@ -50,17 +50,17 @@ class WeeklyDigestFocalLineTest {
     }
 
     private val expected = listOf(
-        "chargeUp" to listOf("Charge is up 45% week over week (avg 80 vs 55), a good sign."),
+        "chargeUp" to listOf("Recovery is up 45% week over week (avg 80 vs 55), a good sign."),
         "rhrUp" to listOf("Resting HR is up 15% week over week (avg 60 vs 52), worth a look."),
-        "steadyRest" to listOf("A steady week: Rest held even (±1.6 pts) and nothing moved much."),
+        "steadyRest" to listOf("A steady week: Sleep held even (±1.6 pts) and nothing moved much."),
         "steady" to listOf("A steady week: no metric moved meaningfully from last week."),
         "currentSparse" to listOf(
             "Only 2 days into this week so far, too early to call a week-over-week trend yet."),
         "previousSparse" to listOf(
             "Last week only had 2 days of data, so week-over-week changes are rough, not a trend."),
         "overreaching" to listOf(
-            "Charge is down 43% week over week (avg 40 vs 70), worth a look.",
-            "Your Effort outpaced your Charge this week: you leaned into the red. Watch for a recovery dip.",
+            "Recovery is down 43% week over week (avg 40 vs 70), worth a look.",
+            "Your Strain outpaced your Recovery this week: you leaned into the red. Watch for a recovery dip.",
         ),
     )
 
@@ -90,7 +90,7 @@ class WeeklyDigestFocalLineTest {
             DigestFocalLine.Mover(WeeklyMetric.HRV, 1, DigestFocalLine.Magnitude.Amount(4.5, "ms"), 1, 64, 60).englishText,
         )
         assertEquals(
-            "Rest is down 0.5 pts week over week (avg 80 vs 81), worth a look.",
+            "Sleep is down 0.5 pts week over week (avg 80 vs 81), worth a look.",
             DigestFocalLine.Mover(WeeklyMetric.REST, -1, DigestFocalLine.Magnitude.Amount(0.5, ""), -1, 80, 81).englishText,
         )
     }

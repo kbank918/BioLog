@@ -96,15 +96,10 @@ private fun StageBreakdownRow(stage: String, minutes: Double, total: Double, col
             maxLines = 1,
             modifier = Modifier.width(38.dp),
         )
-        // The stage's share-of-night as a liquid TUBE tinted in the stage colour — a genuine single-value
-        // progress bar (minutes / total), so it liquid-ifies cleanly. Posed static (animated = false): a
-        // hero card carries many stage rows, so a per-frame slosh per row isn't worth the cost — the tube
-        // reads as a filled liquid level, matching the pilot's non-hero tubes. Same fraction the % + the
-        // duration carry, so all three agree.
-        LiquidTube(
+        // The stage's share of the night; the same fraction the % and the duration carry.
+        BarGauge(
             frac = fraction,
             tint = color,
-            animated = false,
             height = 8.dp,
             modifier = Modifier.weight(1f),
         )
@@ -141,13 +136,7 @@ internal fun HypnogramWithAxis(
             if (w <= 0f || h <= 0f) return@Canvas
 
             // Inset well so the strip reads as a recessed track (matches the shared Hypnogram).
-            drawLine(
-                color = Palette.surfaceInset,
-                start = Offset(0f, h / 2f),
-                end = Offset(w, h / 2f),
-                strokeWidth = h,
-                cap = StrokeCap.Round,
-            )
+            drawRoundRect(color = Palette.surfaceInset, cornerRadius = CornerRadius(2.dp.toPx()))
 
             val weights = stages.map { it.second }.map { if (it.isFinite() && it > 0f) it else 0f }
             val total = weights.sum()

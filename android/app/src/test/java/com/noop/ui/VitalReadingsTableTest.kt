@@ -117,8 +117,9 @@ class VitalReadingsTableTest {
         val readings = (0 until 400).map {
             VitalReading(LocalDate.parse("2026-01-01").plusDays(it.toLong()).toString(), 60.0 + it, strap)
         }
-        VitalDetailRange.entries.forEach { range ->
-            val expected = range.days?.let { readings.takeLast(it.toInt()) } ?: readings
+        ChartRange.entries.forEach { range ->
+            val from = range.start(LocalDate.parse(readings.last().day)).toString()
+            val expected = readings.filter { it.day >= from }
             val window = filterVitalReadings(readings, range)
             assertEquals(expected, window)
             val rows = vitalReadingRows(window, "%", strap, spo2Format)

@@ -150,63 +150,6 @@ fun LiquidVessel(
     }
 }
 
-// MARK: - LiquidTube — a horizontal liquid tube
-
-/**
- * A horizontal liquid tube filled to [frac] (0..1). Fixed [height] (default 14dp).
- *
- * When [animated] and Reduce Motion is off it runs a live `withFrameNanos` clock: each frame it steps a
- * remembered [LiquidSim] against the shared [LiquidMotion] tilt and [frac], then draws via
- * `LiquidRender.tube`; LiquidMotion is acquired on enter / released on leave. Otherwise it poses ONCE
- * with `LiquidSim.posed(frac)` — no clock, no motion — so the grid tubes / workout bars cost nothing per
- * frame. `frac` is clamped to 0..1 at the draw call, matching iOS.
- *
- * Mirrors the iOS `LiquidTube` view.
- */
-@Composable
-fun LiquidTube(
-    frac: Double,
-    tint: Color,
-    height: Dp = 14.dp,
-    animated: Boolean = true,
-    modifier: Modifier = Modifier,
-) {
-    val renderStill = rememberPoseStill()
-    val clamped = frac.coerceIn(0.0, 1.0)
-
-    if (animated && !renderStill) {
-        // iOS seeds the tube sim at target 0 (`LiquidSim(target: 0)`) and lets step() chase `frac`.
-        val sim = remember { LiquidSim(target = 0.0) }
-
-        val context = LocalContext.current
-        DisposableEffect(context) {
-            LiquidMotion.shared.acquire(context)
-            onDispose { LiquidMotion.shared.release() }
-        }
-
-        var seconds by remember { mutableDoubleStateOf(0.0) }
-        LaunchedEffect(Unit) {
-            var last = 0L
-            while (true) {
-                withFrameNanos { frame ->
-                    if (last != 0L) seconds += (frame - last) / 1_000_000_000.0
-                    last = frame
-                }
-            }
-        }
-
-        Canvas(modifier = modifier.height(height)) {
-            sim.step(now = seconds, tilt = LiquidMotion.shared.tilt, target = frac)
-            with(LiquidRender) { tube(size = size, sim = sim, now = seconds, frac = clamped, tint = tint) }
-        }
-    } else {
-        val posed = remember(frac) { LiquidSim.posed(frac) }
-        Canvas(modifier = modifier.height(height)) {
-            with(LiquidRender) { tube(size = size, sim = posed, now = 0.0, frac = clamped, tint = tint) }
-        }
-    }
-}
-
 // MARK: - LiquidThread — the live heart-rate thread
 
 /**

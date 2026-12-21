@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -1149,13 +1150,8 @@ fun SegmentBar(
 }
 
 private fun DrawScope.drawRoundedTrack(color: Color) {
-    drawLine(
-        color = color,
-        start = Offset(0f, size.height / 2f),
-        end = Offset(size.width, size.height / 2f),
-        strokeWidth = size.height,
-        cap = StrokeCap.Round,
-    )
+    // A rounded rect, not a round-capped line: the caps would stick out past both ends.
+    drawRoundRect(color = color, cornerRadius = CornerRadius(size.height / 2f))
 }
 
 private fun DrawScope.drawSegment(color: Color, left: Float, width: Float, height: Float) {

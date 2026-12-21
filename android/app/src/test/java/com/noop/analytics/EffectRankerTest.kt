@@ -35,7 +35,7 @@ class EffectRankerTest {
     private fun effectAtLag(behaviorDays: Set<String>, outcome: Map<String, Double>, lag: Int) =
         EffectRanker.effect(
             behaviorDays, controlsFor(outcome, behaviorDays),
-            EffectRanker.shiftedOutcome(outcome, lag), "Alcohol", "Charge",
+            EffectRanker.shiftedOutcome(outcome, lag), "Alcohol", "Recovery",
         )
 
     // Planted lag-1 effect is found at L=1 and beats L=0/L=2
@@ -56,7 +56,7 @@ class EffectRankerTest {
 
         val out = EffectRanker.rank(
             mapOf("Alcohol" to behaviorDays), mapOf("Alcohol" to controlsFor(outcome, behaviorDays)),
-            outcome, "Charge",
+            outcome, "Recovery",
         )
         val r = row(out, "Alcohol")
         assertNotNull(r)
@@ -89,7 +89,7 @@ class EffectRankerTest {
         for (d in 1..8) outcome[ymd(2026, 7, d)] = 70.0 + jitter(d)
 
         val out = EffectRanker.rank(
-            mapOf("Sparse" to thin), mapOf("Sparse" to controlsFor(outcome, thin)), outcome, "Charge",
+            mapOf("Sparse" to thin), mapOf("Sparse" to controlsFor(outcome, thin)), outcome, "Recovery",
         )
         assertTrue(out.isEmpty())
     }
@@ -116,7 +116,7 @@ class EffectRankerTest {
         val out = EffectRanker.rank(
             mapOf("Big" to big, "Small" to small),
             mapOf("Big" to controlsFor(outcome, big), "Small" to controlsFor(outcome, small)),
-            outcome, "Charge",
+            outcome, "Recovery",
         )
         assertEquals(listOf("Big", "Small"), out.map { it.behavior })
         assertEquals(0, row(out, "Big")!!.lag)
@@ -150,12 +150,12 @@ class EffectRankerTest {
     @Test
     fun sentenceAppendsLeadLag() {
         val e = BehaviorEffect(
-            behavior = "Alcohol", outcome = "Charge",
+            behavior = "Alcohol", outcome = "Recovery",
             meanWith = 50.0, meanWithout = 70.0, delta = -20.0,
             pctChange = -100.0 * 20.0 / 70.0, nWith = 6, nWithout = 8,
             cohensD = -2.0, pApprox = 0.001, significant = true,
         )
-        val r = RankedEffect("Alcohol", "Charge", 1, e, ScoreConfidence.BUILDING)
+        val r = RankedEffect("Alcohol", "Recovery", 1, e, ScoreConfidence.BUILDING)
         assertTrue(r.sentence().endsWith("(next morning)."))
     }
     // The Reddit report: unlogged days are not answers.
@@ -180,7 +180,7 @@ class EffectRankerTest {
         for (d in 1..31) outcome[ymd(2026, 7, d)] = 20.0 + jitter(d)
         for (d in 1..13) outcome[ymd(2026, 8, d)] = 20.0 + jitter(d)
 
-        val e = EffectRanker.effect(yes, no, outcome, "Alcohol", "Charge")
+        val e = EffectRanker.effect(yes, no, outcome, "Alcohol", "Recovery")
         assertNotNull(e)
         // Controls are the six NO days only. If the 60 unlogged days leaked in, nWithout would be 66 and
         // meanWithout would be dragged towards 20.
@@ -201,9 +201,9 @@ class EffectRankerTest {
         for (d in 1..20) { yes.add(ymd(2026, 6, d)); outcome[ymd(2026, 6, d)] = 50.0 + jitter(d) }
         for (d in 21..30) outcome[ymd(2026, 6, d)] = 80.0 + jitter(d)
 
-        assertNull(EffectRanker.effect(yes, emptySet(), outcome, "Alcohol", "Charge"))
+        assertNull(EffectRanker.effect(yes, emptySet(), outcome, "Alcohol", "Recovery"))
         assertTrue(
-            EffectRanker.rank(mapOf("Alcohol" to yes), emptyMap(), outcome, "Charge").isEmpty(),
+            EffectRanker.rank(mapOf("Alcohol" to yes), emptyMap(), outcome, "Recovery").isEmpty(),
         )
     }
 
@@ -218,7 +218,7 @@ class EffectRankerTest {
         val yes = HashSet<String>()
         for (d in 1..10) { yes.add(ymd(2026, 6, d)); outcome[ymd(2026, 6, d)] = 50.0 + jitter(d) }
         for (d in 11..30) outcome[ymd(2026, 6, d)] = 75.0 + jitter(d)
-        assertTrue(EffectRanker.rank(mapOf("Alcohol" to yes), emptyMap(), outcome, "Charge").isEmpty())
+        assertTrue(EffectRanker.rank(mapOf("Alcohol" to yes), emptyMap(), outcome, "Recovery").isEmpty())
     }
 
     // rankNoLag: the Kotlin twin of Swift BehaviorInsights.rank, which the Insights screen now uses.
@@ -266,7 +266,7 @@ class EffectRankerTest {
         val yes = HashSet<String>()
         for (d in 1..10) { yes.add(ymd(2026, 6, d)); outcome[ymd(2026, 6, d)] = 50.0 + jitter(d) }
         for (d in 11..30) outcome[ymd(2026, 6, d)] = 75.0 + jitter(d)
-        assertTrue(EffectRanker.rankNoLag(mapOf("Alcohol" to yes), emptyMap(), outcome, "Charge").isEmpty())
+        assertTrue(EffectRanker.rankNoLag(mapOf("Alcohol" to yes), emptyMap(), outcome, "Recovery").isEmpty())
     }
 
     /** Twin of Swift `testRankDropsUncomputableBehaviors`: a behaviour covering every day has no

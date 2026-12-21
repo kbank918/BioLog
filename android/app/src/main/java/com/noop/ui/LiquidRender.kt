@@ -260,58 +260,6 @@ object LiquidRender {
         drawPath(well, color = tint.copy(alpha = 0.22f), style = Stroke(width = 1.25f))
     }
 
-    /** A horizontal capsule tube filled to `frac`; tilt pushes the liquid along it. */
-    fun DrawScope.tube(size: Size, sim: LiquidSim, now: Double, frac: Double, tint: Color) {
-        val w = size.width.toDouble()
-        val h = size.height.toDouble()
-        val r = h / 2.0
-        val outline = Path().apply {
-            addRoundRect(
-                RoundRect(
-                    Rect(left = 0.5f, top = 0.5f, right = (w - 0.5).toFloat(), bottom = (h - 0.5).toFloat()),
-                    CornerRadius(r.toFloat(), r.toFloat()),
-                ),
-            )
-        }
-        drawPath(outline, color = tubeTrack)
-        drawPath(outline, color = Color.White.copy(alpha = 0.07f), style = Stroke(width = 1f))
-
-        clipPath(outline) {
-            val shift = -sim.a * h * 1.3
-            val edge = max(r * 0.8, min(w - 2.0, frac * (w - 4.0) + shift))
-            val bulge = r * 0.6 + sin(sim.p1 * 2.0) * sim.energy * h * 0.3 - 0.01 * h * 6.0
-            val p = Path()
-            p.moveTo(0f, 0f)
-            p.lineTo((edge - r * 0.3).toFloat(), 0f)
-            p.quadraticBezierTo((edge + bulge).toFloat(), (h / 2.0).toFloat(), (edge - r * 0.3).toFloat(), h.toFloat())
-            p.lineTo(0f, h.toFloat())
-            p.close()
-            drawPath(
-                p,
-                brush = Brush.linearGradient(
-                    colors = listOf(tint.copy(alpha = 0.84f), tint.liquidDarker(0.28).copy(alpha = 0.86f)),
-                    start = Offset(0f, 0f),
-                    end = Offset(0f, h.toFloat()),
-                ),
-            )
-            drawRect(
-                color = Color.White.copy(alpha = 0.12f),
-                topLeft = Offset(2f, 1.2f),
-                size = Size(max(0.0, edge - r * 0.6).toFloat(), 1f),
-            )
-            for (i in 0 until min(8, sim.flecks.size)) {
-                val f = sim.flecks[i]
-                val spark = max(0.0, sin(f.ph + sim.a * 5.0 + now * f.sp)).pow(10)
-                if (spark < 0.08) continue
-                val fx = 3.0 + (f.x + 1.05) / 2.1 * max(1.0, edge - 8.0)
-                drawRect(
-                    color = Color.White.copy(alpha = (spark * 0.6).toFloat().coerceIn(0f, 1f)),
-                    topLeft = Offset(fx.toFloat(), (h * 0.15 + f.z * h * 0.7).toFloat()),
-                    size = Size((1 + spark).toFloat(), (1 + spark).toFloat()),
-                )
-            }
-        }
-    }
 
     /** The live heart-rate curve as a glowing liquid thread with a travelling glint. */
     fun DrawScope.thread(size: Size, values: List<Double>, now: Double, tint: Color) {

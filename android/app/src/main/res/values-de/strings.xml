@@ -81,9 +81,6 @@
     <!-- Trends / Explore / Deep Timeline , see the English values/strings.xml comment for scope.
          Wording matches the existing iOS/macOS German catalog entries where one exists. -->
     <string name="trends_subtitle">Wie sich deine Werte und Körpermessungen über Tage, Wochen und Monate verändert haben.</string>
-    <string name="trends_trailing">Letzte</string>
-    <string name="trends_trailing_days">Letzte %1$d Tage</string>
-    <string name="trends_all_history">Gesamter Verlauf</string>
     <string name="trends_trend">Trend</string>
     <string name="trends_trend_a11y">Trend: %1$s</string>
     <plurals name="trends_n_days">
@@ -516,7 +513,6 @@
     <string name="l10n_health_screen_item_label_item_detail_5985e927">%1$s: %2$s</string>
     <string name="l10n_health_screen_lab_book_f966c140">Laborbuch</string>
     <string name="l10n_health_screen_loading_33ce4174">Beladung...</string>
-    <string name="l10n_health_screen_longer_ranges_unlock_as_more_history_d7da5fee">Längere Reichweiten werden freigeschaltet, wenn mehr Geschichte erstellt wird.</string>
     <string name="l10n_health_screen_no_biometrics_yet_7c594a6c">Noch keine Biometrie</string>
     <string name="l10n_health_screen_no_strap_connected_fb37b99e">Kein Strap verbunden</string>
     <string name="l10n_health_screen_not_enough_history_in_this_range_2da72f80">Nicht genug Geschichte in diesem Bereich</string>
@@ -1414,7 +1410,6 @@
     <string name="l10n_health_screen_drives_your_fitness_age_9d0d1219">Speist dein Fitnessalter</string>
     <string name="l10n_health_screen_effort_8c974bc6">Anstrengung</string>
     <string name="l10n_health_screen_fitness_age_12383b4a">Fitnessalter</string>
-    <string name="l10n_health_screen_health_monitor_c4abc3fc">Gesundheitsmonitor</string>
     <string name="l10n_health_screen_heart_rate_variability_20f0069e">Herzfrequenzvariabilität</string>
     <string name="l10n_health_screen_it_compares_your_resting_heart_rate_e83e00f5">Es vergleicht deine Ruheherzfrequenz und die jüngste Aktivität mit Menschen in deinem Alter. Wear your strap for a full week and it appears here.</string>
     <string name="l10n_health_screen_label_readout_3f166607">%1$s %2$s</string>
@@ -2211,7 +2206,7 @@
     <string name="today_section_key_metrics">Wichtige Messwerte</string>
     <string name="today_section_workouts">Trainingseinheiten</string>
     <string name="today_section_heart_rate">Herzfrequenz</string>
-    <string name="today_section_recovery_vitals">Erholungswerte</string>
+    <string name="today_section_recovery_vitals">Gesundheitsmonitor</string>
     <string name="today_section_your_cards">Deine Karten</string>
     <string name="today_section_menstrual_cycle">Menstruationszyklus</string>
     <string name="today_section_journal">Tagebuch</string>
@@ -2366,21 +2361,7 @@
     <string name="today_steps_estimated_detail">geschätzt · %1$s</string>
     <string name="today_steps_estimated_short">geschätzt</string>
     <string name="today_steps_manual_coefficient">manuell k=%1$s</string>
-    <string name="today_synthesis_charge_low">Die Energie ist niedrig.</string>
-    <string name="today_synthesis_charge_low_sleep_consistent">Die Energie ist niedrig und dein Schlaf war beständig.</string>
-    <string name="today_synthesis_charge_low_sleep_short">Die Energie ist niedrig und dein Schlaf war zu kurz.</string>
-    <string name="today_synthesis_charge_steady">Die Energie ist stabil.</string>
-    <string name="today_synthesis_charge_steady_sleep_consistent">Die Energie ist stabil und dein Schlaf war beständig.</string>
-    <string name="today_synthesis_charge_steady_sleep_short">Die Energie ist stabil, aber dein Schlaf war zu kurz.</string>
-    <string name="today_synthesis_charge_strong">Die Energie ist stark.</string>
-    <string name="today_synthesis_charge_strong_sleep_consistent">Die Energie ist stark und dein Schlaf war beständig.</string>
-    <string name="today_synthesis_charge_strong_sleep_short">Die Energie ist stark, aber dein Schlaf war zu kurz.</string>
-    <string name="today_synthesis_depleted">Erschöpft</string>
-    <string name="today_synthesis_low">Niedrig</string>
     <string name="today_synthesis_no_metrics">Noch keine Messwerte. Importiere deinen WHOOP-Export oder trage dein Band.</string>
-    <string name="today_synthesis_peak">Spitze</string>
-    <string name="today_synthesis_steady">Stabil</string>
-    <string name="today_synthesis_strong">Stark</string>
     <string name="today_unit_bpm">bpm</string>
     <string name="today_unit_ms">ms</string>
     <string name="today_unit_rpm">Atemz./Min.</string>
@@ -2910,4 +2891,50 @@
         <item quantity="one">Letzte Woche gab es nur %1$d Tag mit Daten, daher sind die Änderungen zur Vorwoche grob und kein Trend.</item>
         <item quantity="other">Letzte Woche gab es nur %1$d Tage mit Daten, daher sind die Änderungen zur Vorwoche grob und kein Trend.</item>
     </plurals>
+    <string name="nav_vitals">Vitalwerte</string>
+    <string name="today_vitals_normal">%1$d/%2$d normal</string>
+    <string name="today_target_range">Ziel %1$s–%2$s</string>
+    <string name="today_see_all">Alle ansehen</string>
+    <string name="today_band_peak">Spitzenform</string>
+    <string name="today_band_balanced">Ausgeglichen</string>
+    <string name="today_band_rest">Ruhe empfohlen</string>
+    <string name="today_insight_ready">Dein Körper ist bereit für eine harte Einheit</string>
+    <string name="today_insight_steady">Du kannst trainieren, aber halte Reserven zurück</string>
+    <string name="today_insight_easy">Dein Körper braucht einen ruhigen Tag</string>
+    <string name="today_insight_on_target">Du liegst heute im Zielbereich</string>
+    <string name="today_insight_done">Für heute hast du genug getan</string>
+    <string name="today_insight_recovery">Die Erholung liegt bei %1$d%%.</string>
+    <string name="today_insight_recovery_sleep">Die Erholung liegt bei %1$d%% nach %2$s Schlaf.</string>
+    <string name="today_insight_strain_below">Die Belastung liegt bei %1$s, das Ziel ist %2$s–%3$s.</string>
+    <string name="today_insight_strain_inside">Die Belastung liegt bei %1$s, im Zielbereich %2$s–%3$s. Lass den Rest des Tages ruhig angehen.</string>
+    <string name="today_insight_strain_above">Die Belastung liegt bei %1$s, über dem Ziel von %2$s–%3$s. Komm zur Ruhe und geh früh schlafen.</string>
+    <string name="today_insight_strain_past">Die Belastung endete bei %1$s, das Ziel war %2$s–%3$s.</string>
+    <string name="checkin_title">Wie ist deine Energie?</string>
+    <string name="checkin_not_rated">Nicht bewertet</string>
+    <string name="checkin_energy_drained">Erschöpft</string>
+    <string name="checkin_energy_low">Niedrig</string>
+    <string name="checkin_energy_okay">Okay</string>
+    <string name="checkin_energy_good">Gut</string>
+    <string name="checkin_energy_great">Super</string>
+    <string name="checkin_unwell">Unwohl</string>
+    <string name="checkin_alcohol">Alkohol</string>
+    <string name="checkin_late_caffeine">Spätes Koffein</string>
+    <string name="checkin_travel">Reise</string>
+    <string name="checkin_note">Optional. Das ändert deine Werte nie.</string>
+    <string name="checkin_full_journal">Ganzes Tagebuch</string>
+    <string name="explore_metric_energy">Energie</string>
+    <string name="chart_range_hours">Std.</string>
+    <string name="chart_range_day">Tag</string>
+    <string name="chart_range_week">Woche</string>
+    <string name="chart_range_month">Monat</string>
+    <string name="chart_range_year">Jahr</string>
+    <string name="chart_range_hours_long">Letzte 24 Stunden</string>
+    <string name="chart_range_day_long">Letzte 7 Tage</string>
+    <string name="chart_range_week_long">Letzte 8 Wochen, Wochenmittel</string>
+    <string name="chart_range_month_long">Letzte 30 Tage</string>
+    <string name="chart_range_year_long">Letzte 12 Monate, Monatsmittel</string>
+    <string name="chart_range_heart_rate_24h">Herzfrequenz, letzte 24 Stunden</string>
+    <string name="chart_range_caption">%1$d Messwerte · %2$s</string>
+    <string name="chart_range_caption_old">%1$d Messwerte · nichts Aktuelles, endet %2$s</string>
+    <string name="chart_range_not_enough">Wähle einen anderen Zeitraum, um diesen Verlauf zu sehen.</string>
 </resources>

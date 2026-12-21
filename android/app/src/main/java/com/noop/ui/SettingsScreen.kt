@@ -2596,7 +2596,7 @@ fun SettingsScreen(
                             vm.syncNow()
                             Toast.makeText(
                                 context,
-                                "Re-scoring your recent nights over the ${if (it == HrvWindow.DEEP_SLEEP) "deep-sleep" else "whole-night"} window. Charge updates as soon as it's done.",
+                                "Re-scoring your recent nights over the ${if (it == HrvWindow.DEEP_SLEEP) "deep-sleep" else "whole-night"} window. Recovery updates as soon as it's done.",
                                 Toast.LENGTH_LONG,
                             ).show()
                         },
@@ -3499,7 +3499,7 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Filled.Favorite,
             title = uiString(R.string.l10n_settings_screen_charge_d4e1aee4),
-            blurb = "Charge is BioLog's daily readiness score, learned from your own HRV, resting heart rate and more over time. Your history stays.",
+            blurb = "Recovery is BioLog's daily readiness score, learned from your own HRV, resting heart rate and more over time. Your history stays.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -3648,7 +3648,7 @@ fun SettingsScreen(
                             vm.syncNow()
                             Toast.makeText(
                                 context,
-                                "Charge baseline reset. BioLog will re-learn it from tonight. Your history stays, and it takes a few nights to settle.",
+                                "Recovery baseline reset. BioLog will re-learn it from tonight. Your history stays, and it takes a few nights to settle.",
                                 Toast.LENGTH_LONG,
                             ).show()
                         },
@@ -4119,7 +4119,7 @@ private fun AccentCustomPicker(hex: String, onHexChange: (String) -> Unit) {
     // Seed HSV from the current hex once (the picker only mounts while Custom is selected).
     val seed = remember(Unit) {
         FloatArray(3).also {
-            val c = AccentColor.parseHex(hex, Color(0xFF149A78))
+            val c = AccentColor.parseHex(hex, Color(0xFFE11D48))
             android.graphics.Color.RGBToHSV(
                 (c.red * 255).roundToInt(), (c.green * 255).roundToInt(), (c.blue * 255).roundToInt(), it,
             )

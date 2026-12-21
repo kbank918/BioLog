@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -120,7 +119,7 @@ fun TrendsScreen(vm: AppViewModel) {
     // cards reveal it the whole way down, exactly like Today and the metric-detail screens.
     val skyBehindCards = remember { NoopPrefs.skyBehindCards(trendsCtx) }
 
-    var range by remember { mutableStateOf(TrendsRange.Quarter) }
+    var range by remember { mutableStateOf(ChartRange.MONTH) }
 
     // #710 , browse previous weeks in the Week-in-review digest. 0 = the week containing today; each step
     // back is one Mon–Sun week earlier, clamped so it never runs past the earliest day we hold. The Trends
@@ -158,9 +157,7 @@ fun TrendsScreen(vm: AppViewModel) {
         resolveMetric(days, range) { d -> sleepPerfByDay[d.day] }
     }
     val recAvg = recovery.values.averageOrNull()
-    val rangeSubtitle = range.days?.let { dayCount ->
-        stringResource(R.string.trends_trailing_days, dayCount)
-    } ?: stringResource(R.string.trends_all_history)
+    val rangeSubtitle = stringResource(range.longRes)
 
     LazyScreenScaffold(
         title = stringResource(R.string.nav_trends),
@@ -201,19 +198,13 @@ fun TrendsScreen(vm: AppViewModel) {
                 modifier = Modifier.staggeredAppear(index = 1),
                 verticalArrangement = Arrangement.spacedBy(Metrics.space8),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SegmentedPillControl(
-                        items = TrendsRange.entries.toList(),
-                        selection = range,
-                        label = { it.label },
-                        onSelect = { range = it },
-                    )
-                    Spacer(Modifier.weight(1f))
-                    TrendsRangeCaption(range = range, fullSubtitle = rangeSubtitle)
-                }
+                SegmentedPillControl(
+                    items = ChartRange.entries.filter { it != ChartRange.HOURS },
+                    selection = range,
+                    label = { uiString(it.labelRes) },
+                    onSelect = { range = it },
+                    adaptsToAvailableWidth = true,
+                )
                 Text(
                     recovery.caption,
                     style = NoopType.footnote,
@@ -267,7 +258,7 @@ fun TrendsScreen(vm: AppViewModel) {
                     stringResource(R.string.trends_avg) to (recAvg?.let { "${it.roundToInt()}" } ?: EM_DASH),
                     stringResource(R.string.trends_peak) to (recovery.values.maxOrNull()?.let { "${it.roundToInt()}" } ?: EM_DASH),
                     stringResource(R.string.trends_low) to (recovery.values.minOrNull()?.let { "${it.roundToInt()}" } ?: EM_DASH),
-                    stringResource(R.string.trends_days) to "${recovery.values.size}",
+                    stringResource(R.string.trends_days) to "${recovery.days}",
                 ),
             )
         }
@@ -321,7 +312,7 @@ fun TrendsScreen(vm: AppViewModel) {
         // --- Recovery history strip (stands in for the macOS YearHeatStrip) ---
         item {
             Column(modifier = Modifier.staggeredAppear(index = 6)) {
-                RecoveryHistoryCard(days = days, range = range)
+                RecoveryHistoryCard(days = days)
             }
         }
 
@@ -552,123 +543,41 @@ private fun PipScoreRow(
     }
 }
 
-// MARK: - Range control model (ported from TrendsView.Range)
-
-/** W(7) / M(30) / 3M(90) / 6M(180) / 1Y(365) / ALL. */
-private enum class TrendsRange(val days: Int?, val label: String, val longName: String) {
-    Week(7, "W", "week"),
-    Month(30, "M", "month"),
-    Quarter(90, "3M", "3 months"),
-    Half(180, "6M", "6 months"),
-    Year(365, "1Y", "year"),
-    All(null, "ALL", "all history");
-
-    /** This range plus every LARGER range, ascending , the auto-expand search order. */
-    val widening: List<TrendsRange>
-        get() = entries.dropWhile { it != this }
-}
-
-@Composable
-private fun TrendsRangeCaption(range: TrendsRange, fullSubtitle: String) {
-    val days = range.days
-    if (days == null) {
-        Overline(fullSubtitle, color = Palette.textTertiary)
-    } else {
-        // Keep both lines leading-aligned while the row's weighted spacer pins this
-        // intrinsic-width column to the shared trailing content edge.
-        Column(
-            modifier = Modifier.clearAndSetSemantics {
-                contentDescription = fullSubtitle
-            },
-            horizontalAlignment = Alignment.Start,
-        ) {
-            Overline(stringResource(R.string.trends_trailing), color = Palette.textTertiary)
-            Overline(
-                pluralStringResource(R.plurals.trends_n_days, days, days),
-                color = Palette.textTertiary,
-            )
-        }
-    }
-}
-
-// MARK: - Resolved metric (mirrors TrendsView.ResolvedMetric / resolve)
-
-/** A metric's window: its plotted values + the day-string of each point, the range it
- *  resolved to, whether the selection was widened to find data, and the caption to show. */
+/** One metric's window: its chart points with their axis labels, and how many [days] of readings they hold.
+ *  [widened] is true when nothing is recent and the window ends on the newest reading instead of today. */
 private data class ResolvedMetric(
     val values: List<Double>,
     val dates: List<String>,
-    val effective: TrendsRange,
+    val days: Int,
     val widened: Boolean,
     val caption: String,
 )
 
-/**
- * Walk the widening order once: take the smallest range ≥ selected whose window holds
- * ≥1 non-null point for [value]; if none do, fall back to ALL. Windows are taken
- * relative to the LATEST recorded day, exactly like the macOS `days(for:)`.
- */
+/** Window on the phone's date, so an old import cannot pass for this month (#23). When that window is empty
+ *  the same span is shown ending at the newest reading, and the caption says so. */
 private fun resolveMetric(
     days: List<DailyMetric>,
-    selected: TrendsRange,
+    range: ChartRange,
     value: (DailyMetric) -> Double?,
 ): ResolvedMetric {
-    for (r in selected.widening) {
-        val pts = windowPoints(days, r, value)
-        if (pts.isNotEmpty()) {
-            return ResolvedMetric(
-                values = pts.map { it.second },
-                dates = pts.map { it.first },
-                effective = r,
-                widened = r != selected,
-                caption = caption(pts.size, r, selected),
-            )
-        }
-    }
-    val pts = windowPoints(days, TrendsRange.All, value)
+    val all = days.mapNotNull { d -> value(d)?.let { d.day to it } }
+    fun window(latest: LocalDate) = range.start(latest).toString().let { from -> all.filter { it.first >= from } }
+    val recent = window(LocalDate.now())
+    val newest = all.lastOrNull()?.first?.let(::parseDay)
+    val widened = recent.isEmpty() && newest != null
+    val shown = if (widened) window(newest!!) else recent
+    val points = range.points(shown)
     return ResolvedMetric(
-        values = pts.map { it.second },
-        dates = pts.map { it.first },
-        effective = TrendsRange.All,
-        widened = TrendsRange.All != selected,
-        caption = caption(pts.size, TrendsRange.All, selected),
+        values = points.map { it.second },
+        dates = points.map { range.axisLabel(it.first) },
+        days = shown.size,
+        widened = widened,
+        caption = if (widened) {
+            uiString(R.string.chart_range_caption_old, shown.size, ChartRange.DAY.axisLabel(newest.toString()))
+        } else {
+            uiString(R.string.chart_range_caption, shown.size, uiString(range.longRes))
+        },
     )
-}
-
-/**
- * Non-null metric points (day, value) within [range]'s trailing window, taken relative to
- * the latest recorded day (oldest → newest). `days` is the full oldest-first history. A null
- * `range.days` (ALL) returns every non-null point. The day string is carried alongside each
- * value so the chart can draw a real date X-axis.
- */
-private fun windowPoints(
-    days: List<DailyMetric>,
-    range: TrendsRange,
-    value: (DailyMetric) -> Double?,
-): List<Pair<String, Double>> {
-    if (days.isEmpty()) return emptyList()
-    val sliced = when (val n = range.days) {
-        null -> days
-        // Trailing N CALENDAR days ending today , anchored to the phone's date, NOT the last N rows
-        // (which on a stale import made months-old data fill the W/M/3M windows, looking current , #23).
-        // ISO yyyy-MM-dd sorts chronologically. Empty short windows auto-widen via resolveMetric, so old
-        // imports surface under a wider range / All history rather than masquerading as recent.
-        else -> {
-            val cutoff = LocalDate.now().minusDays((n - 1).toLong()).toString()
-            days.filter { it.day >= cutoff }
-        }
-    }
-    return sliced.mapNotNull { d -> value(d)?.let { d.day to it } }
-}
-
-/** Caption text, mirroring TrendsView.caption(count:eff:). */
-private fun caption(count: Int, eff: TrendsRange, selected: TrendsRange): String {
-    val unit = if (count == 1) "reading" else "readings"
-    return if (eff != selected) {
-        "$count $unit · sparse , widened to ${eff.longName}"
-    } else {
-        "$count $unit · ${selected.longName}"
-    }
 }
 
 // MARK: - ChartCard , the uniform fixed-height trend card
@@ -783,18 +692,16 @@ private fun ChartCard(
 private fun HeadlineVessel(value: Double, tint: Color) {
     val diameter = 44.dp
     Box(modifier = Modifier.size(diameter), contentAlignment = Alignment.Center) {
-        LiquidVessel(
+        RingGauge(
             value = (value / 100.0).coerceIn(0.0, 1.0),
             tint = tint,
-            animated = true,
             modifier = Modifier.size(diameter),
         )
         CountUpText(
             value = value,
             format = { "${it.roundToInt()}" },
-            style = NoopType.number(17f, weight = FontWeight.Bold)
-                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-            color = Color.White,
+            style = NoopType.number(17f, weight = FontWeight.Bold),
+            color = Palette.textPrimary,
             modifier = Modifier.clearAndSetSemantics {},
         )
     }
@@ -803,7 +710,8 @@ private fun HeadlineVessel(value: Double, tint: Color) {
 /** A TrendChip for a window's period change , green/rose by whether the move is good for THIS metric. */
 @Composable
 private fun ChangeChip(change: Double?, higherIsBetter: Boolean?, fmt: (Double) -> String) {
-    if (change == null || kotlin.math.abs(change) <= 0.0001) return
+    // A move that rounds to zero has no direction to colour.
+    if (change == null || fmt(kotlin.math.abs(change)).toDoubleOrNull() == 0.0) return
     val sign = if (change >= 0) "+" else "−"
     val deltaText = uiString(R.string.l10n_trends_screen_sign_fmt_kotlin_math_abs_change_9ad2f71e, sign, fmt(kotlin.math.abs(change)))
     val color = when (higherIsBetter) {
@@ -812,7 +720,7 @@ private fun ChangeChip(change: Double?, higherIsBetter: Boolean?, fmt: (Double) 
     }
     // Parity with iOS #967 (fix(trends): label change indicators): a "Trend" overline above the delta chip
     // so it reads as a labeled statistic beside the ChartFooter columns instead of an unlabeled pill at the
-    // card edge. Mirrors the sibling TrendsRangeCaption's leading-aligned Overline stack + merged a11y
+    // card edge. Overline stack + merged a11y
     // announcement ("Trend: +5") so TalkBack reads it as one statistic, not two.
     val trendLabel = stringResource(R.string.trends_trend)
     // A11y announces the label + delta as ONE statistic ("Trend: +5"), in natural case (not the visible
@@ -971,7 +879,7 @@ private fun prettyAxisDate(day: String?): String =
  */
 @Composable
 internal fun TrendHostCard(card: HostedCard, days: List<DailyMetric>, effortScale: EffortScale) {
-    val range = TrendsRange.Month
+    val range = ChartRange.MONTH
     when (card) {
         HostedCard.TREND_HRV -> MetricTrendCard(
             title = stringResource(R.string.trends_hrv_full), unit = "ms",
@@ -1078,23 +986,9 @@ private fun ChartFooter(items: List<Pair<String, String>>) {
  * Always shows at least a full year of context, like the macOS strip.
  */
 @Composable
-private fun RecoveryHistoryCard(days: List<DailyMetric>, range: TrendsRange) {
-    // PERF (#scroll-jank): memoise the window slice + recovery extraction on (days, range) so the
-    // 800+-day takeLast + mapNotNull don't re-run on every recomposition (e.g. the staggered-appear
-    // animation frames that drive this whole strip). Same span rule, same values, same order , purely
-    // skips redundant re-slicing. NOTE: the bars are NOT caller-downsampled , BarChart already mean-
-    // bucket-downsamples internally to ~one bar per horizontal pixel (pixel-identical), so a second,
-    // coarser caller-side bucket (e.g. ≤180) would visibly widen the bars and is deliberately avoided.
-    val recovery = remember(days, range) {
-        // Always show at least a year; expand to all history on ALL.
-        val span = (range.days ?: days.size).coerceAtLeast(365)
-        days.takeLast(span).mapNotNull { it.recovery }
-    }
-    val title = if (range == TrendsRange.All && days.size > 365) {
-        "Charge , all history"
-    } else {
-        "Charge , past year"
-    }
+private fun RecoveryHistoryCard(days: List<DailyMetric>) {
+    val recovery = remember(days) { days.takeLast(365).mapNotNull { it.recovery } }
+    val title = "Recovery, past year"
 
     NoopCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

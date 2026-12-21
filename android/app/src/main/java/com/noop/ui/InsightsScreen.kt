@@ -106,7 +106,7 @@ private enum class Outcome(
     val format: (Double) -> String,
 ) {
     Recovery(
-        label = uiString(R.string.l10n_insights_screen_charge_d4e1aee4), outcomeName = "Charge", higherIsBetter = true, domain = DomainTheme.Charge,
+        label = uiString(R.string.l10n_insights_screen_charge_d4e1aee4), outcomeName = "Recovery", higherIsBetter = true, domain = DomainTheme.Charge,
         pick = { d, _ -> d.recovery }, format = { "${it.roundToInt()}%" },
     ),
     Hrv(
@@ -114,7 +114,7 @@ private enum class Outcome(
         pick = { d, _ -> d.avgHrv }, format = { "${it.roundToInt()} ms" },
     ),
     Sleep(
-        label = uiString(R.string.l10n_insights_screen_rest_b79e5f48), outcomeName = "Rest", higherIsBetter = true, domain = DomainTheme.Rest,
+        label = uiString(R.string.l10n_insights_screen_rest_b79e5f48), outcomeName = "Sleep", higherIsBetter = true, domain = DomainTheme.Rest,
         pick = { d, restByDay -> restByDay[d.day] }, format = { "${it.roundToInt()}%" },
     ),
     Rhr(
@@ -702,7 +702,7 @@ private fun ActivityCostCard(cost: com.noop.analytics.ActivityCost) {
                     modifier = Modifier.weight(1f),
                     label = uiString(R.string.l10n_insights_screen_next_morning_61d1ea83),
                     value = "${cost.meanNextMorning.roundToInt()}",
-                    caption = "Charge · $pointsLabel pts",
+                    caption = "Recovery · $pointsLabel pts",
                     accent = accent,
                 )
                 StatTile(
@@ -1125,11 +1125,10 @@ private fun ActiveExperimentCard(
             // `snapshot.progress` in the accent tint. Static (animated = false) — a scrolling explorer must
             // not carry a live Canvas clock. Same fraction, same tint, same accessibility label as the
             // hand-drawn track it replaces.
-            LiquidTube(
+            BarGauge(
                 frac = snapshot.progress.toDouble(),
                 tint = Palette.accent,
                 height = 6.dp,
-                animated = false,
                 modifier = Modifier
                     .fillMaxWidth()
                     .semantics {
@@ -1617,7 +1616,7 @@ private fun computeRelationships(model: InsightModel): List<Relationship> {
     pearsonAligned(series(Outcome.Hrv), series(Outcome.Recovery))?.let { (r, n) ->
         out.add(
             Relationship(
-                "hrv-rec", "HRV ↔ Charge",
+                "hrv-rec", "HRV ↔ Recovery",
                 "Heart-rate variability as the engine behind your charge score.", r, n,
             ),
         )
@@ -1625,7 +1624,7 @@ private fun computeRelationships(model: InsightModel): List<Relationship> {
     pearsonAligned(series(Outcome.Sleep), series(Outcome.Recovery))?.let { (r, n) ->
         out.add(
             Relationship(
-                "sleep-rec", "Rest ↔ Charge",
+                "sleep-rec", "Sleep ↔ Recovery",
                 "How closely a good night tracks next-morning charge.", r, n,
             ),
         )
@@ -1633,7 +1632,7 @@ private fun computeRelationships(model: InsightModel): List<Relationship> {
     pearsonAligned(series(Outcome.Rhr), series(Outcome.Recovery))?.let { (r, n) ->
         out.add(
             Relationship(
-                "rhr-rec", "Resting HR ↔ Charge",
+                "rhr-rec", "Resting HR ↔ Recovery",
                 "A lower resting heart rate usually means a higher charge.", r, n,
             ),
         )
@@ -1641,7 +1640,7 @@ private fun computeRelationships(model: InsightModel): List<Relationship> {
     pearsonLagged(series(Outcome.Recovery), lagDays = 1)?.let { (r, n) ->
         out.add(
             Relationship(
-                "rec-lag", "Charge → Next-day charge",
+                "rec-lag", "Recovery → Next-day recovery",
                 "How much one day's charge carries into the next.", r, n,
             ),
         )

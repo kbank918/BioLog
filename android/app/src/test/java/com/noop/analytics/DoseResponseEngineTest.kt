@@ -31,7 +31,7 @@ class DoseResponseEngineTest {
         assertTrue(r.priorDominated)
         assertFalse(r.contradictsPrior)
         assertEquals(ScoreConfidence.CALIBRATING, r.confidence)
-        assertEquals("Charge", r.outcome)
+        assertEquals("Recovery", r.outcome)
     }
 
     // shrinkage weight w = n/(n+k) is exact at the boundary n = k

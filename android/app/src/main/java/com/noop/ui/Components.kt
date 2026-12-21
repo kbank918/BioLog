@@ -1,5 +1,6 @@
 package com.noop.ui
 
+import androidx.compose.foundation.layout.aspectRatio
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.RepeatMode
@@ -126,9 +127,9 @@ object CardAppearance {
 }
 
 fun Modifier.frostedCardSurface(
-    tint: Color? = null,
+    // shortcut: ignored since cards went plain white/slate, remove it with the callers that still pass one.
+    @Suppress("UNUSED_PARAMETER") tint: Color? = null,
     cornerRadius: Dp = Metrics.cardRadius,
-    washStrength: Float = 1f,
 ): Modifier = composed {
     // "Card transparency" setting: scale the whole glass surface (fill + border + wash) by the user's
     // opacity so cards fade toward the background. Reading the reactive value here makes the slider
@@ -139,7 +140,10 @@ fun Modifier.frostedCardSurface(
         // off the warm-paper canvas with a soft drop shadow — the hairline alone is too faint on paper.
         .then(
             if (Palette.isLight)
-                Modifier.shadow(elevation = (6f * op).dp, shape = RoundedCornerShape(cornerRadius), clip = false)
+                Modifier.shadow(
+                    elevation = (8f * op).dp, shape = RoundedCornerShape(cornerRadius), clip = false,
+                    ambientColor = Color(0x140F172A), spotColor = Color(0x1F0F172A),
+                )
             else Modifier
         )
         .drawBehind {
@@ -148,33 +152,8 @@ fun Modifier.frostedCardSurface(
             val fill = Palette.surfaceRaised.copy(alpha = Palette.surfaceRaised.alpha * op)
             val border = Palette.hairline.copy(alpha = Palette.hairline.alpha * op)
 
-            if (tint == null) {
-                // NEUTRAL card (iOS FrostedCardSurface tint == nil): a FLAT raised surface — no vertical
-                // bevel gradient, no accent wash, and a PLAIN hairline border (no accent bias).
-                drawRoundRect(color = fill, cornerRadius = corner)
-                drawRoundRect(color = border, cornerRadius = corner, style = Stroke(width = 1.dp.toPx()))
-            } else {
-                // TINTED card (iOS parity, 2026-06-23 "synthesis has the old blue style"): a FLAT raised
-                // surface — the SAME WHOOP grey as the neutral card, NO navy bevel gradient — carrying only
-                // a whisper of the domain tint as a diagonal hue wash so it stays in the grey family.
-                // 1) Flat raised fill — identical to the neutral card.
-                drawRoundRect(color = fill, cornerRadius = corner)
-                // 2) Faint diagonal accent hue wash over the flat fill (matches iOS FrostedCardSurface ~0.05).
-                drawRoundRect(
-                    brush = Brush.linearGradient(
-                        colorStops = arrayOf(
-                            0.0f to tint.copy(alpha = 0.05f * washStrength * op),
-                            0.5f to tint.copy(alpha = 0.015f * washStrength * op),
-                            1.0f to Color.Transparent,
-                        ),
-                        start = Offset(0f, 0f),
-                        end = Offset(size.width, size.height),
-                    ),
-                    cornerRadius = corner,
-                )
-                // 3) Plain 1px hairline (no accent bias) — matches the neutral card.
-                drawRoundRect(color = border, cornerRadius = corner, style = Stroke(width = 1.dp.toPx()))
-            }
+            drawRoundRect(color = fill, cornerRadius = corner)
+            drawRoundRect(color = border, cornerRadius = corner, style = Stroke(width = 1.dp.toPx()))
         }
 }
 
@@ -651,7 +630,7 @@ fun <T> SegmentedPillControl(
     enabled: (T) -> Boolean = { true },
     accessibilityLabel: String? = null,
 ) {
-    val outerShape = RoundedCornerShape(50)
+    val outerShape = RoundedCornerShape(14.dp)
     val scrollsForLargeText = adaptsToAvailableWidth && LocalDensity.current.fontScale > 1f
     val usesEqualWidth = adaptsToAvailableWidth && !scrollsForLargeText
     val rangeScrollState = rememberScrollState()
@@ -665,10 +644,9 @@ fun <T> SegmentedPillControl(
             .then(if (accessibilityLabel != null) Modifier.semantics { contentDescription = accessibilityLabel } else Modifier)
             .then(if (scrollsForLargeText) Modifier.horizontalScroll(rangeScrollState) else Modifier)
             .then(if (usesEqualWidth) Modifier.fillMaxWidth() else Modifier)
-            .height(36.dp)
+            .height(44.dp)
             .clip(outerShape)
             .background(Palette.surfaceInset)
-            .border(1.dp, Palette.hairline, outerShape)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -676,13 +654,10 @@ fun <T> SegmentedPillControl(
         items.forEach { item ->
             val selected = item == selection
             val itemEnabled = enabled(item)
-            // Selected segment is SELECTION CHROME → follows the accent: a gold gradient + gold-deep ink
-            // on dark; a flat blue accent + white ink on light (so light selection matches the blue
-            // chrome, not gold). Unselected stays clear with tertiary text; disabled dims further.
-            val pillShape = RoundedCornerShape(50)
+            // The selected segment is a raised neutral chip, so colour stays reserved for the data.
+            val pillShape = RoundedCornerShape(11.dp)
             val pillBg = if (selected) {
-                if (Palette.isLight) Modifier.background(Palette.accent, pillShape)
-                else Modifier.background(Brush.linearGradient(*Palette.goldGradient.toTypedArray()), pillShape)
+                Modifier.background(if (Palette.isLight) Palette.surfaceRaised else Color(0xFF3B455A), pillShape)
             } else {
                 Modifier
             }
@@ -710,8 +685,7 @@ fun <T> SegmentedPillControl(
                     maxLines = if (adaptsToAvailableWidth) 1 else Int.MAX_VALUE,
                     overflow = if (adaptsToAvailableWidth) TextOverflow.Ellipsis else TextOverflow.Clip,
                     color = when {
-                        selected && Palette.isLight -> androidx.compose.ui.graphics.Color.White
-                        selected -> Palette.goldDeepText
+                        selected -> Palette.textPrimary
                         !itemEnabled -> Palette.textTertiary.copy(alpha = 0.45f)
                         else -> Palette.textTertiary
                     },
@@ -977,6 +951,29 @@ fun BevelGauge(
 fun glowRingCenterTextStyle(diameter: Dp, color: Color = Palette.textPrimary): TextStyle =
     TextStyle(fontWeight = FontWeight.Bold, fontSize = (diameter.value * 0.36f).sp, color = color)
 
+/** A flat ring filled to [value] (0..1): the app's one circular gauge. The caller draws the number over it. */
+@Composable
+fun RingGauge(value: Double?, tint: Color, modifier: Modifier = Modifier) {
+    val track = Palette.textPrimary.copy(alpha = 0.10f)
+    Canvas(modifier = modifier.aspectRatio(1f)) {
+        val stroke = Stroke(width = size.minDimension * 0.10f, cap = StrokeCap.Round)
+        val topLeft = Offset(stroke.width / 2f, stroke.width / 2f)
+        val arc = Size(size.width - stroke.width, size.height - stroke.width)
+        drawArc(track, 0f, 360f, false, topLeft, arc, style = stroke)
+        val sweep = (value ?: 0.0).coerceIn(0.0, 1.0).toFloat() * 360f
+        // A zero-length round-capped arc still draws a dot.
+        if (sweep > 0.5f) drawArc(tint, -90f, sweep, false, topLeft, arc, style = stroke)
+    }
+}
+
+/** A flat rounded progress bar filled to [frac] (0..1). */
+@Composable
+fun BarGauge(frac: Double, tint: Color, modifier: Modifier = Modifier, height: Dp = 10.dp) {
+    Box(modifier = modifier.height(height).clip(CircleShape).background(Palette.surfaceInset)) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(frac.coerceIn(0.0, 1.0).toFloat()).clip(CircleShape).background(tint))
+    }
+}
+
 @Composable
 fun GlowRing(
     fraction: Float,
@@ -1104,7 +1101,8 @@ fun GlowRing(
         if (showsLabel) {
             Text(
                 text = format(animValue.toDouble()),
-                style = glowRingCenterTextStyle(diameter),
+                // Four characters ("14.9") at full size touch the ring.
+                style = glowRingCenterTextStyle(if (format(value).length > 3) diameter * 0.8f else diameter),
                 maxLines = 1,
             )
         }
@@ -1135,8 +1133,6 @@ fun RecoveryRing(
         // plus the solid gold core dot + micro NOOP wordmark that mark the recovery hero.
         startDeg = -90f,
         spanDeg = 288f,
-        coreDot = Palette.gold,
-        wordmark = "BioLog",
         modifier = modifier,
     )
 }
