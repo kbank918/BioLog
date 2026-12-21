@@ -250,11 +250,6 @@ object NoopPrefs {
     const val NAME = "noop_prefs"
     const val KEY_ONBOARDED = "noop.onboarded"
     const val KEY_LAST_SEEN_CHANGELOG = "noop.lastSeenChangelogVersion"
-    /** Terms-of-use version the user last accepted. Empty until the first-run gate is accepted; a
-     *  material terms change bumps [Terms.CURRENT_VERSION] and re-prompts. Mirrors macOS @AppStorage. */
-    const val KEY_ACCEPTED_TERMS_VERSION = "noop.acceptedTermsVersion"
-    /** ISO-8601 timestamp of the last terms acceptance — the on-device consent record (version + when). */
-    const val KEY_ACCEPTED_TERMS_AT = "noop.acceptedTermsAt"
 
     /** "Keep connected in the background", drives [com.noop.ble.WhoopConnectionService]. Default on. */
     const val KEY_BACKGROUND_CONNECTION = "noop.backgroundConnection"
@@ -1592,7 +1587,7 @@ fun NoopRoot() {
 
     // #267: app-wide "came to foreground" hook, mirrors the iOS/macOS scenePhase == .active trigger.
     // requestSync(FOREGROUND) is a safe no-op when nothing's connected/bonded yet (e.g. during
-    // onboarding), so this is placed above the onboarding/terms gates rather than duplicated below them.
+    // onboarding), so this is placed above the onboarding gate rather than duplicated below it.
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.DisposableEffect(lifecycleOwner, appViewModel) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -1616,22 +1611,6 @@ fun NoopRoot() {
     // bell in the Today header surfaces it; the inbox row deep-links to the full changelog read.
     LaunchedEffect(onboarded) {
         if (onboarded) UpdateStore.from(context).seedWhatsNewIfNeeded()
-    }
-
-    // Terms acknowledgment gate, over EVERYTHING (before onboarding/pairing/Bluetooth) until the
-    // current terms version is accepted; re-appears if the terms materially change. (clickwrap)
-    var acceptedTerms by remember {
-        mutableStateOf(prefs.getString(NoopPrefs.KEY_ACCEPTED_TERMS_VERSION, "") ?: "")
-    }
-    if (acceptedTerms != Terms.CURRENT_VERSION) {
-        TermsGateScreen(onAccept = {
-            prefs.edit()
-                .putString(NoopPrefs.KEY_ACCEPTED_TERMS_VERSION, Terms.CURRENT_VERSION)
-                .putString(NoopPrefs.KEY_ACCEPTED_TERMS_AT, java.time.Instant.now().toString())
-                .apply()
-            acceptedTerms = Terms.CURRENT_VERSION
-        })
-        return
     }
 
     if (!onboarded) {

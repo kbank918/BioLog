@@ -68,16 +68,16 @@ import kotlin.math.min
  *
  * SELF-CONTAINED: the screen takes the engine results (NightRhythmSummary + per-window
  * WindowResults) as params. It does NOT touch AppViewModel. The consent record is a local
- * SharedPreferences flag (mirroring TermsGate), so the feature is OFF by default and only
+ * SharedPreferences flag, so the feature is OFF by default and only
  * shows after the user reads the experimental, non-diagnostic disclaimer and ticks the
  * un-pre-checked box. Central wiring (Wave 3) mounts it as an experimental item under
  * Settings / Health behind this gate.
  */
 
-// ── Consent record (local, version-stamped — mirrors Terms) ──────────────────────────────
+// ── Consent record (local, version-stamped) ──────────────────────────────
 
 /**
- * On-device consent record for the experimental Rhythm visualization. Mirrors the [Terms]
+ * On-device consent record for the experimental Rhythm visualization. Same shape as the old terms
  * clickwrap: a CURRENT version is stored once the user accepts; bumping it on a material
  * change to the disclaimer re-prompts. Nothing shows until accepted. Default OFF. Mirrors
  * macOS `RhythmConsent`.
@@ -126,7 +126,7 @@ object RhythmConsent {
     )
 }
 
-// ── Consent gate (clickwrap — mirrors TermsGateScreen) ───────────────────────────────────
+// ── Consent gate (clickwrap) ───────────────────────────────────
 
 /**
  * Feature-specific consent gate, shown the FIRST time the user enables the Rhythm
