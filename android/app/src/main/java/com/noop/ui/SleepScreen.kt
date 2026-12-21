@@ -1290,7 +1290,7 @@ private fun RestHero(score: Double?, asleepMin: Double?, source: String, overlin
                         Text(uiString(R.string.l10n_sleep_screen_asleep_last_night_b969b068), style = NoopType.subhead, color = Palette.textSecondary)
                     }
                 }
-                SourceBadge(text = source, tint = Palette.restColor)
+                ScoreSourceBadge(text = source, tint = Palette.restColor)
             }
         }
     }
@@ -1872,7 +1872,7 @@ private fun MainSleepFooter(
     var showWhy by remember(main.startTs) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.space10)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SourceBadge(text = sourceText, tint = sourceTint)
+            ScoreSourceBadge(text = sourceText, tint = sourceTint)
             Spacer(Modifier.weight(1f))
             if (reason != null) {
                 Row(

@@ -1447,7 +1447,7 @@ private fun SessionRow(
         )
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             val (srcLabel, srcTint) = row.sourceBadge
-            SourceBadge(srcLabel, tint = srcTint)
+            ScoreSourceBadge(srcLabel, tint = srcTint)
         }
         // #64: hide the per-row ••• menu in selection mode (the toolbar owns the actions there); keep a
         // 32dp spacer so the Src column stays aligned with the header.
@@ -1516,7 +1516,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                     Text(dateLabel(row.startTs), style = NoopType.footnote, color = Palette.textTertiary)
                 }
                 val (srcLabel, srcTint) = row.sourceBadge
-                SourceBadge(srcLabel, tint = srcTint)
+                ScoreSourceBadge(srcLabel, tint = srcTint)
             }
             CardDivider()
             DetailRow("Time", timeRangeLabel(row.startTs, row.endTs))
@@ -2607,7 +2607,7 @@ private val WorkoutRow.sourceBadge: Pair<String, Color>
         WorkoutSource.ACTIVITY_FILE -> "FILE" to Palette.metricAmber // imported GPX / TCX / FIT
         else -> when (workoutSourceLabel(deviceId, source)) {
             "HC" -> "HC" to Palette.metricPurple
-            "Whoop" -> "WHP" to Palette.accent
+            "Whoop" -> "WHOOP" to Palette.accent // not drawn, see ScoreSourceBadge
             else -> "APL" to Palette.metricCyan
         }
     }

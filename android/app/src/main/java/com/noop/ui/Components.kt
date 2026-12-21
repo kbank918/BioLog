@@ -426,6 +426,12 @@ fun SourceBadge(text: String, tint: Color = Palette.accent, modifier: Modifier =
     }
 }
 
+/** Where a score came from. WHOOP is the normal source here, so only the exceptions get a badge. */
+@Composable
+fun ScoreSourceBadge(text: String, tint: Color, modifier: Modifier = Modifier) {
+    if (!text.equals("WHOOP", ignoreCase = true)) SourceBadge(text, tint, modifier)
+}
+
 // MARK: - TrendChip — a small tinted delta pill with a direction arrow.
 //
 // A compact trend pill: an up/down/flat arrow + the delta text, tinted to [color].

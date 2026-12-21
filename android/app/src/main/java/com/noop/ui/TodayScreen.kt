@@ -3041,7 +3041,7 @@ private fun ScoreHeroRow(
             }
         }
         if (heroSourceLabel != null) {
-            SourceBadge(
+            ScoreSourceBadge(
                 text = heroSourceLabel,
                 tint = Palette.textSecondary,
                 modifier = Modifier
