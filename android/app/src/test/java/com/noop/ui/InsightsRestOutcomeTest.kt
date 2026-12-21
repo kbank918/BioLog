@@ -111,7 +111,8 @@ class InsightsRestOutcomeTest {
             }
         } as WhoopDao
 
-        val expected = RestScorer.restFromDaily(derived)
+        // This fork: a derived night is scored against its own WHOOP-style need, not a flat 8 h.
+        val expected = com.noop.analytics.WhoopSleepModel.rest(derived, listOf(derived))
         assertNotNull(expected)
         assertTrue("derived Rest must be on the 0–100 scale, got $expected", expected!! > 1.5)
         assertEquals(

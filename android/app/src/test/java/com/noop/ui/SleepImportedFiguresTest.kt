@@ -162,8 +162,9 @@ class SleepImportedFiguresTest {
         assertEquals(410.0 / 447.54 * 100.0, m.hoursVsNeeded.latest!!, 1e-9)
         // The debt tile reads ASLEEP too: 9.54 carried into night 2, shown at ledger precision, never from in-bed time.
         assertEquals(9.5, m.sleepDebt.latest!!, 1e-9)
-        // The debt TILE and the LEDGER show the same figure.
-        assertEquals(9.5, -m.sleepDebtLedger.balanceMin, 1e-9)
+        // The LEDGER is tonight's: night 2's own shortfall carried on, 0.53 x (447.54 - 410) = 19.9.
+        assertEquals(19.9, -m.sleepDebtLedger.balanceMin, 1e-9)
+        assertEquals(438.0 + 0.53 * 37.54, m.sleepDebtLedger.needMin, 1e-9)
     }
 
     /** A passed session must give the SAME tiles/ledger as no session — there is no display-time

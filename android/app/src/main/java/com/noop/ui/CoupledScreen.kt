@@ -47,7 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.Baselines
 import com.noop.analytics.ChargeBaselines
 import com.noop.analytics.ReadinessEngine
-import com.noop.analytics.RestScorer
+import com.noop.analytics.WhoopSleepModel
 import com.noop.data.DailyMetric
 import com.noop.data.SleepSession
 import java.text.SimpleDateFormat
@@ -171,8 +171,9 @@ fun CoupledScreen(
 
     // Sleep performance %: the imported figure when the export carried one, else the resolved Rest composite
     // (RestScorer.restFromDaily), the SAME single source of truth the Today Rest score + Sleep graph read.
+    val napMinByDay = remember(sleeps, habitualMidsleepSec) { napSleepMinutesByDay(sleeps, habitualMidsleepSec) }
     val sleepPerformance = todayRow?.let { d ->
-        importedPerf[d.day] ?: RestScorer.restFromDaily(d, sleepNeedHours = sleepNeedForDay(d, days, emptyMap()) / 60.0)
+        importedPerf[d.day] ?: WhoopSleepModel.rest(d, days, napMinByDay)
     }
 
     // On-device readiness, computed EXACTLY as Today does, so the one-word pill matches the home screen.
@@ -237,7 +238,7 @@ fun CoupledScreen(
         SleepCard(
             sleepPerformance = sleepPerformance,
             asleepMin = todayRow?.totalSleepMin,
-            needMin = sleepNeedForDay(todayRow, days, importedNeed),
+            needMin = sleepNeedForDay(todayRow, days, importedNeed, napMinByDay),
             bedWakeSpan = bedWakeSpan(sleeps, habitualMidsleepSec, ClockPrefs.uses24Hour(LocalContext.current)),
             onOpenSleep = onOpenSleep,
         )
@@ -662,9 +663,11 @@ internal fun strainBandWord(fraction: Double): String = when {
  * need the Sleep tab's debt and "hours vs needed" use (`RestScorer.personalizedNeedHours`, the iOS
  * `SleepModel.debtNeedMin` twin), so both screens state the same need for the same night.
  */
-private fun sleepNeedForDay(day: DailyMetric?, days: List<DailyMetric>, importedNeed: Map<String, Double>): Double {
+private fun sleepNeedForDay(
+    day: DailyMetric?, days: List<DailyMetric>, importedNeed: Map<String, Double>, napMinByDay: Map<String, Double>,
+): Double {
     day?.day?.let { key -> importedNeed[key]?.takeIf { it > 0 }?.let { return it } }
-    return day?.day?.let { com.noop.analytics.WhoopSleepModel.run(days)[it]?.needMin } ?: debtNeedMin(days)
+    return day?.day?.let { WhoopSleepModel.run(days, napMinByDay)[it]?.needMin } ?: debtNeedMin(days)
 }
 
 /**

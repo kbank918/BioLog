@@ -717,7 +717,7 @@ fun SleepScreen(
                     // ◀/▶-navigated night instead of freezing on the full-history latest. When no night
                     // resolves but history exists (#940), keep the old "real data over a zeroed gauge"
                     // fallback to the latest score.
-                    score = if (night != null) heroPerformanceScore(night, days, imported)
+                    score = if (night != null) heroPerformanceScore(night, days, imported, napSleepMinByDay)
                             else tilesModel?.performance?.latest,
                     asleepMin = model?.stages?.asleep,
                     source = restHeroSource(imported, night?.dayKey ?: days.lastOrNull()?.day, activeIsOura),

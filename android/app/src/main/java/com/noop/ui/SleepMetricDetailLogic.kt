@@ -38,7 +38,6 @@ internal fun buildSleepMetricPoints(
     imported: ImportedSleepSeries = ImportedSleepSeries(),
     napSleepMinByDay: Map<String, Double> = emptyMap(),
 ): List<Pair<String, Double>> {
-    val needMin = max(450.0, days.mapNotNull { it.totalSleepMin?.takeIf { m -> m > 0.0 } }.average().let { if (it.isNaN()) 480.0 else it })
     val whoopNights = com.noop.analytics.WhoopSleepModel.run(days, napSleepMinByDay)
     if (key == "sleep_debt") {
         // Same WHOOP-style debt the Sleep tab tile shows (imported figure wins for its day).
@@ -64,7 +63,9 @@ internal fun buildSleepMetricPoints(
                     (100.0 * (1.0 - sd / 90.0)).coerceIn(0.0, 100.0)
                 }
             }
-            "hours_vs_needed" -> d.totalSleepMin?.takeIf { it > 0.0 }?.let { minOf(100.0, it / needMin * 100.0) }
+            // The need the "hours vs needed" tile divides by: imported wins, else that night's own.
+            "hours_vs_needed" -> (imported.needMin[d.day] ?: whoopNights[d.day]?.needMin)?.takeIf { it > 0.0 }
+                ?.let { need -> d.totalSleepMin?.takeIf { it > 0.0 }?.let { minOf(100.0, it / need * 100.0) } }
             "restorative" -> {
                 val dp = d.deepMin ?: return@mapNotNull null
                 val rm = d.remMin ?: return@mapNotNull null

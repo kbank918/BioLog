@@ -2428,9 +2428,17 @@ class WhoopRepository(
         // candidate's real scored night can supersede it in [resolveFirstWins]. metricSeries points
         // and every other daily column stay strong , byte-identical precedence.
         val sleepTotalKey = candidate.key == "sleep_total_min" || candidate.key == "asleep_min"
-        for (row in dao.dailyMetricsRange(candidate.source, from, bufferDayAfter(to))) {
+        val rows = dao.dailyMetricsRange(candidate.source, from, bufferDayAfter(to))
+        // Fork: a derived Rest is scored against that night's own need, which is built from the nights before it,
+        // so the history is read from the start whatever [from] is.
+        val history = if (candidate.key == "sleep_performance" && rows.any { it.day !in byDay }) {
+            dao.dailyMetricsRange(candidate.source, "0000-00-00", bufferDayAfter(to))
+        } else null
+        for (row in rows) {
             if (!byDay.containsKey(row.day)) {
-                dailyColumn(candidate.key, row)?.let {
+                val value = if (history != null) com.noop.analytics.WhoopSleepModel.rest(row, history)
+                    else dailyColumn(candidate.key, row)
+                value?.let {
                     byDay[row.day] = CandidateRow(row.day, it, sleepTotalKey && bareSleepAggregate(row))
                 }
             }

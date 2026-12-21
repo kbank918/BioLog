@@ -105,11 +105,12 @@ internal fun calendarNightsAgo(
  */
 internal fun heroPerformanceScore(
     night: HeroNight?, days: List<DailyMetric>, imported: ImportedSleepSeries,
+    napSleepMinByDay: Map<String, Double> = emptyMap(),
 ): Double? {
     val wakeDay = night?.dayKey ?: return null
     imported.performance[wakeDay]?.let { return it }
     val daily = days.lastOrNull { it.day == wakeDay } ?: return null
-    return RestScorer.restFromDaily(daily)
+    return com.noop.analytics.WhoopSleepModel.rest(daily, days, napSleepMinByDay)
 }
 
 /**

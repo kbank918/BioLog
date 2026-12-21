@@ -20,7 +20,7 @@ import com.noop.analytics.DayCycleIntelligenceIntegration
 import com.noop.analytics.CircadianEngine
 import com.noop.analytics.V5HealthSignals
 import com.noop.analytics.RegistryDayOwnerSource
-import com.noop.analytics.RestScorer
+import com.noop.analytics.WhoopSleepModel
 import com.noop.analytics.RouteMath
 import com.noop.analytics.RouteSplits
 import com.noop.analytics.SleepMark
@@ -46,6 +46,7 @@ import com.noop.data.WorkoutRow
 import com.noop.ingest.ActivityFileImporter
 import com.noop.ingest.HealthConnectImporter
 import com.noop.ble.WhoopBleClient
+import com.noop.ble.applyPowerSaving
 import com.noop.ingest.HealthConnectWriter
 import com.noop.ingest.LiftingImporter
 import com.noop.notif.IllnessAlertNotifier
@@ -1076,7 +1077,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             // otherwise the midnight rollover re-fires last night's recap for late-nighters (#567).
                             reportDay = todayRow.day,
                             chargePct = todayRow.recovery.scorePctOrNull(),
-                            restPct = RestScorer.restFromDaily(todayRow).scorePctOrNull(),
+                            restPct = WhoopSleepModel.rest(todayRow, days).scorePctOrNull(),
                         )
                     }
                     // #593: once-a-day optimal-strain-reached nudge. Convert the stored 0-100 Effort to the
@@ -1148,7 +1149,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             recoveryPct = anchorRow?.recovery?.roundToInt(),
                             // Rest = the sleep_performance composite from THIS row's banked stage figures
                             // (pure, honest-null until last night is scored); Effort = the 0–100 strain. (#516)
-                            restPct = anchorRow?.let { RestScorer.restFromDaily(it)?.roundToInt() },
+                            restPct = anchorRow?.let { WhoopSleepModel.rest(it, days)?.roundToInt() },
                             effortPct = anchorRow?.strain?.roundToInt(),
                             heartRate = live.heartRate,
                             // The ACTIVE device's charge (#2075): a ring reports its own and does not
@@ -1430,36 +1431,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  exposed here — it stays dormant pending on-strap validation (#478). Also pushes the independent
      *  #533 "Faster history sync" experiment (its own toggle, NOT gated on the Power-saving master: it is a
      *  sync-speed lever, not a power-saving one). */
-    private fun applyPowerSaving() {
-        val on = NoopPrefs.powerSaving(appContext)
-        // #533: the SAFE half of #477's connection-priority management shipped fully implemented but
-        // DORMANT — nothing ever called this, so refreshConnectionPriority early-returned and EVERY
-        // historical offload ran at the stack default. Behind the experimental toggle it escalates to HIGH
-        // for the bounded offload burst (faster backlog drain). The RISKY idle→LOW_POWER half stays at 0
-        // (still dormant, #478), and live-HR does not escalate (see WhoopBleClient.escalateForLiveHr) —
-        // realtimeArmed covers the overnight capture window, which would otherwise hold HIGH for hours.
-        // #477/#1005: the RISKY idle->LOW_POWER half was hard-coded to 0 here, so it was dormant for
-        // everyone and its own validation plan could never run. Reads the pref now; still 0 by default,
-        // so this changes nothing for anyone who has not deliberately set it.
-        ble.setConnectionPriorityManagement(
-            enabled = NoopPrefs.fastHistorySync(appContext),
-            idleThrottleBatteryPct = NoopPrefs.idleThrottleBatteryPct(appContext),
-        )
-        // #533: the second, orthogonal sync-speed lever — prefer LE 2M around the offload burst. Also
-        // independent of the Power-saving master, and its own toggle so a field report can tell the two
-        // apart (they have opposite battery profiles). No-op unless on.
-        ble.setFastLinkPhy(NoopPrefs.fastLinkPhy(appContext))
-        // Low refresh is a sub-option too: only in effect while the master is on. Unlike the levers
-        // around it, it is NOT battery-gated once chosen — it moves the BASE cadence to hourly.
-        ble.setLowRefreshMode(on && NoopPrefs.lowRefresh(appContext))
-        ble.setLowBatteryOffloadThrottle(if (on) NoopPrefs.powerSavingBatteryPct(appContext) else 0)
-        // HRV pause is a sub-option: only effective while the master is on (defaults on when it is), and
-        // now battery-%-aware like the offload lever — pass the same threshold.
-        ble.setPauseCaptureOnPowerSave(
-            on && NoopPrefs.pauseHrvOnPowerSave(appContext),
-            NoopPrefs.powerSavingBatteryPct(appContext),
-        )
-    }
+    private fun applyPowerSaving() = ble.applyPowerSaving(appContext)
 
     /** Flip "Power saving" (Settings). Persists + applies immediately. */
     fun setPowerSaving(enabled: Boolean) {
@@ -1502,8 +1474,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** The effective continuous-HRV want: the user's "Continuous HRV capture" preference AND
      *  "Keep connected in the background" — the latter is what holds the link up for the stream to ride,
      *  so continuous capture is meaningless without it. */
-    private fun continuousHrvEffective(): Boolean =
-        NoopPrefs.continuousHrv(appContext) && NoopPrefs.backgroundConnection(appContext)
+    private fun continuousHrvEffective(): Boolean = com.noop.ble.continuousHrvEffective(appContext)
 
     /**
      * On launch, reconnect DIRECTLY to the strap we last bonded to (no scan), so the connection

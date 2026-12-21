@@ -115,8 +115,8 @@ internal fun sleepDurationTrend(days: List<DailyMetric>): Pair<List<Double>, Lis
  * `SleepModel.debtNeedMin(days:)`.
  */
 internal fun debtNeedMin(days: List<DailyMetric>): Double =
-    // This fork: tonight's WHOOP-style need (base + carried debt + yesterday's strain), see WhoopSleepModel.
-    com.noop.analytics.WhoopSleepModel.latestNeedMin(days)
+    // This fork: tonight's WHOOP-style need (base + carried debt + today's strain), see WhoopSleepModel.
+    com.noop.analytics.WhoopSleepModel.tonight(days).needMin
 
 /**
  * Build the whole model from the cached daily metrics + the latest sleep session + the
@@ -287,18 +287,18 @@ internal fun buildSleepModel(
     // surfaces agree. Full history, not the browsed-night window: the ledger is a "Last 14 nights"
     // at-a-glance summary that matches the debt TILE (both read main-night totals plus separately
     // decoded nap credit), and mirrors iOS's debtLedger over repo.days. (#242, #5)
-    // Last 14 nights against each night's own WHOOP-style need; the balance is the debt carried into tonight,
-    // the same figure the debt tile shows.
+    // Last 14 nights against each night's own WHOOP-style need; the balance and target are TONIGHT's, so they
+    // include last night's shortfall. The debt tile is per night: the debt carried INTO its night.
     val sleepDebtLedger = run {
         val ledgerNights = days.filter { (it.totalSleepMin ?: 0.0) > 0.0 }.takeLast(SleepDebt.DEFAULT_WINDOW_NIGHTS).map { d ->
             val need = whoopNights[d.day]?.needMin ?: debtNeedMin
             com.noop.analytics.SleepDebtNight(d.day, d.totalSleepMin!!, d.totalSleepMin - need)
         }
-        val tonight = whoopNights.values.lastOrNull()
+        val tonight = com.noop.analytics.WhoopSleepModel.tonight(days, napSleepMinByDay)
         com.noop.analytics.SleepDebtLedger(
-            balanceMin = -SleepDebt.round1(tonight?.debtMin ?: 0.0),
+            balanceMin = -SleepDebt.round1(tonight.debtMin),
             nights = ledgerNights,
-            needMin = tonight?.needMin ?: debtNeedMin,
+            needMin = tonight.needMin,
         )
     }
 

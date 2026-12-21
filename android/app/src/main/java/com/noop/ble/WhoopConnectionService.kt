@@ -24,7 +24,7 @@ import com.noop.alarm.SmartAlarmScheduler
 import com.noop.alarm.SmartAlarmStore
 import com.noop.analytics.BatteryEstimator
 import com.noop.analytics.IllnessWatch
-import com.noop.analytics.RestScorer
+import com.noop.analytics.WhoopSleepModel
 import com.noop.data.DailyMetric
 import com.noop.location.GpsSession
 import com.noop.location.LocationTracker
@@ -128,7 +128,7 @@ internal class NotifyDayStateCache(
         val state = NotifyDayState(
             todayRecovery = todayRow?.recovery,
             widgetRecovery = anchorRow?.recovery?.roundToInt(),
-            widgetRest = anchorRow?.let { RestScorer.restFromDaily(it)?.roundToInt() },
+            widgetRest = anchorRow?.let { WhoopSleepModel.rest(it, days)?.roundToInt() },
             widgetEffort = anchorRow?.strain?.roundToInt(),
             illness = if (illnessEnabled && todayRow != null && days.lastOrNull()?.day == todayRow.day) {
                 illnessEvaluator(days)
@@ -301,6 +301,17 @@ class WhoopConnectionService : Service() {
         // API 34 connectedDevice type needs BLUETOOTH_CONNECT and the user denied it) we stop cleanly
         // rather than crash — the connection itself keeps working in the foreground regardless.
         if (!startForegroundCompat(buildNotification(ble.state.value, null))) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        // Fork: a null intent is the OS restarting us after a kill. With background off or no strap saved there
+        // is nothing to redial, so don't sit in the foreground holding an empty "Reconnecting" notification.
+        val background = NoopPrefs.backgroundConnection(this)
+        val restarted = intent == null
+        val saved = NoopPrefs.lastDevice(this)
+        if (restarted && (!background || saved == null)) {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -690,14 +701,15 @@ class WhoopConnectionService : Service() {
         // Fork: One UI kills this process overnight even with the FGS up, and upstream's NOT_STICKY then left
         // the strap unsynced until the app was reopened (upstream #2908). A sticky restart arrives with a null
         // intent; the saved bonded strap (NoopPrefs.lastDevice) IS the context needed to reconnect, so redial it
-        // the way AppViewModel.autoReconnectOnLaunch does. No saved strap / background off → stay NOT_STICKY.
-        val saved = NoopPrefs.lastDevice(this)
-        val background = NoopPrefs.backgroundConnection(this)
-        if (intent == null && background && saved != null) {
+        // the way AppViewModel.autoReconnectOnLaunch does. Sticky even before a strap is saved: pairing starts
+        // this service first and saves the strap once it bonds, so waiting for it left the first night unprotected.
+        // No ViewModel ran in this process, so the saved capture and power settings are applied here too.
+        if (restarted && saved != null) {
+            ble.applySavedSettings(this)
             runCatching { ble.reconnectToAddress(saved.first, saved.second) }
             ble.externalLog("Service: restarted by the OS, redialling the saved strap")
         }
-        return restartMode(background, saved != null)
+        return restartMode(background)
     }
 
     /** Promote to the foreground. Returns false (rather than throwing) if the platform refuses. When
@@ -877,9 +889,9 @@ class WhoopConnectionService : Service() {
             }
         }
 
-        /** Sticky only when there is a strap to redial and the user wants the link kept up in the background. */
-        internal fun restartMode(backgroundConnection: Boolean, hasSavedStrap: Boolean): Int =
-            if (backgroundConnection && hasSavedStrap) Service.START_STICKY else Service.START_NOT_STICKY
+        /** Sticky only when the user wants the link kept up in the background. */
+        internal fun restartMode(backgroundConnection: Boolean): Int =
+            if (backgroundConnection) Service.START_STICKY else Service.START_NOT_STICKY
 
         /** Drop the foreground promotion. The connection itself is torn down by the caller. */
         fun stop(context: Context) {

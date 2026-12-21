@@ -787,7 +787,7 @@ object IntelligenceEngine {
         // null under HABITUAL_MIN_DAYS of history → cold-start: every analyzeDay/sleepEditedDaily call
         // below stays on the overnight-band bonus. The same value threads into both seams so analytics and
         // the Sleep tab resolve to the identical block. Mirrors Swift. (#547)
-        val (habitualMidsleepSec, nightlyHours, mergedDays) = computeHabitualSleep(
+        val (habitualMidsleepSec, nightlyHours, needFor) = computeHabitualSleep(
             repo, importedDeviceId, computedId,
             nowLocalMidnight - maxDays * SECONDS_PER_DAY - StreamReadCap.LOOKBACK_SECONDS, nowSeconds,
             finishedBefore = nowLocalMidnight, offsetSec = tzOffsetSeconds,
@@ -807,10 +807,9 @@ object IntelligenceEngine {
         // `<= 0` / `< 18`, so the two platforms land on the identical floor.
         val sleepNeedHours = RestScorer.personalizedNeedHours(nightlyHours, profile.age.toInt())
         // This fork scores Rest against WHOOP's per-night need (base + carried debt + yesterday's strain),
-        // falling back to the upstream need for a day the merged history does not cover. Naps are not read
-        // here, so a nap day's need runs a little high in Rest only (the Sleep tab subtracts them). Built in
-        // its own class to keep this method under the JaCoCo bytecode budget.
-        val restNeed = WhoopSleepModel.NeedHours(WhoopSleepModel.run(mergedDays), sleepNeedHours)
+        // falling back to the upstream need for a day the merged history does not cover. Built in its own
+        // class to keep this method under the JaCoCo bytecode budget.
+        val restNeed = needFor(sleepNeedHours)
 
         // #970 read efficiency, skin-temp leg: [RegistryDayOwnerSource.skinTempFamily] resolves the family
         // via registry.all() — a Room query — and the loop below wants it once per DAY, so a 21-day scan
@@ -1702,7 +1701,7 @@ object IntelligenceEngine {
                 res, dayEditedRows, tzOffsetSeconds, habitualMidsleepSec,
                 physiologicalSteps, computedId, restRows,
             )
-            val daily = recomputeRecoveryDaily(editedDaily, res.nightlySkinTempC, baselines2)
+            val daily = recomputeRecoveryDaily(editedDaily, res.nightlySkinTempC, baselines2, restNeed)
             val recovery = daily.recovery
             val skinTempDevC = daily.skinTempDevC
             // Charge term-breakdown trace (Test Centre Group G): only when the Recovery test mode is on
@@ -1711,9 +1710,9 @@ object IntelligenceEngine {
             // `recovery` written above is unchanged. Zero cost when off (the sink stays null, this branch
             // is skipped, recoveryTraceLines is never built). Mirrors the Swift recoveryTraceActive wiring.
             if (recoveryTraceSink != null) {
-                for (line in recoveryTraceLines(daily, baselines2)) recoveryTraceSink(line)
+                for (line in recoveryTraceLines(daily, baselines2, restNeed)) recoveryTraceSink(line)
             }
-            RestScorer.restFromDaily(daily)?.let { rest ->
+            restScore(daily, restNeed)?.let { rest ->
                 restRows.add(MetricSeriesRow(deviceId = computedId, day = daily.day, key = "sleep_performance", value = rest))
             }
             // #103: persist the SpO₂ candidate @82 nightly mean to metricSeries as "spo2_candidate" so the
@@ -1940,7 +1939,7 @@ object IntelligenceEngine {
                     } else {
                         source
                     }
-                RestScorer.restFromDaily(scored)?.let { rest ->
+                restScore(scored, restNeed)?.let { rest ->
                     restRows.add(MetricSeriesRow(deviceId = computedId, day = w.day, key = "sleep_performance", value = rest))
                 }
                 out.add(
@@ -2388,14 +2387,16 @@ object IntelligenceEngine {
      * sleep / strain / workout / RSA pipeline. Mirrors the recovery gate in
      * AnalyticsEngine.analyzeDay exactly (null on missing HRV/RHR or an unusable HRV baseline).
      */
-    private fun recomputeRecovery(daily: DailyMetric, baselines: ProfileBaselines): Double? {
+    private fun recomputeRecovery(
+        daily: DailyMetric, baselines: ProfileBaselines, need: WhoopSleepModel.NeedHours?,
+    ): Double? {
         val hrvVal = daily.avgHrv ?: return null
         val rhrVal = daily.restingHr ?: return null
         val hrvBase = baselines.hrv ?: return null
         // Charge enrichment: feed the Rest COMPOSITE (÷100) as the sleep-quality term instead of raw
         // efficiency, and fold in the night's skin-temp deviation (both from persisted daily fields).
         // Mirrors the Swift recomputeRecovery. (Charge/Effort/Rest scoring redesign.)
-        val restQuality = RestScorer.restFromDaily(daily)?.let { it / 100.0 } ?: daily.efficiency
+        val restQuality = restScore(daily, need)?.let { it / 100.0 } ?: daily.efficiency
         return RecoveryScorer.recovery(
             hrv = hrvVal,
             rhr = rhrVal.toDouble(),
@@ -2408,18 +2409,23 @@ object IntelligenceEngine {
         )
     }
 
+    /** A day's Rest against its own night's need (this fork's WHOOP-style need); null [need] = the 8 h default. */
+    private fun restScore(daily: DailyMetric, need: WhoopSleepModel.NeedHours?): Double? =
+        RestScorer.restFromDaily(daily, sleepNeedHours = need?.at(daily.day))
+
     /**
      * Pass 1 has no seeded skin baseline. Attach the deviation before scoring so the score,
      * trace and persisted row all consume the same temperature. Mirrors Swift recomputeRecoveryDaily.
      */
     internal fun recomputeRecoveryDaily(
         daily: DailyMetric, nightlySkinTempC: Double?, baselines: ProfileBaselines,
+        need: WhoopSleepModel.NeedHours? = null,
     ): DailyMetric {
         val input = daily.copy(
             skinTempDevC = recomputeSkinTempDev(nightlySkinTempC, baselines.skinTemp),
             skinTempC = nightlySkinTempC,
         )
-        return input.copy(recovery = recomputeRecovery(input, baselines))
+        return input.copy(recovery = recomputeRecovery(input, baselines, need))
     }
 
     /** One day's source-only (daily-aggregate) recovery output, keyed by day. Mirrors Swift WatchScoredDay. */
@@ -2492,7 +2498,9 @@ object IntelligenceEngine {
      * when the Recovery test mode is on, so it costs nothing when the mode is off. Mirrors the Swift
      * recoveryTraceLines.
      */
-    private fun recoveryTraceLines(daily: DailyMetric, baselines: ProfileBaselines): List<String> {
+    private fun recoveryTraceLines(
+        daily: DailyMetric, baselines: ProfileBaselines, need: WhoopSleepModel.NeedHours,
+    ): List<String> {
         val hrvVal = daily.avgHrv
         val rhrVal = daily.restingHr
         val hrvBase = baselines.hrv
@@ -2501,7 +2509,7 @@ object IntelligenceEngine {
                 "charge day=${daily.day} nilScore reason=missingInput (hrv/rhr/hrvBaseline required)",
             )
         }
-        val restQuality = RestScorer.restFromDaily(daily)?.let { it / 100.0 } ?: daily.efficiency
+        val restQuality = restScore(daily, need)?.let { it / 100.0 } ?: daily.efficiency
         val (_, trace) = RecoveryScorerTrace.recoveryTrace(
             hrv = hrvVal,
             rhr = rhrVal.toDouble(),
@@ -2584,7 +2592,7 @@ object IntelligenceEngine {
         windowEnd: Long,
         finishedBefore: Long,
         offsetSec: Long,
-    ): Triple<Long?, List<Double>, List<com.noop.data.DailyMetric>> {
+    ): Triple<Long?, List<Double>, (Double) -> WhoopSleepModel.NeedHours> {
         val imported = repo.sleepSessionsForDevice(importedId, windowStart, windowEnd, 4000)
         val computed = repo.sleepSessionsForDevice(computedId, windowStart, windowEnd, 4000)
         // #899: collapse overlapping timebase-shifted duplicates BEFORE the learner sees the history.
@@ -2621,9 +2629,11 @@ object IntelligenceEngine {
         val midsleep = SleepStageTotals.habitualMidsleepSec(blocks, offsetSec)
         // Chronological (day-key string sort == date order) so a recent-window suffix is well-defined.
         val nightlyHours = longestByDay.keys.sorted().mapNotNull { longestByDay[it]?.second }
-        // Third value: the merged daily history the WHOOP-style need runs over, read here rather than in
-        // analyzeRecentOnCpu, whose coroutine bytecode is at its JaCoCo budget.
-        return Triple(midsleep, nightlyHours, repo.daysMerged(importedId))
+        // Third value: builds the WHOOP-style need from the merged daily history and naps, given the fallback
+        // need. Read here rather than in analyzeRecentOnCpu, whose coroutine bytecode is at its JaCoCo budget.
+        val days = repo.daysMerged(importedId)
+        val naps = WhoopSleepModel.napMinutesByDay(merged, offsetSec, midsleep)
+        return Triple(midsleep, nightlyHours) { fallback -> WhoopSleepModel.NeedHours(days, naps, fallback) }
     }
 
     /**

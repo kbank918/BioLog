@@ -1,6 +1,7 @@
 package com.noop.analytics
 
 import com.noop.data.DailyMetric
+import com.noop.data.SleepSession
 import java.time.LocalDate
 
 /**
@@ -30,12 +31,12 @@ object WhoopSleepModel {
     /**
      * Need and debt per day key. [napMinByDay] is keyed like [com.noop.ui.napSleepMinutesByDay] (the nap's
      * local day), so naps on day D lower the need of the night ending D+1. A missing strain uses the
-     * series' mean, and a night with no sleep total carries its debt forward unchanged.
+     * series' mean (without the newest day, whose strain is still climbing), and a night with no sleep total carries its debt forward unchanged.
      */
     fun run(days: List<DailyMetric>, napMinByDay: Map<String, Double> = emptyMap()): Map<String, Night> {
         val sorted = days.filter { it.day.isNotEmpty() }.distinctBy { it.day }.sortedBy { it.day }
         val strainByDay = sorted.mapNotNull { d -> d.strain?.let { d.day to it * EFFORT_TO_WHOOP } }.toMap()
-        val meanStrain = strainByDay.values.average().takeUnless { it.isNaN() } ?: 0.0
+        val meanStrain = sorted.dropLast(1).mapNotNull { strainByDay[it.day] }.average().takeUnless { it.isNaN() } ?: 0.0
         val out = LinkedHashMap<String, Night>(sorted.size)
         var debt = 0.0
         for (d in sorted) {
@@ -50,14 +51,45 @@ object WhoopSleepModel {
         return out
     }
 
-    /** Tonight's need (minutes): the newest night's, or the base when there is no history. */
-    fun latestNeedMin(days: List<DailyMetric>, napMinByDay: Map<String, Double> = emptyMap()): Double =
-        run(days, napMinByDay).values.lastOrNull()?.needMin ?: BASE_NEED_MIN
+    /**
+     * The night still to come: the one after the newest day, so it carries the debt that day's sleep left and
+     * that day's own strain and naps. A newest day with no sleep yet (a row opened after midnight) IS it.
+     */
+    fun tonight(days: List<DailyMetric>, napMinByDay: Map<String, Double> = emptyMap()): Night {
+        val upcoming = upcomingDay(days) ?: return Night(BASE_NEED_MIN, 0.0)
+        return run(days + DailyMetric(deviceId = "", day = upcoming), napMinByDay).getValue(upcoming)
+    }
 
-    /** Per-day need in HOURS for the Rest score, with [fallback] for a day [nights] does not cover. Its
-     *  [toString] is the day-cache config signature, so any change to the needs invalidates cached days. */
-    class NeedHours(private val nights: Map<String, Night>, private val fallback: Double) {
-        fun at(day: String): Double = nights[day]?.needMin?.div(60.0) ?: fallback
+    private fun upcomingDay(days: List<DailyMetric>): String? {
+        val newest = days.filter { it.day.isNotEmpty() }.maxByOrNull { it.day } ?: return null
+        if ((newest.totalSleepMin ?: 0.0) <= 0.0) return newest.day
+        return runCatching { LocalDate.parse(newest.day).plusDays(1).toString() }.getOrDefault(newest.day)
+    }
+
+    /** The Rest score of [day] against its own night's need. [days] is the history the need is built from. */
+    fun rest(day: DailyMetric, days: List<DailyMetric>, napMinByDay: Map<String, Double> = emptyMap()): Double? =
+        RestScorer.restFromDaily(day, sleepNeedHours = run(days, napMinByDay)[day.day]?.needMin?.div(60.0))
+
+    /** Minutes asleep outside each day's main night, keyed by the local day the nap ends. The analytics twin
+     *  of [com.noop.ui.napSleepMinutesByDay], so the saved scores and the Sleep tab subtract the same naps. */
+    fun napMinutesByDay(sleeps: List<SleepSession>, offsetSec: Long, habitualMidsleepSec: Long?): Map<String, Double> =
+        sleeps.groupBy { AnalyticsEngine.dayString(it.endTs, offsetSec) }.mapValues { (_, blocks) ->
+            val main = SleepStageTotals.mainNightGroupIndices(
+                blocks.map { SleepStageTotals.NightBlock(it.effectiveStartTs, it.endTs) }, offsetSec, habitualMidsleepSec,
+            ).orEmpty()
+            blocks.filterIndexed { i, _ -> i !in main }.sumOf {
+                SleepStageTotals.minutes(SleepStageTotals.clampStagesToOnset(it.stagesJSON, it.effectiveStartTs))?.asleep ?: 0.0
+            }
+        }
+
+    /** Per-day need in HOURS for the Rest score, with [fallback] for a day the history does not reach. Its
+     *  [toString] is the day-cache config signature, so any change to the needs invalidates cached days. The
+     *  upcoming night is left out of it: that one follows today's strain and would drop the cache every pass. */
+    class NeedHours(days: List<DailyMetric>, napMinByDay: Map<String, Double>, private val fallback: Double) {
+        private val nights = run(days, napMinByDay)
+        private val upcoming = upcomingDay(days)?.let { it to tonight(days, napMinByDay) }
+        fun at(day: String): Double =
+            (nights[day] ?: upcoming?.takeIf { it.first == day }?.second)?.needMin?.div(60.0) ?: fallback
         override fun toString(): String = "$fallback/${nights.hashCode()}"
     }
 

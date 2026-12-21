@@ -83,11 +83,12 @@ fun buildWeeklyDigest(
     val rest = HashMap<String, Double>()
     val rhr = HashMap<String, Double>()
     val hrv = HashMap<String, Double>()
+    val nights = com.noop.analytics.WhoopSleepModel.run(days)
     for (d in days) {
         d.recovery?.let { charge[d.day] = it }
         d.strain?.let { effort[d.day] = it }
         // Rest = the sleep-performance composite recomputed on the persisted day.
-        RestScorer.restFromDaily(d)?.let { rest[d.day] = it }
+        RestScorer.restFromDaily(d, sleepNeedHours = nights[d.day]?.needMin?.div(60.0))?.let { rest[d.day] = it }
         d.restingHr?.let { rhr[d.day] = it.toDouble() }
         d.avgHrv?.let { hrv[d.day] = it }
     }
