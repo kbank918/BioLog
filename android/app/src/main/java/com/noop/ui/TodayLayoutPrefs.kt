@@ -25,7 +25,6 @@ enum class TodaySection(val raw: String, @StringRes val titleRes: Int) {
     HERO("hero", R.string.today_section_hero),
     LIVE_HR("liveHr", R.string.today_section_heart_rate),
     LIVE_SESSION("liveSession", R.string.today_section_live_session),
-    SYNTHESIS("synthesis", R.string.today_section_synthesis),
     WORKOUTS("workouts", R.string.today_section_workouts),
     RECOVERY_VITALS("recoveryVitals", R.string.today_section_recovery_vitals),
     MENSTRUAL_CYCLE("menstrualCycle", R.string.today_section_menstrual_cycle),
@@ -42,7 +41,7 @@ enum class TodaySection(val raw: String, @StringRes val titleRes: Int) {
         /** Readiness first, then health, the day's activity and the check-in. Every number is shown once here;
          *  its full page is a tap away. */
         val defaultOrder: List<TodaySection> = listOf(
-            HERO, SYNTHESIS, RECOVERY_VITALS, LIVE_HR, LIVE_SESSION, WORKOUTS, JOURNAL,
+            HERO, RECOVERY_VITALS, LIVE_HR, LIVE_SESSION, WORKOUTS, JOURNAL,
             MENSTRUAL_CYCLE, ADDED_CARDS,
         )
     }

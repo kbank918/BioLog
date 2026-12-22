@@ -771,11 +771,11 @@ fun SleepScreen(
                     SleepReorderableSection(k, sleepListState, sleepSectionDrag, persistSleepOrder) {
                     Column {
                     Spacer(Modifier.height(Metrics.selectorTopUp))
-                    // #1537: the night's heart rate for the Classic view's line chart. Loaded here
-                    // because Hero takes data rather than a repo, and keyed on the night so paging the
-                    // carousel refetches. 60-second buckets, matching the iOS Sleep tab's hrBuckets call.
-                    val hrFrom = night?.session?.effectiveStartTs
-                    val hrTo = night?.session?.endTs
+                    // #1537: the night's heart rate, a point a minute. Loaded here because Hero takes data
+                    // rather than a repo, and keyed on the WHOLE night (a split night's session is only one
+                    // part of it) so paging the carousel refetches.
+                    val hrFrom = night?.heroOnsetTs ?: night?.session?.effectiveStartTs
+                    val hrTo = night?.heroWakeTs ?: night?.session?.endTs
                     var nightHr by remember(hrFrom, hrTo) { mutableStateOf(emptyList<HrBucket>()) }
                     LaunchedEffect(hrFrom, hrTo, vm.activeStrapId) {
                         nightHr = if (hrFrom != null && hrTo != null && hrTo > hrFrom) {
@@ -1335,7 +1335,7 @@ private fun Hero(
     nightLabel: String,
     onNavigate: (Int) -> Unit,
     session: SleepSession? = null,
-    // #1537: the night's HR buckets for the Classic view's heart-rate line, loaded by the caller (which
+    // #1537: the night's HR buckets for [SleepHeartRateCard], loaded by the caller (which
     // holds the repo) and passed in like every other input here. Empty = nothing to draw.
     nightHr: List<HrBucket> = emptyList(),
     // #1492: the bridged night's fragments, forwarded to the editor so it frames itself on the whole
@@ -1471,25 +1471,6 @@ private fun Hero(
                     // Reconstructed architecture (light → deep → light → rem → light → awake) as the
                     // flat proportional strip. No MotionStrip and no fake steps here: invented
                     // architecture has no genuine timeline to anchor to (mirrors the iOS else-branch).
-                    // #1537: heart rate across the night, above the stage strip — the twin of the iOS
-                    // Classic view's `sleepHRChart`, which Android never had. Same window as the stage
-                    // strip below (the night's own onset..wake), and the same 60-second buckets iOS asks
-                    // for, so the two platforms plot the same shape from the same rows. Drawn only with
-                    // at least two buckets, matching iOS's `buckets.count >= 2`: one point is not a line,
-                    // and a night the strap never sampled should show nothing rather than a flat stub.
-                    if (nightHr.size >= 2) {
-                        LineChart(
-                            values = nightHr.map { it.avgBpm },
-                            modifier = Modifier.fillMaxWidth().height(Metrics.compactChartHeight)
-                                .semantics {
-                                    contentDescription = uiString(R.string.l10n_sleep_screen_sleep_heart_rate_chart_8ec47ae1)
-                                },
-                            color = Palette.metricRose,
-                            fill = false,
-                            timestamps = nightHr.map { it.bucket },
-                            formatValue = { "${Math.round(it)} bpm" },
-                        )
-                    }
                     val segments = stageSegments(s)
                     if (segments.isNotEmpty()) {
                         HypnogramWithAxis(
@@ -1556,6 +1537,7 @@ private fun Hero(
                 SleepPartialNote(stageCoverage)
             }
         }
+        if (nightHr.size >= 2) SleepHeartRateCard(nightHr)
         // Naps card (#508/#518): the day's blocks OTHER than the main night, each editable / deletable
         // with the SAME mechanism main sleep uses, plus a Main / Nap(s) / Total split so what drives the
         // day's Rest total is explainable. Mirrors iOS SleepView.napSection.

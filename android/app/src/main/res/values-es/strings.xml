@@ -647,7 +647,6 @@
     <string name="l10n_sleep_screen_sleep_debt_ledger_8cc9a992">Registro de deuda de sueño</string>
     <string name="l10n_sleep_screen_sleep_debt_trend_chart_9e178776">Gráfico de la tendencia al sueño</string>
     <string name="l10n_sleep_screen_sleep_hours_trend_chart_a6fbc46d">Gráfico de tendencia de horas de sueño</string>
-    <string name="l10n_sleep_screen_sleep_heart_rate_chart_8ec47ae1">Gráfico de frecuencia cardíaca del sueño</string>
     <string name="l10n_sleep_screen_sleep_marks_8e9b86f0">Marcas de sueño</string>
     <string name="l10n_sleep_screen_sleep_window_over_recent_nights_cc5fd9b8">Pareja de dormir por las noches recientes</string>
     <string name="l10n_sleep_screen_spec_format_avgv_spec_unit_46bf7fdc">%1$s %2$s</string>
@@ -761,7 +760,6 @@
     <string name="l10n_time_of_day_background_atmospherephase_5ce21300">atmósferaPhase</string>
     <string name="l10n_today_screen_arrange_today_6b699147">Arregla hoy</string>
     <string name="l10n_today_screen_calibrating_37c2c9bd">Calibrando</string>
-    <string name="l10n_today_screen_no_new_nights_from_your_strap_for_stale_days_8863bcfe">Sin nuevas noches de tu strap desde hace %1$d días. Comprueba que esté conectado y guardando datos.</string>
     <string name="l10n_today_screen_calibratingnights_of_baselines_minnightsseed_3b76e55c">%1$s de %2$s noches</string>
     <string name="l10n_today_screen_choose_which_cards_show_on_today_f79942e1">Elija qué tarjetas muestran en Hoy y reordenarlos con las flechas.</string>
     <string name="l10n_today_screen_close_bbfa773e">Cerrar</string>
@@ -2137,7 +2135,6 @@
     <!-- Inicio/Hoy -->
     <string name="today_section_hero">Carga / Esfuerzo / Descanso</string>
     <string name="today_section_live_session">Iniciar sesión</string>
-    <string name="today_section_synthesis">Resumen</string>
     <string name="today_section_workouts">Entrenamientos</string>
     <string name="today_section_heart_rate">Frecuencia cardíaca</string>
     <string name="today_section_recovery_vitals">Signos de recuperación</string>
@@ -2260,7 +2257,6 @@
     <string name="today_readiness_evidence_metric">%1$s frente a %2$s %3$s</string>
     <string name="today_readiness_evidence_monotony">Monotonía %1$s</string>
     <string name="today_steps_estimated_short">estim.</string>
-    <string name="today_synthesis_no_metrics">Aún no hay métricas. Importa tu exportación de WHOOP o lleva la pulsera.</string>
     <string name="today_unit_bpm">lpm</string>
     <string name="today_unit_ms">ms</string>
     <string name="today_unit_rpm">resp./min</string>
@@ -2272,8 +2268,6 @@
     <string name="today_steps_headline_calibrated">Estimado con %1$d días contabilizados también por el teléfono</string>
     <string name="today_steps_headline_connect_phone">Conecta el recuento de pasos del teléfono para estimar pasos</string>
     <string name="today_steps_headline_more_days">Faltan %1$d días contabilizados también por el teléfono</string>
-    <string name="today_synthesis_learning_baseline">Creando tu referencia, %1$d de %2$d noches.</string>
-    <string name="today_synthesis_nights_without_hrv">%1$d de las últimas %2$d noches no registraron HRV. Comprueba que llevas la banda por la noche y que se sincroniza.</string>
     <string name="today_last_night_date">Anoche · %1$s</string>
     <string name="today_hr_min">Mín.</string>
     <string name="today_hr_avg">Media</string>
@@ -2313,7 +2307,6 @@
     <string name="today_greeting_evening">Buenas noches</string>
     <string name="today_calibrating">Calibrando</string>
     <string name="today_source_count_joiner">%1$s · %2$s</string>
-    <string name="today_synthesis_carried_detail">%1$s %2$s.</string>
     <plurals name="today_strap_hours_left">
         <item quantity="one">queda ~%1$d hora</item>
         <item quantity="other">quedan ~%1$d horas</item>
@@ -2783,4 +2776,6 @@
     <string name="sleep_process_strap_body">Acerca el teléfono a la pulsera e inténtalo de nuevo.</string>
     <string name="sleep_process_none_body">La pulsera está sincronizada, pero no se encontró sueño. Puedes añadirlo en la página Sueño.</string>
     <string name="sleep_process_done_title">Dormiste %1$s</string>
+    <string name="sleep_hr_range">Mín. %1$d · Media %2$d · Máx. %3$d bpm</string>
+    <string name="sleep_hr_hint">Desliza por la línea para ver cualquier momento de la noche.</string>
 </resources>

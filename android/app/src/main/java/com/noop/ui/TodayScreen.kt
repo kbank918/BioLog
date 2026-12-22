@@ -1638,20 +1638,6 @@ fun TodayScreen(
                                 showLiveSession = true
                             },
                         )
-                        // The plain-English read-out, the Charge-tinted Synthesis card. Mirrors the iOS
-                        // Synthesis InsightCard; carries the last scored day's read at the rollover (#543).
-                        TodaySection.SYNTHESIS -> Box(modifier = Modifier.fillMaxWidth().staggeredAppear(stagger)) {
-                            SynthesisHeroCard(
-                                day = displayMetric,
-                                recoveryCalibration = recoveryCalibration,
-                                carriedDay = lastScoredRecoveryDay,
-                                days = days,
-                                strain = effortForDay,
-                                effortScale = effortScale,
-                                isToday = selectedDayOffset == 0,
-                                onOpenReadiness = { showChargeBreakdown = true },
-                            )
-                        }
                         TodaySection.WORKOUTS -> Box(Modifier.fillMaxWidth().staggeredAppear(stagger)) {
                             TodayActivitiesSection(
                                 viewModel, days, selectedDay, selectedDay == todayDate, effortScale,
@@ -3107,79 +3093,6 @@ private fun HeroScoreVessel(
     }
 }
 
-/**
- * The plain-English insight under the rings: what the body is ready for, then how the day's strain sits
- * against its target. Tapping it opens the recovery breakdown.
- */
-@Composable
-private fun SynthesisHeroCard(
-    day: DailyMetric?,
-    recoveryCalibration: Int?,
-    carriedDay: DailyMetric? = null,
-    days: List<DailyMetric> = emptyList(),
-    strain: Double? = null,
-    effortScale: EffortScale = EffortScale.WHOOP,
-    isToday: Boolean = true,
-    onOpenReadiness: () -> Unit = {},
-) {
-    // The row the synthesis reads from: today's own when it carries recovery, else the carried-over last
-    // scored day (#543) so the card mirrors the carried Charge ring instead of blanking to "No Data". When
-    // carrying, the detail line gets a "Last night · <date>" provenance so the prior read isn't passed off
-    // as today's. today's own read wins the instant tonight is scored.
-    val readDay = carriedDay ?: day
-    val recovery = readDay?.recovery
-    val status = if (recoveryCalibration != null) uiString(R.string.score_state_title_calibrating)
-    else insightTitle(recovery, if (carriedDay == null && isToday) strain else null)
-    val detail = if (recoveryCalibration != null) {
-        // #612: if the baseline aged out silently — connected, but no new night for > staleDays — say WHY
-        // it's calibrating instead of only "learning your baseline". `stale` is always > staleDays (14).
-        val stale = Baselines.nightsSinceNewestValidNight(days.map { it.day }, days.map { it.avgHrv }, todayKeyNow(days))
-        if (stale != null && stale > Baselines.staleDays) {
-            uiString(R.string.l10n_today_screen_no_new_nights_from_your_strap_for_stale_days_8863bcfe, stale)
-        } else {
-            // Comma (not the old em-dash) to match the Swift canonical synthesis copy VERBATIM
-            // (TodayView "Learning your baseline, N of M nights.") and the no-em-dash standing rule.
-            // #612 above covers a TOTAL drought. The common shape is the other one: nights arriving,
-            // most of them empty. Five days in with three HRV-less nights sits at "2 of 4" with no
-            // reason given, which reads as a stuck counter rather than as missing data. Name the
-            // missing nights so a wearer has something to act on instead of something to wait for.
-            // Swift twin: TodayView.calibrationDetail.
-            val cov = Baselines.recentHrvCoverage(
-                days.map { it.day }, days.map { it.avgHrv }, todayKeyNow(days),
-            )
-            val base = uiString(
-                R.string.today_synthesis_learning_baseline, recoveryCalibration, Baselines.minNightsSeed,
-            )
-            if (cov.missing > 0 && cov.observed > 0) {
-                base + " " + uiString(R.string.today_synthesis_nights_without_hrv, cov.missing, cov.observed)
-            } else {
-                base
-            }
-        }
-    } else if (carriedDay != null) {
-        // Carried prior-day read, summarise that day + stamp it so it isn't passed off as today's.
-        uiString(
-            R.string.today_synthesis_carried_detail,
-            insightDetail(carriedDay, null, effortScale, isToday), carriedCaption(carriedDay.day).localized(),
-        )
-    } else {
-        insightDetail(day, strain, effortScale, isToday)
-    }
-    val interaction = remember { MutableInteractionSource() }
-    NoopCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .liquidPress(interaction)
-            .clickable(interactionSource = interaction, indication = null, onClick = onOpenReadiness),
-        padding = 18.dp,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(status, style = NoopType.title2, color = Palette.textPrimary)
-            Text(detail, style = NoopType.subhead, color = Palette.textSecondary)
-        }
-    }
-}
-
 /** Honest overlay shown over the Charge ring when today's recovery is null: either the calibrating count
  *  or No data. The carried last-scored Charge case is NOT handled here anymore: it's intercepted earlier
  *  and drawn as a dimmed FILLED ring in the carried branch (matching iOS chargeRing), so this overlay only
@@ -4069,8 +3982,7 @@ internal fun ChargeBreakdownSheet(
     showReadiness: Boolean,
     onClose: () -> Unit,
     onHowCalculated: () -> Unit,
-    // #1995: the Charge ring opens THIS sheet rather than the trend, because the sheet's other entry
-    // (the Synthesis card) sits in a section the user can hide, so routing the ring away could orphan it.
+    // #1995: the Charge ring opens THIS sheet rather than the trend, because the ring is its only way in.
     // The trend is therefore reachable from inside, which keeps every hero ring leading to its own
     // score's detail while Charge's stays the richer one.
     //
@@ -5498,7 +5410,6 @@ private fun TodayActivitiesSection(
     onOpenSleep: () -> Unit,
     onSelect: (WorkoutRow) -> Unit,
 ) {
-    val context = LocalContext.current
     // Null until read, so the empty line never flashes up first.
     var activities by remember(selectedDay) { mutableStateOf<List<DayActivity>?>(null) }
     val latestSleepEnd by viewModel.latestSleepEnd.collectAsStateWithLifecycle()
@@ -6022,39 +5933,6 @@ internal fun strainBandLabels(band: OptimalStrainRange, scale: EffortScale): Arr
 private fun recoveryBandWord(score: Double): String = uiString(
     listOf(R.string.today_band_rest, R.string.today_band_balanced, R.string.today_band_peak)[recoveryBand(score)],
 )
-
-/** [strain] is null when it should not steer the title: a past day, or a carried-over recovery. */
-private fun insightTitle(recovery: Double?, strain: Double?): String {
-    if (recovery == null) return uiString(R.string.today_no_data)
-    val pos = optimalStrainRange(recovery)?.let { band -> strain?.let { strainVsTarget(it, band) } }
-    return uiString(
-        when {
-            pos == 0 -> R.string.today_insight_on_target
-            pos == 1 -> R.string.today_insight_done
-            else -> listOf(R.string.today_insight_easy, R.string.today_insight_steady, R.string.today_insight_ready)[recoveryBand(recovery)]
-        },
-    )
-}
-
-private fun insightDetail(d: DailyMetric?, strain: Double?, scale: EffortScale, isToday: Boolean): String {
-    val rec = d?.recovery ?: return uiString(R.string.today_synthesis_no_metrics)
-    val sleep = sleepValue(d)
-    val first = if (sleep == NO_DATA) uiString(R.string.today_insight_recovery, rec.roundToInt())
-    else uiString(R.string.today_insight_recovery_sleep, rec.roundToInt(), sleep)
-    val band = optimalStrainRange(rec) ?: return first
-    if (strain == null) return first
-    val (lo, hi) = strainBandLabels(band, scale)
-    val second = uiString(
-        when {
-            !isToday -> R.string.today_insight_strain_past
-            strainVsTarget(strain, band) < 0 -> R.string.today_insight_strain_below
-            strainVsTarget(strain, band) == 0 -> R.string.today_insight_strain_inside
-            else -> R.string.today_insight_strain_above
-        },
-        UnitFormatter.effortDisplay(strain, scale), lo, hi,
-    )
-    return "$first $second"
-}
 
 private fun sleepValue(d: DailyMetric?): String {
     val m = d?.totalSleepMin ?: return NO_DATA

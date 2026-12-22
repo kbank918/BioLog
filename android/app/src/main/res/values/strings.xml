@@ -931,7 +931,6 @@
     <string name="l10n_sleep_screen_sleep_debt_ledger_8cc9a992">Sleep-debt ledger</string>
     <string name="l10n_sleep_screen_sleep_debt_trend_chart_9e178776">Sleep debt trend chart</string>
     <string name="l10n_sleep_screen_sleep_hours_trend_chart_a6fbc46d">Sleep hours trend chart</string>
-    <string name="l10n_sleep_screen_sleep_heart_rate_chart_8ec47ae1">Sleep heart rate chart</string>
     <string name="l10n_sleep_screen_sleep_marks_8e9b86f0">Sleep marks</string>
     <string name="l10n_sleep_screen_sleep_window_over_recent_nights_cc5fd9b8">Sleep window over recent nights</string>
     <string name="l10n_sleep_screen_spec_format_avgv_spec_unit_46bf7fdc">%1$s %2$s</string>
@@ -1045,7 +1044,6 @@
     <string name="l10n_time_of_day_background_atmospherephase_5ce21300">atmospherePhase</string>
     <string name="l10n_today_screen_arrange_today_6b699147">Arrange Today</string>
     <string name="l10n_today_screen_calibrating_37c2c9bd">Calibrating</string>
-    <string name="l10n_today_screen_no_new_nights_from_your_strap_for_stale_days_8863bcfe">No new nights from your strap for %1$d days. Check it\'s connected and saving data.</string>
     <string name="l10n_today_screen_calibratingnights_of_baselines_minnightsseed_3b76e55c">%1$s of %2$s nights</string>
     <string name="l10n_today_screen_choose_which_cards_show_on_today_f79942e1">Choose which cards show on Today and reorder them with the arrows.</string>
     <string name="l10n_today_screen_close_bbfa773e">Close</string>
@@ -2252,7 +2250,6 @@
     <!-- Home/Today localization boundary: semantic helpers resolve these at the Compose edge. -->
     <string name="today_section_hero">Recovery / Strain / Sleep</string>
     <string name="today_section_live_session">Start session</string>
-    <string name="today_section_synthesis">Synthesis</string>
     <string name="today_section_workouts">Activities</string>
     <string name="today_section_heart_rate">Heart Rate</string>
     <string name="today_section_recovery_vitals">Health monitor</string>
@@ -2375,7 +2372,6 @@
     <string name="today_readiness_evidence_metric">%1$s vs %2$s %3$s</string>
     <string name="today_readiness_evidence_monotony">monotony %1$s</string>
     <string name="today_steps_estimated_short">est.</string>
-    <string name="today_synthesis_no_metrics">No metrics yet. Import your WHOOP export or wear the strap to begin.</string>
     <string name="today_unit_bpm">bpm</string>
     <string name="today_unit_ms">ms</string>
     <string name="today_unit_rpm">rpm</string>
@@ -2387,8 +2383,6 @@
     <string name="today_steps_headline_calibrated">Estimated from %1$d days your phone also counted</string>
     <string name="today_steps_headline_connect_phone">Connect your phone’s step count to estimate steps</string>
     <string name="today_steps_headline_more_days">Need %1$d more days where your phone also counted steps</string>
-    <string name="today_synthesis_learning_baseline">Learning your baseline, %1$d of %2$d nights.</string>
-    <string name="today_synthesis_nights_without_hrv">%1$d of the last %2$d nights recorded no HRV. Check the strap is worn overnight and syncing.</string>
     <string name="today_last_night_date">Last night · %1$s</string>
     <string name="today_hr_min">Min</string>
     <string name="today_hr_avg">Avg</string>
@@ -2432,7 +2426,6 @@
     <string name="today_greeting_evening">Good evening</string>
     <string name="today_calibrating">Calibrating</string>
     <string name="today_source_count_joiner">%1$s · %2$s</string>
-    <string name="today_synthesis_carried_detail">%1$s %2$s.</string>
     <plurals name="today_strap_hours_left">
         <item quantity="one">~%1$d hour left</item>
         <item quantity="other">~%1$d hours left</item>
@@ -2804,17 +2797,6 @@
     <string name="today_band_peak">Peak Readiness</string>
     <string name="today_band_balanced">Balanced</string>
     <string name="today_band_rest">Rest Advised</string>
-    <string name="today_insight_ready">Your body is ready for a hard session</string>
-    <string name="today_insight_steady">You can train, but keep some in reserve</string>
-    <string name="today_insight_easy">Your body needs an easy day</string>
-    <string name="today_insight_on_target">You are on target today</string>
-    <string name="today_insight_done">You have done enough for today</string>
-    <string name="today_insight_recovery">Recovery is %1$d%%.</string>
-    <string name="today_insight_recovery_sleep">Recovery is %1$d%% after %2$s of sleep.</string>
-    <string name="today_insight_strain_below">Strain is %1$s against a target of %2$s–%3$s.</string>
-    <string name="today_insight_strain_inside">Strain is %1$s, inside your %2$s–%3$s target. Keep the rest of the day easy.</string>
-    <string name="today_insight_strain_above">Strain is %1$s, past your %2$s–%3$s target. Wind down and get to bed early.</string>
-    <string name="today_insight_strain_past">Strain finished at %1$s against a target of %2$s–%3$s.</string>
     <string name="checkin_title">How is your energy?</string>
     <string name="checkin_not_rated">Slide to rate</string>
     <string name="checkin_energy_drained">Drained</string>
@@ -2887,4 +2869,6 @@
     <string name="sleep_process_strap_body">Bring your phone close to the strap, then try again.</string>
     <string name="sleep_process_none_body">The strap is synced, but no sleep was found in it. You can add one on the Sleep page.</string>
     <string name="sleep_process_done_title">You slept %1$s</string>
+    <string name="sleep_hr_range">Low %1$d · Average %2$d · High %3$d bpm</string>
+    <string name="sleep_hr_hint">Slide along the line to read any time of the night.</string>
 </resources>

@@ -40,7 +40,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.noop.analytics.SleepDebtLedger
+import com.noop.data.HrBucket
 import com.noop.data.SleepSession
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -687,6 +689,50 @@ internal fun SleepChartCard(
             }
             chart()
             footer()
+        }
+    }
+}
+
+/**
+ * Heart rate through the night, a point a minute. A tap or a slide along the line reads the time and the rate
+ * there; a stretch the strap did not measure stays a gap.
+ */
+@Composable
+internal fun SleepHeartRateCard(buckets: List<HrBucket>) {
+    val low = buckets.minOf { it.minBpm }.roundToInt()
+    val high = buckets.maxOf { it.maxBpm }.roundToInt()
+    val average = buckets.map { it.avgBpm }.average().roundToInt()
+    val gaps = remember(buckets) {
+        hrGapSegmentIds(buckets.map { it.bucket }, bucketSeconds = 60L).takeIf { it.last() != it.first() }
+    }
+    val floor = buckets.minOf { it.avgBpm }
+    val top = buckets.maxOf { it.avgBpm }
+    val is24h = ClockPrefs.uses24Hour(LocalContext.current)
+    SleepChartCard(
+        title = uiString(R.string.today_section_heart_rate),
+        subtitle = uiString(R.string.sleep_hr_range, low, average, high),
+        trailing = null,
+        footer = { Text(uiString(R.string.sleep_hr_hint), style = NoopType.footnote, color = Palette.textTertiary) },
+    ) {
+        // Inset like the stage rows above, so a time sits at the same place in both cards.
+        Column(
+            modifier = Modifier.padding(horizontal = Metrics.stageRowPadH),
+            verticalArrangement = Arrangement.spacedBy(Metrics.space8),
+        ) {
+            LineChart(
+                values = buckets.map { it.avgBpm },
+                modifier = Modifier.height(Metrics.chartHeight),
+                color = Palette.accent,
+                selectionEnabled = true,
+                formatValue = { "${it.roundToInt()} bpm" },
+                timestamps = buckets.map { it.bucket },
+                selectionLabels = buckets.map { clockTimeLabel(it.bucket, is24h) },
+                selectionLabelTextSize = 15.sp,
+                segmentIds = gaps,
+                // Room above the line for the read-out.
+                yDomain = (floor - 2)..(top + (top - floor) * 0.3 + 2),
+            )
+            ClockLabelRow(buckets.first().bucket, buckets.last().bucket + 60L)
         }
     }
 }

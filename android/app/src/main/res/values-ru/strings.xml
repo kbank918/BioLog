@@ -847,7 +847,6 @@
     <string name="l10n_sleep_screen_sleep_debt_ledger_8cc9a992">Учёт недосыпа</string>
     <string name="l10n_sleep_screen_sleep_debt_trend_chart_9e178776">График тренда недосыпа</string>
     <string name="l10n_sleep_screen_sleep_hours_trend_chart_a6fbc46d">График тренда часов сна</string>
-    <string name="l10n_sleep_screen_sleep_heart_rate_chart_8ec47ae1">График пульса во сне</string>
     <string name="l10n_sleep_screen_sleep_marks_8e9b86f0">Отметки сна</string>
     <string name="l10n_sleep_screen_sleep_window_over_recent_nights_cc5fd9b8">Окно сна за последние ночи</string>
     <string name="l10n_sleep_screen_spec_title_trend_chart_3085ac6e">График тренда: %1$s</string>
@@ -954,7 +953,6 @@
     <string name="l10n_test_centre_screen_this_restarts_the_roughly_4_night_33cce377">Это заново запускает примерно 4-ночное накопление данных для Заряда и вашей нормы ВСР. История сохраняется.</string>
     <string name="l10n_today_screen_arrange_today_6b699147">Настроить «Сегодня»</string>
     <string name="l10n_today_screen_calibrating_37c2c9bd">Калибровка</string>
-    <string name="l10n_today_screen_no_new_nights_from_your_strap_for_stale_days_8863bcfe">Нет новых ночей с вашего браслета уже %1$d дней. Проверьте, что он подключён и сохраняет данные.</string>
     <string name="l10n_today_screen_calibratingnights_of_baselines_minnightsseed_3b76e55c">%1$s из %2$s ночей</string>
     <string name="l10n_today_screen_choose_which_cards_show_on_today_f79942e1">Выберите, какие карточки показывать на «Сегодня», и меняйте их порядок стрелками.</string>
     <string name="l10n_today_screen_close_bbfa773e">Закрыть</string>
@@ -2109,7 +2107,6 @@
     <string name="l10n_breathe_screen_calm_me_a1b2c3d4">Успокоить меня</string>
     <string name="today_section_hero">Заряд / Усилие / Отдых</string>
     <string name="today_section_live_session">Начать сессию</string>
-    <string name="today_section_synthesis">Синтез</string>
     <string name="today_section_workouts">Тренировки</string>
     <string name="today_section_heart_rate">Пульс</string>
     <string name="today_section_recovery_vitals">ПОКАЗАТЕЛИ ВОССТАНОВЛЕНИЯ</string>
@@ -2224,7 +2221,6 @@
     <string name="today_readiness_evidence_metric">%1$s против %2$s %3$s</string>
     <string name="today_readiness_evidence_monotony">монотонность %1$s</string>
     <string name="today_steps_estimated_short">оцен.</string>
-    <string name="today_synthesis_no_metrics">Показателей пока нет. Импортируйте экспорт из Whoop или наденьте браслет, чтобы начать.</string>
     <string name="today_unit_bpm">уд/мин</string>
     <string name="today_unit_ms">мс</string>
     <string name="today_unit_rpm">об/мин</string>
@@ -2236,8 +2232,6 @@
     <string name="today_steps_headline_calibrated">Оценка по %1$d дням, когда ваш телефон тоже считал</string>
     <string name="today_steps_headline_connect_phone">Подключите счётчик шагов телефона, чтобы оценивать шаги</string>
     <string name="today_steps_headline_more_days">Нужно ещё %1$d дней, когда ваш телефон тоже считал шаги</string>
-    <string name="today_synthesis_learning_baseline">Изучаем вашу норму, %1$d из %2$d ночей.</string>
-    <string name="today_synthesis_nights_without_hrv">%1$d из последних %2$d ночей не записали ВСР. Проверьте, что ремешок надет ночью и синхронизируется.</string>
     <string name="today_last_night_date">Прошлая ночь · %1$s</string>
     <string name="today_hr_min">Мин.</string>
     <string name="today_hr_avg">Сред.</string>
@@ -2685,4 +2679,6 @@
     <string name="sleep_process_strap_body">Поднесите телефон к браслету и повторите попытку.</string>
     <string name="sleep_process_none_body">Браслет синхронизирован, но сон не найден. Его можно добавить на странице сна.</string>
     <string name="sleep_process_done_title">Вы спали %1$s</string>
+    <string name="sleep_hr_range">Мин. %1$d · Среднее %2$d · Макс. %3$d bpm</string>
+    <string name="sleep_hr_hint">Проведите по линии, чтобы увидеть любой момент ночи.</string>
 </resources>

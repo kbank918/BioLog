@@ -907,7 +907,6 @@
     <string name="l10n_sleep_screen_sleep_debt_ledger_8cc9a992">Registro del debito di sonno</string>
     <string name="l10n_sleep_screen_sleep_debt_trend_chart_9e178776">Grafico dell\'andamento del debito di sonno</string>
     <string name="l10n_sleep_screen_sleep_hours_trend_chart_a6fbc46d">Grafico dell\'andamento delle ore di sonno</string>
-    <string name="l10n_sleep_screen_sleep_heart_rate_chart_8ec47ae1">Grafico della frequenza cardiaca nel sonno</string>
     <string name="l10n_sleep_screen_sleep_marks_8e9b86f0">Marcatori del sonno</string>
     <string name="l10n_sleep_screen_sleep_window_over_recent_nights_cc5fd9b8">Finestra di sonno nelle ultime notti</string>
     <string name="l10n_sleep_screen_spec_format_avgv_spec_unit_46bf7fdc">%1$s %2$s</string>
@@ -1021,7 +1020,6 @@
     <string name="l10n_time_of_day_background_atmospherephase_5ce21300">atmospherePhase</string>
     <string name="l10n_today_screen_arrange_today_6b699147">Organizza Oggi</string>
     <string name="l10n_today_screen_calibrating_37c2c9bd">Calibrazione</string>
-    <string name="l10n_today_screen_no_new_nights_from_your_strap_for_stale_days_8863bcfe">Nessuna nuova notte dalla tua fascia da %1$d giorni. Verifica che sia collegata e stia salvando i dati.</string>
     <string name="l10n_today_screen_calibratingnights_of_baselines_minnightsseed_3b76e55c">%1$s di %2$s notti</string>
     <string name="l10n_today_screen_choose_which_cards_show_on_today_f79942e1">Scegli quali schede mostrare in Oggi e riordinale con le frecce.</string>
     <string name="l10n_today_screen_close_bbfa773e">Chiudi</string>
@@ -2201,7 +2199,6 @@
     <string name="l10n_breathe_screen_calm_me_a1b2c3d4">Calmami</string>
     <string name="today_section_hero">Carica / Sforzo / Riposo</string>
     <string name="today_section_live_session">Avvia sessione</string>
-    <string name="today_section_synthesis">Sintesi</string>
     <string name="today_section_workouts">Allenamenti</string>
     <string name="today_section_heart_rate">Frequenza cardiaca</string>
     <string name="today_section_recovery_vitals">Parametri vitali di recupero</string>
@@ -2324,7 +2321,6 @@
     <string name="today_readiness_evidence_metric">%1$s vs %2$s %3$s</string>
     <string name="today_readiness_evidence_monotony">monotonia %1$s</string>
     <string name="today_steps_estimated_short">stima</string>
-    <string name="today_synthesis_no_metrics">Ancora nessuna metrica. Importa la tua esportazione WHOOP o indossa la fascia per iniziare.</string>
     <string name="today_unit_bpm">bpm</string>
     <string name="today_unit_ms">ms</string>
     <string name="today_unit_rpm">rpm</string>
@@ -2336,8 +2332,6 @@
     <string name="today_steps_headline_calibrated">Stima basata su %1$d giorni in cui anche il telefono ha contato i passi</string>
     <string name="today_steps_headline_connect_phone">Collega il conteggio passi del telefono per stimare i passi</string>
     <string name="today_steps_headline_more_days">Servono altri %1$d giorni in cui anche il telefono conta i passi</string>
-    <string name="today_synthesis_learning_baseline">Apprendimento della tua linea di base, %1$d di %2$d notti.</string>
-    <string name="today_synthesis_nights_without_hrv">%1$d delle ultime %2$d notti non hanno registrato HRV. Verifica che la fascia sia indossata di notte e si sincronizzi.</string>
     <string name="today_last_night_date">Ieri notte · %1$s</string>
     <string name="today_hr_min">Min</string>
     <string name="today_hr_avg">Media</string>
@@ -2377,7 +2371,6 @@
     <string name="today_greeting_evening">Buonasera</string>
     <string name="today_calibrating">Calibrazione</string>
     <string name="today_source_count_joiner">%1$s · %2$s</string>
-    <string name="today_synthesis_carried_detail">%1$s %2$s.</string>
     <plurals name="today_strap_hours_left">
         <item quantity="one">~%1$d ora rimanente</item>
         <item quantity="other">~%1$d ore rimanenti</item>
@@ -2751,4 +2744,6 @@
     <string name="sleep_process_strap_body">Avvicina il telefono al bracciale e riprova.</string>
     <string name="sleep_process_none_body">Il bracciale è sincronizzato, ma non è stato trovato alcun sonno. Puoi aggiungerlo nella pagina Sonno.</string>
     <string name="sleep_process_done_title">Hai dormito %1$s</string>
+    <string name="sleep_hr_range">Min %1$d · Media %2$d · Max %3$d bpm</string>
+    <string name="sleep_hr_hint">Scorri lungo la linea per leggere qualsiasi momento della notte.</string>
 </resources>

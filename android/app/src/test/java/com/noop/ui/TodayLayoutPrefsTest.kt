@@ -21,13 +21,13 @@ class TodayLayoutPrefsTest {
     @Test
     fun encodeDecode_roundTripsAReorderedList() {
         val reordered = listOf(
-            TodaySection.LIVE_HR, TodaySection.HERO, TodaySection.LIVE_SESSION, TodaySection.SYNTHESIS,
+            TodaySection.LIVE_HR, TodaySection.HERO, TodaySection.LIVE_SESSION, 
             TodaySection.WORKOUTS, TodaySection.RECOVERY_VITALS, TodaySection.JOURNAL,
             TodaySection.MENSTRUAL_CYCLE, TodaySection.ADDED_CARDS,
         )
         val encoded = TodayLayoutPrefs.encode(reordered)
         assertEquals(
-            "liveHr,hero,liveSession,synthesis,workouts,recoveryVitals,journal,menstrualCycle,addedCards",
+            "liveHr,hero,liveSession,workouts,recoveryVitals,journal,menstrualCycle,addedCards",
             encoded,
         )
         assertEquals(reordered, TodayLayoutPrefs.decodeOrder(encoded))
@@ -42,7 +42,7 @@ class TodayLayoutPrefsTest {
         val firstCut = "synthesis,keyMetrics,workouts,heartRate,recoveryVitals,yourCards"
         assertEquals(
             listOf(
-                TodaySection.HERO, TodaySection.SYNTHESIS, TodaySection.LIVE_HR, TodaySection.LIVE_SESSION,
+                TodaySection.HERO, TodaySection.LIVE_HR, TodaySection.LIVE_SESSION,
                 TodaySection.WORKOUTS, TodaySection.RECOVERY_VITALS, TodaySection.JOURNAL,
                 TodaySection.MENSTRUAL_CYCLE, TodaySection.ADDED_CARDS,
             ),
@@ -61,7 +61,7 @@ class TodayLayoutPrefsTest {
             listOf(
                 TodaySection.HERO, TodaySection.LIVE_HR, TodaySection.LIVE_SESSION,
                 TodaySection.WORKOUTS, TodaySection.JOURNAL, TodaySection.MENSTRUAL_CYCLE,
-                TodaySection.SYNTHESIS, TodaySection.RECOVERY_VITALS, TodaySection.ADDED_CARDS,
+                TodaySection.RECOVERY_VITALS, TodaySection.ADDED_CARDS,
             ),
             decoded,
         )
@@ -74,7 +74,7 @@ class TodayLayoutPrefsTest {
         assertEquals(TodaySection.entries.size, decoded.size)
         assertEquals(
             listOf(
-                TodaySection.HERO, TodaySection.SYNTHESIS, TodaySection.RECOVERY_VITALS,
+                TodaySection.HERO, TodaySection.RECOVERY_VITALS,
                 TodaySection.LIVE_HR, TodaySection.LIVE_SESSION, TodaySection.WORKOUTS,
                 TodaySection.JOURNAL, TodaySection.MENSTRUAL_CYCLE, TodaySection.ADDED_CARDS,
             ),
@@ -100,7 +100,7 @@ class TodayLayoutPrefsTest {
         assertEquals(
             listOf(
                 TodaySection.LIVE_HR, TodaySection.JOURNAL, TodaySection.LIVE_SESSION,
-                TodaySection.SYNTHESIS, TodaySection.RECOVERY_VITALS,
+                TodaySection.RECOVERY_VITALS,
                 TodaySection.MENSTRUAL_CYCLE, TodaySection.ADDED_CARDS,
             ),
             TodayLayoutPrefs.visibleOrder(order, "hero,workouts"),
@@ -132,7 +132,7 @@ class TodayLayoutPrefsTest {
         // Pin the exact wire strings — they cross the .noopbak boundary and must match macOS byte-for-byte.
         assertEquals(
             listOf(
-                "hero", "liveHr", "liveSession", "synthesis",
+                "hero", "liveHr", "liveSession",
                 "workouts", "recoveryVitals", "menstrualCycle", "journal",
                 "addedCards",
             ),
