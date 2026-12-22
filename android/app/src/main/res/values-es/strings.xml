@@ -2468,6 +2468,7 @@
     <string name="trends_tl_unavailable">Carga crónica frente a aguda</string>
     <string name="trends_tl_needs">Necesita %1$d+ días consecutivos de Esfuerzo para empezar. %2$d hasta ahora.</string>
     <string name="trends_tl_form">Forma</string>
+    <string name="trends_tl_estimated">Días sin datos estimados con la semana anterior: %1$d</string>
     <string name="sleep_delete_user_edited_body">Elimina este sueño y recalcula el día sin él. Puedes deshacerlo durante unos segundos.</string>
     <string name="sleep_delete_recorded_body">Elimina este sueño registrado y recalcula el día sin él. BioLog no volverá a detectar sueño en esta ventana. Puedes deshacerlo durante unos segundos.</string>
     <string name="settings_waist_footnote_unset">Opcional · El VO₂max se construye a partir de ~4 noches de frecuencia cardíaca; la cintura lo hace más preciso. La Edad de forma física no la necesita. Mide alrededor de tu cintura, a la altura del ombligo.</string>

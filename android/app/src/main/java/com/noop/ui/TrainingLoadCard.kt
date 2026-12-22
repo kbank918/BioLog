@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,6 +26,8 @@ import androidx.compose.material3.Text
 import com.noop.R
 import com.noop.analytics.TrainingLoadEngine
 import com.noop.data.DailyMetric
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlin.math.max
 
 /**
@@ -41,8 +44,9 @@ import kotlin.math.max
 fun TrainingLoadCard(days: List<DailyMetric>, modifier: Modifier = Modifier) {
     // Model straight from the training-load engine — NOT the paired evaluateWithTrainingLoad, which
     // would also run the full Readiness synthesis this card never uses. DailyMetric.strain is the load.
-    val loads = days.map { TrainingLoadEngine.DailyLoad(it.day, it.strain) }
-    val result = TrainingLoadEngine.evaluate(loads)
+    val (loads, estimatedDays) = remember(days) { trainingLoads(days) }
+    val result = remember(loads) { TrainingLoadEngine.evaluate(loads) }
+    val estimated = estimatedDays.count { it >= (result.startDay ?: "9999-12-31") }
     val latest = result.points.lastOrNull()
 
     val subtitle = when (result.state) {
@@ -89,9 +93,44 @@ fun TrainingLoadCard(days: List<DailyMetric>, modifier: Modifier = Modifier) {
                     Stat(stringResource(R.string.trends_tl_form), latest?.let { signed(it.balance) } ?: "—")
                     Stat(stringResource(R.string.trends_days), "${result.contiguousDays}")
                 }
+                if (estimated > 0) {
+                    Text(
+                        stringResource(R.string.trends_tl_estimated, estimated),
+                        style = NoopType.footnote,
+                        color = Palette.textTertiary,
+                    )
+                }
             }
         }
     }
+}
+
+/** The longest run of days without a Strain that [trainingLoads] fills in. */
+private const val MAX_FILLED_GAP_DAYS = 7L
+
+/**
+ * The daily loads the engine models, and which of them were estimated. Ends at the last day that has a
+ * Strain, so today's still-empty row does not reset the count. A short hole (the days between a WHOOP export
+ * and the first strap day) is filled with the average of the 7 days before it, which leaves the two loads
+ * about where they were; a longer hole still starts a new run.
+ */
+internal fun trainingLoads(days: List<DailyMetric>): Pair<List<TrainingLoadEngine.DailyLoad>, List<String>> {
+    val loads = ArrayList<TrainingLoadEngine.DailyLoad>()
+    val estimated = ArrayList<String>()
+    for (d in days.filter { it.strain != null }.sortedBy { it.day }) {
+        val previous = loads.lastOrNull()?.let { LocalDate.parse(it.day) }
+        val missing = previous?.let { ChronoUnit.DAYS.between(it, LocalDate.parse(d.day)) - 1 } ?: 0L
+        if (previous != null && missing in 1..MAX_FILLED_GAP_DAYS) {
+            val average = loads.takeLast(7).mapNotNull { it.load }.average()
+            for (i in 1..missing) {
+                val day = previous.plusDays(i).toString()
+                loads += TrainingLoadEngine.DailyLoad(day, average)
+                estimated += day
+            }
+        }
+        loads += TrainingLoadEngine.DailyLoad(d.day, d.strain)
+    }
+    return loads to estimated
 }
 
 @Composable

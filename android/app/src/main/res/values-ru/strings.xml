@@ -2401,6 +2401,7 @@
     <string name="trends_tl_unavailable">Хроническая против острой нагрузки</string>
     <string name="trends_tl_needs">Нужно %1$d+ подряд дней с Усилием, чтобы начать. Пока %2$d.</string>
     <string name="trends_tl_form">Форма</string>
+    <string name="trends_tl_estimated">Пропущенных дней, оценённых по предыдущей неделе: %1$d</string>
     <string name="sleep_delete_user_edited_body">Удаляет этот сон и пересчитывает день без него. Несколько секунд после можно отменить.</string>
     <string name="sleep_delete_recorded_body">Удаляет этот записанный сон и пересчитывает день без него. BioLog не будет заново определять сон в этом окне. Несколько секунд после можно отменить.</string>
     <string name="settings_waist_footnote_unset">Необязательно · VO₂max строится примерно по 4 ночам пульса; обхват талии делает его точнее. Самому фитнес-возрасту он не нужен. Измеряйте вокруг талии, на уровне пупка.</string>

@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flatMapLatest
@@ -763,6 +764,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var todayVitalityCache: Double? = null
     var todayVo2maxCache: Double? = null
 
+    /** Counts weekly-score recomputes. metricSeries has no Flow, so screens key their reads on this. */
+    val weeklyScoresTick = MutableStateFlow(0)
+
     /**
      * Recent daily metrics (newest last), backing the Today grid + illness watch.
      * MERGED: imported "my-whoop" rows win per day; on-device computed "my-whoop-biolog"
@@ -1028,6 +1032,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             while (isActive) {
                 delay(STRAP_ALARM_REARM_INTERVAL_MS) // daily
                 reconcileStrapAlarm()  // #5/#59/#536: one reconcile covers both strap-alarm features
+            }
+        }
+        // The weekly scores follow the daily history itself, not the strap: the scoring pass below only runs
+        // when raw recordings change, so an import alone used to leave Vitality and Fitness Age empty.
+        viewModelScope.launch {
+            recentDays.collectLatest { days ->
+                if (days.isEmpty()) return@collectLatest
+                runCatching { IntelligenceEngine.recomputeWeeklyScores(repository, currentProfile(), deviceId) }
+                    .onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
+                weeklyScoresTick.value++
             }
         }
         // Recompute the illness banner + today's row whenever cached days change.
@@ -2708,7 +2722,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshFitnessAgeNow(onResult: (Boolean) -> Unit) {
         viewModelScope.launch {
             val wrote = runCatching {
-                IntelligenceEngine.recomputeFitnessAgeOnly(repository, currentProfile(), deviceId)
+                IntelligenceEngine.recomputeWeeklyScores(repository, currentProfile(), deviceId)
             }.getOrDefault(false)
             onResult(wrote)
         }

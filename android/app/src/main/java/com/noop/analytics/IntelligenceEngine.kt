@@ -2132,18 +2132,12 @@ object IntelligenceEngine {
         // AnalysisPhaseMarks for why Android stops here and Swift does not.
         val postLoop = AnalysisPhaseMarks()
         // ── Fitness Age (Phase 2) , weekly, keyed to the week's Saturday ──
-        val fa7 = dailies.sortedBy { it.day }.takeLast(7)
-        val faRHRs = fa7.mapNotNull { it.restingHr }.map { it.toDouble() }
         // Gate + compute Fitness Age on the UNION of the pre-rewrite persisted history and THIS pass's
         // fresh scores (by day, fresh wins) , so an RHR night counts whether it survives in the store OR was
         // just scored, whether it sits under this id or a re-added strap's sibling id, or came from an
-        // import. Kept SEPARATE from `fa7` so Vitality (below), which already computes, is untouched. The
-        // gate + compute live in [fitnessAgeRows] so the manual "refresh Fitness Age" button applies the
-        // SAME rule (no drift).
-        val faGateByDay = LinkedHashMap<String, DailyMetric>()
-        for (d in faPriorDaily) faGateByDay[d.day] = d
-        for (d in dailies) faGateByDay[d.day] = d
-        val faGate7 = faGateByDay.values.sortedBy { it.day }.takeLast(7)
+        // import. The gate + compute live in [fitnessAgeRows] so [recomputeWeeklyScores] applies the SAME
+        // rule (no drift).
+        val faGate7 = weeklyGateDays(stored = faPriorDaily, fresh = dailies)
         val runs = recentRuns(repo, importedDeviceId, nowLocalMidnight)
         val faPts = fitnessAgeRows(faGate7, profile, computedId, saturdayKeyOnOrBefore(newestDay), runs)
         // Strap-log proof: the RHR-night count the engine sees for the gate , should equal the "N of last 7
@@ -2157,26 +2151,8 @@ object IntelligenceEngine {
         }
 
         // ── Vitality / Body Age (Phase 7) , weekly, keyed to the week's Saturday ──
-        // Roll the last 7 days' wearable signals into the mortality-hazard model; VitalityEngine gates on
-        // ≥3 inputs. VO₂max is omitted (fitness is Fitness Age's headline); Vitality leans on resting HR,
-        // sleep duration + regularity, HRV-vs-age-norm, and steps.
-        val vNights = fa7.mapNotNull { it.totalSleepMin }.map { it / 60.0 }.filter { it > 0 }
-        val vHRVs = fa7.mapNotNull { it.avgHrv }
-        val vSteps = fa7.mapNotNull { it.steps }.map { it.toDouble() }
-        val vInputs = VitalityEngine.Inputs(
-            chronoAge = profile.age,
-            restingHR = if (faRHRs.isEmpty()) null else medianOfDoubles(faRHRs),
-            sleepHours = if (vNights.isEmpty()) null else vNights.average(),
-            sleepConsistency = VitalityEngine.sleepConsistency(vNights),
-            rmssd = if (vHRVs.isEmpty()) null else medianOfDoubles(vHRVs),
-            rmssdNorm = VitalityEngine.rmssdNorm(profile.age),
-            steps = if (vSteps.isEmpty()) null else vSteps.average())
-        VitalityEngine.compute(vInputs)?.let { vRes ->
-            val satKey = saturdayKeyOnOrBefore(newestDay)
-            repo.upsertMetricSeries(listOf(
-                MetricSeriesRow(deviceId = computedId, day = satKey, key = "vitality", value = vRes.vitality),
-                MetricSeriesRow(deviceId = computedId, day = satKey, key = "body_age", value = vRes.bodyAge)))
-        }
+        val vRows = vitalityRows(faGate7, profile, computedId, saturdayKeyOnOrBefore(newestDay))
+        if (vRows.isNotEmpty()) repo.upsertMetricSeries(vRows)
 
         postLoop.mark("weekly")
         // ── Steps ESTIMATE (WHOOP 4.0) , DAILY, keyed to each strap-only day ──
@@ -2760,6 +2736,62 @@ object IntelligenceEngine {
         return rows
     }
 
+    /** The last 7 days the weekly scores read: stored history (WHOOP imports included) with this pass's fresh
+     *  values on top, field by field, so a half-scored strap day never hides the imported one. */
+    internal fun weeklyGateDays(stored: List<DailyMetric>, fresh: List<DailyMetric>): List<DailyMetric> =
+        WhoopRepository.mergeDaily(imported = fresh, computed = stored).takeLast(7)
+
+    /** Vitality + Body Age rows for [gateDays], keyed to [satKey]: the week's wearable signals through the
+     *  mortality-hazard model, which gates on ≥3 inputs. VO₂max is omitted (fitness is Fitness Age's
+     *  headline); Vitality leans on resting HR, sleep duration + regularity, HRV-vs-age-norm, and steps. */
+    fun vitalityRows(
+        gateDays: List<DailyMetric>, profile: UserProfile, computedId: String, satKey: String,
+    ): List<MetricSeriesRow> {
+        val rhrs = gateDays.mapNotNull { it.restingHr }.map { it.toDouble() }
+        val nights = gateDays.mapNotNull { it.totalSleepMin }.map { it / 60.0 }.filter { it > 0 }
+        val hrvs = gateDays.mapNotNull { it.avgHrv }
+        val steps = gateDays.mapNotNull { it.steps }.map { it.toDouble() }
+        val res = VitalityEngine.compute(VitalityEngine.Inputs(
+            chronoAge = profile.age,
+            restingHR = if (rhrs.isEmpty()) null else medianOfDoubles(rhrs),
+            sleepHours = if (nights.isEmpty()) null else nights.average(),
+            sleepConsistency = VitalityEngine.sleepConsistency(nights),
+            rmssd = if (hrvs.isEmpty()) null else medianOfDoubles(hrvs),
+            rmssdNorm = VitalityEngine.rmssdNorm(profile.age),
+            steps = if (steps.isEmpty()) null else steps.average())) ?: return emptyList()
+        return listOf(
+            MetricSeriesRow(deviceId = computedId, day = satKey, key = "vitality", value = res.vitality),
+            MetricSeriesRow(deviceId = computedId, day = satKey, key = "body_age", value = res.bodyAge))
+    }
+
+    /** Fitness Age, VO₂max, Vitality and Body Age for one week, with the VO₂max method that made them. */
+    private fun weekRows(
+        gateDays: List<DailyMetric>, profile: UserProfile, computedId: String, satKey: String, runs: List<WorkoutRow>,
+    ): Pair<List<MetricSeriesRow>, List<ScoreInputProvenanceRow>> {
+        val fitness = fitnessAgeRows(gateDays, profile, computedId, satKey, runs)
+        return (fitness + vitalityRows(gateDays, profile, computedId, satKey)) to
+            vo2MaxProvenance(fitness, vo2Max(gateDays, profile, runs)?.second, computedId)
+    }
+
+    /** The weekly scores of every finished week in [days], so imported history has a trend from day one.
+     *  Each week uses its own days (Saturday to Friday), the runs of the 28 days before its end, and the
+     *  age the wearer had then. */
+    fun weeklyHistoryRows(
+        days: List<DailyMetric>, profile: UserProfile, computedId: String, newestDay: String,
+        runs: List<WorkoutRow> = emptyList(),
+    ): Pair<List<MetricSeriesRow>, List<ScoreInputProvenanceRow>> {
+        val currentSat = saturdayKeyOnOrBefore(newestDay)
+        val weeks = days.groupBy { saturdayKeyOnOrBefore(it.day) }.filterKeys { it < currentSat }.map { (sat, week) ->
+            val start = java.time.LocalDate.parse(sat)
+            val end = (start.toEpochDay() + 7) * SECONDS_PER_DAY
+            val weeksAgo = (java.time.LocalDate.parse(currentSat).toEpochDay() - start.toEpochDay()) / 7
+            val ageThen = if (profile.age > 0) profile.age - weeksAgo / 52.18 else profile.age
+            weekRows(week, profile.copy(age = ageThen), computedId, sat,
+                runs.filter { it.startTs in (end - 28 * SECONDS_PER_DAY) until end })
+        }
+        return weeks.flatMap { it.first } to weeks.flatMap { it.second }
+    }
+
     /** The week's VO₂max and the formula behind it, best evidence first: the median of recent runs (measured
      *  pace and heart rate), the waist equation (Nes 2011), the height/weight equation (Jurca 2005), and the
      *  heart-rate ratio (Uth 2004) only when height or weight is missing. Uth is last because it was fitted
@@ -2794,8 +2826,10 @@ object IntelligenceEngine {
     }
 
     /** Runs of the last four weeks, recorded or imported. Treadmill runs carry their own sport name. */
-    private suspend fun recentRuns(repo: WhoopRepository, deviceId: String, nowLocalMidnight: Long): List<WorkoutRow> {
-        val from = nowLocalMidnight - 28 * SECONDS_PER_DAY
+    private suspend fun recentRuns(
+        repo: WhoopRepository, deviceId: String, nowLocalMidnight: Long,
+        from: Long = nowLocalMidnight - 28 * SECONDS_PER_DAY,
+    ): List<WorkoutRow> {
         val to = nowLocalMidnight + SECONDS_PER_DAY
         return (repo.workoutsUnion(deviceId, from, to) + repo.workouts("apple-health", from, to) +
             repo.workouts("health-connect", from, to)).filter { it.sport == "Running" }
@@ -2817,31 +2851,33 @@ object IntelligenceEngine {
         )
     }.orEmpty()
 
-    /** Manual "refresh Fitness Age" (the button on the not-ready card): recompute the weekly Fitness Age
-     *  NOW from the PERSISTED merged daily history , NO raw-HR rescoring , and upsert it. Uses the same gate
-     *  ([fitnessAgeRows]) and the same date/window logic as the recompute pass, so it reads exactly what the
-     *  readiness card shows. Light + connection-independent (stored data only), so it works even when the
-     *  strap is offline. Returns true if a value was written. */
-    suspend fun recomputeFitnessAgeOnly(
+    /** Recompute the weekly scores (Fitness Age, VO₂max, Vitality, Body Age) from the PERSISTED merged daily
+     *  history, NO raw-HR rescoring: this week, and every finished week, so a WHOOP import shows its values
+     *  and its trend without waiting for the strap to record anything. Same gates as the recompute pass.
+     *  Returns true if this week got a Fitness Age (what the not-ready card's refresh button reports). */
+    suspend fun recomputeWeeklyScores(
         repo: WhoopRepository, profile: UserProfile, importedDeviceId: String, maxDays: Int = 21,
-    ): Boolean {
+    ): Boolean = withContext(Dispatchers.Default) {
         val computedId = importedDeviceId + "-biolog"
         val nowSeconds = System.currentTimeMillis() / 1_000L
         val tzOffsetSeconds = java.util.TimeZone.getDefault().getOffset(nowSeconds * 1_000L) / 1_000L
         val nowLocalMidnight = midnightLocal(nowSeconds, tzOffsetSeconds)
         val newestDay = AnalyticsEngine.dayString(nowLocalMidnight, tzOffsetSeconds)
         val oldestDay = AnalyticsEngine.dayString(nowLocalMidnight - (maxDays - 1) * SECONDS_PER_DAY, tzOffsetSeconds)
-        val gate7 = repo.daysMerged(importedDeviceId)
-            .filter { it.day in oldestDay..newestDay }.sortedBy { it.day }.takeLast(7)
-        val runs = recentRuns(repo, importedDeviceId, nowLocalMidnight)
-        val rows = fitnessAgeRows(gate7, profile, computedId, saturdayKeyOnOrBefore(newestDay), runs)
-        if (rows.isNotEmpty()) {
+        val days = repo.daysMerged(importedDeviceId).filter { it.day <= newestDay }
+        val runs = recentRuns(repo, importedDeviceId, nowLocalMidnight, from = 0L)
+        val (thisWeek, thisWeekMethod) = weekRows(
+            weeklyGateDays(stored = days.filter { it.day >= oldestDay }, fresh = emptyList()),
+            profile, computedId, saturdayKeyOnOrBefore(newestDay),
+            runs.filter { it.startTs >= nowLocalMidnight - 28 * SECONDS_PER_DAY },
+        )
+        val (history, historyMethod) = weeklyHistoryRows(days, profile, computedId, newestDay, runs)
+        if (thisWeek.isNotEmpty() || history.isNotEmpty()) {
             repo.upsertMetricSeriesWithProvenance(
-                rows = rows,
-                provenance = vo2MaxProvenance(rows, vo2Max(gate7, profile, runs)?.second, computedId),
+                rows = history + thisWeek, provenance = historyMethod + thisWeekMethod,
             )
         }
-        return rows.isNotEmpty()
+        thisWeek.any { it.key == "fitness_age" }
     }
 
     /**

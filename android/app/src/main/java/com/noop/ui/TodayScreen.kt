@@ -590,11 +590,12 @@ fun TodayScreen(
     var fitnessAgeToday by remember { mutableStateOf(viewModel.todayFitnessAgeCache) }
     var vo2maxToday by remember { mutableStateOf(viewModel.todayVo2maxCache) }
     var vitalityToday by remember { mutableStateOf(viewModel.todayVitalityCache) }
-    LaunchedEffect(days) {
+    val weeklyTick by viewModel.weeklyScoresTick.collectAsStateWithLifecycle()
+    LaunchedEffect(days, weeklyTick) {
         // #849 re-mount guard: skip the whole-history scan when `days` is content-identical to the last load
         // (data class hashCode is a stable structural signature). The marker + cached values live on the
         // long-lived ViewModel, so a tab-return / post-import re-mount restores the numbers without re-reading.
-        val sig = days.hashCode()
+        val sig = 31 * days.hashCode() + weeklyTick
         if (viewModel.todayCardsLoadedSig == sig) return@LaunchedEffect
         // Read each pinned card from the SAME source its own detail screen reads, the proven path that
         // already shows real numbers there (and the resolution iOS's exploreSeries uses). Stress is derived
@@ -1122,6 +1123,12 @@ fun TodayScreen(
             today = carryOverTodayKey,
         )
     }
+    // The last day with a Strain, shown dated while today has none yet. Never fills the ring: today's Strain
+    // can only come from today's heart rate.
+    val lastStrain: Pair<Double, String>? = remember(days, selectedDayOffset, carryOverTodayKey) {
+        if (selectedDayOffset != 0) null
+        else lastStrainDay(days, carryOverTodayKey)?.let { it.strain!! to lastChargeDateLabel(it.day) }
+    }
     // The freshest STRICTLY-PRIOR night carrying a real overnight VITAL (HRV / resting-HR / respiratory),
     // recovery-INDEPENDENT (#543 follow-up). HRV/RHR/resp exist without a recovery score, so a post-update
     // re-analysis that nulls last night's recovery while preserving its avgHrv/restingHr must NOT fall back
@@ -1554,7 +1561,8 @@ fun TodayScreen(
                     }
                 }
             }
-            if (selectedDayOffset != 0 || !scoresBuildingDismissed) {
+            // Not for someone who already has scored days: an import is history, so nothing is "building".
+            if ((selectedDayOffset != 0 || !scoresBuildingDismissed) && lastScoredRecoveryDay == null) {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     DataPendingNote(
                         title = uiString(R.string.l10n_today_screen_live_now_your_scores_are_building_cb05a4e8),
@@ -1672,6 +1680,7 @@ fun TodayScreen(
                                     ),
                                     effortScale = effortScale,
                                     liveTodayStrain = if (selectedDayOffset == 0) liveTodayStrain else null,
+                                    lastStrain = lastStrain,
                                     heroSourceLabel = heroSourceLabel,
                                     onScoreInfo = openGuide,
                                     onChargeTap = { showChargeBreakdown = true },
@@ -1779,6 +1788,7 @@ fun TodayScreen(
                                     unitSystem = unitSystem,
                                     effortScale = effortScale,
                                     effortForDay = effortForDay,   // #1001: same figure as the hero ring
+                                    lastStrain = lastStrain,
                                     latestWeightKg = weightKg,
                                     profileWeightKg = profileWeightKg,
                                     importedStepsForDay = importedStepsForDay,
@@ -2849,6 +2859,7 @@ private fun ScoreHeroRow(
     targetRecovery: Double? = null,
     effortScale: EffortScale,
     liveTodayStrain: Double? = null,
+    lastStrain: Pair<Double, String>? = null,
     // One card-level provenance label derived from the three REAL per-metric merge winners upstream.
     heroSourceLabel: String? = null,
     onScoreInfo: (ScoreSection) -> Unit,
@@ -3032,7 +3043,10 @@ private fun ScoreHeroRow(
                             onTap = effortRingTap,
                             targetRange = targetFraction,
                         )
-                        if (strain == null) RingNoData(diameter = ring)
+                        if (strain == null) {
+                            if (lastStrain == null) RingNoData(diameter = ring)
+                            else RingLastStrain(UnitFormatter.effortDisplay(lastStrain.first, effortScale), lastStrain.second)
+                        }
                     }
                 }
             }
@@ -3376,6 +3390,15 @@ private fun RingEmptyOverlay(
         }
     } else {
         RingNoData(diameter = diameter)
+    }
+}
+
+/** Inside today's still-empty Strain ring: the last day's Strain, dimmed and dated. */
+@Composable
+private fun RingLastStrain(value: String, date: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, style = NoopType.title2, color = Palette.textTertiary, maxLines = 1)
+        Text(date, style = NoopType.footnote, color = Palette.textSecondary, maxLines = 1)
     }
 }
 
@@ -5572,6 +5595,7 @@ private fun MetricGrid(
     // like caloriesForDay/importedStepsForDay because, like those, it is not simply the DailyMetric column
     // — reading `d.strain` here is what left this tile behind the hero ring on an active morning.
     effortForDay: Double? = null,
+    lastStrain: Pair<Double, String>? = null,
     latestWeightKg: Double? = null,
     profileWeightKg: Double = 75.0,
     importedStepsForDay: Int? = null,
@@ -5651,11 +5675,13 @@ private fun MetricGrid(
             label = uiString(R.string.l10n_today_screen_strain_79fe380e),
             // #1001: the resolved Effort, falling back to the stored column only when the caller passes
             // none (previews/tests). Reading `d.strain` here is what left this tile behind the hero ring.
-            value = (effortForDay ?: d?.strain)?.let { UnitFormatter.effortDisplay(it, effortScale) } ?: NO_DATA,
+            value = (effortForDay ?: d?.strain ?: lastStrain?.first)
+                ?.let { UnitFormatter.effortDisplay(it, effortScale) } ?: NO_DATA,
             // #492: Strain/Effort is a load index (0–21 WHOOP / 0–100 NOOP), NOT a percentage — the "%"
             // was wrong (esp. on the 0–21 scale). Recovery/Rest ARE 0–100 % and keep it. iOS shows the
             // strain axis as an "of 21"/"of 100" caption with no % (TodayView effort tile); match that.
-            unit = "",
+            // A carried day is dated here, in the unit slot, so the tile keeps the row height.
+            unit = lastStrain?.second?.takeIf { effortForDay == null && d?.strain == null }.orEmpty(),
             tint = (effortForDay ?: d?.strain)?.let { Palette.effortTint(it / StrainScorer.maxStrain) } ?: Palette.effortColor,
             frac = (effortForDay ?: d?.strain)?.let { (it / 100.0).coerceIn(0.0, 1.0) },
             spark = w.strain,

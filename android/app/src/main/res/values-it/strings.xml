@@ -2533,6 +2533,7 @@
     <string name="trends_tl_unavailable">Carico cronico vs acuto</string>
     <string name="trends_tl_needs">Servono almeno %1$d giorni consecutivi di sforzo per iniziare. Finora %2$d.</string>
     <string name="trends_tl_form">Forma</string>
+    <string name="trends_tl_estimated">Giorni mancanti stimati dalla settimana precedente: %1$d</string>
     <string name="sleep_delete_user_edited_body">Rimuove questo sonno e ricalcola la giornata senza di esso. Puoi annullare per qualche secondo dopo.</string>
     <string name="sleep_delete_recorded_body">Rimuove questo sonno registrato e ricalcola la giornata senza di esso. BioLog non rileverà più il sonno in questa finestra. Puoi annullare per qualche secondo dopo.</string>
     <string name="settings_waist_footnote_unset">Facoltativo · Il VO₂max si costruisce da ~4 notti di frequenza cardiaca; la circonferenza vita lo rende più preciso. L\'Età fitness in sé non ne ha bisogno. Misura intorno alla vita, all\'altezza dell\'ombelico.</string>

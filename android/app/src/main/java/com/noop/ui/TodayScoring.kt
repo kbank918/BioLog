@@ -135,6 +135,10 @@ internal fun lastScoredRecoveryDay(
     return days.lastOrNull { it.recovery != null && it.day != selectedDayKey && it.day <= today }
 }
 
+/** The newest day before [today] that has a Strain, or null. */
+internal fun lastStrainDay(days: List<DailyMetric>, today: String): DailyMetric? =
+    days.lastOrNull { it.strain != null && it.day < today }
+
 /** A prior day's Charge carried over on TODAY (value + "Last night · <date>" caption) while tonight's
  *  recovery hasn't been scored yet (#543). Mirrors the iOS lastScoredCharge tuple. */
 internal data class LastCharge(val value: Double, val caption: String)

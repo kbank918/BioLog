@@ -253,7 +253,7 @@ object WhoopCsvImporter {
         return result to false   // single-CSV path holds one file — the budget can't trip here
     }
 
-    /** Whether the leading bytes are a local-file-header zip signature ("PK"). */
+    /** Whether the leading bytes are a local-file-header zip signature ("PK\3\4"). */
     private fun looksLikeZip(bytes: ByteArray): Boolean =
         bytes.size >= 4 &&
             bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte() &&
@@ -610,8 +610,8 @@ object WhoopCsvImporter {
             // it against. Without this every imported entry sat one day early and never matched its outcome,
             // so all historic days collapsed into "Without". Fall back to the onset day only when the cycle
             // row isn't in the export.
-            val day = cycleStart?.let { wakeDayByStart[it] ?: epochSecondsToDay(it, tz) }
-                ?: epochSecondsToDay(System.currentTimeMillis() / 1000)
+            // A row with no date is skipped: filing it under today would invent answers for today.
+            val day = cycleStart?.let { wakeDayByStart[it] ?: epochSecondsToDay(it, tz) } ?: continue
 
             val answeredYes = parseYesNo(answer)
 

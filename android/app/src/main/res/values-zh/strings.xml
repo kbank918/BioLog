@@ -2719,6 +2719,7 @@
     <string name="trends_tl_unavailable">长期负荷与急性负荷对比</string>
     <string name="trends_tl_needs">需要连续 %1$d 天以上的负荷记录才能开始。目前 %2$d 天。</string>
     <string name="trends_tl_form">竞技状态</string>
+    <string name="trends_tl_estimated">按前一周估算的缺失天数：%1$d</string>
     <plurals name="lab_book_readings_count">
         <item quantity="other">%1$d 条记录 · 你自己的条目</item>
     </plurals>

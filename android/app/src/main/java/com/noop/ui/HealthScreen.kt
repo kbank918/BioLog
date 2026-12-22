@@ -175,7 +175,8 @@ fun HealthScreen(
         // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
         fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
-        if (today == null && !hasLiveHr) {
+        // [days], not [today]: imported history fills this screen even when today has no row yet.
+        if (days.isEmpty() && !hasLiveHr) {
             // Even with no history yet, a freshly-connected strap can be told to sync now (#364) — the
             // manual "Sync now" + honest status sits above the empty state so it's always reachable.
             item { SyncStatusSection(vm = vm, onSyncNow = { vm.syncNow() }) }
@@ -673,7 +674,8 @@ private fun FitnessAgeSection(vm: AppViewModel, days: List<DailyMetric>, profile
     // this tick, which re-keys the read below so a freshly written value shows without waiting for a sync.
     var refreshTick by remember { mutableStateOf(0) }
     var refreshing by remember { mutableStateOf(false) }
-    LaunchedEffect(days, refreshTick) {
+    val weeklyTick by vm.weeklyScoresTick.collectAsStateWithLifecycle()
+    LaunchedEffect(days, refreshTick, weeklyTick) {
         // Latest-value reads (LIMIT-1 per source) — the full-series `.lastOrNull()` scan is gone (perf).
         val fa = runCatching {
             vm.repo.latestMetricComputedUnion(vm.activeStrapId, "fitness_age")?.value
@@ -774,7 +776,8 @@ private fun FitnessAgeSection(vm: AppViewModel, days: List<DailyMetric>, profile
 private fun VitalitySection(vm: AppViewModel, days: List<DailyMetric>, profile: ProfileStore) {
     var vitality by remember { mutableStateOf<Double?>(null) }
     var bodyAge by remember { mutableStateOf<Double?>(null) }
-    LaunchedEffect(days) {
+    val weeklyTick by vm.weeklyScoresTick.collectAsStateWithLifecycle()
+    LaunchedEffect(days, weeklyTick) {
         // Latest-value reads (LIMIT-1 per source) — the full-series `.lastOrNull()` scan is gone (perf).
         vitality = runCatching {
             vm.repo.latestMetricComputedUnion(vm.activeStrapId, "vitality")?.value

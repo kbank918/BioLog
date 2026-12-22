@@ -132,7 +132,7 @@ object AppleHealthImporter {
 
     private class MissingExportXml : Exception()
 
-    /** Peek the first 4 bytes for the local-file-header magic `PK`. */
+    /** Peek the first 4 bytes for the local-file-header magic `PK\3\4`. */
     private fun isZip(input: BufferedInputStream): Boolean {
         input.mark(4)
         val sig = ByteArray(4)
