@@ -343,6 +343,9 @@ object NoopPrefs {
     const val KEY_HR_BROADCAST = "biolog.hrBroadcast"
 
     const val KEY_ANALYZE_WATERMARK = "biolog.analyzeWatermark"
+    private const val KEY_SLEEP_BED_AT = "biolog.sleep.bedAt"
+    private const val KEY_SLEEP_ASKED_AT = "biolog.sleep.askedAt"
+    private const val KEY_SLEEP_HANDLED_DAY = "biolog.sleep.handledDay"
     const val KEY_STEPS_MOTION_CACHE = "biolog.stepsMotionCache.v1"
 
     /** "Power saving" (#477): when on, NOOP stretches its periodic strap-sync cadence (15 → 45 min) while
@@ -488,6 +491,18 @@ object NoopPrefs {
 
     fun setAnalyzeWatermark(context: Context, fingerprint: String) {
         of(context).edit().putString(KEY_ANALYZE_WATERMARK, fingerprint).apply()
+    }
+
+    internal fun sleepTaps(context: Context): SleepTaps = of(context).run {
+        SleepTaps(
+            bedAt = getLong(KEY_SLEEP_BED_AT, 0L), askedAt = getLong(KEY_SLEEP_ASKED_AT, 0L),
+            handledDay = getString(KEY_SLEEP_HANDLED_DAY, null).orEmpty(),
+        )
+    }
+
+    internal fun setSleepTaps(context: Context, taps: SleepTaps) {
+        of(context).edit().putLong(KEY_SLEEP_BED_AT, taps.bedAt).putLong(KEY_SLEEP_ASKED_AT, taps.askedAt)
+            .putString(KEY_SLEEP_HANDLED_DAY, taps.handledDay).apply()
     }
 
     /** Forget [analyzeWatermark] so the next tick rescores although no scoring stream grew. A wipe of a device's

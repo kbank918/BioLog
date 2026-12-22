@@ -448,6 +448,10 @@ interface WhoopDao : DeviceRegistryDao {
     @Upsert
     suspend fun upsertSleepSessions(rows: List<SleepSession>)
 
+    /** When the latest recorded sleep ended. Emits again when a night is added or grows. */
+    @Query("SELECT MAX(endTs) FROM sleepSession")
+    fun latestSleepEndFlow(): Flow<Long?>
+
     /** Exact row read for the repository's transactional sleep-cache replacement guard (#1976). */
     @Query("SELECT * FROM sleepSession WHERE deviceId = :deviceId AND startTs = :startTs")
     suspend fun sleepSession(deviceId: String, startTs: Long): SleepSession?

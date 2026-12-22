@@ -788,7 +788,6 @@
     <string name="l10n_today_screen_quick_actions_e47e8042">Acciones rápidas</string>
     <string name="l10n_today_screen_readiness_word_749b3330">Lectura: %1$s</string>
     <string name="l10n_today_screen_reset_44c57abd">Restablecer</string>
-    <string name="l10n_today_screen_return_to_workout_30dc5509">Volver al entrenamiento</string>
     <string name="l10n_today_screen_see_how_charge_effort_and_rest_80243197">Mira cómo se calculan la Carga, el Esfuerzo y el Descanso, y en qué se diferencian de WHOOP.</string>
     <string name="l10n_today_screen_see_how_it_works_f7b38f07">Ver cómo funciona</string>
     <string name="l10n_today_screen_show_item_card_title_7844540d">Mostrar %1$s</string>
@@ -2841,4 +2840,16 @@
     </plurals>
     <string name="option_info_about">Información sobre %1$s</string>
     <string name="workout_start_needs_strap">Conecta tu pulsera para empezar un entrenamiento en vivo.</string>
+    <string name="workout_action_open">Abrir</string>
+    <string name="workout_not_saved">Entrenamiento no guardado: duró menos de un minuto o no tenía frecuencia cardíaca.</string>
+    <string name="sleep_process_end">Terminar sueño</string>
+    <string name="sleep_process_asleep_title">Sueño en curso</string>
+    <string name="sleep_process_since">Desde las %1$s</string>
+    <string name="sleep_process_ready_body">¿Ya despierto? Termina tu sueño para ver ahora el resultado de anoche.</string>
+    <string name="sleep_process_reading_title">Leyendo tu noche desde la pulsera</string>
+    <string name="sleep_process_reading_body">Mantén el teléfono cerca. Puede tardar unos minutos.</string>
+    <string name="sleep_process_strap_title">La pulsera no respondió</string>
+    <string name="sleep_process_strap_body">Acerca el teléfono a la pulsera e inténtalo de nuevo.</string>
+    <string name="sleep_process_none_body">La pulsera está sincronizada, pero no se encontró sueño. Puedes añadirlo en la página Sueño.</string>
+    <string name="sleep_process_done_title">Dormiste %1$s</string>
 </resources>

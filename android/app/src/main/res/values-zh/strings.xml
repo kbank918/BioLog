@@ -926,7 +926,6 @@
     <string name="l10n_today_screen_quick_actions_e47e8042">快捷操作</string>
     <string name="l10n_today_screen_readiness_word_749b3330">身体准备度：%1$s</string>
     <string name="l10n_today_screen_reset_44c57abd">重置</string>
-    <string name="l10n_today_screen_return_to_workout_30dc5509">返回运动界面</string>
     <string name="l10n_today_screen_see_how_charge_effort_and_rest_80243197">了解充能、负荷和恢复分数是如何计算的，以及它们与 WHOOP 官方算法有何不同。</string>
     <string name="l10n_today_screen_see_how_it_works_f7b38f07">看看它是如何工作的</string>
     <string name="l10n_today_screen_show_item_card_title_7844540d">显示 %1$s</string>
@@ -2809,4 +2808,16 @@
     </plurals>
     <string name="option_info_about">关于%1$s</string>
     <string name="workout_start_needs_strap">连接手环即可开始实时锻炼。</string>
+    <string name="workout_action_open">打开</string>
+    <string name="workout_not_saved">锻炼未保存：不足一分钟或没有心率。</string>
+    <string name="sleep_process_end">结束睡眠</string>
+    <string name="sleep_process_asleep_title">睡眠进行中</string>
+    <string name="sleep_process_since">从 %1$s 开始</string>
+    <string name="sleep_process_ready_body">醒了吗？结束睡眠即可立即查看昨晚的结果。</string>
+    <string name="sleep_process_reading_title">正在从手环读取昨晚的数据</string>
+    <string name="sleep_process_reading_body">请将手机放在附近，可能需要几分钟。</string>
+    <string name="sleep_process_strap_title">手环没有响应</string>
+    <string name="sleep_process_strap_body">请将手机靠近手环，然后重试。</string>
+    <string name="sleep_process_none_body">手环已同步，但未找到睡眠。您可以在睡眠页面手动添加。</string>
+    <string name="sleep_process_done_title">您睡了 %1$s</string>
 </resources>

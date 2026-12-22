@@ -806,7 +806,6 @@
     <string name="l10n_today_screen_quick_actions_e47e8042">Actions rapides</string>
     <string name="l10n_today_screen_readiness_word_749b3330">Disponibilité : %1$s</string>
     <string name="l10n_today_screen_reset_44c57abd">Réinitialiser</string>
-    <string name="l10n_today_screen_return_to_workout_30dc5509">Retourner à l\'entraînement</string>
     <string name="l10n_today_screen_see_how_charge_effort_and_rest_80243197">Découvrez comment la Charge, l\'Effort et le Repos sont calculés, et en quoi ils diffèrent de WHOOP.</string>
     <string name="l10n_today_screen_see_how_it_works_f7b38f07">Voyez comment ça marche.</string>
     <string name="l10n_today_screen_show_item_card_title_7844540d">Afficher %1$s</string>
@@ -2840,4 +2839,16 @@
     </plurals>
     <string name="option_info_about">À propos de %1$s</string>
     <string name="workout_start_needs_strap">Connectez votre bracelet pour démarrer un entraînement en direct.</string>
+    <string name="workout_action_open">Ouvrir</string>
+    <string name="workout_not_saved">Entraînement non enregistré : moins d’une minute ou sans fréquence cardiaque.</string>
+    <string name="sleep_process_end">Terminer le sommeil</string>
+    <string name="sleep_process_asleep_title">Sommeil en cours</string>
+    <string name="sleep_process_since">Depuis %1$s</string>
+    <string name="sleep_process_ready_body">Réveillé ? Terminez votre sommeil pour voir tout de suite le résultat de la nuit.</string>
+    <string name="sleep_process_reading_title">Lecture de votre nuit depuis le bracelet</string>
+    <string name="sleep_process_reading_body">Gardez votre téléphone à proximité. Cela peut prendre quelques minutes.</string>
+    <string name="sleep_process_strap_title">Le bracelet n’a pas répondu</string>
+    <string name="sleep_process_strap_body">Rapprochez votre téléphone du bracelet, puis réessayez.</string>
+    <string name="sleep_process_none_body">Le bracelet est synchronisé, mais aucun sommeil n’a été trouvé. Vous pouvez l’ajouter sur la page Sommeil.</string>
+    <string name="sleep_process_done_title">Vous avez dormi %1$s</string>
 </resources>

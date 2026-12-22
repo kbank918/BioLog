@@ -977,7 +977,6 @@
     <string name="l10n_today_screen_quick_actions_e47e8042">Быстрые действия</string>
     <string name="l10n_today_screen_readiness_word_749b3330">Готовность: %1$s</string>
     <string name="l10n_today_screen_reset_44c57abd">Сбросить</string>
-    <string name="l10n_today_screen_return_to_workout_30dc5509">Вернуться к тренировке</string>
     <string name="l10n_today_screen_see_how_charge_effort_and_rest_80243197">Узнайте, как рассчитываются Заряд, Усилие и Отдых и чем они отличаются от показателей WHOOP.</string>
     <string name="l10n_today_screen_see_how_it_works_f7b38f07">Посмотреть, как это работает</string>
     <string name="l10n_today_screen_show_item_card_title_7844540d">Показать %1$s</string>
@@ -2740,4 +2739,16 @@
     </plurals>
     <string name="option_info_about">Сведения: %1$s</string>
     <string name="workout_start_needs_strap">Подключите браслет, чтобы начать тренировку вживую.</string>
+    <string name="workout_action_open">Открыть</string>
+    <string name="workout_not_saved">Тренировка не сохранена: меньше минуты или без пульса.</string>
+    <string name="sleep_process_end">Завершить сон</string>
+    <string name="sleep_process_asleep_title">Идёт сон</string>
+    <string name="sleep_process_since">С %1$s</string>
+    <string name="sleep_process_ready_body">Проснулись? Завершите сон, чтобы сразу увидеть итог ночи.</string>
+    <string name="sleep_process_reading_title">Чтение ночи с браслета</string>
+    <string name="sleep_process_reading_body">Держите телефон рядом. Это может занять несколько минут.</string>
+    <string name="sleep_process_strap_title">Браслет не ответил</string>
+    <string name="sleep_process_strap_body">Поднесите телефон к браслету и повторите попытку.</string>
+    <string name="sleep_process_none_body">Браслет синхронизирован, но сон не найден. Его можно добавить на странице сна.</string>
+    <string name="sleep_process_done_title">Вы спали %1$s</string>
 </resources>

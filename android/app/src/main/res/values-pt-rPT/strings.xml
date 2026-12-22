@@ -952,7 +952,6 @@
     <string name="l10n_today_screen_quick_actions_e47e8042">Ações rápidas</string>
     <string name="l10n_today_screen_readiness_word_749b3330">Prontidão: %1$s</string>
     <string name="l10n_today_screen_reset_44c57abd">Repor</string>
-    <string name="l10n_today_screen_return_to_workout_30dc5509">Voltar ao treino</string>
     <string name="l10n_today_screen_see_how_charge_effort_and_rest_80243197">Veja como são calculados a Carga, o Esforço e o Descanso e como diferem do WHOOP.</string>
     <string name="l10n_today_screen_see_how_it_works_f7b38f07">Veja como funciona</string>
     <string name="l10n_today_screen_show_item_card_title_7844540d">Mostrar %1$s</string>
@@ -2835,4 +2834,16 @@
     </plurals>
     <string name="option_info_about">Acerca de %1$s</string>
     <string name="workout_start_needs_strap">Liga a tua pulseira para iniciar um treino ao vivo.</string>
+    <string name="workout_action_open">Abrir</string>
+    <string name="workout_not_saved">Treino não guardado: durou menos de um minuto ou não tinha frequência cardíaca.</string>
+    <string name="sleep_process_end">Terminar sono</string>
+    <string name="sleep_process_asleep_title">Sono em curso</string>
+    <string name="sleep_process_since">Desde as %1$s</string>
+    <string name="sleep_process_ready_body">Já acordaste? Termina o sono para veres já o resultado da noite.</string>
+    <string name="sleep_process_reading_title">A ler a tua noite na pulseira</string>
+    <string name="sleep_process_reading_body">Mantém o telemóvel por perto. Pode demorar alguns minutos.</string>
+    <string name="sleep_process_strap_title">A pulseira não respondeu</string>
+    <string name="sleep_process_strap_body">Aproxima o telemóvel da pulseira e tenta novamente.</string>
+    <string name="sleep_process_none_body">A pulseira está sincronizada, mas não foi encontrado sono. Podes adicioná-lo na página Sono.</string>
+    <string name="sleep_process_done_title">Dormiste %1$s</string>
 </resources>

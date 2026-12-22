@@ -124,12 +124,12 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
         // with its values clipped. Make the column scrollable so the whole stack stays fully readable when it
         // doesn't fit, and add navigationBarsPadding so the bottom row/button clear the Android 15 gesture
         // inset. When everything DOES fit there's nothing to scroll, so it looks unchanged.
+        Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(28.dp),
+                .padding(start = 28.dp, end = 28.dp, top = 28.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             // Header — sport name on the left, a recording-status capsule on the right (glanceable
@@ -209,14 +209,12 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
 
             // Additive sensor readout — only renders when a connected standard fitness sensor is feeding.
             SensorRow(sensor)
-
-            // #845: a fixed gap before End instead of a weighted Spacer. A weight needs a bounded height to
-            // share out, but the column is now scrollable (unbounded), so a weighted Spacer can't size and
-            // the End button would no longer be separated from the stats. A constant gap keeps the spacing
-            // and the button stays reachable by scrolling when the content overflows.
-            Spacer(Modifier.height(12.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        }
+            // Outside the scroll, so End is always in view.
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 12.dp),
+            ) {
                 Button(
                     onClick = { vm.toggleWorkoutPause() }, modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(vertical = 14.dp),

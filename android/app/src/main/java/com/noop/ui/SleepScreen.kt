@@ -760,15 +760,8 @@ fun SleepScreen(
                     Spacer(Modifier.height(Metrics.selectorTopUp))
                     SleepMarkCard(
                 onMark = { type ->
-                    val mark = SleepMark.now(type)
-                    // The shareable strap log is the human-readable surface in a debug export.
-                    vm.ble.externalLog(mark.logLine())
-                    scope.launch {
-                        runCatching {
-                            vm.repo.upsertMetricSeries(listOf(mark.metricPoint("my-whoop")))
-                        }
-                    }
-                    Toast.makeText(context, mark.confirmation(), Toast.LENGTH_SHORT).show()
+                    vm.markSleep(type)
+                    Toast.makeText(context, SleepMark.now(type).confirmation(), Toast.LENGTH_SHORT).show()
                 },
             )
                     }

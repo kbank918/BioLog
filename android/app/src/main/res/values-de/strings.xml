@@ -983,7 +983,6 @@
     <string name="l10n_today_screen_quick_actions_e47e8042">Schnellaktionen</string>
     <string name="l10n_today_screen_readiness_word_749b3330">Bereitschaft: %1$s</string>
     <string name="l10n_today_screen_reset_44c57abd">Zurücksetzen</string>
-    <string name="l10n_today_screen_return_to_workout_30dc5509">Zurück zum Workout</string>
     <string name="l10n_today_screen_see_how_charge_effort_and_rest_80243197">Sieh, wie Ladung, Anstrengung und Ruhe berechnet werden und wie sie sich von WHOOP unterscheiden.</string>
     <string name="l10n_today_screen_see_how_it_works_f7b38f07">Sieh, wie es funktioniert</string>
     <string name="l10n_today_screen_show_item_card_title_7844540d">%1$s anzeigen</string>
@@ -2932,4 +2931,16 @@
     <string name="calendar_next_month">Nächster Monat</string>
     <string name="option_info_about">Info zu %1$s</string>
     <string name="workout_start_needs_strap">Verbinde dein Band, um ein Live-Training zu starten.</string>
+    <string name="workout_action_open">Öffnen</string>
+    <string name="workout_not_saved">Training nicht gespeichert: unter einer Minute oder ohne Herzfrequenz.</string>
+    <string name="sleep_process_end">Schlaf beenden</string>
+    <string name="sleep_process_asleep_title">Schlaf läuft</string>
+    <string name="sleep_process_since">Seit %1$s</string>
+    <string name="sleep_process_ready_body">Wach? Beende deinen Schlaf, um das Ergebnis der letzten Nacht sofort zu sehen.</string>
+    <string name="sleep_process_reading_title">Deine Nacht wird vom Band gelesen</string>
+    <string name="sleep_process_reading_body">Halte dein Telefon in der Nähe. Das kann einige Minuten dauern.</string>
+    <string name="sleep_process_strap_title">Das Band hat nicht geantwortet</string>
+    <string name="sleep_process_strap_body">Bring dein Telefon nah an das Band und versuche es erneut.</string>
+    <string name="sleep_process_none_body">Das Band ist synchronisiert, aber es wurde kein Schlaf gefunden. Du kannst ihn auf der Schlafseite hinzufügen.</string>
+    <string name="sleep_process_done_title">Du hast %1$s geschlafen</string>
 </resources>

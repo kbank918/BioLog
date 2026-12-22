@@ -248,6 +248,9 @@ data class LiveState(
      *  this process. For a cloud-free app this is the honest "is sync actually working?" answer — the
      *  UI renders it as a relative "Last synced N ago". (PR #85) */
     val lastSyncAt: Long? = null,
+    /** When the strap last stopped handing over history by itself (unix s): complete, or gone quiet, which is how
+     *  a 5/MG often ends a good read without ever stamping [lastSyncAt]. */
+    val historyReadEndedAt: Long? = null,
     /** Set when an offload ended abnormally (strap went quiet mid-sync / idle-watchdog fired), so a
      *  stalled history download isn't silent. Cleared on the next successful HISTORY_COMPLETE. (PR #85) */
     val lastSyncError: String? = null,
@@ -11333,6 +11336,7 @@ class WhoopBleClient(
                 backfilling = false,
                 syncChunksThisSession = ackedChunksThisSession,
                 lastSyncAt = nowSec,
+                historyReadEndedAt = nowSec,
                 // bankedNothing keeps its own sustained-empty precedence (#126/#214) — future-dated is
                 // checked ONLY on the banked-something path, matching the Swift else-if order exactly so
                 // the two platforms never disagree on which banner a given sync shows.
@@ -11362,6 +11366,7 @@ class WhoopBleClient(
             )
             "timeout" -> it.copy(
                 backfilling = false,
+                historyReadEndedAt = nowSec,
                 syncChunksThisSession = ackedChunksThisSession,
                 // #580: on a history-experimental 5/MG this isn't a sync failure — suppress the "went quiet"
                 // error (it's just the empty offload), and surface the experimental flag instead.

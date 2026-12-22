@@ -2262,6 +2262,8 @@ class WhoopRepository(
         List<SleepSession> =
         dedupSleepBlocks(rawWhoopSourceIds(deviceId).flatMap { dao.sleepSessions(it, from, to, limit) })
 
+    fun latestSleepEndFlow(): Flow<Long?> = dao.latestSleepEndFlow()
+
     /** The COMPUTED ("-biolog") twin of [sleepSessionsUnion]: all computed sleep blocks across the computed
      *  union ids, near-identical nights collapsed (active's computed sibling first). Mirrors Swift
      *  Repository.unionComputedSleepSessions. */
@@ -2284,8 +2286,11 @@ class WhoopRepository(
      */
     suspend fun allSleepSessionsUnion(deviceId: String, days: Int = 4000): List<SleepSession> {
         val now = System.currentTimeMillis() / 1000L
-        val lo = now - days * 86_400L
-        val hi = now + 86_400L
+        return allSleepSessionsUnion(deviceId, now - days * 86_400L, now + 86_400L)
+    }
+
+    /** The same merge for sleeps that began in [lo]..[hi]. */
+    suspend fun allSleepSessionsUnion(deviceId: String, lo: Long, hi: Long): List<SleepSession> {
         val imported = sleepSessionsUnion(deviceId, lo, hi)
         val computed = computedSleepSessionsUnion(deviceId, lo, hi)
         fun endDay(s: SleepSession): String {

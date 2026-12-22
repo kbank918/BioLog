@@ -1050,7 +1050,6 @@
     <string name="l10n_today_screen_quick_actions_e47e8042">Azioni rapide</string>
     <string name="l10n_today_screen_readiness_word_749b3330">Prontezza: %1$s</string>
     <string name="l10n_today_screen_reset_44c57abd">Reimposta</string>
-    <string name="l10n_today_screen_return_to_workout_30dc5509">Torna all\'allenamento</string>
     <string name="l10n_today_screen_see_how_charge_effort_and_rest_80243197">Scopri come vengono calcolati carica, sforzo e riposo, e in cosa differiscono da WHOOP.</string>
     <string name="l10n_today_screen_see_how_it_works_f7b38f07">Scopri come funziona</string>
     <string name="l10n_today_screen_show_item_card_title_7844540d">Mostra %1$s</string>
@@ -2809,4 +2808,16 @@
     </plurals>
     <string name="option_info_about">Informazioni su %1$s</string>
     <string name="workout_start_needs_strap">Collega il bracciale per avviare un allenamento dal vivo.</string>
+    <string name="workout_action_open">Apri</string>
+    <string name="workout_not_saved">Allenamento non salvato: durava meno di un minuto o non aveva frequenza cardiaca.</string>
+    <string name="sleep_process_end">Termina sonno</string>
+    <string name="sleep_process_asleep_title">Sonno in corso</string>
+    <string name="sleep_process_since">Dalle %1$s</string>
+    <string name="sleep_process_ready_body">Sveglio? Termina il sonno per vedere subito il risultato della notte.</string>
+    <string name="sleep_process_reading_title">Lettura della notte dal bracciale</string>
+    <string name="sleep_process_reading_body">Tieni il telefono vicino. Possono servire alcuni minuti.</string>
+    <string name="sleep_process_strap_title">Il bracciale non ha risposto</string>
+    <string name="sleep_process_strap_body">Avvicina il telefono al bracciale e riprova.</string>
+    <string name="sleep_process_none_body">Il bracciale è sincronizzato, ma non è stato trovato alcun sonno. Puoi aggiungerlo nella pagina Sonno.</string>
+    <string name="sleep_process_done_title">Hai dormito %1$s</string>
 </resources>

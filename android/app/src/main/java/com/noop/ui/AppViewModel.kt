@@ -770,6 +770,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Counts weekly-score recomputes. metricSeries has no Flow, so screens key their reads on this. */
     val weeklyScoresTick = MutableStateFlow(0)
 
+    /** Sleep rows are saved AFTER the day's scores, so a screen that lists sleeps must also reload on this. */
+    val latestSleepEnd: StateFlow<Long?> =
+        repository.latestSleepEndFlow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /** [recentDays], but null until the first read finishes, so Today can tell "loading" from "no history". */
     val loadedDays: StateFlow<List<DailyMetric>?> =
         // #797: bound the dashboard merge window. The unbounded daysMergedFlow re-merged the WHOLE daily
@@ -1582,6 +1586,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _activeWorkout = MutableStateFlow<ActiveWorkout?>(null)
     val activeWorkout: StateFlow<ActiveWorkout?> = _activeWorkout.asStateFlow()
+    private val _finishedWorkout = MutableStateFlow<WorkoutRow?>(null)
+
+    /** The workout just ended and saved, until its summary is closed. */
+    val finishedWorkout: StateFlow<WorkoutRow?> = _finishedWorkout.asStateFlow()
+
+    fun closeFinishedWorkout() { _finishedWorkout.value = null }
+
     private val _lastWorkout = MutableStateFlow<WorkoutRow?>(null)
     val lastWorkout: StateFlow<WorkoutRow?> = _lastWorkout.asStateFlow()
 
@@ -1754,7 +1765,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Finish the active workout: score the captured HR window + finalize the GPS route, save a
      *  WorkoutRow, and (opt-in) write it to Health Connect. A session with no HR AND no track is
-     *  discarded quietly. Double-buzz confirms the save. */
+     *  discarded, and says so. Double-buzz confirms the save, and [finishedWorkout] opens its summary. */
     fun endWorkout() {
         val w = _activeWorkout.value ?: return
         _activeWorkout.value = null
@@ -1784,7 +1795,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     hrSamples = samples.size, gpsPoints = if (w.gpsEnabled) track.size else null,
                 )
             }
-            _lastWorkout.value = null
+            sayWorkoutNotSaved()
             return
         }
         val endMs = System.currentTimeMillis()
@@ -1801,7 +1812,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     gpsPoints = if (w.gpsEnabled) track.size else null,
                 )
             }
-            _lastWorkout.value = null
+            sayWorkoutNotSaved()
             return
         }
         val pausedMs = w.pausedDurationMs + (w.pausedAtMs?.let { endMs - it } ?: 0L)
@@ -1861,7 +1872,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // The Workouts screen collects this list even while the live capture sheet is open. Refresh
             // after the row and HR are persisted so its sessions, stats and first-workout empty state
             // update without leaving and re-entering the screen.
-            if (saved) loadWorkouts()
+            if (saved) {
+                loadWorkouts()
+                _finishedWorkout.value = row
+            }
             if (_hcWriteback.value) {
                 runCatching { HealthConnectWriter.writeExercise(appContext, row, w.sport.exerciseType) }
                 // #528: export the just-captured HR series now (workout row already upserted above, so
@@ -1869,6 +1883,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 writebackHealthConnectNow()
             }
         }
+    }
+
+    private fun sayWorkoutNotSaved() {
+        android.widget.Toast.makeText(
+            appContext, uiString(com.noop.R.string.workout_not_saved), android.widget.Toast.LENGTH_LONG,
+        ).show()
     }
 
     /** Append the current smoothed bpm to the active workout and recompute its running strain. Called
@@ -3159,7 +3179,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             DoubleTapAction.NONE -> {}
             DoubleTapAction.BUZZ_BACK -> ble.buzz(1)
             DoubleTapAction.MARK_MOMENT -> markMoment()
-            DoubleTapAction.SLEEP_MARK -> markSleep()
+            // A double-tap can't pick bedtime vs wake, so it means bedtime.
+            DoubleTapAction.SLEEP_MARK -> { markSleep(SleepMarkType.BEDTIME); ble.buzz(1) }
             DoubleTapAction.HAPTIC_CLOCK -> ble.buzzTimeNow(is24h = localeUses24HourClock())
         }
     }
@@ -3174,19 +3195,33 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ble.buzz(1)
     }
 
-    /** Record a "sleep mark" via the existing [SleepMark] analytics + the shareable strap log, with a
-     *  confirming buzz — the same logging-only path the Sleep screen's mark card uses (#461). A double-tap
-     *  can't pick bedtime vs wake, so it defaults to bedtime ([SleepMark.nowDefault]). */
-    private fun markSleep() {
-        val mark = SleepMark.nowDefault()
+    private val _sleepTaps = MutableStateFlow(NoopPrefs.sleepTaps(appContext))
+    internal val sleepTaps: StateFlow<SleepTaps> = _sleepTaps.asStateFlow()
+
+    private fun setSleepTaps(taps: SleepTaps) {
+        _sleepTaps.value = taps
+        NoopPrefs.setSleepTaps(appContext, taps)
+    }
+
+    /** One tap of "Going to sleep" or "I'm awake", from any button or the strap's double-tap (#461). Kept in the
+     *  mark series and the shareable strap log. Waking also ends the sleep: see [processSleep]. */
+    fun markSleep(type: SleepMarkType) {
+        val mark = SleepMark.now(type)
         ble.externalLog(mark.logLine())
-        ble.buzz(1)
         viewModelScope.launch {
-            // Use the SAME "my-whoop" series source the Sleep screen's mark card writes (SleepScreen.kt)
-            // and reads back from, so a double-tap mark lands in the same place a tapped one does.
             runCatching { repository.upsertMetricSeries(listOf(mark.metricPoint("my-whoop"))) }
         }
+        if (type == SleepMarkType.WAKE) processSleep()
+        else setSleepTaps(_sleepTaps.value.copy(bedAt = System.currentTimeMillis() / 1000L, askedAt = 0L))
     }
+
+    /** Fetch the night from the strap now. Scoring follows by itself, and Today shows each step. */
+    fun processSleep() {
+        setSleepTaps(_sleepTaps.value.copy(askedAt = System.currentTimeMillis() / 1000L))
+        syncNow()
+    }
+
+    fun closeSleepProcess() = setSleepTaps(SleepTaps(handledDay = java.time.LocalDate.now().toString()))
 
     /** Whether the device's locale formats time on a 24-hour clock — drives the Haptic Clock's hour
      *  encoding so a double-tap buzzes the time the way the user reads it. Mirrors macOS

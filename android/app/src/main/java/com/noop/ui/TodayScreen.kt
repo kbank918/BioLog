@@ -456,6 +456,7 @@ fun TodayScreen(
     // in TodayView (which retired the same block).
     val selectedDay = remember(selectedDayOffset, todayDate) { todayDate.minusDays(selectedDayOffset.toLong()) }
     val selectedDayKey = selectedDay.toString()
+    val sleepProcess = rememberSleepProcess(viewModel, days)
     val displayMetric = remember(days, selectedDayKey) { days.lastOrNull { it.day == selectedDayKey } }
     val dayCycleMode = NoopPrefs.dayCycleMode(LocalContext.current)
     // Steps alone use the physiological sleep-onset cycle. Every other field stays on the dashboard's
@@ -1473,7 +1474,12 @@ fun TodayScreen(
         // Today passes no Add. Starting stays on Workouts, the centre FAB and Live meanwhile.
         activeWorkout?.let { w ->
             item {
-                WorkoutInProgressCard(workout = w, onReturn = onOpenActiveWorkout)
+                WorkoutInProgressCard(workout = w, onReturn = onOpenActiveWorkout, onEnd = viewModel::endWorkout)
+            }
+        }
+        if (sleepProcess != null && selectedDayOffset == 0) {
+            item {
+                SleepProcessCard(viewModel, sleepProcess, onOpenSleep)
             }
         }
 
@@ -1487,7 +1493,7 @@ fun TodayScreen(
         if (displayMetric?.recovery == null) {
             item {
             // While the strap is mid-offload, say so, empty tiles read as final otherwise (#77).
-            if (liveSnap.backfilling) SyncingHistoryNote(chunks = liveSnap.syncChunksThisSession)
+            if (liveSnap.backfilling && sleepProcess == null) SyncingHistoryNote(chunks = liveSnap.syncChunksThisSession)
             // Explained score state (COMPONENT 2): when there's no own number to show, say WHY and WHAT to
             // do. "Calibrating" (N more nights, no fake number), "Last night · <date>" (#802 carry-over)
             // or "Needs the strap" (no data overnight). The carried Charge now draws a dimmed filled ring on
@@ -2109,7 +2115,15 @@ fun TodayScreen(
 private fun WorkoutInProgressCard(
     workout: AppViewModel.ActiveWorkout,
     onReturn: () -> Unit,
+    onEnd: () -> Unit,
 ) {
+    var confirmingEnd by remember { mutableStateOf(false) }
+    if (confirmingEnd) {
+        EndWorkoutConfirmationDialog(
+            onConfirm = { confirmingEnd = false; onEnd() },
+            onDismiss = { confirmingEnd = false },
+        )
+    }
     // Live clock: re-read wall-clock every second and recompute elapsed off the workout's start. Keyed on
     // startMs so a fresh session restarts the loop. Mirrors the iOS TimelineView(.periodic(by: 1)).
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -2174,33 +2188,19 @@ private fun WorkoutInProgressCard(
                 Spacer(Modifier.weight(1f))
                 Text(elapsed, style = NoopType.number(15f), color = Palette.textPrimary)
             }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    sportLabel,
-                    style = NoopType.headline,
-                    color = Palette.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    // Take the free space (and ellipsize a long sport name) so the button stays its intrinsic
-                    // width on the trailing edge, mirroring the iOS ViewThatFits label + trailing button.
-                    modifier = Modifier.weight(1f),
+            Text(
+                sportLabel, style = NoopType.headline, color = Palette.textPrimary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8), modifier = Modifier.fillMaxWidth()) {
+                NoopButton(
+                    text = uiString(R.string.workout_action_open),
+                    kind = NoopButtonKind.Secondary, onClick = onReturn, modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.width(Metrics.space8))
-                Button(
-                    onClick = onReturn,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Palette.accent, contentColor = Palette.surfaceBase,
-                    ),
-                ) {
-                    Text(uiString(R.string.l10n_today_screen_return_to_workout_30dc5509), style = NoopType.captionNumber)
-                    Spacer(Modifier.width(Metrics.space6))
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        modifier = Modifier.size(Metrics.iconSmall),
-                    )
-                }
+                NoopButton(
+                    text = uiString(R.string.l10n_live_workout_screen_end_workout_3e8d6238),
+                    kind = NoopButtonKind.Primary, onClick = { confirmingEnd = true }, modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -3614,7 +3614,6 @@ private fun HostedCardsSection(
 ) {
     if (cards.isEmpty()) return
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     // #today-hosted-cards: the SleepModel-backed hosted sleep cards (Stages vs typical today; more to
     // follow). Build the shared model ONCE, and only when at least one such card is actually hosted, so a
     // Today hosting none pays no cost. Same inputs + builder as the Sleep tab (buildHostedSleepModel), so
@@ -3750,14 +3749,8 @@ private fun HostedCardsSection(
                     TrendHostCard(card, days, effortScale)
                 HostedCard.SLEEP_MARKS -> SleepMarkCard(
                     onMark = { type ->
-                        val mark = SleepMark.now(type)
-                        viewModel.ble.externalLog(mark.logLine())
-                        scope.launch {
-                            runCatching {
-                                viewModel.repo.upsertMetricSeries(listOf(mark.metricPoint("my-whoop")))
-                            }
-                        }
-                        Toast.makeText(context, mark.confirmation(), Toast.LENGTH_SHORT).show()
+                        viewModel.markSleep(type)
+                        Toast.makeText(context, SleepMark.now(type).confirmation(), Toast.LENGTH_SHORT).show()
                     }
                 )
                 // #today-hosted-cards P1: the hours-asleep trend, built pure from `days` (no nap/debt) so
@@ -6242,7 +6235,7 @@ private fun HeartRateTrendCard(
             // #1304/#512: union across the active strap (like the hrBucketsUnion read just above) — a 2nd
             // strap's night is banked under "whoop-<uuid>" and a raw "my-whoop" read misses it, so the
             // hero showed no sleep band. Single-WHOOP collapses to "my-whoop", byte-identical.
-            val overlapping = viewModel.repo.sleepSessionsUnion(viewModel.activeStrapId, start - 18 * 3600L, end)
+            val overlapping = viewModel.repo.allSleepSessionsUnion(viewModel.activeStrapId, start - 18 * 3600L, end)
                 .filter { it.startTs <= end && it.endTs >= start }   // overlaps the window
             val habitualMidsleepSec = viewModel.repo.habitualMidsleepSec(viewModel.activeStrapId)
             mainSleepSpan(overlapping, habitualMidsleepSec)?.let { (spanStart, spanEnd) ->
@@ -6991,7 +6984,8 @@ private fun TodayActivitiesSection(
     val context = LocalContext.current
     // Null until read, so the empty line never flashes up first.
     var activities by remember(selectedDay) { mutableStateOf<List<DayActivity>?>(null) }
-    LaunchedEffect(days, selectedDay) {
+    val latestSleepEnd by viewModel.latestSleepEnd.collectAsStateWithLifecycle()
+    LaunchedEffect(days, selectedDay, latestSleepEnd) {
         val zone = ZoneId.systemDefault()
         val start = selectedDay.atStartOfDay(zone).toEpochSecond()
         val next = selectedDay.plusDays(1).atStartOfDay(zone).toEpochSecond()
@@ -7003,7 +6997,7 @@ private fun TodayActivitiesSection(
                 strapDeviceId = viewModel.deviceId,
                 effortMethod = NoopPrefs.effortMethod(context),
             ),
-            sleeps = repo.sleepSessionsUnion(viewModel.activeStrapId, start - 18 * 3600L, next),
+            sleeps = repo.allSleepSessionsUnion(viewModel.activeStrapId, start - 18 * 3600L, next),
             dayStart = start,
             nextDayStart = next,
             habitualMidsleepSec = repo.habitualMidsleepSec(viewModel.activeStrapId),

@@ -938,7 +938,6 @@
     <string name="l10n_today_screen_quick_actions_e47e8042">Szybkie działania</string>
     <string name="l10n_today_screen_readiness_word_749b3330">Gotowość: %1$s</string>
     <string name="l10n_today_screen_reset_44c57abd">Nastawić</string>
-    <string name="l10n_today_screen_return_to_workout_30dc5509">Wróć do treningu</string>
     <string name="l10n_today_screen_see_how_charge_effort_and_rest_80243197">Zobacz, jak obliczane są Energia, Wysiłek i Odpoczynek i czym różnią się od WHOOP.</string>
     <string name="l10n_today_screen_see_how_it_works_f7b38f07">Zobacz jak to działa</string>
     <string name="l10n_today_screen_show_item_card_title_7844540d">Pokaż %1$s</string>
@@ -2861,4 +2860,16 @@
     </plurals>
     <string name="option_info_about">Informacje: %1$s</string>
     <string name="workout_start_needs_strap">Połącz opaskę, aby rozpocząć trening na żywo.</string>
+    <string name="workout_action_open">Otwórz</string>
+    <string name="workout_not_saved">Trening nie został zapisany: trwał poniżej minuty lub nie miał tętna.</string>
+    <string name="sleep_process_end">Zakończ sen</string>
+    <string name="sleep_process_asleep_title">Sen w toku</string>
+    <string name="sleep_process_since">Od %1$s</string>
+    <string name="sleep_process_ready_body">Nie śpisz już? Zakończ sen, aby od razu zobaczyć wynik nocy.</string>
+    <string name="sleep_process_reading_title">Odczytywanie nocy z opaski</string>
+    <string name="sleep_process_reading_body">Trzymaj telefon blisko. Może to potrwać kilka minut.</string>
+    <string name="sleep_process_strap_title">Opaska nie odpowiedziała</string>
+    <string name="sleep_process_strap_body">Zbliż telefon do opaski i spróbuj ponownie.</string>
+    <string name="sleep_process_none_body">Opaska jest zsynchronizowana, ale nie znaleziono snu. Możesz dodać go na stronie Sen.</string>
+    <string name="sleep_process_done_title">Czas snu: %1$s</string>
 </resources>

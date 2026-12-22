@@ -123,6 +123,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.push.SelfHostedPushScreen
 
 // MARK: - Navigation model
@@ -871,6 +872,10 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 }
             }
         }
+
+        // The summary of a workout just ended, whichever screen's End was tapped.
+        val finishedWorkout by viewModel.finishedWorkout.collectAsStateWithLifecycle()
+        finishedWorkout?.let { WorkoutDetailSheet(viewModel, it, onDismiss = viewModel::closeFinishedWorkout) }
 
         // The Updates inbox (opened by the Today header bell). Presented here so it has the nav for
         // deep-links — a row's "trends" key switches the bottom tab, mirroring the iOS NavRouter route.
