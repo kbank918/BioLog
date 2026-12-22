@@ -323,7 +323,8 @@ fun WorkoutsScreen(vm: AppViewModel) {
             item {
             SessionsSection(
                 vm = vm,
-                rows = windowRows,
+                // The calendar pages through every month itself, so the range pill does not cut it short.
+                rows = filter.apply(allRows),
                 selectionMode = selectionMode,
                 selectedKeys = selectedKeys,
                 onToggleSelectMode = {
@@ -1163,14 +1164,11 @@ private fun SessionsSection(
 ) {
     var selectedRow by remember { mutableStateOf<WorkoutRow?>(null) }
 
-    // #797: paginate the All-Sessions list. This card lives inside ONE LazyColumn item, so every session
-    // row composes eagerly: a years-deep WHOOP/Apple import (hundreds to thousands of bouts) built the
-    // whole table in one pass, a real jank/OOM contributor. Render a bounded page and grow it on demand,
-    // so a heavy history opens fast and the user pages in the rest. Reset when the windowed range changes
-    // (the row set changes identity), so switching range never leaves a stale "shown" count.
-    var shownCount by remember(rows) { mutableStateOf(SESSIONS_PAGE_SIZE) }
-    val visible = if (rows.size <= shownCount) rows else rows.take(shownCount)
-    val remaining = rows.size - visible.size
+    val byDay = remember(rows) { rows.groupBy { localDay(it.startTs) } }
+    val marks = byDay.mapValues { (_, sessions) ->
+        val minutes = sessions.sumOf { it.durationS ?: (it.endTs - it.startTs).toDouble() } / 60
+        DayMark("${minutes.toInt()}m", Palette.effortColor)
+    }
 
     // #64: only MANUAL / DETECTED rows are selectable — a pure-imported list has nothing to merge/delete.
     val anySelectable = rows.any { WorkoutMerge.isMergeable(it) }
@@ -1184,42 +1182,26 @@ private fun SessionsSection(
             if (anySelectable) SelectPill(selectionMode, onToggleSelectMode)
         }
         if (selectionMode) SelectionToolbar(chosen, onMerge, onBulkDelete, onCancelSelect)
-        NoopCard(padding = 0.dp) {
-            Column {
-                SessionHeaderRow(selectionMode)
-                FullDivider()
-                visible.forEachIndexed { idx, row ->
-                    SessionRow(
-                        row = row,
-                        background = if (idx % 2 == 1) Palette.surfaceInset.copy(alpha = 0.4f) else Color.Transparent,
-                        selectionMode = selectionMode,
-                        selected = sessionSelectionKey(row) in selectedKeys,
-                        onToggleRow = onToggleRow,
-                        onEdit = onEdit,
-                        onRelabel = onRelabel,
-                        onDismiss = onDismiss,
-                        onDelete = onDelete,
-                        onClick = { selectedRow = it },
-                    )
-                    if (idx != visible.lastIndex) FullDivider(alpha = 0.5f)
-                }
-                // "Show more" pages in the next [SESSIONS_PAGE_SIZE] bouts. Hidden once everything is shown.
-                if (remaining > 0) {
-                    FullDivider(alpha = 0.5f)
-                    val more = minOf(remaining, SESSIONS_PAGE_SIZE)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { shownCount += SESSIONS_PAGE_SIZE }
-                            .semantics { contentDescription = uiString(R.string.l10n_workouts_screen_show_more_more_sessions_25bce755, more) }
-                            .padding(vertical = 14.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            uiString(R.string.l10n_workouts_screen_show_more_more_remaining_remaining_d1662e67, more, remaining),
-                            style = NoopType.subhead,
-                            color = Palette.accent,
+        MonthCalendar(marks) { day ->
+            val sessions = byDay.getValue(day)
+            NoopCard(padding = 0.dp) {
+                Column {
+                    SessionHeaderRow(selectionMode)
+                    FullDivider()
+                    sessions.forEachIndexed { idx, row ->
+                        SessionRow(
+                            row = row,
+                            background = if (idx % 2 == 1) Palette.surfaceInset.copy(alpha = 0.4f) else Color.Transparent,
+                            selectionMode = selectionMode,
+                            selected = sessionSelectionKey(row) in selectedKeys,
+                            onToggleRow = onToggleRow,
+                            onEdit = onEdit,
+                            onRelabel = onRelabel,
+                            onDismiss = onDismiss,
+                            onDelete = onDelete,
+                            onClick = { selectedRow = it },
                         )
+                        if (idx != sessions.lastIndex) FullDivider(alpha = 0.5f)
                     }
                 }
             }
@@ -1307,10 +1289,6 @@ private fun ToolbarAction(label: String, icon: ImageVector, tint: Color, enabled
         Text(label, style = NoopType.subhead, color = tint)
     }
 }
-
-/** #797: the All-Sessions list renders in pages of this size and grows on "Show more", so a years-deep
- *  workout history doesn't compose every row in one pass inside the single enclosing card. */
-private const val SESSIONS_PAGE_SIZE = 50
 
 @Composable
 private fun SessionHeaderRow(selectionMode: Boolean = false) {
@@ -2621,6 +2599,8 @@ private val timeFmt: DateTimeFormatter =
     DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
         .withLocale(Locale.getDefault()).withZone(ZoneId.systemDefault())
 
+private fun localDay(ts: Long): String =
+    Instant.ofEpochSecond(ts).atZone(ZoneId.systemDefault()).toLocalDate().toString()
 private fun dateLabel(ts: Long): String = dateFmt.format(Instant.ofEpochSecond(ts))
 private fun timeLabel(ts: Long): String = timeFmt.format(Instant.ofEpochSecond(ts))
 

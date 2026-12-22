@@ -57,7 +57,6 @@
     <string name="action_live_hr">Live-HF</string>
     <string name="action_start_workout">Workout starten</string>
     <string name="action_log_journal">Journal notieren</string>
-    <string name="action_breathe">Atmen</string>
 
     <!-- Today screen: workouts feed header. Matches the iOS German entry for "Latest Workouts". -->
     <string name="today_customize_title">Heute anpassen</string>
@@ -108,7 +107,6 @@
     <string name="trends_mean">Mittelwert</string>
     <string name="trends_min">Min</string>
     <string name="trends_max">Max</string>
-    <string name="trends_calendar_footnote">Jeder Balken ist der Ladungswert eines Tages, von niedrig bis hoch. Das 53-Wochen-Kalendergitter ist Teil der Desktop-App.</string>
     <string name="trends_not_enough_data">Nicht genug Daten für diesen Zeitraum.</string>
     <string name="trends_empty_title">Trends brauchen Verlauf zum Zeichnen</string>
     <string name="trends_empty_body">Trends brauchen Verlauf zum Zeichnen. Importiere deinen WHOOP-Export in den Datenquellen, um Wochen, Monate und Jahre sofort zu sehen.</string>
@@ -500,7 +498,6 @@
     <string name="l10n_health_screen_as_of_one_first_2b409612">wie von %1$s</string>
     <string name="l10n_health_screen_baselines_learned_on_device_over_14_c107f375">Baselines lernten über 14 Tage auf dem Gerät. Balken lesen jedes Signal gegen eine typical adult range (approximate, not medical advice).</string>
     <string name="l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4">Zyklusphase, Körper-Uhr und Krankheit Heads-up sind Annäherungen berechnet auf deinem Gerät von your own nightly temperature, heart rate and HRV: observations about your own numbers, never a diagnosis. They never leave this phone.</string>
-    <string name="l10n_health_screen_date_eb9a4bc1">Datum</string>
     <string name="l10n_health_screen_detail_format_latest_second_detail_unit_9664278b">%1$s %2$s</string>
     <string name="l10n_health_screen_detail_format_one_second_detail_unit_6fde90d3">%1$s %2$s</string>
     <string name="l10n_health_screen_heart_rate_dde6e8f7">Herzfrequenz</string>
@@ -521,11 +518,8 @@
     <string name="l10n_health_screen_respiratory_1cd8c175">Atmung</string>
     <string name="l10n_health_screen_resting_hr_26677094">Ruhe-HF</string>
     <string name="l10n_health_screen_sleep_3cac34e6">Schlaf</string>
-    <string name="l10n_health_screen_source_6da13add">Quelle</string>
     <string name="l10n_health_screen_title_subtitle_8d9004e8">%1$s. %2$s</string>
-    <string name="l10n_health_screen_value_8dce170d">Wert</string>
     <string name="l10n_health_screen_vo_max_vo2max_roundtoint_c32a04b3">VO2max %1$s</string>
-    <string name="l10n_health_screen_your_data_fused_a740fd4a">Deine Daten, zusammengeführt</string>
     <string name="l10n_how_noop_works_screen_close_bbfa773e">Schließen</string>
     <string name="l10n_how_noop_works_screen_got_it_5b8027fa">Verstanden</string>
     <string name="l10n_how_noop_works_screen_how_noop_works_3396b27a">So funktioniert BioLog</string>
@@ -607,7 +601,6 @@
     <string name="l10n_intelligence_screen_estimate_from_today_s_effort_your_667d7560">Schätzung aus dem heutigen Aufwand, deinem typischen Schlaf und deiner %1$s-Nacht recovery baseline - not a measurement. Your real Charge is scored from tomorrow\'s HRV when you wake.</string>
     <string name="l10n_intelligence_screen_how_this_works_b895a8c3">Wie das funktioniert</string>
     <string name="l10n_intelligence_screen_intelligence_c698f940">Intelligenz</string>
-    <string name="l10n_intelligence_screen_no_scored_days_in_this_window_03f1165b">Keine bewerteten Tage in diesem Fenster. Erweitere den Zeitraum oder importiere mehr Verlauf.</string>
     <string name="l10n_intelligence_screen_no_scored_days_yet_sync_your_cdd47684">Noch keine erzielten Tage. Synchronisiere deinen Riemen, um rohe Streams zu sammeln. Anstrengung und Ruhe sind scored once a day\'s data is in. Charge needs about four nights of sleep to learn your baseline (you\'ll see \"Calibrating\" until then), and keeps sharpening over your first couple of weeks. On a WHOOP 5 or MG the strap banks little history, so that night count can climb slowly or sit at 0 of 4 until you have worn it across a few nights. That\'s its sync limit, not a fault. Import your WHOOP export to skip the wait.</string>
     <string name="l10n_intelligence_screen_you_ll_likely_wake_around_charge_ed3abe2e">Du wirst wahrscheinlich um %1$s ± %2$s Ladung aufwachen, wenn du schläfst %3$s tonight.</string>
     <string name="l10n_intervals_screen_bond_your_strap_on_the_live_d799cbc2">Verbinde deinen Strap im Live-Bildschirm, um die Übergänge freihändig zu spüren.</string>
@@ -931,9 +924,7 @@
     <string name="l10n_stress_screen_reading_your_heart_rate_variability_and_c0249246">Deine Herzfrequenzvariabilität und Ruheherzfrequenz werden gelesen…</string>
     <string name="l10n_stress_screen_reading_today_s_heart_rate_7491835a">Deine Herzfrequenz von heute wird gelesen…</string>
     <string name="l10n_stress_screen_resting_hr_26677094">Ruhe-HF</string>
-    <string name="l10n_stress_screen_start_a_breathe_session_9619e5c0">Atemsitzung starten</string>
     <string name="l10n_stress_screen_stress_bad33342">Stress</string>
-    <string name="l10n_stress_screen_your_last_day_sustainedrun_hours_have_194825dd">Deine letzten %1$s Stunden sind im hohen Band geblieben. Ein paar Minuten of paced breathing can help downshift your nervous system.</string>
     <string name="l10n_test_centre_screen_7_night_baseline_base_ms_normal_43d9cfa6">7-Nacht-Basislinie %1$s ms, normal %2$s zu %3$s ms%4$s</string>
     <string name="l10n_test_centre_screen_also_write_the_strap_log_to_655b55b2">Schreibe auch das Bandprotokoll in das Systemprotokoll (Logcat) für die Entwicklung über adb. Standardmäßig ausgeschaltet.</string>
     <string name="l10n_test_centre_screen_android_runs_this_via_workmanager_doze_875e499e">Android läuft dies über WorkManager (Doze kann es verzögern).</string>
@@ -1078,8 +1069,6 @@
     <string name="l10n_workouts_screen_re_label_as_33fec7b2">Relabel als...</string>
     <string name="l10n_workouts_screen_search_sport_004b7928">Sportart suchen</string>
     <string name="l10n_workouts_screen_share_of_imported_zone_time_duration_b0985680">Anteil der importierten Zonenzeit, dauergewichtet über Sitzungen (ungefähr).</string>
-    <string name="l10n_workouts_screen_show_more_more_remaining_remaining_d1662e67">%1$s mehr anzeigen (%2$s bleibt übrig)</string>
-    <string name="l10n_workouts_screen_show_more_more_sessions_25bce755">%1$s weitere Sessions anzeigen</string>
     <string name="l10n_workouts_screen_started_faa9e7e7">Beginn</string>
     <string name="l10n_workouts_screen_ended_90303d8d">Ende</string>
     <string name="l10n_workouts_screen_the_average_above_was_edited_the_0a7881f0">Der Durchschnitt oben wurde bearbeitet. Graph, Zonen und Anstrengung bleiben aus der aufgezeichneten Sitzung.</string>
@@ -1547,13 +1536,11 @@
     <string name="l10n_settings_screen_keeps_streaming_from_your_strap_with_d31b4af9">Behält das Streaming von deinem Band mit einer laufenden Benachrichtigung, auch nachdem du BioLog geschlossen hast. Schalte die Verbindung aus, wenn die App geschlossen ist.</string>
     <string name="l10n_settings_screen_keeps_the_detailed_beat_to_beat_87b78edd">Läuft den detaillierten Beat-to-Beat-Stream Tag und Nacht, nicht nur während ein Live-Bildschirm geöffnet ist, so dass BioLog viel mehr für HRV über Nacht, Erholung und Schlaf einfängt. Verwendet mehr Batterie (dein Band streamt die Herzfrequenz kontinuierlich). Benötigt "Im Hintergrund verbunden bleiben" auf.</string>
     <string name="l10n_settings_screen_live_deeppacketsthissession_type_0x2f_historical_offload_8fef3d84">%1$s Typ-0x2F historischer-Offload-Frame (s) außerhalb unserer Synchronisierung gesehen. Dies sind Geschichte (z. B. eine andere App, die den Bandbestand zieht), kein Live-R22-Stream (#494).</string>
-    <string name="l10n_settings_screen_live_sessions_beta_2ca3a97f">Live Sessions (Beta)</string>
     <string name="l10n_settings_screen_makes_your_whoop_5_0_mg_b26b94c7">Bringt deinen WHOOP 5.0/MG dazu, seine Herzfrequenz als Standard-Bluetooth-HR-Sensor zu bewerben, so dass ein Garmin (Edge / Watch), Zwift oder Fitnessgeräte es während eines Trainings verwenden können. Auf die nächste Verbindung angewendet (und sofort, wenn verbunden); schreibt das Flag whoop live hr in adv ind pkt des Bandes. Reversibel. 5/MG.</string>
     <string name="l10n_settings_screen_max_heart_rate_3d4ed858">Maximale Herzfrequenz</string>
     <string name="l10n_settings_screen_measurement_system_701d765d">Maßsystem</string>
     <string name="l10n_settings_screen_motion_aware_wake_refinement_67a91e47">Motion-Aware Wake Verfeinerung</string>
     <string name="l10n_settings_screen_noop_is_not_a_medical_device_ab32ef7e">BioLog ist kein medizinisches Gerät. Es dient nur zu Informations- und persönlichen Erkenntniszwecken und ist nicht dazu bestimmt, Erkrankungen zu diagnostizieren, zu behandeln, zu heilen oder zu verhindern. Wende dich für medizinischen Rat an eine Fachperson.</string>
-    <string name="l10n_settings_screen_offer_a_breath_automatically_6c709dee">Biete automatisch einen Atemzug</string>
     <string name="l10n_settings_screen_on_a_5_mg_connection_noop_4557c8f8">Bei einer 5/MG-Verbindung sendet BioLog nach dem Handshake eine Puffin-Echtzeitstream-Anfrage und protokolliert die Antwort. Wenn du einen 5/MG-Strap hast, hilft das Aktivieren und Teilen deines Strap-Protokolls, das Protokoll zu kartieren. Keine Auswirkung auf WHOOP 4.0.</string>
     <string name="l10n_settings_screen_open_source_ble_reverse_engineering_work_40062271">Open-Source-BLE-Reverse-Engineering-Arbeit. Danke.</string>
     <string name="l10n_settings_screen_open_test_centre_a7fbe4e9">Testzentrum öffnen</string>
@@ -1575,7 +1562,6 @@
     <string name="l10n_settings_screen_rename_your_strap_s_bluetooth_name_6032668b">Benenne den Bluetooth-Namen deines Gurts um, der für ein Second-Hand-Band nützlich ist. Das Gurtband reboots to apply, then reconnects with the new name.</string>
     <string name="l10n_settings_screen_restarts_the_roughly_4_night_build_84f9f8d0">Startet den etwa 4-nächtigen Aufbau für Ladung und deine HRV-Basislinie ab heute Nacht neu. Nutze es, wenn eine schlechte erste Woche deine Basislinie verzerrt hat. Dein Verlauf bleibt.</string>
     <string name="l10n_settings_screen_reviews_each_scored_wake_block_for_537924ea">Rezensiert jeden bewerteten Wake-Block auf echte Beweise für das Aufstehen (Walking Cadence, a) change in body position) instead of just a heart-rate rise. A wake block with no locomotion and a stable posture -- a hot night, a brief turn-over -- is folded back into light sleep; a real get-up is left alone. Self-checks how much motion detail your strap actually recorded and stays off on a night that\'s too sparse to trust (older WHOOP 4.0 firmware, mainly). Off by default; takes effect on the next nights staged.</string>
-    <string name="l10n_settings_screen_rhythm_experimental_12d357da">Rhythmus (experimentell)</string>
     <string name="l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5">Läuft den kontinuierlichen HRV-Stream nur während deines ruhigen Stundenfensters (standardmäßig 22:00-07:00 Uhr) aus und halbiert damit die Batteriekosten. Tagesstresswerte werden sparsamer sein. Note: continuous background HRV capture (including daytime naps) is paused outside this window. For on-demand daytime HRV readings (including naps), use the \"Take an HRV reading\" button on the Live screen.</string>
     <string name="l10n_settings_screen_saves_the_last_24h_of_decoded_f7026f47">Speichert die letzten 24 Stunden dekodierter Sensorwerte (Herzfrequenz, R-R, Bewegung, Schritte, SpO₂, Hauttemperatur, Atmung und Ereignisse) als eine CSV-Datei, die du teilen kannst, um mit deinen eigenen Daten zu experimentieren. Nichts verlässt das Telefon, solange du es nicht teilst.</string>
     <string name="l10n_settings_screen_send_enable_sequence_to_strap_04ff8a22">Aktivierungssequenz an den Strap senden</string>
@@ -1596,7 +1582,6 @@
     <string name="l10n_settings_screen_steps_estimate_ce7a604d">Schritte-Schätzung</string>
     <string name="l10n_settings_screen_strap_02b88eeb">Strap</string>
     <string name="l10n_settings_screen_strap_name_350de547">Strap-Name</string>
-    <string name="l10n_settings_screen_stress_check_ins_haptic_bf2746ba">Stress-Check-ins (haptisch)</string>
     <string name="l10n_settings_screen_support_contact_f4c31b01">Support &amp; Kontakt</string>
     <string name="l10n_settings_screen_temperature_0a9062a9">Temperatur</string>
     <string name="l10n_settings_screen_test_centre_37b36828">Testzentrum</string>
@@ -1813,10 +1798,6 @@
     <string name="l10n_workouts_screen_hrr_last_7_days_516">letzte 7 Tage</string>
     <string name="l10n_workouts_screen_hrr_last_30_days_516">letzte 30 Tage</string>
     <string name="l10n_workouts_screen_hrr_last_90_days_516">letzte 90 Tage</string>
-    <plurals name="intelligence_days_count">
-        <item quantity="one">%1$d Tag</item>
-        <item quantity="other">%1$d Tage</item>
-    </plurals>
     <plurals name="lab_book_readings_count">
         <item quantity="one">%1$d Messwert · dein eigener Eintrag</item>
         <item quantity="other">%1$d Messwerte · deine eigenen Einträge</item>
@@ -2008,9 +1989,6 @@
     <string name="l10n_sleep_screen_partly_recorded_f43509ab">Teilweise aufgezeichnet</string>
     <string name="l10n_sleep_screen_only_of_this_night_s_window_9660332a">Nur %1$d%% des Zeitfensters dieser Nacht enthält Schlafphasendaten. Die Phasenwerte decken nur diesen Teil der Nacht ab.</string>
     <string name="haptics_section_title">Haptik</string>
-    <string name="haptics_breathing_label">Atemtaktgeber</string>
-    <string name="haptics_intervals_label">Intervall-Timer</string>
-    <string name="haptics_live_session_label">Live-Session-Hinweise</string>
     <string name="haptics_workout_label">Trainingsstart und -ende</string>
     <string name="notif_timer_alarm_title">Timer &amp; Wecker</string>
     <string name="l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only">ECG-Rohdatensperre (nur WHOOP MG)</string>
@@ -2287,8 +2265,6 @@
     <string name="today_card_vitality_subtitle">Wohlbefinden</string>
     <string name="today_card_hydration">Flüssigkeit</string>
     <string name="today_card_hydration_subtitle">Heutige Flüssigkeit</string>
-    <string name="today_card_coupled">Gesamtansicht</string>
-    <string name="today_card_coupled_subtitle">Erholung, Belastung und Schlaf auf einen Blick</string>
     <string name="today_metric_charge">Energie</string>
     <string name="today_metric_effort">Belastung</string>
     <string name="today_metric_rest">Erholung</string>
@@ -2855,7 +2831,6 @@
     <string name="raw_diag_ecg_probe_start">EKG-Aufzeichnung starten</string>
     <string name="raw_diag_ecg_probe_stop">EKG-Aufzeichnung stoppen</string>
     <string name="raw_diag_ecg_probe_running">Auf diesem Strap läuft möglicherweise noch eine Aufzeichnung. Das Ergebnis steht im Strap-Log.</string>
-    <string name="today_customize_live_session_availability">Erscheint heute, wenn Live Sessions in den Einstellungen aktiviert sind oder eine Session aktiv ist.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Today nach Ihren Wünschen, Herzfrequenz für jede App und Italienisch</string>
     <string name="stress_no_intraday_data">Heute noch keine Intraday-Stressdaten.</string>
     <string name="compare_screen_subtitle">Lege zwei bis vier Messwerte in ein Diagramm, um zu sehen, ob sie gemeinsam steigen und fallen.</string>
@@ -2959,4 +2934,6 @@
     <string name="device_date">Datum</string>
     <string name="device_note">Notiz (optional)</string>
     <string name="device_save">Speichern</string>
+    <string name="calendar_previous_month">Vorheriger Monat</string>
+    <string name="calendar_next_month">Nächster Monat</string>
 </resources>

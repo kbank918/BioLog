@@ -53,7 +53,6 @@
     <string name="action_live_hr">实时心率</string>
     <string name="action_start_workout">开始运动</string>
     <string name="action_log_journal">记录日志</string>
-    <string name="action_breathe">深呼吸</string>
     <string name="today_customize_title">自定义“今天”</string>
     <string name="today_customize_action">自定义</string>
     <string name="today_customize_description">重新排序已显示内容，或将某个部分移至“已隐藏”而不删除。</string>
@@ -97,7 +96,6 @@
     <string name="trends_mean">平均</string>
     <string name="trends_min">最小</string>
     <string name="trends_max">最大</string>
-    <string name="trends_calendar_footnote">每根柱子代表一天的充能得分，从低到高排列。53周完整的年度热力图可在桌面版应用中查看。</string>
     <string name="trends_not_enough_data">该时间段数据不足。</string>
     <string name="trends_empty_title">趋势图需要历史数据</string>
     <string name="trends_empty_body">趋势图需要历史数据才能生成。在“数据源”中导入您的 WHOOP 导出数据，即可瞬间解锁以周、月、年为单位的宏观视图。</string>
@@ -448,7 +446,6 @@
     <string name="l10n_health_screen_as_of_one_first_2b409612">数据截至 %1$s</string>
     <string name="l10n_health_screen_baselines_learned_on_device_over_14_c107f375">这是设备在过去 14 天内学习总结出的健康基线。柱状图反映了每一项体征在个人标准中的位置... typical adult range (approximate, not medical advice).</string>
     <string name="l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4">生理周期、生物钟以及疾病预警等指标，均是设备根据您的生理数据在本地估算得出的。 your own nightly temperature, heart rate and HRV: observations about your own numbers, never a diagnosis. They never leave this phone.</string>
-    <string name="l10n_health_screen_date_eb9a4bc1">日期</string>
     <string name="l10n_health_screen_detail_format_latest_second_detail_unit_9664278b">%1$s %2$s</string>
     <string name="l10n_health_screen_detail_format_one_second_detail_unit_6fde90d3">%1$s %2$s</string>
     <string name="l10n_health_screen_heart_rate_dde6e8f7">心率</string>
@@ -469,11 +466,8 @@
     <string name="l10n_health_screen_respiratory_1cd8c175">呼吸</string>
     <string name="l10n_health_screen_resting_hr_26677094">静息心率</string>
     <string name="l10n_health_screen_sleep_3cac34e6">睡眠</string>
-    <string name="l10n_health_screen_source_6da13add">数据来源</string>
     <string name="l10n_health_screen_title_subtitle_8d9004e8">%1$s · %2$s</string>
-    <string name="l10n_health_screen_value_8dce170d">数值</string>
     <string name="l10n_health_screen_vo_max_vo2max_roundtoint_c32a04b3">最大摄氧量 (VO₂max) %1$s</string>
-    <string name="l10n_health_screen_your_data_fused_a740fd4a">融合数据</string>
     <string name="l10n_how_noop_works_screen_close_bbfa773e">关闭</string>
     <string name="l10n_how_noop_works_screen_got_it_5b8027fa">明白了</string>
     <string name="l10n_how_noop_works_screen_how_noop_works_3396b27a">BioLog 是如何运作的</string>
@@ -555,7 +549,6 @@
     <string name="l10n_intelligence_screen_estimate_from_today_s_effort_your_667d7560">此预估值基于您今天的运动负荷、常规睡眠习惯，以及您 %1$s 晚的睡眠数据。 recovery baseline - not a measurement. Your real Charge is scored from tomorrow\'s HRV when you wake.</string>
     <string name="l10n_intelligence_screen_how_this_works_b895a8c3">工作原理</string>
     <string name="l10n_intelligence_screen_intelligence_c698f940">智能洞察</string>
-    <string name="l10n_intelligence_screen_no_scored_days_in_this_window_03f1165b">当前时间段内没有已评分的日期。请扩大时间范围或导入更多历史数据。</string>
     <string name="l10n_intelligence_screen_no_scored_days_yet_sync_your_cdd47684">尚未产生评分数据。请同步手环以收集原始数据流；负荷与恢复评分将在数据积累后产生。 scored once a day\'s data is in. Charge needs about four nights of sleep to learn your baseline (you\'ll see \"Calibrating\" until then), and keeps sharpening over your first couple of weeks. On a WHOOP 5 or MG the strap banks little history, so that night count can climb slowly or sit at 0 of 4 until you have worn it across a few nights. That\'s its sync limit, not a fault. Import your WHOOP export to skip the wait.</string>
     <string name="l10n_intelligence_screen_you_ll_likely_wake_around_charge_ed3abe2e">如果您今晚睡眠情况大致相同，明天醒来时的充能水平预计在 %1$s (波动范围 ± %2$s)。 %3$s tonight.</string>
     <string name="l10n_intervals_screen_bond_your_strap_on_the_live_d799cbc2">在“实时心率”界面绑定手环，即可实现免接触自动记录间歇组间的过渡。</string>
@@ -875,9 +868,7 @@
     <string name="l10n_stress_screen_reading_your_heart_rate_variability_and_c0249246">正在读取您的心率变异性 (HRV) 和静息心率…</string>
     <string name="l10n_stress_screen_reading_today_s_heart_rate_7491835a">正在读取今天的心率…</string>
     <string name="l10n_stress_screen_resting_hr_26677094">静息心率</string>
-    <string name="l10n_stress_screen_start_a_breathe_session_9619e5c0">开启一段正念呼吸</string>
     <string name="l10n_stress_screen_stress_bad33342">压力</string>
-    <string name="l10n_stress_screen_your_last_day_sustainedrun_hours_have_194825dd">在过去的 %1$s 个小时里，您的压力水平一直处于高位。可以尝试几分钟的正念... of paced breathing can help downshift your nervous system.</string>
     <string name="l10n_test_centre_screen_7_night_baseline_base_ms_normal_43d9cfa6">7晚基线 %1$s ms，正常波动范围 %2$s 至 %3$s ms%4$s</string>
     <string name="l10n_test_centre_screen_also_write_the_strap_log_to_655b55b2">同时将手环日志写入系统日志 (logcat)，方便通过 adb 调试。默认关闭。</string>
     <string name="l10n_test_centre_screen_android_runs_this_via_workmanager_doze_875e499e">Android 通过 WorkManager 运行此任务（Doze 机制可能会导致延迟）。</string>
@@ -1021,8 +1012,6 @@
     <string name="l10n_workouts_screen_re_label_as_33fec7b2">重新标记为…</string>
     <string name="l10n_workouts_screen_search_sport_004b7928">搜索运动项目</string>
     <string name="l10n_workouts_screen_share_of_imported_zone_time_duration_b0985680">导入的心率区间时间占比（按照多次运动时长加权计算得出，仅为近似值）。</string>
-    <string name="l10n_workouts_screen_show_more_more_remaining_remaining_d1662e67">展开更多 %1$s 条记录 (还剩 %2$s 条)</string>
-    <string name="l10n_workouts_screen_show_more_more_sessions_25bce755">展开更多 %1$s 次运动记录</string>
     <string name="l10n_workouts_screen_started_faa9e7e7">开始时间</string>
     <string name="l10n_workouts_screen_ended_90303d8d">结束时间</string>
     <string name="l10n_workouts_screen_the_average_above_was_edited_the_0a7881f0">上方的平均值已被手动修改。不过图表、心率区间以及负荷分数仍将沿用实际记录的会话数据。</string>
@@ -1487,13 +1476,11 @@
     <string name="l10n_settings_screen_keeps_streaming_from_your_strap_with_d31b4af9">通过在通知栏保留一条常驻通知，在您关闭 BioLog 界面后继续接收手环的数据流。如果关闭此选项，当您退出 App 时手环将会断开连接。</string>
     <string name="l10n_settings_screen_keeps_the_detailed_beat_to_beat_87b78edd">不仅在打开实时界面时，而是全天候(日夜)保持捕捉每一次心跳间隔的精细数据流。这能让 BioLog 获取更多数据来精准计算夜间 HRV、恢复分数及睡眠质量。注意：这会增加耗电量（因为您的手环在持续不间断地发送心率数据）。需确保上方“允许后台保持连接”已开启。</string>
     <string name="l10n_settings_screen_live_deeppacketsthissession_type_0x2f_historical_offload_8fef3d84">在同步过程之外，捕获到了 %1$s 个类型为 0x2F 的历史卸载数据帧。这些是积压的历史数据（比如另一个 App 在拉取手环的存量数据），而不是正常的 R22 实时数据流 (#494)。</string>
-    <string name="l10n_settings_screen_live_sessions_beta_2ca3a97f">Live Sessions 实时记录 (测试版)</string>
     <string name="l10n_settings_screen_makes_your_whoop_5_0_mg_b26b94c7">使您的 WHOOP 5.0/MG 伪装成标准的蓝牙心率传感器对外广播，从而让 Garmin (Edge 码表或手表)、Zwift 或健身房设备能在您运动时读取到它的心率。修改将在下一次连接时生效（如果已连接则立即生效）；该操作会修改手环内的 whoop_live_hr_in_adv_ind_pkt 标识位。此操作是可逆的。仅支持 5.0/MG 机型。</string>
     <string name="l10n_settings_screen_max_heart_rate_3d4ed858">最大心率</string>
     <string name="l10n_settings_screen_measurement_system_701d765d">单位制式</string>
     <string name="l10n_settings_screen_motion_aware_wake_refinement_67a91e47">引入体动感知的清醒时间修正算法</string>
     <string name="l10n_settings_screen_noop_is_not_a_medical_device_ab32ef7e">BioLog 不是医疗设备。它提供的数据仅供参考和个人洞察之用，不能用于诊断、治疗、治愈或预防任何疾病。如需医疗建议，请咨询专业医生。</string>
-    <string name="l10n_settings_screen_offer_a_breath_automatically_6c709dee">适时自动推荐呼吸放松训练</string>
     <string name="l10n_settings_screen_on_a_5_mg_connection_noop_4557c8f8">在连接到 5.0/MG 时，BioLog 会在握手后发送一个“puffin”实时数据流请求，并记录其返回的结果。如果您有一只 5.0/MG 手环，开启此选项并与我们分享您的手环日志，将对我们逆向解析其协议大有帮助。此选项对 WHOOP 4.0 手环无效。</string>
     <string name="l10n_settings_screen_open_source_ble_reverse_engineering_work_40062271">致敬开源 BLE 逆向工程社区，感谢各位的付出。</string>
     <string name="l10n_settings_screen_open_test_centre_a7fbe4e9">打开测试中心</string>
@@ -1515,7 +1502,6 @@
     <string name="l10n_settings_screen_rename_your_strap_s_bluetooth_name_6032668b">重命名您手环的蓝牙广播名称，这对于使用二手手环的用户非常实用。修改直接写入... reboots to apply, then reconnects with the new name.</string>
     <string name="l10n_settings_screen_restarts_the_roughly_4_night_build_84f9f8d0">从今晚开始，重新启动大约需要 4 个晚上的充能(Charge)基准与 HRV 基准建立过程。如果因为您第一周佩戴时状态不佳（如生病）导致基线严重偏离，请使用此功能。您的所有历史数据都将被保留。</string>
     <string name="l10n_settings_screen_reviews_each_scored_wake_block_for_537924ea">审查每个被判定为“清醒”的睡眠片段，寻找您确实已经起床活动的真实证据（例如走路步频，或... change in body position) instead of just a heart-rate rise. A wake block with no locomotion and a stable posture -- a hot night, a brief turn-over -- is folded back into light sleep; a real get-up is left alone. Self-checks how much motion detail your strap actually recorded and stays off on a night that\'s too sparse to trust (older WHOOP 4.0 firmware, mainly). Off by default; takes effect on the next nights staged.</string>
-    <string name="l10n_settings_screen_rhythm_experimental_12d357da">心律 Rhythm (实验性功能)</string>
     <string name="l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5">仅在您设置的休息时间窗口（默认 22:00–07:00）内运行连续的 HRV 数据流捕获，这能省下大约一半的耗电量。代价是：白天的压力(Stress)读数会变得更加稀疏。 Note: continuous background HRV capture (including daytime naps) is paused outside this window. For on-demand daytime HRV readings (including naps), use the \"Take an HRV reading\" button on the Live screen.</string>
     <string name="l10n_settings_screen_saves_the_last_24h_of_decoded_f7026f47">将最近 24 小时已解码的传感器样本（心率、R-R、体动、步数、SpO₂、皮肤温度、呼吸和事件）保存为一个可分享的 CSV，方便你研究自己的数据。除非你主动分享，否则数据不会离开手机。</string>
     <string name="l10n_settings_screen_send_enable_sequence_to_strap_04ff8a22">向手环发送激活指令序列</string>
@@ -1536,7 +1522,6 @@
     <string name="l10n_settings_screen_steps_estimate_ce7a604d">步数估算</string>
     <string name="l10n_settings_screen_strap_02b88eeb">手环设备</string>
     <string name="l10n_settings_screen_strap_name_350de547">手环名称</string>
-    <string name="l10n_settings_screen_stress_check_ins_haptic_bf2746ba">压力签到提醒 (震动)</string>
     <string name="l10n_settings_screen_support_contact_f4c31b01">支持与联系</string>
     <string name="l10n_settings_screen_temperature_0a9062a9">温度</string>
     <string name="l10n_settings_screen_test_centre_37b36828">测试中心</string>
@@ -1898,9 +1883,6 @@
     <string name="l10n_sleep_screen_partly_recorded_f43509ab">部分记录</string>
     <string name="l10n_sleep_screen_only_of_this_night_s_window_9660332a">这一夜的时间窗口中只有 %1$d%% 有睡眠阶段数据。阶段合计仅涵盖该部分时间。</string>
     <string name="haptics_section_title">触觉反馈</string>
-    <string name="haptics_breathing_label">呼吸节拍</string>
-    <string name="haptics_intervals_label">间隔计时器</string>
-    <string name="haptics_live_session_label">实时会话提示</string>
     <string name="haptics_workout_label">锻炼开始和结束</string>
     <string name="notif_timer_alarm_title">计时器和闹钟</string>
     <string name="l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only">ECG 原始数据开关（仅限 WHOOP MG）</string>
@@ -2195,8 +2177,6 @@
     <string name="today_card_vitality_subtitle">健康状态评分</string>
     <string name="today_card_hydration">补水</string>
     <string name="today_card_hydration_subtitle">今日补水</string>
-    <string name="today_card_coupled">综合视图</string>
-    <string name="today_card_coupled_subtitle">一览恢复、负荷与睡眠</string>
     <string name="today_metric_charge">能量</string>
     <string name="today_metric_effort">负荷</string>
     <string name="today_metric_rest">休息</string>
@@ -2737,9 +2717,6 @@
     <string name="trends_tl_unavailable">长期负荷与急性负荷对比</string>
     <string name="trends_tl_needs">需要连续 %1$d 天以上的负荷记录才能开始。目前 %2$d 天。</string>
     <string name="trends_tl_form">竞技状态</string>
-    <plurals name="intelligence_days_count">
-        <item quantity="other">%1$d 天</item>
-    </plurals>
     <plurals name="lab_book_readings_count">
         <item quantity="other">%1$d 条记录 · 你自己的条目</item>
     </plurals>
@@ -2809,7 +2786,6 @@
     <string name="raw_diag_ecg_probe_start">开始心电图采集</string>
     <string name="raw_diag_ecg_probe_stop">停止心电图采集</string>
     <string name="raw_diag_ecg_probe_running">此腕带上可能仍在采集。结论会写入 strap log。</string>
-    <string name="today_customize_live_session_availability">在设置中启用Live Sessions 实时记录或有正在进行的训练时，今天会显示此部分。</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">自定义「今天」页面、任何应用都能读取的心率，以及意大利语</string>
     <string name="stress_no_intraday_data">今天还没有日内压力数据。</string>
     <string name="compare_screen_subtitle">把两到四项读数放在同一张图上，看看它们是否同升同降。</string>

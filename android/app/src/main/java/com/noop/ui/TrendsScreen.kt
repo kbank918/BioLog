@@ -309,10 +309,17 @@ fun TrendsScreen(vm: AppViewModel) {
             TrainingLoadCard(days = days, modifier = Modifier.staggeredAppear(index = 5))
         }
 
-        // --- Recovery history strip (stands in for the macOS YearHeatStrip) ---
+        // --- Every scored day, a month at a time ---
         item {
-            Column(modifier = Modifier.staggeredAppear(index = 6)) {
-                RecoveryHistoryCard(days = days)
+            Column(
+                modifier = Modifier.staggeredAppear(index = 6),
+                verticalArrangement = Arrangement.spacedBy(Metrics.gap),
+            ) {
+                SectionHeader(
+                    uiString(R.string.l10n_health_screen_recovery_ea924f72),
+                    overline = stringResource(R.string.trends_calendar),
+                )
+                DayScoresCalendar(days, effortScale)
             }
         }
 
@@ -973,41 +980,6 @@ private fun ChartFooter(items: List<Pair<String, String>>) {
                     Text(value, style = NoopType.bodyNumber, color = Palette.textPrimary)
                 }
             }
-        }
-    }
-}
-
-// MARK: - Recovery history strip (stands in for the macOS YearHeatStrip)
-
-/**
- * The recovery history card. macOS shows a YearHeatStrip (a 53-week calendar heat grid);
- * that bespoke component has no Android foundation equivalent, so we plot the real
- * per-day recovery series as a bar strip over the same window and note the difference.
- * Always shows at least a full year of context, like the macOS strip.
- */
-@Composable
-private fun RecoveryHistoryCard(days: List<DailyMetric>) {
-    val recovery = remember(days) { days.takeLast(365).mapNotNull { it.recovery } }
-    val title = "Recovery, past year"
-
-    NoopCard {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionHeader(title, overline = stringResource(R.string.trends_calendar), trailing = "${recovery.size} days")
-            if (recovery.size >= 2) {
-                BarChart(
-                    values = recovery,
-                    modifier = Modifier.height(Metrics.trendStripHeight),
-                    color = Palette.accent,
-                )
-            } else {
-                SparsePlaceholder(height = Metrics.trendStripHeight)
-            }
-            HorizontalDivider(color = Palette.hairline)
-            Text(
-                stringResource(R.string.trends_calendar_footnote),
-                style = NoopType.footnote,
-                color = Palette.textTertiary,
-            )
         }
     }
 }

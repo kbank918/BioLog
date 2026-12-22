@@ -236,21 +236,20 @@ internal data class DrawerGroup(
     val defaultExpanded: Boolean,
 )
 
-// The bar's own tabs (Today / Sleep / Vitals / Trends) are NOT listed here.
+// The bar's own tabs (Today / Sleep / Vitals / Trends) are NOT listed here. Intelligence, Compare, Breathe,
+// Intervals, Rhythm, FusedRecord, NoopLimitations and CoupledView are off the menus on purpose: their screens
+// and routes stay, so listing one here again brings it back.
 internal val drawerGroups: List<DrawerGroup> = listOf(
     DrawerGroup("Insights", R.string.more_group_insights, listOf(
         // Hidden by [drawerItemsFor] while the Coach switch is off.
-        Destination.Coach, Destination.InsightsHub, Destination.Intelligence,
-        Destination.Insights, Destination.Explore, Destination.Compare,
+        Destination.Coach, Destination.InsightsHub, Destination.Insights, Destination.Explore,
     ), defaultExpanded = true),
     DrawerGroup("Body", R.string.more_group_body, listOf(
         Destination.Live, Destination.Workouts, Destination.VitalSigns,
-        Destination.LabBook, Destination.Stress, Destination.Breathe, Destination.Intervals,
-        Destination.Rhythm,
+        Destination.LabBook, Destination.Stress,
     ), defaultExpanded = true),
     DrawerGroup("Data", R.string.more_group_data, listOf(
-        Destination.FusedRecord, Destination.AppleHealth, Destination.DataSources,
-        Destination.BackupSync, Destination.Devices, Destination.NoopLimitations,
+        Destination.AppleHealth, Destination.DataSources, Destination.BackupSync, Destination.Devices,
     ), defaultExpanded = false),
     DrawerGroup("App", R.string.more_group_app, listOf(
         Destination.Automations, Destination.SmartAlarm, Destination.Notifications,
@@ -657,8 +656,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         // Settings. A normal push returns Back to Today (#1515).
                         onOpenStepsCalibration = { nav.navigate(Destination.StepsCalibration.route) },
                         onOpenSleep = { nav.navigateTopLevel(Destination.Sleep.route) },
-                        // Optional Coupled view card (task #43): a normal push so back returns to Today.
-                        onOpenCoupled = { nav.navigate(Destination.CoupledView.route) },
                         // #1862: the Coach launcher hands off here. Without this the sheet's buttons
                         // would fall back to the parameter's no-op default and silently do nothing.
                         onOpenCoach = { nav.navigateTopLevel(Destination.Coach.route) },
@@ -724,10 +721,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
 
                 // --- Placeholder routes (later waves fill these in) ---
                 composable(Destination.Stress.route) {
-                    StressScreen(
-                        vm = viewModel,
-                        onBreathe = { nav.navigateTopLevel(Destination.Breathe.route) },
-                    )
+                    StressScreen(viewModel)
                 }
                 composable(Destination.Trends.route) { TrendsScreen(viewModel) }
                 composable(Destination.Insights.route) { InsightsScreen(viewModel, onOpenInsightsHub = { nav.navigateTopLevel(Destination.InsightsHub.route) }) }
@@ -737,7 +731,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         vm = viewModel,
                         onVitalClick = { nav.navigate("vital_detail/$it") },
                         onOpenLabBook = { nav.navigateTopLevel(Destination.LabBook.route) },
-                        onOpenFusedRecord = { nav.navigateTopLevel(Destination.FusedRecord.route) },
                         onOpenSettings = { nav.navigateTopLevel(Destination.Settings.route) },
                     )
                 }
@@ -1241,7 +1234,6 @@ private val quickActions: List<QuickAction> = listOf(
     QuickAction(R.string.action_start_workout, Icons.Filled.FitnessCenter, Destination.Workouts.route),
     QuickAction(R.string.action_log_journal, Icons.Filled.Edit, Destination.Insights.route),
     QuickAction(R.string.action_device_reading, Icons.Filled.MonitorHeart, Destination.LabBook.route),
-    QuickAction(R.string.action_breathe, Icons.Filled.Air, Destination.Breathe.route),
     QuickAction(R.string.nav_more, Icons.Filled.MoreHoriz, Destination.More.route),
 )
 
@@ -1270,6 +1262,9 @@ internal fun BrandMark(size: Dp, modifier: Modifier = Modifier) {
 
 /** Navigate to a top-level destination with single-top + state save/restore. */
 private fun NavHostController.navigateTopLevel(route: String) {
+    // Already underneath: go back to it. Navigating instead restores what was saved above it, so the Today
+    // tab reopened the last More page and never reached Today.
+    if (popBackStack(route, inclusive = false)) return
     navigate(route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true

@@ -240,20 +240,6 @@ class LiveSessionRunner(
     }
 }
 
-// MARK: - LiveSessionPrefs — the `live_sessions_beta` feature flag (Settings toggle, default ON)
-
-/** Gate for the Today entry + the Settings row. BETA-labelled at every surface; flag default ON. */
-object LiveSessionPrefs {
-    const val KEY_ENABLED = "live_sessions_beta"
-
-    fun enabled(context: Context): Boolean =
-        NoopPrefs.of(context).getBoolean(KEY_ENABLED, true)
-
-    fun setEnabled(context: Context, enabled: Boolean) {
-        NoopPrefs.of(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
-    }
-}
-
 // MARK: - Pure summary helpers (verdict + streak), Context-free so they are JVM-testable
 
 /**

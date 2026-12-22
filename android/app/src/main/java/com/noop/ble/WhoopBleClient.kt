@@ -76,18 +76,14 @@ import com.noop.analytics.NapPrefs
 import com.noop.analytics.NapVerdict
 import com.noop.analytics.RegistryDayOwnerSource
 import com.noop.analytics.SedentaryDetector
-import com.noop.analytics.StressOnsetDetector
-import com.noop.analytics.WorkoutDetector
 import com.noop.data.NapStore
 import com.noop.ingest.HealthConnectWriter
 import com.noop.notif.InactivityNotifier
-import com.noop.ui.BiofeedbackPrefs
 import com.noop.ui.HrvWindow
 import com.noop.ui.InactivityPrefs
 import com.noop.ui.NoopPrefs
 import com.noop.ui.NotifPrefs
 import com.noop.ui.ProfileStore
-import com.noop.ui.StressNudgeCenter
 import com.noop.ui.UnitPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -4787,65 +4783,10 @@ class WhoopBleClient(
     }
 
     /**
-     * L3 closed-loop stress check-in (v5 haptic-biofeedback). On the same natural offload completion that
-     * drives [maybeBuzzInactivity], run the shipped, unit-tested [StressOnsetDetector] over the live R-R
-     * buffer: a FRESH, non-metabolic HRV dip while still fires a single confirming buzz + a passive in-app
-     * card via [StressNudgeCenter.present]. NEVER a push, NEVER a diagnosis — "stress" is an autonomic
-     * proxy vs the user's OWN baseline. All gating + de-dup is in the engine; we only supply honest inputs
-     * (the rolling R-R, the live HR, recent motion, the worn flag) and persist the engine's [nextState] so
-     * a replayed window can't re-fire. Master/sub toggles + quiet hours come from [BiofeedbackPrefs].
-     *
-     * See docs/superpowers/specs/2026-06-19-v5-haptic-biofeedback-design.md (L3).
-     */
-    private fun maybeNudgeStress() {
-        val config = BiofeedbackPrefs.stressConfig(context)
-        // Cheap master gate before any DB work — inert when the feature/auto-nudge is off.
-        if (!config.enabled || !config.autoNudge) return
-        ioScope.launch {
-            try {
-                val nowSec = System.currentTimeMillis() / 1000L
-                // Recent wrist-motion (g): the smoothed activity intensity over the freshly-arrived
-                // gravity window, the same primitive SedentaryDetector reuses. Null when there's no
-                // recent gravity — the engine then leans on the resting-HR band gate (spec Q3).
-                val from = nowSec - INACTIVITY_LOOKBACK_S
-                val grav = runCatching { repository.gravitySamplesForDevice(deviceId, from, nowSec) }.getOrDefault(emptyList())
-                val recentMotionG = WorkoutDetector.activitySeries(grav).lastOrNull()?.intensity
-
-                val live = _state.value
-                val decision = StressOnsetDetector.evaluate(
-                    rrBuffer = live.rrRecent,
-                    currentHR = live.heartRate?.toDouble(),
-                    recentMotionG = recentMotionG,
-                    // We never offer the cue over a manual Breathe/L1/L2 session; the BLE layer doesn't
-                    // track that, so leave it false — the in-app card is also suppressed by its own UI.
-                    sessionActive = false,
-                    state = BiofeedbackPrefs.loadStressState(context),
-                    config = config,
-                    nowSec = nowSec,
-                    tzOffsetSec = InactivityPrefs.tzOffsetSec(nowSec),
-                )
-                // Persist the advanced de-dup/EMA state every run so a replayed window can't re-fire.
-                BiofeedbackPrefs.saveStressState(context, decision.nextState)
-
-                if (decision.shouldNudge) {
-                    handler.post { buzz(decision.buzzLoops) }
-                    StressNudgeCenter.present(
-                        fastRMSSD = decision.fastRMSSD,
-                        baselineRMSSD = decision.baselineRMSSD,
-                    )
-                    log("Stress check-in: nudged on a fresh non-metabolic HRV dip.")
-                }
-            } catch (t: Throwable) {
-                log("Stress check-in: check failed (${t.message})")
-            }
-        }
-    }
-
-    /**
      * On-device SHORT-NAP detection (reimplemented from @cbarrado's PR #569 under NoopApp identity).
      *
-     * Read-only hook on the natural offload completion — the SAME instant [maybeNudgeStress] /
-     * [maybeBuzzInactivity] run, so it adds NO cadence of its own. Over the freshly-offloaded daytime
+     * Read-only hook on the natural offload completion — the SAME instant [maybeBuzzInactivity]
+     * runs, so it adds NO cadence of its own. Over the freshly-offloaded daytime
      * window it runs the pure, unit-tested [NapDetector] (dense-gravity eligibility gate → tri-state
      * NAP / NONE / INCONCLUSIVE) and, ONLY on a confident NAP, queues the candidate for review via
      * [NapStore]. It NEVER auto-writes a sleep session: a confirmed nap goes through the user's review
@@ -11456,12 +11397,9 @@ class WhoopBleClient(
         if (shouldNotifySuccessfulOffload(reason, persistedSensorRows)) {
             runCatching { successfulOffloadSink() }
         }
-        // Existing inactivity/stress/nap hooks retain their stricter HISTORY_COMPLETE semantics.
+        // Existing inactivity/nap hooks retain their stricter HISTORY_COMPLETE semantics.
         if (reason == "HISTORY_COMPLETE") {
             maybeBuzzInactivity()
-            // L3 stress check-in (v5): same read-only hook — fire the StressOnsetDetector over the live
-            // R-R buffer. Self-gates on the BiofeedbackPrefs master/auto toggles (inert when off).
-            maybeNudgeStress()
             // On-device short-nap detection (PR #569 reimpl): same read-only hook — judge the freshly
             // offloaded daytime window and queue a confident nap for review. Self-gates on NapPrefs (OFF
             // by default); never auto-writes a sleep session.

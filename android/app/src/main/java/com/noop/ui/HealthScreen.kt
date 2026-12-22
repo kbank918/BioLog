@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Refresh
@@ -114,7 +113,6 @@ fun HealthScreen(
     vm: AppViewModel,
     onVitalClick: (String) -> Unit = {},
     onOpenLabBook: () -> Unit = {},
-    onOpenFusedRecord: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -230,13 +228,12 @@ fun HealthScreen(
             item { HealthContributorsSection(today) }
             item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
             item { SyncStatusSection(vm = vm, onSyncNow = { vm.syncNow() }) }
-            // RECORDS & SOURCES (Swift parity) — deep-link rows into the local Lab Book and the
-            // "Your Data, Fused" record, so both are discoverable from Health, not just the drawer.
+            // RECORDS & SOURCES (Swift parity) — a deep-link row into the local Lab Book, so it
+            // is discoverable from Health, not just the drawer.
             item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
             item {
                 RecordsAndSourcesSection(
                     onOpenLabBook = onOpenLabBook,
-                    onOpenFusedRecord = onOpenFusedRecord,
                 )
             }
         }
@@ -374,16 +371,14 @@ private fun syncHelperText(live: LiveState): String = when {
 
 // MARK: - Records & sources (Swift parity) — discoverable deep-links into the on-device records
 //
-// Mirrors the Swift Health screen's "Records & sources" section: two clickable rows that route into
-// the Lab Book (your own bloods / BP / body numbers) and the fused multi-source record ("Your Data,
-// Fused"). Both live entirely on this phone, so the overline says so. Plain navigation rows in the
-// house NoopCard style with an icon, a title/subtitle and a trailing chevron, each carrying a single
-// combined contentDescription for screen readers.
+// Mirrors the Swift Health screen's "Records & sources" section: a clickable row that routes into the
+// Lab Book (your own bloods / BP / body numbers). It lives entirely on this phone, so the overline says so.
+// A plain navigation row in the house NoopCard style with an icon, a title/subtitle and a trailing chevron,
+// carrying a single combined contentDescription for screen readers.
 
 @Composable
 private fun RecordsAndSourcesSection(
     onOpenLabBook: () -> Unit,
-    onOpenFusedRecord: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Records & sources", overline = "On this phone")
@@ -393,13 +388,6 @@ private fun RecordsAndSourcesSection(
             title = uiString(R.string.l10n_health_screen_lab_book_f966c140),
             subtitle = "Your bloods, BP and body numbers. Kept private here.",
             onClick = onOpenLabBook,
-        )
-        RecordRow(
-            icon = Icons.AutoMirrored.Filled.CompareArrows,
-            tint = Palette.accent,
-            title = uiString(R.string.l10n_health_screen_your_data_fused_a740fd4a),
-            subtitle = "The best-sourced number per metric, across your bands.",
-            onClick = onOpenFusedRecord,
         )
     }
 }
@@ -2301,88 +2289,51 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
             }
         }
 
-        // Per-reading breakdown so the provenance behind the trend is visible — whether each reading came
-        // from the WHOOP strap, a Health Connect / Apple Health import, or the on-device pipeline — not
-        // just the "N readings" count. Rows derive from the SAME [filteredReadings] the header counts,
-        // newest first, and reuse [provenanceDisplayLabel] for the source words (task #8).
-        val strapId = vm.activeStrapId
-        val readingRows = remember(filteredReadings, detail, strapId) {
-            vitalReadingRows(filteredReadings, detail.unit, strapId, detail.format)
-        }
-        VitalReadingsTable(rows = readingRows)
+        VitalReadingsCalendar(detail, vm.activeStrapId)
     }
 }
 
-/** The readings table below a vital's chart: one row per windowed reading (newest first), each showing
- *  its day, formatted value, and source (tinted by [provenanceLabelTint], so the same source reads the
- *  same colour as the Today rings). Empty [rows] render nothing. */
+/** Every reading behind a vital's chart, whatever window the chart shows. The chosen day names its source
+ *  (tinted by [provenanceLabelTint], so the same source reads the same colour as the Today rings). */
 @Composable
-private fun VitalReadingsTable(rows: List<VitalReadingRow>) {
-    if (rows.isEmpty()) return
-    NoopCard {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Overline(uiString(R.string.steps_readings))
-            // Slim column header naming the three columns — SAME weights as the data rows below so each
-            // label sits over its column. Swift twin (MetricExplorerView.readingsTable) mirrors this.
+private fun VitalReadingsCalendar(detail: VitalDetailModel, strapId: String) {
+    val byDay = remember(detail) { detail.readings.associateBy { it.day } }
+    val marks = byDay.mapValues { (_, r) ->
+        DayMark(
+            dayCellValue(r.value, detail.format),
+            if (detail.key == "recovery") Palette.recoveryColor(r.value) else detail.color,
+        )
+    }
+    SectionHeader(uiString(R.string.steps_readings))
+    MonthCalendar(marks) { day ->
+        val row = vitalReadingRow(byDay.getValue(day), detail.unit, strapId, detail.format)
+        NoopCard {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    uiString(R.string.l10n_health_screen_date_eb9a4bc1),
-                    style = NoopType.footnote,
+                    row.time,
+                    style = NoopType.subhead,
                     color = Palette.textSecondary,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    uiString(R.string.l10n_health_screen_value_8dce170d),
-                    style = NoopType.footnote,
-                    color = Palette.textSecondary,
+                    row.value,
+                    style = NoopType.bodyNumber,
+                    color = Palette.textPrimary,
                 )
+                val sourceLabel = when (val source = row.source) {
+                    is DisplayText.Resource -> uiString(source.id, *source.args.toTypedArray())
+                    is DisplayText.Dynamic -> source.value
+                }
                 Text(
-                    uiString(R.string.l10n_health_screen_source_6da13add),
+                    sourceLabel,
                     style = NoopType.footnote,
-                    color = Palette.textSecondary,
+                    color = provenanceLabelTint(row.source),
                     textAlign = TextAlign.End,
                     modifier = Modifier.weight(1f),
                 )
-            }
-            rows.forEachIndexed { index, row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        row.time,
-                        style = NoopType.subhead,
-                        color = Palette.textSecondary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        row.value,
-                        style = NoopType.bodyNumber,
-                        color = Palette.textPrimary,
-                    )
-                    val sourceLabel = when (val source = row.source) {
-                        is DisplayText.Resource -> uiString(source.id, *source.args.toTypedArray())
-                        is DisplayText.Dynamic -> source.value
-                    }
-                    Text(
-                        sourceLabel,
-                        style = NoopType.footnote,
-                        color = provenanceLabelTint(row.source),
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                if (index < rows.size - 1) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(Metrics.divider)
-                            .background(Palette.hairline),
-                    )
-                }
             }
         }
     }

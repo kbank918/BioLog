@@ -139,7 +139,6 @@
     <string name="action_live_hr">Пульс в реальном времени</string>
     <string name="action_start_workout">Начать тренировку</string>
     <string name="action_log_journal">Запись в журнал</string>
-    <string name="action_breathe">Дыхание</string>
     <string name="today_customize_title">Настроить «Сегодня»</string>
     <string name="today_customize_action">Настроить</string>
     <string name="today_customize_description">Измените порядок отображаемого или переместите раздел в «Скрытые», не удаляя его.</string>
@@ -180,7 +179,6 @@
     <string name="trends_mean">Среднее</string>
     <string name="trends_min">Мин.</string>
     <string name="trends_max">Макс.</string>
-    <string name="trends_calendar_footnote">Каждый столбец — Заряд за один день, от низкого к высокому. 53-недельная календарная тепловая сетка есть в настольном приложении.</string>
     <string name="trends_not_enough_data">Недостаточно данных за выбранный период.</string>
     <string name="trends_empty_title">Для трендов нужна история</string>
     <string name="trends_empty_body">Для построения трендов нужна история. Импортируйте данные WHOOP в разделе «Источники данных», чтобы сразу увидеть данные за недели, месяцы и годы.</string>
@@ -537,7 +535,6 @@
     <string name="l10n_health_screen_as_of_one_first_2b409612">по состоянию на %1$s</string>
     <string name="l10n_health_screen_baselines_learned_on_device_over_14_c107f375">Нормы выучены на устройстве за 14 дней. Полосы показывают каждый сигнал относительно typical adult range (approximate, not medical advice).</string>
     <string name="l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4">Фаза цикла, биологические часы и предупреждение о болезни — это приближения, вычисленные на вашем устройстве по your own nightly temperature, heart rate and HRV: observations about your own numbers, never a diagnosis. They never leave this phone.</string>
-    <string name="l10n_health_screen_date_eb9a4bc1">Дата</string>
     <string name="l10n_health_screen_heart_rate_dde6e8f7">Пульс</string>
     <string name="l10n_health_screen_helping_most_best_label_edee8773">Помогает больше всего: %1$s</string>
     <string name="l10n_health_screen_history_synced_8339779d">История синхронизирована</string>
@@ -555,9 +552,6 @@
     <string name="l10n_health_screen_respiratory_1cd8c175">Дыхание</string>
     <string name="l10n_health_screen_resting_hr_26677094">Пульс в покое</string>
     <string name="l10n_health_screen_sleep_3cac34e6">Сон</string>
-    <string name="l10n_health_screen_source_6da13add">Источник</string>
-    <string name="l10n_health_screen_value_8dce170d">Значение</string>
-    <string name="l10n_health_screen_your_data_fused_a740fd4a">Ваши данные, объединённые</string>
     <string name="l10n_how_noop_works_screen_close_bbfa773e">Закрыть</string>
     <string name="l10n_how_noop_works_screen_got_it_5b8027fa">Понятно</string>
     <string name="l10n_how_noop_works_screen_how_noop_works_3396b27a">Как работает BioLog</string>
@@ -634,7 +628,6 @@
     <string name="l10n_intelligence_screen_estimate_from_today_s_effort_your_667d7560">Оценка по сегодняшнему Усилию, вашему обычному сну и вашим %1$s ночам recovery baseline - not a measurement. Your real Charge is scored from tomorrow\'s HRV when you wake.</string>
     <string name="l10n_intelligence_screen_how_this_works_b895a8c3">Как это работает</string>
     <string name="l10n_intelligence_screen_intelligence_c698f940">Аналитика</string>
-    <string name="l10n_intelligence_screen_no_scored_days_in_this_window_03f1165b">В этом диапазоне нет дней с рассчитанными показателями. Расширьте диапазон или импортируйте больше истории.</string>
     <string name="l10n_intelligence_screen_no_scored_days_yet_sync_your_cdd47684">Пока нет оценённых дней. Синхронизируйте браслет, чтобы собрать сырые данные. Усилие и Отдых scored once a day\'s data is in. Charge needs about four nights of sleep to learn your baseline (you\'ll see \"Calibrating\" until then), and keeps sharpening over your first couple of weeks. On a WHOOP 5 or MG the strap banks little history, so that night count can climb slowly or sit at 0 of 4 until you have worn it across a few nights. That\'s its sync limit, not a fault. Import your WHOOP export to skip the wait.</string>
     <string name="l10n_intelligence_screen_you_ll_likely_wake_around_charge_ed3abe2e">Вы, вероятно, проснётесь примерно с %1$s ± %2$s Заряда, если поспите около %3$s tonight.</string>
     <string name="l10n_intervals_screen_bond_your_strap_on_the_live_d799cbc2">Подключите браслет на экране «В реальном времени», чтобы ориентироваться по вибросигналам.</string>
@@ -930,9 +923,7 @@
     <string name="l10n_stress_screen_reading_your_heart_rate_variability_and_c0249246">Загружаю ВСР и пульс в покое…</string>
     <string name="l10n_stress_screen_reading_today_s_heart_rate_7491835a">Загружаю сегодняшний пульс…</string>
     <string name="l10n_stress_screen_resting_hr_26677094">Пульс в покое</string>
-    <string name="l10n_stress_screen_start_a_breathe_session_9619e5c0">Начать сеанс дыхания</string>
     <string name="l10n_stress_screen_stress_bad33342">Стресс</string>
-    <string name="l10n_stress_screen_your_last_day_sustainedrun_hours_have_194825dd">Последние %1$s часов вы остаётесь в высокой зоне. Несколько минут of paced breathing can help downshift your nervous system.</string>
     <string name="l10n_test_centre_screen_7_night_baseline_base_ms_normal_43d9cfa6">Норма за 7 ночей %1$s мс, обычный диапазон %2$s–%3$s мс%4$s</string>
     <string name="l10n_test_centre_screen_also_write_the_strap_log_to_655b55b2">Также писать журнал браслета в системный журнал (logcat) для разработки через adb. По умолчанию выключено.</string>
     <string name="l10n_test_centre_screen_android_runs_this_via_workmanager_doze_875e499e">Android выполняет это через WorkManager (Doze может задержать).</string>
@@ -1059,8 +1050,6 @@
     <string name="l10n_workouts_screen_re_label_as_33fec7b2">Переименовать в…</string>
     <string name="l10n_workouts_screen_search_sport_004b7928">Поиск вида спорта</string>
     <string name="l10n_workouts_screen_share_of_imported_zone_time_duration_b0985680">Доля импортированного времени в зонах, взвешенная по длительности сессий (приблизительно).</string>
-    <string name="l10n_workouts_screen_show_more_more_remaining_remaining_d1662e67">Показать ещё %1$s (осталось %2$s)</string>
-    <string name="l10n_workouts_screen_show_more_more_sessions_25bce755">Показать ещё %1$s сессий</string>
     <string name="l10n_workouts_screen_started_faa9e7e7">Начата</string>
     <string name="l10n_workouts_screen_ended_90303d8d">Завершена</string>
     <string name="l10n_workouts_screen_the_average_above_was_edited_the_0a7881f0">Среднее значение выше было изменено вручную. График, зоны и Усилие остаются взятыми из записанной тренировки.</string>
@@ -1570,13 +1559,11 @@
     <string name="l10n_settings_screen_keeps_streaming_from_your_strap_with_d31b4af9">Продолжает получать данные с браслета с постоянным уведомлением, даже после закрытия BioLog. Выключите, чтобы отключаться при закрытии приложения.</string>
     <string name="l10n_settings_screen_keeps_the_detailed_beat_to_beat_87b78edd">Держит подробный межударный поток включённым круглосуточно, а не только при открытом живом экране, поэтому BioLog собирает намного больше данных для ночной ВСР, восстановления и сна. Расходует больше батареи (браслет передаёт пульс непрерывно). Требуется включённый пункт «Оставаться подключённым в фоне».</string>
     <string name="l10n_settings_screen_live_deeppacketsthissession_type_0x2f_historical_offload_8fef3d84">Замечено кадров типа 0x2F исторической выгрузки вне нашей синхронизации: %1$s. Это история (например, другое приложение забирает накопленное с браслета), а не живой поток R22 (#494).</string>
-    <string name="l10n_settings_screen_live_sessions_beta_2ca3a97f">Сессии в реальном времени (бета)</string>
     <string name="l10n_settings_screen_makes_your_whoop_5_0_mg_b26b94c7">Заставляет ваш WHOOP 5.0/MG транслировать пульс как стандартный Bluetooth-датчик пульса, чтобы Garmin (Edge/часы), Zwift или тренажёр могли использовать его во время тренировки. Применяется при следующем подключении (и сразу, если подключён); записывает флаг браслета whoop_live_hr_in_adv_ind_pkt. Обратимо. Только 5/MG.</string>
     <string name="l10n_settings_screen_max_heart_rate_3d4ed858">Максимальный пульс</string>
     <string name="l10n_settings_screen_measurement_system_701d765d">Система измерения</string>
     <string name="l10n_settings_screen_motion_aware_wake_refinement_67a91e47">Уточнение пробуждения по движению</string>
     <string name="l10n_settings_screen_noop_is_not_a_medical_device_ab32ef7e">BioLog не является медицинским устройством. Он предназначен только для информации и личного анализа и не предназначен для диагностики, лечения или профилактики каких-либо состояний. За медицинской консультацией обращайтесь к врачу.</string>
-    <string name="l10n_settings_screen_offer_a_breath_automatically_6c709dee">Автоматически предлагать дыхание</string>
     <string name="l10n_settings_screen_on_a_5_mg_connection_noop_4557c8f8">При подключении к 5/MG BioLog после установления соединения отправит запрос на поток данных puffin в реальном времени и запишет полученный ответ. Если у вас браслет 5/MG, включение этой функции и отправка журнала браслета помогут разобраться в протоколе. На WHOOP 4.0 это не влияет.</string>
     <string name="l10n_settings_screen_open_source_ble_reverse_engineering_work_40062271">Открытая работа по изучению BLE-протокола. Спасибо.</string>
     <string name="l10n_settings_screen_open_test_centre_a7fbe4e9">Открыть тестовый центр</string>
@@ -1598,7 +1585,6 @@
     <string name="l10n_settings_screen_rename_your_strap_s_bluetooth_name_6032668b">Переименуйте Bluetooth-имя браслета — полезно для купленного с рук. Браслет reboots to apply, then reconnects with the new name.</string>
     <string name="l10n_settings_screen_restarts_the_roughly_4_night_build_84f9f8d0">Перезапускает примерно 4-дневное накопление данных для Заряда и вашей нормы ВСР начиная с сегодняшней ночи. Используйте, если неудачная первая неделя сбила вашу норму. История сохраняется.</string>
     <string name="l10n_settings_screen_reviews_each_scored_wake_block_for_537924ea">Проверяет каждый оценённый блок бодрствования на реальные признаки подъёма (ритм шагов, change in body position) instead of just a heart-rate rise. A wake block with no locomotion and a stable posture -- a hot night, a brief turn-over -- is folded back into light sleep; a real get-up is left alone. Self-checks how much motion detail your strap actually recorded and stays off on a night that\'s too sparse to trust (older WHOOP 4.0 firmware, mainly). Off by default; takes effect on the next nights staged.</string>
-    <string name="l10n_settings_screen_rhythm_experimental_12d357da">Ритм (эксперимент)</string>
     <string name="l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5">Запускает непрерывный поток ВСР только в ваши тихие часы (по умолчанию 22:00–07:00), примерно вдвое снижая расход батареи. Дневные измерения стресса станут реже. Note: continuous background HRV capture (including daytime naps) is paused outside this window. For on-demand daytime HRV readings (including naps), use the \"Take an HRV reading\" button on the Live screen.</string>
     <string name="l10n_settings_screen_saves_the_last_24h_of_decoded_f7026f47">Сохраняет последние 24 часа декодированных данных датчиков (пульс, R-R, движение, шаги, SpO₂, температура кожи, дыхание и события) в один CSV-файл, которым можно поделиться, чтобы изучать собственные данные. Ничто не покидает телефон, пока вы сами не поделитесь файлом.</string>
     <string name="l10n_settings_screen_send_enable_sequence_to_strap_04ff8a22">Отправить последовательность включения на браслет</string>
@@ -1619,7 +1605,6 @@
     <string name="l10n_settings_screen_steps_estimate_ce7a604d">Оценка шагов</string>
     <string name="l10n_settings_screen_strap_02b88eeb">Браслет</string>
     <string name="l10n_settings_screen_strap_name_350de547">Название браслета</string>
-    <string name="l10n_settings_screen_stress_check_ins_haptic_bf2746ba">Отметки стресса (вибрация)</string>
     <string name="l10n_settings_screen_support_contact_f4c31b01">Поддержка и контакты</string>
     <string name="l10n_settings_screen_temperature_0a9062a9">Температура</string>
     <string name="l10n_settings_screen_test_centre_37b36828">Тестовый центр</string>
@@ -1970,9 +1955,6 @@
     <string name="l10n_sleep_screen_partly_recorded_f43509ab">Записано частично</string>
     <string name="l10n_sleep_screen_only_of_this_night_s_window_9660332a">Только %1$d%% окна этой ночи имеет данные о стадиях. Итоги по стадиям охватывают лишь эту часть ночи.</string>
     <string name="haptics_section_title">Вибрация</string>
-    <string name="haptics_breathing_label">Ритм дыхания</string>
-    <string name="haptics_intervals_label">Интервальный таймер</string>
-    <string name="haptics_live_session_label">Подсказки сессии в реальном времени</string>
     <string name="haptics_workout_label">Начало и конец тренировки</string>
     <string name="notif_timer_alarm_title">Таймер и будильник</string>
     <string name="l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only">Блокировка сырых данных ЭКГ (только WHOOP MG)</string>
@@ -2233,8 +2215,6 @@
     <string name="today_card_vitality_subtitle">Оценка благополучия</string>
     <string name="today_card_hydration">Гидратация</string>
     <string name="today_card_hydration_subtitle">Жидкость за сегодня</string>
-    <string name="today_card_coupled">Совмещённый вид</string>
-    <string name="today_card_coupled_subtitle">Восстановление, нагрузка и сон одним взглядом</string>
     <string name="today_metric_charge">Заряд</string>
     <string name="today_metric_effort">Усилие</string>
     <string name="today_metric_rest">Отдых</string>
@@ -2547,12 +2527,6 @@
         <item quantity="many">%1$d дней</item>
         <item quantity="other">%1$d дня</item>
     </plurals>
-    <plurals name="intelligence_days_count">
-        <item quantity="one">%1$d день</item>
-        <item quantity="few">%1$d дня</item>
-        <item quantity="many">%1$d дней</item>
-        <item quantity="other">%1$d дня</item>
-    </plurals>
     <plurals name="explore_n_days">
         <item quantity="one">%1$d день</item>
         <item quantity="few">%1$d дня</item>
@@ -2737,7 +2711,6 @@
     <string name="raw_diag_ecg_probe_start">Начать запись ЭКГ</string>
     <string name="raw_diag_ecg_probe_stop">Остановить запись ЭКГ</string>
     <string name="raw_diag_ecg_probe_running">На этом ремешке запись может всё ещё идти. Результат попадёт в strap log.</string>
-    <string name="today_customize_live_session_availability">Появляется сегодня, если сессии в реальном времени включены в Настройках или сеанс уже активен.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">«Сегодня» на ваш вкус, пульс для любого приложения и итальянский язык</string>
     <string name="stress_no_intraday_data">Внутридневных данных о стрессе за сегодня пока нет.</string>
     <string name="compare_screen_subtitle">Выведите от двух до четырёх показателей на один график, чтобы увидеть, растут и падают ли они вместе.</string>

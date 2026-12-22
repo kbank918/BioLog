@@ -218,7 +218,7 @@ internal fun mergeReadings(vararg stores: Map<String, VitalReading>): List<Vital
     stores.flatMap { it.keys }.toSortedSet()
         .mapNotNull { day -> stores.firstNotNullOfOrNull { it[day] } }
 
-/** The rows of a vital detail's readings table: each reading's day (localized), its formatted value with
+/** The chosen day under a vital detail's calendar: its day (localized), its formatted value with
  *  unit, and a human source label. Plain strings so the composable is a thin renderer and the projection
  *  stays unit-testable. */
 internal data class VitalReadingRow(
@@ -227,28 +227,17 @@ internal data class VitalReadingRow(
     val source: DisplayText,
 )
 
-/**
- * Project a vital's windowed [readings] into table rows, NEWEST FIRST — the same list (so the same count)
- * the "N readings" header shows, guaranteeing the two never drift. Each row pairs the reading's DAY (these
- * vital series carry one aggregated reading per night, so a row's "time" is its calendar date, localized;
- * the date always shows since a charted window spans 2+ days) with the model's own [format]ted value +
- * [unit] and the source label resolved by [provenanceDisplayLabel] — no new source vocabulary (a strap id
- * → "Whoop", its "-biolog" sibling → "On-device", "apple-health" → "Apple Health", "health-connect" →
- * "Health Connect"). [strapDeviceId] is the active strap id the label resolver needs.
- */
-internal fun vitalReadingRows(
-    readings: List<VitalReading>,
+/** The source label comes from [provenanceDisplayLabel], which needs the active strap id [strapDeviceId]. */
+internal fun vitalReadingRow(
+    reading: VitalReading,
     unit: String,
     strapDeviceId: String,
     format: (Double) -> String,
-): List<VitalReadingRow> =
-    readings.asReversed().map { reading ->
-        VitalReadingRow(
-            time = vitalReadingDateLabel(reading.day),
-            value = "${format(reading.value)} $unit".trim(),
-            source = provenanceDisplayLabel(reading.source, strapDeviceId),
-        )
-    }
+) = VitalReadingRow(
+    time = vitalReadingDateLabel(reading.day),
+    value = "${format(reading.value)} $unit".trim(),
+    source = provenanceDisplayLabel(reading.source, strapDeviceId),
+)
 
 /** Include the weekday so a recovery reading can be matched to a training day without counting dates.
  *  Keep Today/Yesterday as context, and format the calendar date in the device's active locale. */

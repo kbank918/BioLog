@@ -470,13 +470,20 @@ private fun MarkerDetailSheet(
 
             // History table.
             SectionHeader("History", overline = "every reading you've entered")
-            NoopCard {
-                Column {
-                    val reversed = readings.reversed()
-                    reversed.forEachIndexed { idx, row ->
-                        HistoryRow(markerKey, row, onDelete)
-                        if (idx < reversed.size - 1) {
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.hairline))
+            val byDay = remember(readings) { readings.groupBy { it.day } }
+            val marks = byDay.mapValues { (_, rows) ->
+                // A written result ("Normal") is wider than a cell, so it is a dot until the day is opened.
+                DayMark(rows.last().value?.let { v -> dayCellValue(v) { formatValue(it, markerKey) } } ?: "•", Palette.metricCyan)
+            }
+            MonthCalendar(marks) { day ->
+                NoopCard {
+                    Column {
+                        val rows = byDay.getValue(day).reversed()
+                        rows.forEachIndexed { idx, row ->
+                            HistoryRow(markerKey, row, onDelete)
+                            if (idx < rows.size - 1) {
+                                Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.hairline))
+                            }
                         }
                     }
                 }

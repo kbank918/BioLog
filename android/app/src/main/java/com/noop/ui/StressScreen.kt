@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Air
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -99,7 +97,7 @@ import kotlinx.coroutines.withContext
 // internally comparable.
 
 @Composable
-fun StressScreen(vm: AppViewModel, onBreathe: () -> Unit = {}) {
+fun StressScreen(vm: AppViewModel) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
 
     // #698: the liquid day-of-sky backdrop is gated on the same "Day-cycle background" setting as Today,
@@ -207,7 +205,7 @@ fun StressScreen(vm: AppViewModel, onBreathe: () -> Unit = {}) {
         when {
             model == null && !storedLoaded && daytime == null -> item { StressLoading() }
             else -> StressContent(
-                model, daytime, daytimeUsesPersonalBaseline, stressIndex, freqHrv, onBreathe,
+                model, daytime, daytimeUsesPersonalBaseline, stressIndex, freqHrv,
             )
         }
     }
@@ -300,7 +298,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.StressContent(
     daytimeUsesPersonalBaseline: Boolean,
     stressIndex: StressIndex.Components?,
     freqHrv: HrvFreqDomain.Bands?,
-    onBreathe: () -> Unit,
 ) {
     // 1 · HERO — the count-up PipBar + band + one plain-English line, all in one card
     //     (the needle/semicircle gauge is gone, matching the iOS redesign: a big WHITE
@@ -330,8 +327,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.StressContent(
         }
     }
 
-    // 3 · Today's intraday timeline — when in the day stress ran high, + a passive Breathe
-    //     suggestion when the recent hours stay elevated.
+    // 3 · Today's intraday timeline — when in the day stress ran high.
     // Today's HR is sufficient to render this section even before a nightly baseline exists.
     when (StressDaytimeState.resolve(daytime, model != null, hasAdvancedReadouts(stressIndex, freqHrv))) {
         StressDaytimeState.Loading -> item { StressDaytimeLoading(modifier = Modifier.staggeredAppear(2)) }
@@ -339,7 +335,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.StressContent(
             StressDaytimeSection(
                 requireNotNull(daytime),
                 daytimeUsesPersonalBaseline,
-                onBreathe,
                 modifier = Modifier.staggeredAppear(2),
             )
         }
@@ -605,7 +600,6 @@ private const val staleTimelineSeconds: Long = 150L * 60L
 private fun StressDaytimeSection(
     day: DaytimeStress.Result,
     usesPersonalBaseline: Boolean,
-    onBreathe: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
@@ -707,9 +701,6 @@ private fun StressDaytimeSection(
         // Totals bar — how the scored hours split across Calm (blue) / Moderate (green) /
         // High (amber), mirroring the README screen-9 split.
         StressTotalsBar(day)
-
-        // Sustained-high suggestion — only when the recent run stays in the HIGH band.
-        if (day.sustainedHigh) SustainedBreatheCard(day, onBreathe)
     }
 }
 
@@ -1263,38 +1254,6 @@ private fun timelineTrailing(day: DaytimeStress.Result): String {
     val n = day.scored.size
     val mean = day.dayMean ?: return "${n}h"
     return "avg " + String.format(Locale.US, "%.1f", mean) + " · ${n}h"
-}
-
-/**
- * A passive, in-app nudge to run a Breathe session after a sustained high-stress run. No
- * notification — just a card with a CTA that opens the existing trainer.
- */
-@Composable
-private fun SustainedBreatheCard(day: DaytimeStress.Result, onBreathe: () -> Unit) {
-    NoopCard(tint = Palette.stressColor) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Overline("Sustained high stress", modifier = Modifier.weight(1f))
-                StatePill("${day.sustainedRun}h elevated", tone = StrandTone.Warning, showsDot = true)
-            }
-            Text(
-                uiString(R.string.l10n_stress_screen_your_last_day_sustainedrun_hours_have_194825dd, day.sustainedRun),
-                style = NoopType.subhead,
-                color = Palette.textSecondary,
-            )
-            NoopButton(
-                text = uiString(R.string.l10n_stress_screen_start_a_breathe_session_9619e5c0),
-                leadingIcon = Icons.Filled.Air,
-                kind = NoopButtonKind.Primary,
-                fullWidth = true,
-                onClick = onBreathe,
-            )
-        }
-    }
 }
 
 /** "6 am" / "2 pm" style hour-of-day label. */

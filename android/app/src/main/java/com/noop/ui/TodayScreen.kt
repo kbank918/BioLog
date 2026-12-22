@@ -322,9 +322,6 @@ fun TodayScreen(
     // nested destination Settings uses; other Steps states continue through [onOpenMetric].
     onOpenStepsCalibration: () -> Unit = {},
     onOpenSleep: () -> Unit = {},
-    // Optional Coupled view card (task #43): a tap-through to the WHOOP-style day screen. Defaulted to a
-    // no-op so the call site stays compiling; AppRoot binds it to nav.navigate(CoupledView).
-    onOpenCoupled: () -> Unit = {},
     /** #1862: open Coach, optionally with a question the Today launcher already collected. */
     onOpenCoach: (String?) -> Unit = {},
     // The "workout in progress" indicator card routes to Live and re-opens the in-exercise overlay. Defaulted
@@ -776,15 +773,11 @@ fun TodayScreen(
     // #1694: the Latest-Workouts tile that was tapped. Held HERE, not inside the section: the Today
     // sections are LazyColumn items, and a disposed item would take an open sheet down with it.
     var selectedWorkoutRow by remember { mutableStateOf<WorkoutRow?>(null) }
-    // LIVE SESSIONS (beta, default ON): the "Start session" entry under the hero + its full-screen Dialog
-    // (the same presentation the live-workout overlay / Charge breakdown use — deliberately NOT a nav
-    // destination, so dismissing it leaves the session's runner coaching and this entry is the way back
-    // in). Gated on the Settings `live_sessions_beta` flag; SharedPreferences isn't reactive, so it's read
-    // once into local state like the hydration/day-cycle gates above. The ACTIVE runner is also collected
-    // here (null ↔ runner only — the per-second snapshot is scoped inside the entry card) so a running
-    // session keeps its way-back-in card even if the beta flag was just switched off.
+    // LIVE SESSIONS: the full-screen Dialog, reached from the entry card while a session is running (the same
+    // presentation the live-workout overlay / Charge breakdown use — deliberately NOT a nav destination, so
+    // dismissing it leaves the session's runner coaching and the card is the way back in). Only runner ↔ null
+    // is collected here; the per-second snapshot is scoped inside the entry card.
     var showLiveSession by remember { mutableStateOf(false) }
-    val liveSessionsEnabled = remember { LiveSessionPrefs.enabled(context) }
     val activeLiveSession by LiveSessionRunner.active.collectAsStateWithLifecycle()
     // The journal widget's own opt-out (default ON). Read here too so its reorderable section emits no
     // item when disabled — an always-present zero-height slot would leave a blank draggable gap. Same
@@ -1622,8 +1615,8 @@ fun TodayScreen(
             }
             val sectionVisible = when (section) {
                 TodaySection.LIVE_HR -> selectedDayOffset == 0
-                TodaySection.LIVE_SESSION ->
-                    selectedDayOffset == 0 && (liveSessionsEnabled || activeLiveSession != null)
+                // Off the page on purpose; only a session already running still shows its way back.
+                TodaySection.LIVE_SESSION -> selectedDayOffset == 0 && activeLiveSession != null
                 TodaySection.YOUR_CARDS ->
                     selectedDayOffset == 0 && visibleDashboardCards.isNotEmpty()
                 TodaySection.MENSTRUAL_CYCLE ->
@@ -1866,7 +1859,6 @@ fun TodayScreen(
                             onOpenStress = onOpenStress,
                             onOpenMetric = onOpenMetric,
                             onOpenSleep = onOpenSleep,
-                            onOpenCoupled = onOpenCoupled,
                             onOpenCoach = onOpenCoach,
                             onCustomise = { showDashboardEditor = true },
                             spo2CandidateByDay = spo2CandidateByDay,
@@ -2071,7 +2063,7 @@ fun TodayScreen(
     // cards" button hands off to the hosted-cards editor above (#today-hosted-cards).
     if (showLayoutEditor) {
         TodayLayoutEditorDialog(
-            initialOrder = sectionOrder,
+            initialOrder = sectionOrder - TodaySection.LIVE_SESSION,
             initialHidden = hiddenSections,
             onDismiss = { showLayoutEditor = false },
             onEditAdded = {
@@ -3811,7 +3803,6 @@ private fun YourCardsSection(
     onOpenStress: () -> Unit,
     onOpenMetric: (String) -> Unit,
     onOpenSleep: () -> Unit,
-    onOpenCoupled: () -> Unit,
     onOpenCoach: (String?) -> Unit,
     onCustomise: () -> Unit,
     spo2CandidateByDay: Map<String, Double> = emptyMap(),
@@ -3907,7 +3898,6 @@ private fun YourCardsSection(
                         onOpenMetric = onOpenMetric,
                         onOpenSleep = onOpenSleep,
                         onOpenHydration = onOpenHydration,
-                        onOpenCoupled = onOpenCoupled,
                         onOpenCoach = { showCoachLauncher = true },
                     ),
                 )
@@ -3949,7 +3939,7 @@ internal fun dashboardCardMetricKey(card: DashboardCard): String? = when (card) 
     DashboardCard.STEPS, DashboardCard.STEPS_AVERAGE_30 -> "steps_est"
     DashboardCard.CALORIES -> "active_kcal"
     // These carry their own full screen, not a per-metric trend.
-    DashboardCard.STRESS, DashboardCard.SLEEP, DashboardCard.HYDRATION, DashboardCard.COUPLED,
+    DashboardCard.STRESS, DashboardCard.SLEEP, DashboardCard.HYDRATION,
     // #1862: a launcher row, not a metric — no explorer key.
     DashboardCard.COACH -> null
 }
@@ -3964,7 +3954,6 @@ private fun dashboardCardDestination(
     onOpenMetric: (String) -> Unit,
     onOpenSleep: () -> Unit,
     onOpenHydration: () -> Unit,
-    onOpenCoupled: () -> Unit,
     // #1862: Coach is the one card that opens a SHEET rather than a destination, so its "destination" is
     // a callback that shows the launcher. Kept in this same resolver so every card still resolves to
     // exactly one tap action and the chevron stays honest.
@@ -3973,8 +3962,6 @@ private fun dashboardCardDestination(
     DashboardCard.STRESS -> onOpenStress
     DashboardCard.SLEEP -> onOpenSleep
     DashboardCard.HYDRATION -> onOpenHydration
-    // The Coupled view card (#43) taps through to the full WHOOP-style day screen.
-    DashboardCard.COUPLED -> onOpenCoupled
     DashboardCard.COACH -> onOpenCoach
     // Every overnight vital + Fitness age / Vitality / Steps / Calories opens its own metric-detail trend.
     else -> {
@@ -4005,7 +3992,6 @@ private fun dashboardCardTint(card: DashboardCard): Color = when (card) {
     DashboardCard.STEPS, DashboardCard.STEPS_AVERAGE_30 -> Palette.metricCyan
     DashboardCard.CALORIES -> Palette.metricAmber
     DashboardCard.HYDRATION -> Palette.metricCyan
-    DashboardCard.COUPLED -> Palette.chargeColor
     DashboardCard.COACH -> Palette.accent
 }
 
@@ -4054,7 +4040,6 @@ private fun dashboardCardFraction(
         }
         DashboardCard.SLEEP -> over(vd?.totalSleepMin, 480.0)
         DashboardCard.STEPS_AVERAGE_30 -> over(stepsAverage30, 10000.0)
-        DashboardCard.COUPLED -> 0.6
         DashboardCard.COACH -> 0.5
         // Not wired to a real read yet — an EMPTY ring (not half-full) so it doesn't imply a reading.
         DashboardCard.BLOOD_OXYGEN, DashboardCard.SKIN_TEMP, DashboardCard.CALORIES,
@@ -4181,10 +4166,8 @@ private fun dashboardCardValue(
                 Locale.getDefault(), "%.1f / %.1f L",
                 hydrationTotalMl / 1000.0, hydrationGoalMl / 1000.0,
             )
-        DashboardCard.COUPLED ->
-            // A tap-through row with no metric value of its own, the row shows just the chevron. An empty
-            // string (not NO_DATA) renders no number and leaves it un-dimmed. Mirrors iOS dashboardValue.
-            ""
+        // A tap-through row with no metric value of its own, the row shows just the chevron. An empty
+        // string (not NO_DATA) renders no number and leaves it un-dimmed. Mirrors iOS dashboardValue.
         DashboardCard.COACH ->
             // #1862: likewise a launcher row. Empty rather than NO_DATA for the same reason — there is no
             // missing measurement here, there is no measurement at all.
@@ -4933,11 +4916,6 @@ private fun TodayLayoutEditorDialog(
                     shown = shown,
                     hidden = hidden,
                     itemTitle = { uiString(it.titleRes) },
-                    itemSubtitle = {
-                        if (it == TodaySection.LIVE_SESSION) {
-                            stringResource(R.string.today_customize_live_session_availability)
-                        } else null
-                    },
                 )
 
                 // #today-hosted-cards: hand-off to the editor that chooses WHICH Trends/Sleep cards the
@@ -4955,7 +4933,7 @@ private fun TodayLayoutEditorDialog(
                     TextButton(
                         onClick = {
                             shown.clear()
-                            shown.addAll(TodaySection.defaultOrder)
+                            shown.addAll(TodaySection.defaultOrder - TodaySection.LIVE_SESSION)
                             hidden.clear()
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = Palette.textSecondary),

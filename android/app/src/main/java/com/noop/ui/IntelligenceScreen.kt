@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -20,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,7 +32,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.RecoveryForecast
 import com.noop.analytics.RecoveryForecaster
 import com.noop.data.DailyMetric
-import java.time.LocalDate
 import java.util.Calendar
 import kotlin.math.roundToInt
 
@@ -90,17 +87,6 @@ fun IntelligenceScreen(vm: AppViewModel) {
         )
     }
 
-    // Range + filtered day list are hoisted ABOVE the lazy scaffold: these are @Composable
-    // state hooks (remember), which can't run inside the LazyListScope content lambda. The
-    // filtering is a cheap in-memory predicate; the freeze (#345) was the eager BUILDING of
-    // 800+ day cards, which the LazyColumn below now defers to what's on screen.
-    var range by remember { mutableStateOf(IntelRange.Month) }
-    val filtered = remember(ordered, range) {
-        val n = range.days ?: return@remember ordered
-        val cutoff = LocalDate.now().minusDays((n - 1).toLong()).toString()
-        ordered.filter { it.day >= cutoff }
-    }
-
     LazyScreenScaffold(
         title = uiString(R.string.l10n_intelligence_screen_intelligence_c698f940),
         subtitle = uiString(R.string.intelligence_screen_subtitle),
@@ -117,51 +103,24 @@ fun IntelligenceScreen(vm: AppViewModel) {
             }
         } else {
             item {
-                // Header row: section label left, range control right. Lets you narrow the
-                // per-day list to a recent window (lexicographic YYYY-MM-DD compare == chronological).
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Metrics.gap),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Overline("Recent")
-                        Text(uiString(R.string.l10n_intelligence_screen_by_day_2e5d14ca), style = NoopType.title2, color = Palette.textPrimary)
-                    }
-                    SegmentedPillControl(
-                        items = IntelRange.entries.toList(),
-                        selection = range,
-                        label = { it.label },
-                        onSelect = { range = it },
-                    )
-                }
+                SectionHeader(uiString(R.string.l10n_intelligence_screen_by_day_2e5d14ca))
             }
-            item {
-                Text(
-                    uiPlural(R.plurals.intelligence_days_count, filtered.size, filtered.size),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
-            }
-
-            if (filtered.isEmpty()) {
-                item {
-                    NoopCard(padding = 18.dp) {
-                        Text(
-                            uiString(R.string.l10n_intelligence_screen_no_scored_days_in_this_window_03f1165b),
-                            style = NoopType.subhead,
-                            color = Palette.textSecondary,
-                        )
-                    }
-                }
-            } else {
-                // The lazily-built day list — only the visible cards are composed, so even an
-                // 800+ day "ALL" range no longer blocks the main thread. Keyed by day so scroll
-                // position and recomposition stay stable as the range changes.
-                items(filtered, key = { it.day }) { day -> DayCard(day, effortScale) }
-            }
+            item { DayScoresCalendar(days, effortScale) }
         }
     }
+}
+
+/** Every scored day by its Recovery; the chosen one opens its full [DayCard]. */
+@Composable
+internal fun DayScoresCalendar(days: List<DailyMetric>, effortScale: EffortScale) {
+    val byDay = remember(days) { days.associateBy { it.day } }
+    val marks = byDay.mapValues { (_, d) ->
+        DayMark(
+            d.recovery?.let { "${it.roundToInt()}%" } ?: "–",
+            d.recovery?.let { Palette.recoveryColor(it) } ?: Palette.textTertiary,
+        )
+    }
+    MonthCalendar(marks) { day -> DayCard(byDay.getValue(day), effortScale) }
 }
 
 // MARK: - Tomorrow's Charge forecast hero (ported from IntelligenceView.forecastCard)
@@ -403,7 +362,7 @@ private fun DayCard(d: DailyMetric, effortScale: EffortScale) {
                     "Sleep",
                     sleepValue(d.totalSleepMin),
                     Palette.restColor,
-                    Modifier.weight(1f),
+                    Modifier.weight(1.4f),
                 )
                 DayStat(
                     "HRV",
@@ -475,12 +434,6 @@ internal fun daySourceBadge(deviceId: String): Pair<String, Color> = when {
     // else-branch would give a non-"-biolog" id. Resolved off the canonical brand table, not an "oura" literal.
     com.noop.data.DeviceBrandCatalog.isOura(deviceId) -> "Oura" to Palette.restColor
     else -> "Whoop" to Palette.accent
-}
-
-/** Recent-window options for the By Day list. `days == null` means show everything. */
-private enum class IntelRange(val days: Int?, val label: String) {
-    Week(7, "W"), Month(30, "M"), Quarter(90, "3M"),
-    Half(180, "6M"), Year(365, "1Y"), All(null, "ALL"),
 }
 
 /** "YYYY-MM-DD" → "Mon 5 Jun"; falls back to the raw key if it doesn't parse. */
