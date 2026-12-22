@@ -295,28 +295,8 @@ object NoopPrefs {
      *  derived-biosignal rule (CLAUDE.md). Mirrors iOS `PuffinExperiment.stressPersonalBaselineKey`. */
     const val KEY_STRESS_PERSONAL_BASELINE = "biolog.stressPersonalBaseline"
 
-    /** Opt-in "Banister Effort" (#1545): score Effort with Banister's EXPONENTIAL TRIMP instead of the
-     *  default Edwards 5-zone summation.
-     *
-     *  Edwards is time-in-zone and pays NOTHING below 50% HRR. A reporter's weightlifting session scored
-     *  1.7 while a walk scored higher — working that back gives a TRIMP of about 1, i.e. the model saw
-     *  essentially no time above the floor for the whole session. An hour held at 45% HRR scores 0.00
-     *  under Edwards and about 43 under Banister: the difference between under-rating intermittent work
-     *  and not seeing it at all.
-     *
-     *  Default OFF and it must stay a choice, not become the default — it re-scores every day in the
-     *  window against a different recipe, so flipping it silently would move a headline metric's whole
-     *  history. Each method maps a theoretical maximum day to exactly 100 via its own log denominator
-     *  ([StrainScorer.logMapDenominator]), so the two share an axis. Mirrors iOS
-     *  `PuffinExperiment.banisterEffortKey`. */
-    const val KEY_BANISTER_EFFORT = "biolog.banisterEffort"
-
-    fun banisterEffort(context: Context): Boolean = of(context).getBoolean(KEY_BANISTER_EFFORT, false)
-
-    /** The TRIMP recipe every Effort computation on this device should use. */
-    fun effortMethod(context: Context): com.noop.analytics.StrainScorer.Method =
-        if (banisterEffort(context)) com.noop.analytics.StrainScorer.Method.BANISTER
-        else com.noop.analytics.StrainScorer.Method.EDWARDS
+    /** The recipe every strain computation in the app uses. */
+    val effortMethod = com.noop.analytics.StrainScorer.Method.WHOOP
 
     /** The calendar day (yyyy-MM-dd) on which the morning-journal nudge was last shown, keeps the
      *  Sleep screen's "Good morning" sheet to at most once per day. */
@@ -665,10 +645,6 @@ object NoopPrefs {
 
     fun setStressPersonalBaseline(context: Context, enabled: Boolean) {
         of(context).edit().putBoolean(KEY_STRESS_PERSONAL_BASELINE, enabled).apply()
-    }
-
-    fun setBanisterEffort(context: Context, enabled: Boolean) {
-        of(context).edit().putBoolean(KEY_BANISTER_EFFORT, enabled).apply()
     }
 
     /** Whether the strap log is mirrored to logcat. Default false (normal users don't log to adb). */
@@ -1223,6 +1199,15 @@ object NoopPrefs {
 
     fun autoDetectWorkouts(context: Context): Boolean =
         of(context).getBoolean(KEY_AUTO_DETECT_WORKOUTS, true)
+
+    /** The [autoSaveWorkouts] rule that saved this phone's activities, so a new rule can judge them again. */
+    private const val KEY_AUTO_WORKOUT_RULE = "biolog.autoWorkoutRule"
+
+    fun autoWorkoutRule(context: Context): Int = of(context).getInt(KEY_AUTO_WORKOUT_RULE, 0)
+
+    fun setAutoWorkoutRule(context: Context, rule: Int) {
+        of(context).edit().putInt(KEY_AUTO_WORKOUT_RULE, rule).apply()
+    }
 
     fun setAutoDetectWorkouts(context: Context, enabled: Boolean) {
         of(context).edit().putBoolean(KEY_AUTO_DETECT_WORKOUTS, enabled).apply()

@@ -1398,7 +1398,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // #103: SpO₂ candidate @82 display toggle — when ON, the engine computes and
                         // persists the nightly @82 mean as "spo2_candidate" in metricSeries.
                         spo2CandidateDisplay = NoopPrefs.spo2CandidateDisplay(appContext),
-                        effortMethod = NoopPrefs.effortMethod(appContext),
+                        effortMethod = NoopPrefs.effortMethod,
                         dayCycleMode = NoopPrefs.dayCycleMode(appContext),
                     )
                     // analyzeRecent now hops to Dispatchers.Default; a scope cancellation surfaces as a
@@ -1831,7 +1831,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val restingHR = _today.value?.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR
         val strain = if (samples.size >= 2)
             StrainScorer.strain(samples, maxHR = profileStore.hrMax.toDouble(),
-                restingHR = restingHR, method = NoopPrefs.effortMethod(appContext),
+                restingHR = restingHR, method = NoopPrefs.effortMethod,
                 sex = profileStore.sex) else null
         // Estimate calories from the captured HR window (same Keytel/Harris–Benedict model the
         // auto-detector uses) so a manual session shows energy too, not just duration/strain. (#117)
@@ -1918,7 +1918,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val s = w.samples + HrSample(deviceId = deviceId, ts = ts, bpm = bpm)
         val strain = StrainScorer.strain(
             s, maxHR = profileStore.hrMax.toDouble(),
-            method = NoopPrefs.effortMethod(appContext), sex = profileStore.sex) ?: 0.0
+            method = NoopPrefs.effortMethod, sex = profileStore.sex) ?: 0.0
         val updated = w.copy(
             // Grown by comparison, not recomputed from `s`, so a peak folded in from a repeated second is kept.
             samples = s, avgHr = s.sumOf { it.bpm } / s.size, peakHr = maxOf(w.peakHr, bpm), liveStrain = strain,
@@ -2099,7 +2099,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 useMotionAwareWake = PuffinExperiment.from(appContext).motionAwareWake,
                 // #103: SpO₂ candidate @82 display toggle — same flag the 15-min loop reads.
                 spo2CandidateDisplay = NoopPrefs.spo2CandidateDisplay(appContext),
-                effortMethod = NoopPrefs.effortMethod(appContext),
+                effortMethod = NoopPrefs.effortMethod,
                 dayCycleMode = NoopPrefs.dayCycleMode(appContext),
             )
         }.onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
@@ -2142,7 +2142,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 strapDeviceId = deviceId,
                 strainMaxHR = profileStore.hrMax.toDouble(),
                 strainSex = profileStore.sex,
-                effortMethod = NoopPrefs.effortMethod(appContext),
+                effortMethod = NoopPrefs.effortMethod,
             )
             // #687: collapse the SAME activity tracked live under the strap AND imported from Health
             // Connect / Apple Health into one richer entry — they sit under different sources so without
@@ -2973,14 +2973,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  iOS SettingsView `.onChangeCompat` → `analyzeRecent()` pattern. */
     fun setSpo2CandidateDisplay(enabled: Boolean) {
         NoopPrefs.setSpo2CandidateDisplay(appContext, enabled)
-        viewModelScope.launch { rescoreAfterEdit() }
-    }
-
-    /** #1545: the Effort TRIMP recipe changes stored Effort for EVERY day in the window, so re-score on
-     *  the flip rather than leaving the user on the old recipe's numbers until the next analyze tick —
-     *  which the toggle's own copy promises. Twin of the iOS onChange handler. */
-    fun setBanisterEffort(enabled: Boolean) {
-        NoopPrefs.setBanisterEffort(appContext, enabled)
         viewModelScope.launch { rescoreAfterEdit() }
     }
 

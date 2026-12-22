@@ -1476,7 +1476,7 @@
     <string name="l10n_today_screen_move_item_metric_title_down_890afe60">Mover %1$s abajo</string>
     <string name="l10n_today_screen_move_item_metric_title_up_52d2104c">Mover %1$s</string>
     <string name="l10n_today_screen_new_data_added_e59345b4">Nuevos datos añadidos</string>
-    <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">Aún no hay carga cardiovascular. El Esfuerzo se acumula cuando tu frecuencia cardíaca sube a tu zona de esfuerzo (alrededor del 50% de tu reserva de frecuencia cardíaca). Un día tranquilo, honestamente, marca cerca de cero.</string>
+    <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">Aún no hay carga cardiovascular. El Esfuerzo se acumula cuando tu frecuencia cardíaca sube por encima del reposo: un paseo suave suma poco y un entrenamiento duro, mucho.</string>
     <string name="l10n_today_screen_pct_ee63e247">%1$s%%</string>
     <string name="l10n_today_screen_profile_and_settings_9b3d12f2">Perfil y ajustes</string>
     <string name="l10n_today_screen_recovery_ea924f72">Recuperación</string>
@@ -2494,8 +2494,6 @@
     <string name="workout_action_paused">En pausa</string>
     <string name="workout_delete_title">¿Eliminar este entrenamiento?</string>
     <string name="workout_delete_message">Esto detiene la grabación y descarta permanentemente el entrenamiento.</string>
-    <string name="l10n_settings_screen_effort_exponential_scale">Esfuerzo: escala de intensidad exponencial</string>
-    <string name="l10n_settings_screen_effort_exponential_scale_desc">Puntúa el Esfuerzo con una curva de intensidad exponencial (TRIMP de Banister) en lugar de las zonas de frecuencia cardíaca predeterminadas (Edwards). La opción predeterminada no cuenta nada por debajo de la mitad de tu reserva de frecuencia cardíaca, así que una hora de pesas —donde las series duras se compensan con los descansos— puede puntuar casi cero. La curva exponencial no tiene umbral y pondera mucho más los esfuerzos cortos e intensos. Vuelve a puntuar tu historial y ambas escalas alcanzan el mismo máximo. Desactivado por defecto.</string>
     <string name="l10n_app_changelog_an_effort_scale_you_choose_a_a7c2478d">Una escala de Effort a tu elección, un anillo que puede dormir y muchos menos recálculos en vano</string>
     <string name="l10n_health_screen_this_vital_needs_at_least_two_0e41b8b0">Esta constante necesita al menos dos lecturas históricas antes de que BioLog pueda representarla.</string>
     <string name="l10n_health_screen_the_blood_oxygen_estimate_is_turned_4c403ab2">La estimación de oxígeno en sangre está desactivada</string>

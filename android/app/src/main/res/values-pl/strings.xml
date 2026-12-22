@@ -1632,7 +1632,7 @@
     <string name="l10n_today_screen_move_item_metric_title_down_890afe60">Przesuń %1$s w dół</string>
     <string name="l10n_today_screen_move_item_metric_title_up_52d2104c">Przesuń %1$s w górę</string>
     <string name="l10n_today_screen_new_data_added_e59345b4">Dodano nowe dane</string>
-    <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">Nie ma jeszcze obciążenia kardio. Wysiłek zwiększa się, gdy tętno osiągnie strefę wysiłku (około 50% rezerwy tętna). Spokojny dzień szczerze odczytuje się w pobliżu zera.</string>
+    <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">Nie ma jeszcze obciążenia kardio. Wysiłek rośnie, gdy tętno wychodzi ponad zakres spoczynkowy: lekki spacer dodaje mało, a ciężki trening dużo.</string>
     <string name="l10n_today_screen_pct_ee63e247">%1$s%%</string>
     <string name="l10n_today_screen_profile_and_settings_9b3d12f2">Profil i ustawienia</string>
     <string name="l10n_today_screen_recovery_ea924f72">Regeneracja</string>
@@ -2504,8 +2504,6 @@
     <string name="workout_action_paused">Wstrzymano</string>
     <string name="workout_delete_title">Usunąć ten trening?</string>
     <string name="workout_delete_message">Spowoduje to zatrzymanie nagrywania i trwałe odrzucenie treningu.</string>
-    <string name="l10n_settings_screen_effort_exponential_scale">Wysiłek: wykładnicza skala intensywności</string>
-    <string name="l10n_settings_screen_effort_exponential_scale_desc">Ocenia Wysiłek według wykładniczej krzywej intensywności (TRIMP Banistera) zamiast domyślnych stref tętna (Edwards). Ustawienie domyślne nie liczy niczego poniżej połowy rezerwy tętna, więc godzina treningu siłowego — gdzie ciężkie serie uśredniają się z przerwami — może dać wynik bliski zeru. Krzywa wykładnicza nie ma progu i znacznie mocniej waży krótkie, intensywne wysiłki. Przelicza historię, a obie skale osiągają to samo maksimum. Domyślnie wyłączone.</string>
     <string name="l10n_app_changelog_an_effort_scale_you_choose_a_a7c2478d">Wybierana skala Effort, pierścień, który może spać, i znacznie mniej zbędnych przeliczeń</string>
     <string name="l10n_health_screen_this_vital_needs_at_least_two_0e41b8b0">Ten parametr wymaga co najmniej dwóch historycznych odczytów, zanim BioLog go wykreśli.</string>
     <string name="l10n_health_screen_the_blood_oxygen_estimate_is_turned_4c403ab2">Szacowanie natlenienia krwi jest wyłączone</string>

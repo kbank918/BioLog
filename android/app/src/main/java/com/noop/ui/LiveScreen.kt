@@ -35,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +75,7 @@ import com.noop.analytics.WorkoutSport
 import com.noop.ble.LiveState
 import com.noop.oura.OuraWearState
 import com.noop.ble.WhoopModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 
 /**
  * Live — the real-time strap view + hardware-test surface. A big smoothed HR number,
@@ -129,10 +129,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
 
     // Keep the realtime HR stream on while this screen is visible (ref-counted in the ViewModel, so
     // navigating to Health Monitor — which also wants it — doesn't stop it). Refresh battery on bond.
-    DisposableEffect(Unit) {
-        viewModel.requestRealtimeHr()
-        onDispose { viewModel.releaseRealtimeHr() }
-    }
+    LiveHrWhileVisible(viewModel)
     LaunchedEffect(live.bonded) {
         if (live.bonded) viewModel.getBattery()
     }
@@ -1475,4 +1472,16 @@ private fun livePace(secPerKm: Double, system: UnitSystem): String {
     val sec = if (system == UnitSystem.IMPERIAL) secPerKm / UnitFormatter.MILES_PER_KILOMETER else secPerKm
     val unit = if (system == UnitSystem.IMPERIAL) "/mi" else "/km"
     return java.lang.String.format(java.util.Locale.US, "%d:%02d %s", (sec / 60).toInt(), (sec % 60).toInt(), unit)
+}
+
+/**
+ * Holds the strap's live stream while this page is on screen, and lets it go when the phone is locked or another
+ * app is in front: a page left open would otherwise drain the strap all night.
+ */
+@Composable
+internal fun LiveHrWhileVisible(viewModel: AppViewModel, enabled: Boolean = true) {
+    LifecycleStartEffect(viewModel, enabled) {
+        if (enabled) viewModel.requestRealtimeHr()
+        onStopOrDispose { if (enabled) viewModel.releaseRealtimeHr() }
+    }
 }

@@ -4,6 +4,7 @@ import com.noop.data.HrSample
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
+import kotlin.math.pow
 import kotlin.math.roundToLong
 
 /*
@@ -147,6 +148,7 @@ object StrainScorer {
      */
     fun logMapDenominator(method: Method, sex: String): Double = when (method) {
         Method.EDWARDS -> strainDenominator
+        Method.WHOOP -> error("the WHOOP curve has no log denominator, see whoopLoadToStrain")
         Method.BANISTER -> {
             val c = banisterCoefficients(sex.lowercase().startsWith("f"))
             // Ceiling MINUS a full day of sedentary baseline, matching what is subtracted from the day
@@ -226,8 +228,36 @@ object StrainScorer {
         90.0 to 5, 80.0 to 4, 70.0 to 3, 60.0 to 2, 50.0 to 1,
     )
 
-    /** TRIMP accumulation method. */
-    enum class Method { EDWARDS, BANISTER }
+    /** TRIMP accumulation method. The app scores with [WHOOP]; the other two are the upstream recipes. */
+    enum class Method { EDWARDS, BANISTER, WHOOP }
+
+    /**
+     * [Method.WHOOP]: a curve fitted to WHOOP's own strain, so a walk counts and a day at a desk is not zero.
+     *
+     * Load per minute is `x·e^(b·x)` over the same at [whoopFloorHRR], with x the share of heart-rate reserve;
+     * strain is `100·(1 − e^−(load/k)^p)`. Fitted to 1,217 activities and the full days of four WHOOP exports,
+     * then tested on each person with that person left out: typical error 0.9-2.1 per activity and 1.1-1.7 per
+     * day on the 0-21 scale. Edwards is 3.0-3.7 and 4.7-6.3 off, because it pays nothing below half of the reserve.
+     *
+     * shortcut: the exports hold averages and zone shares, not second-by-second heart rate, so refit if days read
+     * steadily high or low against WHOOP.
+     */
+    const val whoopIntensity: Double = 6.0
+    const val whoopFloorHRR: Double = 0.155
+    const val whoopLoadScale: Double = 2123.0
+    const val whoopShape: Double = 0.446
+
+    fun whoopLoad(hr: List<HrSample>, restingHR: Double, hrReserve: Double, durations: List<Double>): Double {
+        val floor = whoopFloorHRR * exp(whoopIntensity * whoopFloorHRR)
+        return hr.indices.sumOf { i ->
+            val x = pctHRR(hr[i].bpm.toDouble(), restingHR, hrReserve) / 100.0
+            durations[i] * (x * exp(whoopIntensity * x) - floor).coerceAtLeast(0.0)
+        }
+    }
+
+    fun whoopLoadToStrain(load: Double): Double =
+        if (load <= 0) 0.0
+        else (maxStrain * (1.0 - exp(-(load / whoopLoadScale).pow(whoopShape))) * 100).roundToLong() / 100.0
 
     /** Strain calibration / fit errors. Mirrors Swift `StrainError`. */
     enum class StrainError { TOO_FEW_PAIRS, DEGENERATE }
@@ -682,7 +712,7 @@ object StrainScorer {
      * @param hr time-ordered [HrSample] list.
      * @param maxHR HRmax (bpm). Defaults to 220 − defaultAge when null.
      * @param restingHR resting HR (bpm) for the HRR denominator (default 60).
-     * @param method [Method.EDWARDS] (default) or [Method.BANISTER].
+     * @param method [Method.EDWARDS] (default), [Method.BANISTER], or [Method.WHOOP], which the app passes.
      * @param sex "male"/"female" — selects the Banister coefficient (ignored by Edwards).
      * @param denominator log-map D (default [strainDenominator]).
      */
@@ -701,7 +731,6 @@ object StrainScorer {
         diag: ((String) -> Unit)? = null,
         day: String = "",
     ): Double? {
-        val resolvedDenominator = denominator ?: logMapDenominator(method, sex)
         val effMax = maxHR ?: defaultMaxHR().toDouble()
         // Enough data to trust the score: a dense stream (≥ minReadings) OR a sparse-but-sustained
         // one spanning ≥ minSpanSeconds with a sample floor (#482 — the 5/MG's ~30 s HR cadence).
@@ -737,8 +766,10 @@ object StrainScorer {
             Method.EDWARDS -> {
                 edwardsTRIMP(hr, restingHR, hrReserve, durations)
             }
+            Method.WHOOP -> whoopLoad(hr, restingHR, hrReserve, durations)
         }
-        val scored = trimpToStrain(trimp, resolvedDenominator)
+        val scored = if (method == Method.WHOOP) whoopLoadToStrain(trimp)
+            else trimpToStrain(trimp, denominator ?: logMapDenominator(method, sex))
         diag?.let {
             // Walked only inside this let, so a normal scoring pass never pays for a diagnostic nobody
             // is reading: it is a second O(n) pass and analyzeRecent's prep is already the expensive

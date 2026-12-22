@@ -1746,7 +1746,7 @@
     <string name="l10n_today_screen_move_item_metric_title_down_890afe60">Sposta giù %1$s</string>
     <string name="l10n_today_screen_move_item_metric_title_up_52d2104c">Sposta su %1$s</string>
     <string name="l10n_today_screen_new_data_added_e59345b4">Nuovi dati aggiunti</string>
-    <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">Ancora nessun carico cardio. Lo Sforzo si accumula quando la tua frequenza cardiaca sale nella tua zona di sforzo (circa il 50% della tua riserva di frequenza cardiaca). Una giornata tranquilla resta, com\'è giusto, vicina allo zero.</string>
+    <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">Ancora nessun carico cardio. Lo Sforzo si accumula quando la frequenza cardiaca sale sopra il livello di riposo: una camminata leggera conta poco, un allenamento intenso molto.</string>
     <string name="l10n_today_screen_pct_ee63e247">%1$s%%</string>
     <string name="l10n_today_screen_profile_and_settings_9b3d12f2">Profilo e impostazioni</string>
     <string name="l10n_today_screen_recovery_ea924f72">Recupero</string>
@@ -2475,8 +2475,6 @@
     <string name="workout_action_paused">In pausa</string>
     <string name="workout_delete_title">Eliminare questo allenamento?</string>
     <string name="workout_delete_message">Interrompe la registrazione e scarta definitivamente l\'allenamento.</string>
-    <string name="l10n_settings_screen_effort_exponential_scale">Sforzo: scala di intensità esponenziale</string>
-    <string name="l10n_settings_screen_effort_exponential_scale_desc">Calcola lo Sforzo su una curva di intensità esponenziale (TRIMP di Banister) invece delle zone di frequenza cardiaca predefinite (Edwards). L’impostazione predefinita non conta nulla sotto la metà della tua riserva di frequenza cardiaca, quindi un’ora di pesi — dove le serie intense si compensano con i recuperi — può valere quasi zero. La curva esponenziale non ha soglia e pesa molto di più gli sforzi brevi e intensi. Ricalcola la cronologia ed entrambe le scale raggiungono lo stesso massimo. Disattivato per impostazione predefinita.</string>
     <string name="l10n_app_changelog_an_effort_scale_you_choose_a_a7c2478d">Una scala di sforzo a tua scelta, un anello che arriva al sonno e molti meno ricalcoli sprecati</string>
     <string name="l10n_health_screen_this_vital_needs_at_least_two_0e41b8b0">Questo parametro vitale richiede almeno due letture storiche prima che BioLog possa mostrarlo in un grafico.</string>
     <string name="l10n_health_screen_the_blood_oxygen_estimate_is_turned_4c403ab2">La stima dell\'ossigeno nel sangue è disattivata</string>

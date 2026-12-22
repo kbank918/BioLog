@@ -1,6 +1,7 @@
 package com.noop.ui
 
 import com.noop.analytics.AutoWorkoutDetector.DetectedWorkout
+import com.noop.analytics.StrainScorer
 import com.noop.data.DismissedWorkout
 import com.noop.data.SleepSession
 import com.noop.data.WorkoutRow
@@ -51,5 +52,15 @@ class AutoWorkoutSaveTest {
         fun sleep(from: Long, to: Long) = listOf(SleepSession(deviceId = "whoop-1-biolog", startTs = from, endTs = to))
         assertEquals(emptyList<Any>(), save(sleeps = sleep(start - 3600, end + 3600)))
         assertEquals("a run right after waking", 1, save(sleeps = sleep(start - 28800, start + 300)).size)
+    }
+
+    @Test
+    fun onlyRealEffortIsKept() {
+        val four = StrainScorer.effortValueFromWhoopStrain(4.0)
+        assertEquals(null, autoWorkoutSkipReason(four, motion = 0.2))
+        assertEquals("a strap that sent no movement", null, autoWorkoutSkipReason(four, motion = null))
+        assertEquals("too light", autoWorkoutSkipReason(four - 0.1, motion = 0.2))
+        assertEquals("too light", autoWorkoutSkipReason(null, motion = 0.2))
+        assertEquals("no movement", autoWorkoutSkipReason(60.0, motion = 0.01))
     }
 }

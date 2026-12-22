@@ -1670,7 +1670,7 @@
     <string name="l10n_today_screen_move_item_metric_title_down_890afe60">%1$s nach unten verschieben</string>
     <string name="l10n_today_screen_move_item_metric_title_up_52d2104c">%1$s nach oben verschieben</string>
     <string name="l10n_today_screen_new_data_added_e59345b4">Neue Daten hinzugefügt</string>
-    <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">Noch keine Cardio-Last. Anstrengung baut sich auf, sobald deine Herzfrequenz in deine Anstrengungszone steigt (etwa 50 % deiner Herzfrequenzreserve). Ein ruhiger Tag liest sich ehrlich nahe null.</string>
+    <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">Noch keine Cardio-Last. Anstrengung baut sich auf, sobald deine Herzfrequenz über den Ruhebereich steigt: Ein lockerer Spaziergang zählt wenig, ein hartes Training viel.</string>
     <string name="l10n_today_screen_pct_ee63e247">%1$s%%</string>
     <string name="l10n_today_screen_profile_and_settings_9b3d12f2">Profil und Einstellungen</string>
     <string name="l10n_today_screen_recovery_ea924f72">Erholung</string>
@@ -2508,8 +2508,6 @@
     <string name="workout_action_paused">Pausiert</string>
     <string name="workout_delete_title">Dieses Workout löschen?</string>
     <string name="workout_delete_message">Dadurch wird die Aufzeichnung beendet und das Workout endgültig verworfen.</string>
-    <string name="l10n_settings_screen_effort_exponential_scale">Anstrengung: exponentielle Intensitätsskala</string>
-    <string name="l10n_settings_screen_effort_exponential_scale_desc">Bewertet die Anstrengung mit einer exponentiellen Intensitätskurve (Banister-TRIMP) statt der voreingestellten Herzfrequenzzonen (Edwards). Die Voreinstellung zählt nichts unter der Hälfte deiner Herzfrequenzreserve, sodass eine Stunde Krafttraining – bei der sich harte Sätze mit den Pausen ausmitteln – nahezu null ergeben kann. Die exponentielle Kurve hat keine Untergrenze und gewichtet kurze, intensive Belastungen deutlich stärker. Bewertet deine Historie neu; beide Skalen erreichen dasselbe Maximum. Standardmäßig aus.</string>
     <string name="l10n_app_changelog_an_effort_scale_you_choose_a_a7c2478d">Eine Effort-Skala nach Wahl, ein Ring, der schlafen darf, und weit weniger vergebliche Neuberechnungen</string>
     <string name="l10n_health_screen_this_vital_needs_at_least_two_0e41b8b0">Für dieses Vitalzeichen braucht BioLog mindestens zwei historische Messwerte, um es darzustellen.</string>
     <string name="l10n_health_screen_the_blood_oxygen_estimate_is_turned_4c403ab2">Die Sauerstoffsättigungs-Schätzung ist deaktiviert</string>

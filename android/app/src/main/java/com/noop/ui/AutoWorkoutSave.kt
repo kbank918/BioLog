@@ -5,6 +5,7 @@ import com.noop.analytics.AutoWorkoutDetector
 import com.noop.analytics.AutoWorkoutDetector.DetectedWorkout
 import com.noop.analytics.AutoWorkoutDetectorTrace
 import com.noop.analytics.ManualWorkoutRescore
+import com.noop.analytics.StrainScorer
 import com.noop.analytics.WorkoutLabelSuggester
 import com.noop.data.DismissedWorkout
 import com.noop.data.SleepSession
@@ -14,9 +15,28 @@ import com.noop.testcentre.TestCentre
 import com.noop.testcentre.TestDomain
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Until this long after a workout, a stretch that is still building could turn out to be part of it. */
 private const val SETTLE_S = AutoWorkoutDetector.mergeGapS + (AutoWorkoutDetector.minSustainedMin * 60).toLong()
+
+/** WHOOP's unnamed "Activity" rows start at strain 4 on the 0-21 scale. */
+private val MIN_STRAIN = StrainScorer.effortValueFromWhoopStrain(4.0)
+
+/** Share of heart-rate reserve that counts as working: most of the user's WHOOP activities average more. */
+private const val MIN_RESERVE = 0.30
+
+/** Raise this when the saving rule changes: what the old rule saved in the last days is then judged again. */
+private const val RULE = 2
+
+/** Why a found workout is not saved, or null to save it. [motion] is null when the strap sent none. */
+internal fun autoWorkoutSkipReason(strain: Double?, motion: Double?): String? = when {
+    // A raised heart rate in a still body is stress, a fever or a sauna.
+    motion != null && motion < AutoWorkoutDetector.motionConfirmMean -> "no movement"
+    strain == null || strain < MIN_STRAIN -> "too light"
+    else -> null
+}
 
 /**
  * Which of the [found] workouts to save now, each with the auto-saved rows it replaces.
@@ -48,7 +68,7 @@ internal fun autoWorkoutsToSave(
  * Save the workouts the strap saw, without asking, the way WHOOP does. Runs after each scored strap sync.
  *
  * The bar is WHOOP's own as far as four exports show it: its unnamed "Activity" rows start at 12 minutes and
- * strain 4, and [AutoWorkoutDetector]'s rule, applied to their averages, keeps 80-96% of everything at that strain.
+ * strain 4. Resting + 30 bpm alone saved too many light stretches.
  */
 internal suspend fun autoSaveWorkouts(context: Context, repo: WhoopRepository, deviceId: String, log: (String, TestDomain?) -> Unit) {
     if (!NoopPrefs.autoDetectWorkouts(context)) return
@@ -58,40 +78,50 @@ internal suspend fun autoSaveWorkouts(context: Context, repo: WhoopRepository, d
     val hr = repo.hrSamplesUnion(deviceId, from, now, limit = 300_000)
     val newestHr = hr.maxOfOrNull { it.ts } ?: return
     val restingHr = repo.daysMerged(deviceId).lastOrNull { it.restingHr != null }?.restingHr
+    val profile = ProfileStore.from(context)
+    val margin = (MIN_RESERVE * (profile.hrMax - (restingHr ?: AutoWorkoutDetector.defaultRestingHR))).roundToInt()
+        .coerceAtLeast(AutoWorkoutDetector.elevatedMarginBPM)
     val found = if (TestCentre.from(context).active(TestDomain.WORKOUTS)) {
-        val (results, trace) = AutoWorkoutDetectorTrace.detectTrace(hr, restingHr)
+        val (results, trace) = AutoWorkoutDetectorTrace.detectTrace(hr, restingHr, elevatedMargin = margin)
         trace.forEach { log(it, TestDomain.WORKOUTS) }
         results
     } else {
-        AutoWorkoutDetector.detect(hr, restingHr)
+        AutoWorkoutDetector.detect(hr, restingHr, elevatedMargin = margin)
     }
     val dayBefore = from - 86_400L
+    var stored = repo.workoutsAllSources(deviceId, dayBefore, now)
+    if (NoopPrefs.autoWorkoutRule(context) < RULE) {
+        // Renamed or logged ones have another source, so these are only rows nobody touched.
+        val old = stored.filter { it.startTs >= from && WorkoutEditing.classify(it.source) == WorkoutSource.DETECTED }
+        repo.forgetDetectedWorkouts(old)
+        stored = stored - old.toSet()
+        log("Auto workout: new rule, judging ${old.size} saved activities again", null)
+    }
     val toSave = autoWorkoutsToSave(
         found = found,
         newestHr = newestHr,
-        stored = repo.workoutsAllSources(deviceId, dayBefore, now),
+        stored = stored,
         dismissed = repo.dismissedDetectedUnion(deviceId),
         sleeps = repo.allSleepSessionsUnion(deviceId, dayBefore, now),
     )
-    val profile = ProfileStore.from(context)
     val id = repo.computedDeviceId(deviceId)
     for ((w, replaces) in toSave) {
-        // A raised heart rate in a still body is stress, a fever or a sauna.
         val motion = AutoWorkoutDetector.motionIntensityByTs(
             repo.gravitySamplesUnion(deviceId, w.startSec, w.endSec),
-        ).values
-        val still = motion.isNotEmpty() && motion.average() < AutoWorkoutDetector.motionConfirmMean
-        log(
-            "Auto workout: ${w.durationMin} min, avg ${w.avgBpm} bpm, " +
-                "motion ${if (motion.isEmpty()) "unknown" else "%.3f".format(java.util.Locale.US, motion.average())}, " +
-                if (still) "skipped (no movement)" else "saved",
-            null,
-        )
-        if (still) continue
+        ).values.takeIf { it.isNotEmpty() }?.average()
         val scored = ManualWorkoutRescore.scored(
             hr.filter { it.ts in w.startSec..w.endSec }, profile.toUserProfile(), profile.hrMax.toDouble(),
-            restingHr?.toDouble(), NoopPrefs.effortMethod(context),
+            restingHr?.toDouble(), NoopPrefs.effortMethod,
         )
+        val skip = autoWorkoutSkipReason(scored?.strain, motion)
+        log(
+            "Auto workout: ${w.durationMin} min, avg ${w.avgBpm} bpm, " +
+                "motion ${motion?.let { "%.3f".format(Locale.US, it) } ?: "unknown"}, " +
+                "strain ${scored?.strain?.let { "%.0f/100".format(Locale.US, it) } ?: "unknown"}, " +
+                if (skip == null) "saved" else "skipped ($skip)",
+            null,
+        )
+        if (skip != null) continue
         val history = repo.workoutsUnion(
             deviceId, w.startSec - WorkoutLabelSuggester.lookbackDays * 86_400L, w.startSec,
         )
@@ -111,6 +141,7 @@ internal suspend fun autoSaveWorkouts(context: Context, repo: WhoopRepository, d
             replaces,
         )
     }
+    NoopPrefs.setAutoWorkoutRule(context, RULE)
 }
 
 /**

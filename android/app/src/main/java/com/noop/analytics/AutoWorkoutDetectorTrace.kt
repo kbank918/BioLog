@@ -33,14 +33,15 @@ object AutoWorkoutDetectorTrace {
         savedWorkouts: List<Pair<Long, Long>> = emptyList(),
         path: String = "autoDetect",
         minimumSustainedMinutes: Double = AutoWorkoutDetector.minSustainedMin,
+        elevatedMargin: Int = AutoWorkoutDetector.elevatedMarginBPM,
     ): Pair<List<AutoWorkoutDetector.DetectedWorkout>, List<String>> {
         // The result the Today card reads, verbatim, so the trace cannot diverge from it.
         val results = AutoWorkoutDetector.detect(
-            hr, restingHR, gravity, savedWorkouts, minimumSustainedMinutes,
+            hr, restingHR, gravity, savedWorkouts, minimumSustainedMinutes, elevatedMargin,
         )
 
         val lines = ArrayList<String>()
-        val floor = (restingHR ?: AutoWorkoutDetector.defaultRestingHR) + AutoWorkoutDetector.elevatedMarginBPM
+        val floor = (restingHR ?: AutoWorkoutDetector.defaultRestingHR) + elevatedMargin
         val hasMotion = gravity.isNotEmpty()
 
         lines.add(
@@ -50,7 +51,7 @@ object AutoWorkoutDetectorTrace {
                 "savedSpans=${savedWorkouts.size}",
         )
         lines.add(
-            "autoDetect thresholds elevatedMargin=${AutoWorkoutDetector.elevatedMarginBPM}bpm " +
+            "autoDetect thresholds elevatedMargin=${elevatedMargin}bpm " +
                 "minSustainedMin=$minimumSustainedMinutes maxDipS=${AutoWorkoutDetector.maxDipS} " +
                 "mergeGapS=${AutoWorkoutDetector.mergeGapS} motionConfirmMean=${AutoWorkoutDetector.motionConfirmMean}",
         )

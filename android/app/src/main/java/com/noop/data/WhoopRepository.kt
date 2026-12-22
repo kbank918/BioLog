@@ -1743,6 +1743,10 @@ class WhoopRepository(
             .forEach { dao.deleteWorkoutByKey(it.deviceId, it.startTs, it.sport) }
     }
 
+    /** Drop auto-saved workouts without the marker [dismissDetected] leaves, so they can be found again. */
+    suspend fun forgetDetectedWorkouts(rows: List<WorkoutRow>) =
+        rows.forEach { dao.deleteWorkoutByKey(it.deviceId, it.startTs, it.sport) }
+
     /**
      * Re-label a grandfathered detected bout: write a manual strap row with the chosen [sport], then retain
      * the legacy dismissal marker and delete the detected original. Writing first preserves history on a

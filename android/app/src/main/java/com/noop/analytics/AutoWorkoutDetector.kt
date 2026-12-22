@@ -114,6 +114,7 @@ object AutoWorkoutDetector {
      * @param savedWorkouts already-saved workout windows as (startSec, endSec) pairs to exclude by overlap.
      * @param minimumSustainedMinutes qualification duration. The default preserves the published
      *   12-minute suggestion behavior; other values are for explicit shadow evaluation only.
+     * @param elevatedMargin bpm above resting that counts as working.
      */
     fun detect(
         hr: List<HrSample>,
@@ -121,11 +122,12 @@ object AutoWorkoutDetector {
         gravity: List<GravitySample> = emptyList(),
         savedWorkouts: List<Pair<Long, Long>> = emptyList(),
         minimumSustainedMinutes: Double = minSustainedMin,
+        elevatedMargin: Int = elevatedMarginBPM,
     ): List<DetectedWorkout> {
         val seg = cleanHR(hr)
         if (seg.isEmpty()) return emptyList()
 
-        val floor = (restingHR ?: defaultRestingHR) + elevatedMarginBPM
+        val floor = (restingHR ?: defaultRestingHR) + elevatedMargin
 
         // --- 1+2+3: grow sustained spans tolerating brief dips ---
         // A span is [spanStart, spanEnd] over ELEVATED-sample timestamps. `dipStart` marks where the

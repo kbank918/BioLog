@@ -1494,7 +1494,7 @@
     <string name="l10n_today_screen_move_item_metric_title_down_890afe60">Déplacer %1$s vers le bas</string>
     <string name="l10n_today_screen_move_item_metric_title_up_52d2104c">Déplacer %1$s vers le haut</string>
     <string name="l10n_today_screen_new_data_added_e59345b4">Nouvelles données ajoutées</string>
-    <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">Pas encore de charge cardio. L\'Effort s\'accumule une fois que votre fréquence cardiaque grimpe dans votre zone d\'effort (environ 50 % de votre réserve de fréquence cardiaque). Une journée calme affiche honnêtement une valeur proche de zéro.</string>
+    <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">Pas encore de charge cardio. L\'Effort s\'accumule dès que votre fréquence cardiaque dépasse sa zone de repos : une marche tranquille compte peu, une séance intense beaucoup.</string>
     <string name="l10n_today_screen_pct_ee63e247">%1$s%%</string>
     <string name="l10n_today_screen_profile_and_settings_9b3d12f2">Profil et réglages</string>
     <string name="l10n_today_screen_recovery_ea924f72">Récupération</string>
@@ -2493,8 +2493,6 @@
     <string name="workout_action_paused">En pause</string>
     <string name="workout_delete_title">Supprimer cet entraînement ?</string>
     <string name="workout_delete_message">Cela arrête l\'enregistrement et supprime définitivement l\'entraînement.</string>
-    <string name="l10n_settings_screen_effort_exponential_scale">Effort : échelle d’intensité exponentielle</string>
-    <string name="l10n_settings_screen_effort_exponential_scale_desc">Calcule l’Effort selon une courbe d’intensité exponentielle (TRIMP de Banister) au lieu des zones de fréquence cardiaque par défaut (Edwards). Le réglage par défaut ne compte rien en dessous de la moitié de votre réserve de fréquence cardiaque : une heure de musculation — où les séries dures se compensent avec les temps de repos — peut donc être notée presque zéro. La courbe exponentielle n’a pas de seuil et pondère bien davantage les efforts courts et intenses. Recalcule votre historique, et les deux échelles atteignent le même maximum. Désactivé par défaut.</string>
     <string name="l10n_app_changelog_an_effort_scale_you_choose_a_a7c2478d">Une échelle d\'Effort au choix, une bague qui peut dormir, et bien moins de recalculs inutiles</string>
     <string name="l10n_health_screen_this_vital_needs_at_least_two_0e41b8b0">Cette constante nécessite au moins deux relevés historiques avant que BioLog puisse la tracer.</string>
     <string name="l10n_health_screen_the_blood_oxygen_estimate_is_turned_4c403ab2">L\'estimation de l\'oxygène sanguin est désactivée</string>

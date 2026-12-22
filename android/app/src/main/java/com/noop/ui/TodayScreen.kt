@@ -138,7 +138,6 @@ import android.app.DatePickerDialog
 import android.widget.Toast
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.noop.R
@@ -472,10 +471,7 @@ fun TodayScreen(
     // today's page is in the foreground with the card enabled. Armed here, not in the card, so scrolling
     // the card off screen does not toggle the strap.
     val streamLiveHr = selectedDayOffset == 0 && TodaySection.LIVE_HR !in hiddenSections
-    LifecycleStartEffect(streamLiveHr) {
-        if (streamLiveHr) viewModel.requestRealtimeHr()
-        onStopOrDispose { if (streamLiveHr) viewModel.releaseRealtimeHr() }
-    }
+    LiveHrWhileVisible(viewModel, enabled = streamLiveHr)
     // #today-layout (hold-to-drag): the hoisted list state (the drag math needs layoutInfo + scrollBy) and
     // the live drag state. The frame loop below runs ONLY while a section is lifted: each frame it retries
     // the swap (so a card held still at a viewport edge keeps reordering as the list scrolls under it —
@@ -952,7 +948,7 @@ fun TodayScreen(
                         hr = todayHr,
                         maxHR = effMaxHR,
                         restingHR = restingHr,
-                        method = NoopPrefs.effortMethod(context),
+                        method = NoopPrefs.effortMethod,
                         sex = profileStore.sex,
                     )
                 }
@@ -5517,7 +5513,7 @@ private fun TodayActivitiesSection(
             workouts = repo.fillWorkoutHrFromStrap(
                 repo.workoutsAllSources(viewModel.deviceId, start, next),
                 strapDeviceId = viewModel.deviceId,
-                effortMethod = NoopPrefs.effortMethod(context),
+                effortMethod = NoopPrefs.effortMethod,
             ),
             sleeps = repo.allSleepSessionsUnion(viewModel.activeStrapId, start - 18 * 3600L, next),
             dayStart = start,

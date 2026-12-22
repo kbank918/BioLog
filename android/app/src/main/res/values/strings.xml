@@ -1772,7 +1772,7 @@
     <string name="l10n_today_screen_move_item_metric_title_down_890afe60">Move %1$s down</string>
     <string name="l10n_today_screen_move_item_metric_title_up_52d2104c">Move %1$s up</string>
     <string name="l10n_today_screen_new_data_added_e59345b4">New data added</string>
-    <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">No cardio load yet. Strain builds once your heart rate climbs into your training zone (around 50% of your heart-rate reserve). A calm day honestly reads near zero.</string>
+    <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">No cardio load yet. Strain builds as your heart rate climbs above its resting range, so an easy walk adds a little and a hard workout adds a lot.</string>
     <string name="l10n_today_screen_pct_ee63e247">%1$s%%</string>
     <string name="l10n_today_screen_profile_and_settings_9b3d12f2">Profile and settings</string>
     <string name="l10n_today_screen_recovery_ea924f72">Recovery</string>
@@ -2530,8 +2530,6 @@
     <string name="workout_action_paused">Paused</string>
     <string name="workout_delete_title">Delete this workout?</string>
     <string name="workout_delete_message">This stops recording and permanently discards the workout.</string>
-    <string name="l10n_settings_screen_effort_exponential_scale">Strain: exponential intensity scale</string>
-    <string name="l10n_settings_screen_effort_exponential_scale_desc">Scores Strain on an exponential intensity curve (Banister TRIMP) instead of the default heart-rate zones (Edwards). The default earns nothing below half of your heart-rate reserve, so an hour of lifting — where hard sets average out against the rests — can score close to zero. The exponential curve has no floor and weights short, hard efforts far more heavily. Re-scores your history, and both scales reach the same maximum. Off by default.</string>
     <string name="l10n_app_changelog_an_effort_scale_you_choose_a_a7c2478d">An Effort scale you choose, a ring that gets to sleep, and far fewer wasted re-scores</string>
     <string name="l10n_health_screen_this_vital_needs_at_least_two_0e41b8b0">This vital needs at least two historical readings before BioLog can chart it.</string>
     <string name="l10n_health_screen_the_blood_oxygen_estimate_is_turned_4c403ab2">The blood oxygen estimate is turned off</string>

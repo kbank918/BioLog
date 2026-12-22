@@ -2341,12 +2341,14 @@ object IntelligenceEngine {
             // Eligible when it looks under-scored (negligible kcal, #137) OR it's missing strain (the
             // merged-workout case, where kcal is the SUM of inputs so it never looks under-scored yet
             // Effort stays blank forever). improves() then accepts a strain-only gain for the latter.
-            if (!ManualWorkoutRescore.looksUnderScored(row.energyKcal) && row.strain != null) continue
+            // A stored 0.0 is the old zone recipe not seeing a light workout, so it counts as missing.
+            val strain = row.strain?.takeIf { it > 0 }
+            if (!ManualWorkoutRescore.looksUnderScored(row.energyKcal) && strain != null) continue
             val samples = runCatching { repo.hrSamplesForDevice(deviceId, row.startTs, row.endTs, 20_000) }
                 .getOrNull() ?: continue
             val s = ManualWorkoutRescore.scored(
                 samples, profile, hrMax, restingHR, effortMethod) ?: continue
-            if (!ManualWorkoutRescore.improves(s, row.energyKcal, row.strain, allowStrainOnlyFill = true)) continue
+            if (!ManualWorkoutRescore.improves(s, row.energyKcal, strain, allowStrainOnlyFill = s.strain != row.strain)) continue
             // Never lower a summed kcal: only take the recomputed kcal when it genuinely beats the stored
             // value; a strain-only fill (merged row) keeps the existing summed energyKcal.
             val kcalBeatsStored = (s.kcal ?: 0.0) > (row.energyKcal ?: 0.0) + ManualWorkoutRescore.IMPROVEMENT_MARGIN_KCAL

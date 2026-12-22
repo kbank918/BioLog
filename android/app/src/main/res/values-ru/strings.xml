@@ -1693,7 +1693,7 @@
     <string name="l10n_today_screen_move_item_metric_title_down_890afe60">Переместить %1$s вниз</string>
     <string name="l10n_today_screen_move_item_metric_title_up_52d2104c">Переместить %1$s вверх</string>
     <string name="l10n_today_screen_new_data_added_e59345b4">Добавлены новые данные</string>
-    <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">Кардионагрузки пока нет. Усилие начинает расти, когда пульс поднимается в зону усилия (около 50% резерва пульса). В спокойный день значение честно будет близко к нулю.</string>
+    <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">Кардионагрузки пока нет. Усилие растёт, когда пульс поднимается выше уровня покоя: лёгкая прогулка добавляет немного, тяжёлая тренировка — много.</string>
     <string name="l10n_today_screen_profile_and_settings_9b3d12f2">Профиль и настройки</string>
     <string name="l10n_today_screen_recovery_ea924f72">Восстановление</string>
     <string name="l10n_today_screen_sync_chip_now_c9bc849a">сейчас</string>
@@ -2347,8 +2347,6 @@
     <string name="workout_action_paused">На паузе</string>
     <string name="workout_delete_title">Удалить эту тренировку?</string>
     <string name="workout_delete_message">Это остановит запись и безвозвратно удалит тренировку.</string>
-    <string name="l10n_settings_screen_effort_exponential_scale">Усилие: экспоненциальная шкала интенсивности</string>
-    <string name="l10n_settings_screen_effort_exponential_scale_desc">Оценивает Усилие по экспоненциальной кривой интенсивности (TRIMP Банистера) вместо стандартных пульсовых зон (Эдвардс). Стандартный вариант не засчитывает ничего ниже половины резерва пульса, поэтому час силовой тренировки — где тяжёлые подходы усредняются с отдыхом — может дать почти ноль. У экспоненциальной кривой нет порога, и она гораздо сильнее учитывает короткие интенсивные усилия. Пересчитывает историю, и обе шкалы достигают одного максимума. По умолчанию выключено.</string>
     <string name="l10n_app_changelog_an_effort_scale_you_choose_a_a7c2478d">Шкала Усилия на ваш выбор, кольцо, которое засыпает, и намного меньше лишних пересчётов</string>
     <string name="l10n_health_screen_this_vital_needs_at_least_two_0e41b8b0">Этому показателю нужно минимум два измерения в истории, прежде чем BioLog сможет построить график.</string>
     <string name="l10n_health_screen_the_blood_oxygen_estimate_is_turned_4c403ab2">Оценка насыщения крови кислородом отключена</string>
