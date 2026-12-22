@@ -270,6 +270,14 @@ internal const val WHOOP5_RR_FILL_FLAG_SQL = "UPDATE rrInterval SET tsSuspect = 
  */
 internal const val WHOOP5_RR_FILL_MIGRATION_SQL = "UPDATE rrInterval SET tsSuspect = 1 WHERE rrMs = 500 AND srcChannel IN (5, 7) AND tsSuspect IS NULL AND EXISTS (SELECT 1 FROM hrSample h WHERE h.deviceId = rrInterval.deviceId AND h.ts = rrInterval.ts AND h.bpm < 100)"
 
+/**
+ * Drops every contact row that repeats the one before it on the same device. Older builds wrote one a second
+ * for a WHOOP; a reader only needs the changes ([StandardHrMapping.shouldRecordContact]).
+ */
+internal const val DROP_REPEATED_CONTACT_SQL =
+    "DELETE FROM event WHERE kind = 'STANDARD_HR_CONTACT' AND payloadJSON = (SELECT p.payloadJSON FROM event p " +
+        "WHERE p.deviceId = event.deviceId AND p.kind = event.kind AND p.ts < event.ts ORDER BY p.ts DESC LIMIT 1)"
+
 internal const val PROMOTE_WHOOP4_HISTORY_SQL =
     "UPDATE rrInterval SET srcChannel = 8, ord = :ord " +
     "WHERE deviceId = :deviceId AND ts = :ts AND rrMs = :rrMs AND seq = :seq AND srcChannel IS NULL"
@@ -816,6 +824,9 @@ interface WhoopDao : DeviceRegistryDao {
     /** #2371: mark the WHOOP 5 500 ms fill beats in one device's window ([WHOOP5_RR_FILL_FLAG_SQL]). */
     @Query(WHOOP5_RR_FILL_FLAG_SQL)
     suspend fun flagWhoop5RrFill(deviceId: String, fromTs: Long, toTs: Long)
+
+    @Query(DROP_REPEATED_CONTACT_SQL)
+    suspend fun dropRepeatedContacts(): Int
 
     @Query(
         "SELECT * FROM event WHERE deviceId = :deviceId AND ts >= :from AND ts <= :to " +

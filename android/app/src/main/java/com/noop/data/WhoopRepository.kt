@@ -1610,6 +1610,9 @@ class WhoopRepository(
     suspend fun events(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT) =
         dao.events(deviceId, from, to, limit)
 
+    /** Removes the repeats older builds stored ([DROP_REPEATED_CONTACT_SQL]); returns how many. */
+    suspend fun dropRepeatedContacts(): Int = StreamEditJournal.removing { dao.dropRepeatedContacts() }
+
     /** Standard-BLE contact readings only; legacy HR rows have no companion event and stay absent. */
     suspend fun standardHrContacts(
         deviceId: String,

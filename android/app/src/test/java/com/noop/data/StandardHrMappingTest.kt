@@ -1,6 +1,7 @@
 package com.noop.data
 
 import com.noop.protocol.StandardHrContact
+import java.sql.DriverManager
 import org.json.JSONException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -81,6 +82,28 @@ class StandardHrMappingTest {
         }
         // 1500 readings — a full session — become three rows: the opening state and two transitions.
         assertEquals(3, recorded)
+    }
+
+    /** The clean-up of what older builds stored keeps each change, per device, and touches no other event. */
+    @Test
+    fun `dropping repeats leaves only the changes`() {
+        DriverManager.getConnection("jdbc:sqlite::memory:").use { db ->
+            db.createStatement().use { s ->
+                s.execute("CREATE TABLE event(deviceId TEXT, ts INTEGER, kind TEXT, payloadJSON TEXT, PRIMARY KEY(deviceId, ts, kind))")
+                val contact = StandardHrMapping.CONTACT_EVENT_KIND
+                listOf("a|1|$contact|on", "a|2|$contact|on", "a|3|$contact|off", "a|4|$contact|off", "a|5|$contact|on",
+                    "b|2|$contact|on", "b|3|$contact|on", "a|2|TAP|x", "a|3|TAP|x").forEach {
+                    val (d, t, k, p) = it.split("|")
+                    s.execute("INSERT INTO event VALUES('$d', $t, '$k', '$p')")
+                }
+                assertEquals(3, s.executeUpdate(DROP_REPEATED_CONTACT_SQL))
+                val left = s.executeQuery("SELECT deviceId || ts || kind FROM event ORDER BY kind, deviceId, ts")
+                assertEquals(
+                    listOf("a1$contact", "a3$contact", "a5$contact", "b2$contact", "a2TAP", "a3TAP"),
+                    generateSequence { if (left.next()) left.getString(1) else null }.toList(),
+                )
+            }
+        }
     }
 
     @Test

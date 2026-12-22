@@ -1228,6 +1228,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     NoopPrefs.setTsHealPending(appContext, false)
                 }
             }.onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
+            // Every launch, not once: restoring an older backup brings the repeats back. A clean table costs one scan.
+            runCatching {
+                val dropped = repository.dropRepeatedContacts()
+                if (dropped > 0) ble.externalLog("Dropped $dropped repeated contact row(s).")
+            }.onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
             // One-shot shared Effort and sleep-wear repair: recompute strain from source across the FULL
             // history and replay pre-fix sleep once. Either pending flag triggers one pass; both flags
             // are set only after persistence returns. Cached-only days are preserved, changing Effort's

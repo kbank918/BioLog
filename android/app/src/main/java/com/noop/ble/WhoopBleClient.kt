@@ -3673,6 +3673,9 @@ class WhoopBleClient(
     private val stdRr = ArrayList<RrRow>()
     private val stdContact = ArrayList<EventEntry>()
 
+    /** Last contact state buffered for [deviceId]; guarded by [collectorLock]. See [StandardHrMapping.shouldRecordContact]. */
+    private var lastStdContact: StandardHrContact? = null
+
     // --- Offload frame drain (preserves START/data/END arrival order; port of routeBackfillFrame) ---
 
     /** Ordered queue + generation-safe owner for the serial Backfiller drain. */
@@ -4260,6 +4263,7 @@ class WhoopBleClient(
      */
     fun setActiveDeviceId(id: String) {
         if (id.isEmpty()) return
+        synchronized(collectorLock) { if (id != deviceId) lastStdContact = null }
         deviceId = id
         backfiller.deviceId = id
     }
@@ -10818,7 +10822,10 @@ class WhoopBleClient(
                 else -> null
             }
             for (r in rr) if (r in 250..3000) stdRr.add(RrRow(ts, r, source))
-            stdContact.add(StandardHrMapping.contactEvent(ts, contact))
+            if (StandardHrMapping.shouldRecordContact(lastStdContact, contact)) {
+                lastStdContact = contact
+                stdContact.add(StandardHrMapping.contactEvent(ts, contact))
+            }
             standardHrBufferReachedFlushThreshold(stdHr.size, stdRr.size, stdContact.size)
         }
         if (shouldFlush) ioScope.launch { flushStandardHr() }
