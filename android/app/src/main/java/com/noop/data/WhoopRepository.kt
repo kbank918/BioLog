@@ -1986,6 +1986,11 @@ class WhoopRepository(
     /** All cached daily metrics for a device, oldest first. Feeds com.noop.analytics.IllnessWatch. */
     suspend fun days(deviceId: String): List<DailyMetric> = dao.days(deviceId)
 
+    /** Imported daily rows for [deviceId] AND the canonical "my-whoop" the WHOOP export is stored under,
+     *  oldest first. A paired strap has its own id, so reading that id alone misses the whole import. */
+    suspend fun importedDays(deviceId: String): List<DailyMetric> =
+        unionByDay(importedSourceIds(deviceId).map { dao.days(it) }).sortedBy { it.day }
+
     /** Scalar COUNT twin of [days] for count badges. */
     suspend fun daysCount(deviceId: String): Int = dao.daysCount(deviceId)
 
@@ -2134,7 +2139,7 @@ class WhoopRepository(
      * over computed across buckets ([mergeDaily]).
      */
     suspend fun daysMerged(deviceId: String): List<DailyMetric> {
-        val imported = unionByDay(importedSourceIds(deviceId).map { dao.days(it) })
+        val imported = importedDays(deviceId)
         val computed = unionByDay(computedSourceIds(deviceId).map { dao.days(it) })
         val activityFile = dao.days(ACTIVITY_FILE_SOURCE)
         // H5 (#509): days the user hand-edited the sleep of (the edit lives under the computed source); on

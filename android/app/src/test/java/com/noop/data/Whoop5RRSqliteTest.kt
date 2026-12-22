@@ -103,7 +103,8 @@ class Whoop5RRSqliteTest {
                     Unit
                 }
                 "scoreInputSource" -> provenance[Triple(args[0] as String, args[1] as String, args[2] as String)]?.sourceId
-                "upsertMetricSeries", "upsertMetricSeriesWithProvenance", "deleteWorkoutsBySport" -> Unit
+                "upsertMetricSeries", "upsertMetricSeriesWithProvenance", "deleteWorkoutsBySport",
+                "updateSessionMotion", "updateSessionSleepState" -> Unit
                 "sessionSleepStateJson" -> null
                 "appleDaily", "workouts", "dismissedSleeps" -> emptyList<Any>()
                 "insertRr" -> (args[0] as List<*>).map { value ->
@@ -450,6 +451,33 @@ class Whoop5RRSqliteTest {
         assertFalse(repo.legacyWhoop5RrWithheld(id, 100, 149))
         registry("5.0 MG", brand = "Oura")
         assertFalse(repo.legacyWhoop5RrWithheld(id, 100, 149))
+    }
+
+    @Test fun firstStrapNightIsScoredAgainstTheImportedWhoopHistory() = runBlocking {
+        val strap = "whoop-new"
+        registry("5.0 MG", owner = strap)
+        activate(strap)
+        val noon = 1_780_272_000L
+        val offset = java.util.TimeZone.getDefault().getOffset(noon * 1000L) / 1000L
+        val midnight = noon - Math.floorMod(noon + offset, 86_400L)
+        val now = midnight + 12 * 3_600L
+        val wake = midnight + 7 * 3_600L
+        val asleep = midnight until wake
+        seedBaseline(AnalyticsEngine.dayString(midnight, offset)) // the export, stored under "my-whoop"
+        // One restless hour each side of a still, slow-hearted night.
+        val worn = (midnight - 3_600L) until (wake + 3_600L)
+        gravity += worn.map { GravitySample(strap, it, if (it in asleep) 0.0 else (it % 2).toDouble(), 0.0, 1.0) }
+        repo.insert(StreamBatch(
+            hr = worn.map { HrRow(it, if (it in asleep) 60 else 95) },
+            rr = asleep.map { RrRow(it, if (it % 2L == 0L) 980 else 1020, RrSourceChannel.WHOOP5_HISTORICAL) },
+        ), strap)
+        val registry = DeviceRegistry(dao, object : DeviceRegistry.Transactor {
+            override suspend fun <R> run(block: suspend () -> R): R = block()
+        })
+        val scored = IntelligenceEngine.analyzeRecent(repo, maxDays = 1, importedDeviceId = strap,
+            nowSeconds = now, ownerSource = RegistryDayOwnerSource(registry), dayCycleMode = DayCycleMode.MIDNIGHT).single()
+        assertNotNull(scored.hrv)
+        assertNotNull("the first night after switching must not restart calibration", scored.recovery)
     }
 
     @Test fun actualNightlyScorerGuardsCanonicalHistoryAfterRePairing() = runBlocking {

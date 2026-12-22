@@ -42,6 +42,20 @@ class V5HealthSignalsTest {
     }
 
     @Test
+    fun `imported absolute skin temperatures never judge a strap deviation`() {
+        val imported = (0L until 27L).map { day(it, restingHr = 55, hrv = 50.0, skinTemp = 33.0 + it % 3 * 0.1) }
+        val hot = day(27, restingHr = 55, hrv = 50.0, skinTemp = 33.9)
+        fun tempDistance(d: DailyMetric) =
+            V5HealthSignals.evaluate(days = imported + d, cycleOptedIn = false).illnessDistance
+
+        assertTrue("same kind still compares", tempDistance(hot)!!.distance > 3)
+        assertTrue((tempDistance(day(27, restingHr = 55, hrv = 50.0, skinTemp = 0.1))?.distance ?: 0.0) < 1)
+        // An import-only day used to read "skin temp +33.9°C" as a fever flag.
+        val low = day(27, restingHr = 70, hrv = 50.0, skinTemp = 33.1)
+        assertEquals(null, IllnessWatch.evaluate(imported.dropLast(1) + low.copy(day = "2026-01-27") + low))
+    }
+
+    @Test
     fun `fourteen nights for one illness signal are trusted`() {
         val history = (0L until 14L).map { offset ->
             day(offset, restingHr = 54 + (offset % 3L).toInt())

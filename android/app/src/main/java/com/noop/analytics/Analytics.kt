@@ -141,8 +141,8 @@ object IllnessWatch {
         }
 
         run {
-            val r = rm { it.skinTempDevC }
-            val current = latest.skinTempDevC
+            val r = rm { VitalBands.skinTempDeviation(it.skinTempDevC) }
+            val current = VitalBands.skinTempDeviation(latest.skinTempDevC)
             if (r != null && current != null && r >= 0.6 && current >= 0.6) {
                 flags.add("skin temp +${formatOneDp(current)}°C")
             }

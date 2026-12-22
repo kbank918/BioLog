@@ -729,7 +729,7 @@ object IntelligenceEngine {
         // (SleepStager + AnalyticsEngine), so we harvest them to SEED the baseline and
         // re-score in pass 2. Collected oldest-first to match foldHistory's replay order.
         // foldHistory winsorizes outliers. days() is oldest-first (Swift ascending).
-        val hist = repo.days(importedDeviceId)
+        val hist = repo.importedDays(importedDeviceId)
         // CAPTURE-B: per-day resolved read owner + HR-row count, captured in pass 1, consumed by pass 2's
         // universal dayOwner emit (which reuses the SAME importedWhoopDays / appleHealthDays sets pass 2
         // builds for daySourceToken, so there is no extra read). Only populated when the universal sink is
@@ -788,7 +788,7 @@ object IntelligenceEngine {
         // below stays on the overnight-band bonus. The same value threads into both seams so analytics and
         // the Sleep tab resolve to the identical block. Mirrors Swift. (#547)
         val (habitualMidsleepSec, nightlyHours, needFor) = computeHabitualSleep(
-            repo, importedDeviceId, computedId,
+            repo, importedDeviceId,
             nowLocalMidnight - maxDays * SECONDS_PER_DAY - StreamReadCap.LOOKBACK_SECONDS, nowSeconds,
             finishedBefore = nowLocalMidnight, offsetSec = tzOffsetSeconds,
         )
@@ -1614,7 +1614,7 @@ object IntelligenceEngine {
         // re-labelled rows (both under [importedDeviceId]); apple-health / health-connect carry Health
         // imports , a detected bout overlapping ANY of them is skipped below.
         val windowStart = nowSeconds - maxDays.toLong() * SECONDS_PER_DAY - StreamReadCap.LOOKBACK_SECONDS
-        val realWorkouts = repo.workouts(importedDeviceId, windowStart, nowSeconds) +
+        val realWorkouts = repo.workoutsUnion(importedDeviceId, windowStart, nowSeconds) +
             repo.workouts("apple-health", windowStart, nowSeconds) +
             repo.workouts("health-connect", windowStart, nowSeconds)
 
@@ -2588,14 +2588,16 @@ object IntelligenceEngine {
     private suspend fun computeHabitualSleep(
         repo: WhoopRepository,
         importedId: String,
-        computedId: String,
         windowStart: Long,
         windowEnd: Long,
         finishedBefore: Long,
         offsetSec: Long,
     ): Triple<Long?, List<Double>, (Double) -> WhoopSleepModel.NeedHours> {
-        val imported = repo.sleepSessionsForDevice(importedId, windowStart, windowEnd, 4000)
-        val computed = repo.sleepSessionsForDevice(computedId, windowStart, windowEnd, 4000)
+        // Both ids: the WHOOP export sits under "my-whoop", a paired strap's nights under its own id.
+        val imported = repo.importedSourceIds(importedId)
+            .flatMap { repo.sleepSessionsForDevice(it, windowStart, windowEnd, 4000) }
+        val computed = repo.computedSourceIds(importedId)
+            .flatMap { repo.sleepSessionsForDevice(it, windowStart, windowEnd, 4000) }
         // #899: collapse overlapping timebase-shifted duplicates BEFORE the learner sees the history.
         // A stale re-banked copy of a night lands on a DIFFERENT day key, so the per-day longest-block
         // de-dup below never caught it and the learned midsleep drifted toward the stale timing, which

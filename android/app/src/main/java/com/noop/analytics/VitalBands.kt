@@ -84,6 +84,9 @@ object VitalBands {
      *  real deviation reaches ±20 °C. */
     fun isAbsoluteSkinTemp(v: Double): Boolean = v >= 20.0
 
+    /** The ±°C deviation of [v], or null for an imported absolute temperature. */
+    fun skinTempDeviation(v: Double?): Double? = v?.takeUnless(::isAbsoluteSkinTemp)
+
     /** Keep only history entries of the SAME kind (absolute vs deviation) as the displayed
      *  [value]; entries of the other kind become null (missing nights) so the baseline isn't
      *  folded across two incompatible scales. */

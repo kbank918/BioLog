@@ -77,10 +77,14 @@ object V5HealthSignals {
         val nights = ArrayList<CyclePhaseEngine.Night>(days.size)
         for ((i, d) in days.withIndex()) {
             val window = days.subList(maxOf(0, i - BASELINE_WINDOW), i)
+            // A WHOOP import stores absolute °C, the strap a deviation: compare a night with its own kind only.
+            val absolute = d.skinTempDevC?.let(VitalBands::isAbsoluteSkinTemp)
             nights.add(
                 CyclePhaseEngine.Night(
                     day = d.day,
-                    tempZ = zAgainst(d.skinTempDevC, window) { it.skinTempDevC },
+                    tempZ = zAgainst(d.skinTempDevC, window) { n ->
+                        n.skinTempDevC?.takeIf { VitalBands.isAbsoluteSkinTemp(it) == absolute }
+                    },
                     rhrZ = zAgainst(d.restingHr?.toDouble(), window) { it.restingHr?.toDouble() },
                     hrvZ = zAgainst(d.avgHrv, window) { it.avgHrv },
                 )

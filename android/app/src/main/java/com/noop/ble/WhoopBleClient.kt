@@ -4809,7 +4809,7 @@ class WhoopBleClient(
                 // Honest resting band: the newest daily metric's resting HR, or null (the engine then
                 // leans on motion alone at lower confidence — it never fabricates a band).
                 val restingHr = runCatching {
-                    repository.days(deviceId).mapNotNull { it.restingHr }.lastOrNull()
+                    repository.daysMerged(deviceId).mapNotNull { it.restingHr }.lastOrNull()
                 }.getOrNull()
 
                 // High-water mark: never surface a nap whose window ended before nap detection first ran

@@ -451,7 +451,7 @@ class AiCoach(
         // Additional vitals when present (#124, the coach used to see only recovery/strain/sleep/HRV/RHR).
         sb.append("  SpO₂ ${avgInt(last30) { it.spo2Pct }}%, ")
         sb.append("respiration ${avg1(last30) { it.respRateBpm }}/min, ")
-        sb.append("skin-temp deviation ${avg1(last30) { it.skinTempDevC }}°C, ")
+        sb.append("skin-temp deviation ${avg1(last30) { com.noop.analytics.VitalBands.skinTempDeviation(it.skinTempDevC) }}°C, ")
         sb.append("steps ${avgInt(last30) { d -> d.steps?.toDouble() }}/day, ")
         sb.append("active energy ${avgInt(last30) { it.activeKcalEst }}kcal/day\n")
 
