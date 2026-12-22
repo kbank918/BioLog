@@ -13,16 +13,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,6 +41,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.noop.R
 
@@ -79,8 +89,7 @@ internal fun SettingsDisclosureGroup(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = NoopType.title2, color = Palette.textPrimary)
-                Text(subtitle, style = NoopType.subhead, color = Palette.textSecondary)
+                TitleWithInfo(title, info = subtitle, style = NoopType.title2)
             }
             Icon(
                 Icons.Filled.KeyboardArrowDown,
@@ -117,12 +126,62 @@ internal fun SettingsCard(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Icon(icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(18.dp))
-                    Text(title, style = NoopType.title2, color = Palette.textPrimary)
+                    TitleWithInfo(title, info = blurb, style = NoopType.title2)
                 }
             }
-            Text(blurb, style = NoopType.subhead, color = Palette.textSecondary)
             content()
         }
+    }
+}
+
+// MARK: - Explanation behind an "i"
+
+/** Small "i" that opens [text] in a dialog, so option lists stay short. Warnings and live status stay on screen. */
+@Composable
+internal fun InfoButton(title: String, text: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    IconButton(onClick = { open = true }, modifier = Modifier.size(44.dp)) {
+        Icon(
+            Icons.Outlined.Info,
+            contentDescription = uiString(R.string.option_info_about, title),
+            tint = Palette.textTertiary,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            containerColor = Palette.surfaceOverlay,
+            title = { Text(title, style = NoopType.title2, color = Palette.textPrimary) },
+            text = {
+                Text(
+                    text,
+                    style = NoopType.body,
+                    color = Palette.textSecondary,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { open = false }) {
+                    Text(uiString(R.string.l10n_components_close_bbfa773e), style = NoopType.body, color = Palette.accent)
+                }
+            },
+        )
+    }
+}
+
+/** An option or card title with its explanation behind an [InfoButton]. */
+@Composable
+internal fun TitleWithInfo(
+    title: String,
+    info: String?,
+    modifier: Modifier = Modifier,
+    style: TextStyle = NoopType.subhead,
+    color: Color = Palette.textPrimary,
+) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = style, color = color, modifier = Modifier.weight(1f, fill = false))
+        if (info != null) InfoButton(title, info)
     }
 }
 
@@ -145,10 +204,7 @@ internal fun SettingsToggleRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = NoopType.subhead, color = Palette.textPrimary)
-            Text(detail, style = NoopType.footnote, color = Palette.textTertiary)
-        }
+        TitleWithInfo(title, info = detail, modifier = Modifier.weight(1f))
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
@@ -172,12 +228,11 @@ internal fun SettingsToggleRow(
  * full row width and the label gets whatever is left. A control that wants the whole width (e.g. a
  * full-sentence helper text stacked under a stepper) starves the label to ~0 width, where it wraps one
  * character per line — rendering blank while inflating the row into a screen of dead space. Put
- * sentence-length copy in a sibling `Text` BELOW the row instead (see the Step-calibration and Waist
- * rows in SettingsScreen); a SHORT right-aligned sub-value under the control (e.g. "Auto · 173 bpm") is
+ * sentence-length copy in [info] instead; a SHORT right-aligned sub-value under the control (e.g. "Auto · 173 bpm") is
  * fine.
  */
 @Composable
-internal fun SettingsFormRow(label: String, control: @Composable () -> Unit) {
+internal fun SettingsFormRow(label: String, info: String? = null, control: @Composable () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -186,12 +241,7 @@ internal fun SettingsFormRow(label: String, control: @Composable () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            label,
-            style = NoopType.body,
-            color = Palette.textPrimary,
-            modifier = Modifier.weight(1f),
-        )
+        TitleWithInfo(label, info = info, style = NoopType.body, modifier = Modifier.weight(1f))
         control()
     }
 }

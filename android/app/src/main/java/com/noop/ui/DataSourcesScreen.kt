@@ -532,11 +532,9 @@ fun DataSourcesScreen(vm: AppViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(uiString(R.string.l10n_data_sources_screen_auto_sync_periodically_5f3041e8), style = NoopType.subhead, color = Palette.textPrimary)
-                        Text(
-                            uiString(R.string.l10n_data_sources_screen_re_pull_new_health_connect_data_3e9c3914),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
+                        TitleWithInfo(
+                            uiString(R.string.l10n_data_sources_screen_auto_sync_periodically_5f3041e8),
+                            info = uiString(R.string.l10n_data_sources_screen_re_pull_new_health_connect_data_3e9c3914),
                         )
                     }
                     Switch(
@@ -590,11 +588,9 @@ fun DataSourcesScreen(vm: AppViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(uiString(R.string.l10n_data_sources_screen_share_back_to_health_connect_1d578f4a), style = NoopType.subhead, color = Palette.textPrimary)
-                        Text(
-                            uiString(R.string.l10n_data_sources_screen_write_the_metrics_noop_computes_from_439940c2),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
+                        TitleWithInfo(
+                            uiString(R.string.l10n_data_sources_screen_share_back_to_health_connect_1d578f4a),
+                            info = uiString(R.string.l10n_data_sources_screen_write_the_metrics_noop_computes_from_439940c2),
                         )
                     }
                     Switch(
@@ -836,11 +832,9 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(uiString(R.string.l10n_data_sources_screen_broadcast_hr_from_this_phone_10e5605c), style = NoopType.subhead, color = Palette.textPrimary)
-                    Text(
-                        uiString(R.string.l10n_data_sources_screen_acts_as_a_standard_bluetooth_heart_f8d13439),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                    TitleWithInfo(
+                        uiString(R.string.l10n_data_sources_screen_broadcast_hr_from_this_phone_10e5605c),
+                        info = uiString(R.string.l10n_data_sources_screen_acts_as_a_standard_bluetooth_heart_f8d13439),
                     )
                 }
                 Switch(
@@ -920,11 +914,9 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(strapBroadcastTitle, style = NoopType.subhead, color = Palette.textPrimary)
-                    Text(
-                        strapBroadcastDescription,
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                    TitleWithInfo(
+                        strapBroadcastTitle,
+                        info = strapBroadcastDescription,
                     )
                 }
                 Switch(
@@ -1030,9 +1022,8 @@ private fun SourceCard(
                         modifier = Modifier.size(16.dp),
                     )
                 }
-                Text(title, style = NoopType.headline, color = Palette.textPrimary)
+                TitleWithInfo(title, info = subtitle, style = NoopType.headline)
             }
-            Text(subtitle, style = NoopType.subhead, color = Palette.textSecondary)
             content()
         }
     }

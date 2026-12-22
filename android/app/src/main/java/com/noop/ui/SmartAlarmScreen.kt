@@ -170,8 +170,11 @@ fun SmartAlarmScreen(vm: AppViewModel) {
                 RowDividerLocal()
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(uiString(R.string.l10n_smart_alarm_screen_wake_me_no_earlier_than_67411622), style = NoopType.body, color = Palette.textPrimary)
-                        Text(uiString(R.string.l10n_smart_alarm_screen_the_earliest_noop_will_wake_you_b641a2d4), style = NoopType.footnote, color = Palette.textTertiary)
+                        TitleWithInfo(
+                            uiString(R.string.l10n_smart_alarm_screen_wake_me_no_earlier_than_67411622),
+                            info = uiString(R.string.l10n_smart_alarm_screen_the_earliest_noop_will_wake_you_b641a2d4),
+                            style = NoopType.body,
+                        )
                     }
                     Spacer(Modifier.width(16.dp))
                     TimeChip(
@@ -184,10 +187,10 @@ fun SmartAlarmScreen(vm: AppViewModel) {
                 RowDividerLocal()
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(uiString(R.string.l10n_smart_alarm_screen_window_length_46179fcb), style = NoopType.body, color = Palette.textPrimary)
-                        Text(
-                            uiString(R.string.l10n_smart_alarm_screen_the_guaranteed_alarm_fires_this_long_b0c51052),
-                            style = NoopType.footnote, color = Palette.textTertiary,
+                        TitleWithInfo(
+                            uiString(R.string.l10n_smart_alarm_screen_window_length_46179fcb),
+                            info = uiString(R.string.l10n_smart_alarm_screen_the_guaranteed_alarm_fires_this_long_b0c51052),
+                            style = NoopType.body,
                         )
                     }
                     Spacer(Modifier.width(16.dp))
@@ -229,16 +232,17 @@ fun SmartAlarmScreen(vm: AppViewModel) {
             ToggleRowLocal(
                 label = uiString(R.string.l10n_smart_alarm_screen_buzz_strapname_813772f4, strapName),
                 help = when {
-                    // Finding 1: a 5/MG strap alarm is only sent with Protocol probes on, and it is experimental.
-                    liveState.whoop5Detected && !PuffinExperiment.from(context).isEnabled ->
-                        uiString(R.string.l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae)
-                    liveState.whoop5Detected && bonded ->
+                    liveState.whoop5Detected ->
                         "Also arms your WHOOP 5/MG to buzz at your earliest wake time, using an experimental 5/MG command. Strap wakes have been reported on 5.0 and MG but are not guaranteed, so keep the phone alarm as your backup."
                     bonded ->
                         "Also arms your $strapName to buzz at your earliest wake time, so the strap wakes you first and the phone alarm is the guaranteed backup."
                     else ->
                         "Connect your strap to use this. It arms the strap to buzz at your earliest wake time as a gentler first wake-up."
                 },
+                // Finding 1: a 5/MG strap alarm is only sent with Protocol probes on, and it is experimental.
+                warning = if (liveState.whoop5Detected && !PuffinExperiment.from(context).isEnabled) {
+                    uiString(R.string.l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae)
+                } else null,
                 checked = buzzWhoop4,
                 onChange = { vm.setBuzzWhoop4Enabled(it) },
             )
@@ -301,8 +305,23 @@ private fun StrapAlarmCard(vm: AppViewModel) {
             if (smartAlarm) {
                 RowDividerLocal()
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(uiString(R.string.l10n_smart_alarm_screen_wake_at_49089991), style = NoopType.body, color = Palette.textPrimary)
-                    Spacer(Modifier.weight(1f))
+                    TitleWithInfo(
+                        uiString(R.string.l10n_smart_alarm_screen_wake_at_49089991),
+                        info = when {
+                            // Not armed: the card says why, in plain sight, below.
+                            !live.bonded || (live.whoop5Detected && !protocolProbesOn) -> null
+                            // 5/MG with Protocol probes ON: the rev-4 command arms the strap. One wake was
+                            // captured on an MG (#864) and one reported on a 5.0 without a log (#2464);
+                            // neither repeated, so the copy simplifies both to "reported" and promises none.
+                            // Byte-identical wording to the Swift SmartAlarmView twin.
+                            live.whoop5Detected -> uiString(R.string.smart_alarm_5mg_armed_experimental)
+                            // Truth-sync (#535): confirmed buzzing on a real WHOOP 4.0; byte-identical
+                            // wording to the Swift SmartAlarmView.
+                            else -> "Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or BioLog is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture + on-device test, #535). Keep a backup alarm for anything you truly can't miss."
+                        },
+                        style = NoopType.body,
+                        modifier = Modifier.weight(1f),
+                    )
                     TimeChip(
                         minutes = alarmMinutes,
                         accessibilityLabel = "Strap alarm wake time",
@@ -322,49 +341,32 @@ private fun StrapAlarmCard(vm: AppViewModel) {
                     overrides = alarmDayOverrides,
                     onSetOverride = { dow, minutes -> vm.setSmartAlarmDayOverride(dow, minutes) },
                 )
-                RowDividerLocal()
                 if (live.whoop5Detected && !protocolProbesOn) {
+                    RowDividerLocal()
                     Text(
                         uiString(R.string.l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae),
                         style = NoopType.footnote, color = Palette.statusWarning,
                     )
-                } else if (live.whoop5Detected) {
-                    // 5/MG with Protocol probes ON: the rev-4 command arms the strap. One wake was
-                    // captured on an MG (#864) and one reported on a 5.0 without a log (#2464);
-                    // neither repeated, so the copy simplifies both to "reported" and promises none.
-                    // Byte-identical wording to the Swift SmartAlarmView twin.
+                } else if (!live.bonded) {
+                    RowDividerLocal()
                     Text(
-                        if (live.bonded)
-                            uiString(R.string.smart_alarm_5mg_armed_experimental)
-                        else
-                            "Connect your strap to arm this; it's set on the strap's own firmware alarm. Confirmed working on WHOOP 4.0; still experimental on 5.0 and MG. Keep a backup alarm for anything you truly can't miss.",
+                        "Connect your strap to arm this; it's set on the strap's own firmware alarm. Confirmed working on WHOOP 4.0; still experimental on 5.0 and MG. Keep a backup alarm for anything you truly can't miss.",
                         style = NoopType.footnote, color = Palette.textTertiary,
                     )
-                } else {
-                    Text(
-                        if (live.bonded)
-                            // Truth-sync (#535): confirmed buzzing on a real WHOOP 4.0; byte-identical
-                            // wording to the Swift SmartAlarmView.
-                            "Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or BioLog is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture + on-device test, #535). Keep a backup alarm for anything you truly can't miss."
-                        else
-                            "Connect your strap to arm this; it's set on the strap's own firmware alarm. Confirmed working on WHOOP 4.0; still experimental on 5.0 and MG. Keep a backup alarm for anything you truly can't miss.",
-                        style = NoopType.footnote, color = Palette.textTertiary,
-                    )
+                } else if (!live.whoop5Detected) {
                     // #1706: ask the strap what it actually has stored. The readback was previously only
                     // reachable by ARMING, so anyone whose alarm is off could not produce the evidence
                     // that explains a wrong reported time. 4.0 only — the 5/MG readback is not decoded.
-                    if (live.bonded) {
-                        RowDividerLocal()
+                    RowDividerLocal()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         NoopButton(
                             text = uiString(R.string.smart_alarm_check_strap_alarm),
                             kind = NoopButtonKind.Secondary,
                             fullWidth = true,
+                            modifier = Modifier.weight(1f),
                             onClick = { vm.ble.getStrapAlarm() },
                         )
-                        Text(
-                            uiString(R.string.smart_alarm_check_strap_alarm_help),
-                            style = NoopType.footnote, color = Palette.textTertiary,
-                        )
+                        InfoButton(uiString(R.string.smart_alarm_check_strap_alarm), uiString(R.string.smart_alarm_check_strap_alarm_help))
                     }
                 }
             }
@@ -536,16 +538,13 @@ private fun ExplanationCard() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Bedtime, contentDescription = null, tint = Palette.accent)
                 Spacer(Modifier.width(10.dp))
-                Text(uiString(R.string.l10n_smart_alarm_screen_how_the_smart_wake_works_8cf34930), style = NoopType.headline, color = Palette.textPrimary)
+                TitleWithInfo(
+                    uiString(R.string.l10n_smart_alarm_screen_how_the_smart_wake_works_8cf34930),
+                    info = uiString(R.string.l10n_smart_alarm_screen_while_you_re_inside_the_window_8700ca3b) + "\n\n" +
+                        uiString(R.string.l10n_smart_alarm_screen_this_is_a_coarse_cue_from_d6bbabe7),
+                    style = NoopType.headline,
+                )
             }
-            Text(
-                uiString(R.string.l10n_smart_alarm_screen_while_you_re_inside_the_window_8700ca3b),
-                style = NoopType.footnote, color = Palette.textSecondary,
-            )
-            Text(
-                uiString(R.string.l10n_smart_alarm_screen_this_is_a_coarse_cue_from_d6bbabe7),
-                style = NoopType.footnote, color = Palette.textTertiary,
-            )
         }
     }
 }
@@ -567,11 +566,18 @@ private fun WindowStepper(windowMinutes: Int, onChange: (Int) -> Unit) {
 // MARK: - Local toggle / divider (mirror the AutomationsScreen idiom, kept local to this lane's file)
 
 @Composable
-private fun ToggleRowLocal(label: String, help: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun ToggleRowLocal(
+    label: String,
+    help: String,
+    checked: Boolean,
+    /** Stays on screen: something that stops this alarm from working right now. */
+    warning: String? = null,
+    onChange: (Boolean) -> Unit,
+) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = NoopType.body, color = Palette.textPrimary)
-            Text(help, style = NoopType.footnote, color = Palette.textTertiary)
+            TitleWithInfo(label, info = help, style = NoopType.body)
+            if (warning != null) Text(warning, style = NoopType.footnote, color = Palette.statusWarning)
         }
         Spacer(Modifier.width(16.dp))
         Switch(

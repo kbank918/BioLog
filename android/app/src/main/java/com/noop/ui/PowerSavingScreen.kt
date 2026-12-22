@@ -60,11 +60,9 @@ fun PowerSavingScreen(vm: AppViewModel) {
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.power_saving_mode), style = NoopType.subhead, color = Palette.textPrimary)
-                Text(
-                    stringResource(R.string.power_saving_mode_desc),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
+                TitleWithInfo(
+                    stringResource(R.string.power_saving_mode),
+                    info = stringResource(R.string.power_saving_mode_desc),
                 )
             }
             Switch(
@@ -117,11 +115,9 @@ fun PowerSavingScreen(vm: AppViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.power_saving_hrv_pause), style = NoopType.subhead, color = Palette.textPrimary)
-                    Text(
-                        stringResource(R.string.power_saving_hrv_pause_desc),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                    TitleWithInfo(
+                        stringResource(R.string.power_saving_hrv_pause),
+                        info = stringResource(R.string.power_saving_hrv_pause_desc),
                     )
                 }
                 Switch(
@@ -147,11 +143,9 @@ fun PowerSavingScreen(vm: AppViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.power_saving_low_refresh), style = NoopType.subhead, color = Palette.textPrimary)
-                    Text(
-                        stringResource(R.string.power_saving_low_refresh_desc),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                    TitleWithInfo(
+                        stringResource(R.string.power_saving_low_refresh),
+                        info = stringResource(R.string.power_saving_low_refresh_desc),
                     )
                 }
                 Switch(

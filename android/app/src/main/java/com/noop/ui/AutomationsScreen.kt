@@ -523,10 +523,9 @@ private fun SettingsSection(
                         tint = if (active) Palette.accent else Palette.textSecondary,
                     )
                     Spacer(Modifier.width(10.dp))
-                    Text(title, style = NoopType.title2, color = Palette.textPrimary)
+                    TitleWithInfo(title, info = blurb, style = NoopType.title2)
                 }
             }
-            Text(blurb, style = NoopType.subhead, color = Palette.textSecondary)
             content()
         }
     }
@@ -584,8 +583,7 @@ private fun ToggleRow(
 ) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = NoopType.body, color = Palette.textPrimary)
-            Text(help, style = NoopType.footnote, color = Palette.textTertiary)
+            TitleWithInfo(label, info = help, style = NoopType.body)
         }
         Spacer(Modifier.width(16.dp))
         Switch(
@@ -700,8 +698,7 @@ private fun StepperRow(
 ) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = NoopType.body, color = Palette.textPrimary)
-            Text(help, style = NoopType.footnote, color = Palette.textTertiary)
+            TitleWithInfo(label, info = help, style = NoopType.body)
         }
         Spacer(Modifier.width(12.dp))
         StepButton(Icons.Filled.Remove, "Decrease $label", enabled = value > range.first) {

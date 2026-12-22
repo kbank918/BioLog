@@ -512,8 +512,7 @@ private fun DeveloperToggleRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = NoopType.subhead, color = Palette.textPrimary)
-            Text(detail, style = NoopType.caption, color = Palette.textSecondary)
+            TitleWithInfo(title, info = detail)
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
@@ -637,21 +636,27 @@ private fun TestModeRow(
         }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(mode.title, style = NoopType.body, color = Palette.textPrimary)
-                Text(
-                    TestCentreLayout.statusText(mode, on, elapsed, capturedUnits),
-                    style = NoopType.footnote,
-                    color = Palette.textSecondary,
-                )
-            }
+            TitleWithInfo(mode.title, info = mode.blurb, style = NoopType.body, modifier = Modifier.weight(1f))
             Switch(
                 checked = on,
                 onCheckedChange = { on = it; onToggle(it) },
                 colors = settingsSwitchColors(),
             )
         }
-        Text(mode.blurb, style = NoopType.footnote, color = Palette.textTertiary)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                TestCentreLayout.statusText(mode, on, elapsed, capturedUnits),
+                style = NoopType.footnote,
+                color = Palette.textSecondary,
+                modifier = Modifier.weight(1f),
+            )
+            // "Share", not "Report", to match the strap-log button below and the preview sheet this
+            // opens, whose own copy already reads "Nothing leaves this phone until you tap Share".
+            // Reuses the Share string this screen already carries, so no new copy and no new locales.
+            TextButton(onClick = onReport) {
+                Text(uiString(R.string.l10n_test_centre_screen_share_09ca55ca), color = Palette.accent, style = NoopType.body)
+            }
+        }
         if (on) {
             TestCentreLiveReadoutPanel(
                 mode = mode,
@@ -662,15 +667,6 @@ private fun TestModeRow(
                 activeStrapId = activeStrapId,
                 vm = vm,
             )
-        }
-        Row {
-            Spacer(Modifier.weight(1f))
-            // "Share", not "Report", to match the strap-log button below and the preview sheet this
-            // opens, whose own copy already reads "Nothing leaves this phone until you tap Share".
-            // Reuses the Share string this screen already carries, so no new copy and no new locales.
-            TextButton(onClick = onReport) {
-                Text(uiString(R.string.l10n_test_centre_screen_share_09ca55ca), color = Palette.accent, style = NoopType.body)
-            }
         }
     }
 }
@@ -878,11 +874,9 @@ private fun DiagnosticToolsCard(vm: AppViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(uiString(R.string.l10n_test_centre_screen_debug_logging_daaa7d74), style = NoopType.subhead, color = Palette.textPrimary)
-                    Text(
-                        uiString(R.string.l10n_test_centre_screen_also_write_the_strap_log_to_655b55b2),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                    TitleWithInfo(
+                        uiString(R.string.l10n_test_centre_screen_debug_logging_daaa7d74),
+                        info = uiString(R.string.l10n_test_centre_screen_also_write_the_strap_log_to_655b55b2),
                     )
                 }
                 Switch(
@@ -1021,10 +1015,9 @@ private fun ExportCard(vm: AppViewModel, onReport: () -> Unit) {
             // Daily auto-export, the same DebugExportSettings writes the Settings card uses.
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(uiString(R.string.l10n_test_centre_screen_daily_auto_export_02ed9f75), style = NoopType.subhead, color = Palette.textPrimary)
-                    Text(
-                        uiString(R.string.l10n_test_centre_screen_android_runs_this_via_workmanager_doze_875e499e),
-                        style = NoopType.footnote, color = Palette.textTertiary,
+                    TitleWithInfo(
+                        uiString(R.string.l10n_test_centre_screen_daily_auto_export_02ed9f75),
+                        info = uiString(R.string.l10n_test_centre_screen_android_runs_this_via_workmanager_doze_875e499e),
                     )
                 }
                 Switch(
@@ -1059,10 +1052,9 @@ private fun ExportCard(vm: AppViewModel, onReport: () -> Unit) {
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Text(uiString(R.string.l10n_test_centre_screen_keep_last_exports_44bc65f5), style = NoopType.subhead, color = Palette.textPrimary)
-                        Text(
-                            uiString(R.string.l10n_test_centre_screen_older_scheduled_exports_beyond_this_c75723fc),
-                            style = NoopType.footnote, color = Palette.textTertiary,
+                        TitleWithInfo(
+                            uiString(R.string.l10n_test_centre_screen_keep_last_exports_44bc65f5),
+                            info = uiString(R.string.l10n_test_centre_screen_older_scheduled_exports_beyond_this_c75723fc),
                         )
                     }
                     Box {
@@ -1238,20 +1230,17 @@ private fun ToggleRowTC(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(title, style = NoopType.subhead, color = Palette.textPrimary, modifier = Modifier.weight(1f))
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                colors = settingsSwitchColors(),
-            )
-        }
-        Text(description, style = NoopType.footnote, color = Palette.textTertiary)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        TitleWithInfo(title, info = description, modifier = Modifier.weight(1f))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = settingsSwitchColors(),
+        )
     }
 }
 
@@ -1324,10 +1313,9 @@ private fun SettingsSectionTC(
                         icon, contentDescription = null, tint = Palette.accent,
                         modifier = Modifier.size(18.dp),
                     )
-                    Text(title, style = NoopType.title2, color = Palette.textPrimary)
+                    TitleWithInfo(title, info = blurb, style = NoopType.title2)
                 }
             }
-            Text(blurb, style = NoopType.subhead, color = Palette.textSecondary)
             content()
         }
     }

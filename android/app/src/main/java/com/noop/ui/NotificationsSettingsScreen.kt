@@ -567,11 +567,10 @@ private fun CallsCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(uiString(R.string.l10n_notifications_settings_screen_buzz_on_incoming_calls_625804a1), style = NoopType.body, color = Palette.textPrimary)
-                    Text(
-                        uiString(R.string.l10n_notifications_settings_screen_uses_the_same_quiet_hours_and_03badcac),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                    TitleWithInfo(
+                        uiString(R.string.l10n_notifications_settings_screen_buzz_on_incoming_calls_625804a1),
+                        info = uiString(R.string.l10n_notifications_settings_screen_uses_the_same_quiet_hours_and_03badcac),
+                        style = NoopType.body,
                     )
                 }
                 if (callsEnabled) {
@@ -965,11 +964,8 @@ private fun AlertSection(
                 Overline(overline)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(18.dp))
-                    Text(title, style = NoopType.title2, color = Palette.textPrimary)
+                    TitleWithInfo(title, info = blurb, style = NoopType.title2)
                 }
-            }
-            if (blurb != null) {
-                Text(blurb, style = NoopType.subhead, color = Palette.textSecondary)
             }
             content()
         }
@@ -993,8 +989,7 @@ private fun FormToggleRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = NoopType.body, color = Palette.textPrimary)
-            Text(help, style = NoopType.footnote, color = Palette.textTertiary)
+            TitleWithInfo(label, info = help, style = NoopType.body)
         }
         Spacer(Modifier.width(16.dp))
         NoopSwitch(checked = checked, onChange = onChange, enabled = enabled, label = label)

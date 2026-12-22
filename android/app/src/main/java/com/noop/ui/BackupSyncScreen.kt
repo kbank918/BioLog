@@ -169,15 +169,15 @@ fun BackupSyncScreen() {
         item {
             NoopCard(padding = 20.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(uiString(R.string.l10n_backup_sync_screen_backup_folder_2a33df93), style = NoopType.headline, color = Palette.textPrimary)
+                    TitleWithInfo(
+                        uiString(R.string.l10n_backup_sync_screen_backup_folder_2a33df93),
+                        info = uiString(R.string.l10n_backup_sync_screen_tip_a_desktop_drive_dropbox_app_2eaff1e3),
+                        style = NoopType.headline,
+                    )
                     Text(
                         treeUri?.let { "Saving to: ${folderLabel(it)}" }
                             ?: "No folder chosen yet. Pick one your cloud app already syncs, or any local folder.",
                         style = NoopType.footnote, color = Palette.textTertiary,
-                    )
-                    Text(
-                        uiString(R.string.l10n_backup_sync_screen_tip_a_desktop_drive_dropbox_app_2eaff1e3),
-                        style = NoopType.caption, color = Palette.accent,
                     )
                     // #644: these .noopbak snapshots are a plain, unencrypted ZIP — pointing this folder
                     // at a cloud sync app (per the tip above) also uploads that readable file there.
@@ -214,10 +214,10 @@ fun BackupSyncScreen() {
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            Text(uiString(R.string.l10n_backup_sync_screen_daily_auto_backup_e5627357), style = NoopType.body, color = Palette.textPrimary)
-                            Text(
-                                uiString(R.string.l10n_backup_sync_screen_writes_a_fresh_dated_backup_to_bd964fc5, keep),
-                                style = NoopType.footnote, color = Palette.textTertiary,
+                            TitleWithInfo(
+                                uiString(R.string.l10n_backup_sync_screen_daily_auto_backup_e5627357),
+                                info = uiString(R.string.l10n_backup_sync_screen_writes_a_fresh_dated_backup_to_bd964fc5, keep),
+                                style = NoopType.body,
                             )
                         }
                         Spacer(Modifier.width(16.dp))
@@ -245,10 +245,10 @@ fun BackupSyncScreen() {
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            Text(uiString(R.string.l10n_backup_sync_screen_keep_last_snapshots_cd5c9ea9), style = NoopType.body, color = Palette.textPrimary)
-                            Text(
-                                uiString(R.string.l10n_backup_sync_screen_older_backups_beyond_this_many_are_00b7daa6),
-                                style = NoopType.footnote, color = Palette.textTertiary,
+                            TitleWithInfo(
+                                uiString(R.string.l10n_backup_sync_screen_keep_last_snapshots_cd5c9ea9),
+                                info = uiString(R.string.l10n_backup_sync_screen_older_backups_beyond_this_many_are_00b7daa6),
+                                style = NoopType.body,
                             )
                         }
                         Spacer(Modifier.width(16.dp))
@@ -289,10 +289,10 @@ fun BackupSyncScreen() {
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            Text(uiString(R.string.l10n_backup_sync_screen_backup_time_81557aaa), style = NoopType.body, color = Palette.textPrimary)
-                            Text(
-                                uiString(R.string.l10n_backup_sync_screen_roughly_when_the_daily_backup_runs_71de04e1),
-                                style = NoopType.footnote, color = Palette.textTertiary,
+                            TitleWithInfo(
+                                uiString(R.string.l10n_backup_sync_screen_backup_time_81557aaa),
+                                info = uiString(R.string.l10n_backup_sync_screen_roughly_when_the_daily_backup_runs_71de04e1),
+                                style = NoopType.body,
                             )
                         }
                         Spacer(Modifier.width(16.dp))
@@ -374,10 +374,10 @@ fun BackupSyncScreen() {
         item {
             NoopCard(padding = 20.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(uiString(R.string.l10n_backup_sync_screen_restore_3cbe6d6b), style = NoopType.headline, color = Palette.textPrimary)
-                    Text(
-                        uiString(R.string.l10n_backup_sync_screen_replace_this_device_s_data_with_b8679c51),
-                        style = NoopType.footnote, color = Palette.textTertiary,
+                    TitleWithInfo(
+                        uiString(R.string.l10n_backup_sync_screen_restore_3cbe6d6b),
+                        info = uiString(R.string.l10n_backup_sync_screen_replace_this_device_s_data_with_b8679c51),
+                        style = NoopType.headline,
                     )
                     NoopButton(
                         text = uiString(R.string.l10n_backup_sync_screen_restore_from_a_backup_c28917c6),

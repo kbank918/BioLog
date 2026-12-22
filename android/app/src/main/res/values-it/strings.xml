@@ -2815,4 +2815,5 @@
         <item quantity="one">La settimana scorsa aveva solo %1$d giorno di dati, quindi le variazioni settimanali sono approssimative, non una tendenza.</item>
         <item quantity="other">La settimana scorsa aveva solo %1$d giorni di dati, quindi le variazioni settimanali sono approssimative, non una tendenza.</item>
     </plurals>
+    <string name="option_info_about">Informazioni su %1$s</string>
 </resources>

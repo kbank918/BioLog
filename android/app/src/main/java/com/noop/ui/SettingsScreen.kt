@@ -1107,12 +1107,20 @@ fun SettingsScreen(
                 // estimate. Unset (0) by design — the headline Fitness Age never needs it — so it shows
                 // "Add" until entered, then steps like Height (inches in imperial, cm in metric).
                 // First tap from unset seeds a typical adult waist rather than 1 cm.
-                // The footnote sits BELOW the row (like Step calibration), never inside the control
-                // column: SettingsFormRow weights the LABEL and measures the control first, so a
-                // full-width helper text in the control starves the label to ~0 width — it then wrapped
-                // one character per line, rendering blank while inflating the row to ~300dp of dead space.
                 val hasWaist = profile.waistCm > 0.0
-                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_waist_optional_d5356703)) {
+                // #1391: VO₂max is offered from heart rate, height and weight (Jurca) even without a
+                // waist; a waist switches it to the more accurate body-composition estimate. So the
+                // sub-text says what's used + how a waist helps, not "adds/unlocks". The unset copy
+                // now also carries the Apple twin's two missing beats: the Fitness Age doesn't need a
+                // waist, and WHERE to measure.
+                SettingsFormRow(
+                    label = uiString(R.string.l10n_settings_screen_waist_optional_d5356703),
+                    info = if (hasWaist) {
+                        uiString(R.string.settings_waist_footnote_set)
+                    } else {
+                        uiString(R.string.settings_waist_footnote_unset)
+                    },
+                ) {
                     Column(horizontalAlignment = Alignment.End) {
                         if (unitSystem == UnitSystem.IMPERIAL) {
                             val totalInches = UnitFormatter.cmToInches(profile.waistCm).roundToInt()
@@ -1149,20 +1157,6 @@ fun SettingsScreen(
                         }
                     }
                 }
-                Text(
-                    // #1391: VO₂max is offered from heart rate, height and weight (Jurca) even without a
-                    // waist; a waist switches it to the more accurate body-composition estimate. So the
-                    // sub-text says what's used + how a waist helps, not "adds/unlocks". The unset copy
-                    // now also carries the Apple twin's two missing beats: the Fitness Age doesn't need a
-                    // waist, and WHERE to measure.
-                    text = if (hasWaist) {
-                        uiString(R.string.settings_waist_footnote_set)
-                    } else {
-                        uiString(R.string.settings_waist_footnote_unset)
-                    },
-                    style = NoopType.footnote,
-                    color = if (hasWaist) Palette.accent else Palette.textTertiary,
-                )
                 SettingsRowDivider()
                 SettingsFormRow(label = uiString(R.string.l10n_settings_screen_max_heart_rate_3d4ed858)) {
                     Column(horizontalAlignment = Alignment.End) {
@@ -1193,7 +1187,10 @@ fun SettingsScreen(
                 SettingsRowDivider()
                 // Custom HR zones (#531, @kavemang): five personalized inclusive BPM lower bounds that
                 // replace the conventional %HRmax bands. Off -> the effective set stays conventional.
-                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_custom_hr_zones_84736ca5)) {
+                SettingsFormRow(
+                    label = uiString(R.string.l10n_settings_screen_custom_hr_zones_84736ca5),
+                    info = uiString(R.string.l10n_settings_screen_custom_hr_zones_hint_f7fa3bae),
+                ) {
                     Switch(
                         checked = profile.hasCustomHrZones,
                         onCheckedChange = { mutate { profile.setCustomHrZonesEnabled(it) } },
@@ -1207,12 +1204,6 @@ fun SettingsScreen(
                     )
                 }
                 if (profile.hasCustomHrZones) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = uiString(R.string.l10n_settings_screen_custom_hr_zones_hint_f7fa3bae),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
-                    )
                     profile.hrZoneThresholds?.forEachIndexed { index, value ->
                         SettingsRowDivider()
                         SettingsFormRow(label = uiString(R.string.l10n_settings_screen_zone_starts_a0a60d45, index + 1)) {
@@ -1231,7 +1222,10 @@ fun SettingsScreen(
                 // 1.0 = raw pass-through until the true 5/MG tick rate is known. The divisor goes
                 // up to 30 because a 5/MG motion counter can overcount by ~24×; the stepper uses a
                 // variable increment (fine near 1.0, coarse up top) so high values stay reachable.
-                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_step_calibration_351c09bf)) {
+                SettingsFormRow(
+                    label = uiString(R.string.l10n_settings_screen_step_calibration_351c09bf),
+                    info = uiString(R.string.l10n_settings_screen_counter_ticks_per_step_leave_at_3ce8c1d5),
+                ) {
                     StepperField(
                         value = "%.1f".format(profile.stepTicksPerStep),
                         accessibility = "Step calibration, %.1f counter ticks per step"
@@ -1240,11 +1234,6 @@ fun SettingsScreen(
                         onPlus = { mutate { profile.stepTicksPerStep = ProfileStore.steppedStepScale(profile.stepTicksPerStep, up = true) } },
                     )
                 }
-                Text(
-                    uiString(R.string.l10n_settings_screen_counter_ticks_per_step_leave_at_3ce8c1d5),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
                 SettingsRowDivider()
                 // Tap-through to the WHOOP 4.0 steps-ESTIMATE calibration (a SEPARATE thing from the 5/MG
                 // @57 counter divisor above): a 4.0 sends no step count, so NOOP estimates steps from
@@ -1275,7 +1264,12 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Text(uiString(R.string.l10n_settings_screen_steps_estimate_ce7a604d), style = NoopType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+                    TitleWithInfo(
+                        uiString(R.string.l10n_settings_screen_steps_estimate_ce7a604d),
+                        info = uiString(R.string.l10n_settings_screen_for_a_whoop_4_0_which_df865854),
+                        style = NoopType.body,
+                        modifier = Modifier.weight(1f),
+                    )
                     Text(
                         stepsSummary,
                         style = NoopType.footnote,
@@ -1288,11 +1282,6 @@ fun SettingsScreen(
                         modifier = Modifier.size(18.dp),
                     )
                 }
-                Text(
-                    uiString(R.string.l10n_settings_screen_for_a_whoop_4_0_which_df865854),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
             }
         }
 
@@ -1305,7 +1294,14 @@ fun SettingsScreen(
             blurb = uiString(R.string.settings_day_cycle_description),
         ) {
             Column {
-                SettingsFormRow(label = uiString(R.string.settings_day_cycle_starts)) {
+                SettingsFormRow(
+                    label = uiString(R.string.settings_day_cycle_starts),
+                    info = if (dayCycleMode == DayCycleMode.SLEEP_ONSET) {
+                        uiString(R.string.settings_day_cycle_sleep_description)
+                    } else {
+                        uiString(R.string.settings_day_cycle_midnight_description)
+                    },
+                ) {
                     SegmentedPillControl(
                         items = listOf(DayCycleMode.SLEEP_ONSET, DayCycleMode.MIDNIGHT),
                         selection = dayCycleMode,
@@ -1319,15 +1315,6 @@ fun SettingsScreen(
                         },
                     )
                 }
-                Text(
-                    text = if (dayCycleMode == DayCycleMode.SLEEP_ONSET) {
-                        uiString(R.string.settings_day_cycle_sleep_description)
-                    } else {
-                        uiString(R.string.settings_day_cycle_midnight_description)
-                    },
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
             }
         }
 
@@ -1439,10 +1426,9 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Text(
+                    TitleWithInfo(
                         uiString(R.string.l10n_settings_screen_effort_exponential_scale),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
+                        info = uiString(R.string.l10n_settings_screen_effort_exponential_scale_desc),
                         modifier = Modifier.weight(1f),
                     )
                     Switch(
@@ -1460,11 +1446,6 @@ fun SettingsScreen(
                         ),
                     )
                 }
-                Text(
-                    uiString(R.string.l10n_settings_screen_effort_exponential_scale_desc),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
             }
         }
 
@@ -1721,15 +1702,9 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    TitleWithInfo(
                         uiString(R.string.l10n_settings_screen_day_cycle_background_8c254f01),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                    )
-                    Text(
-                        uiString(R.string.l10n_settings_screen_shows_a_soft_sunrise_day_dusk_2d20b417),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                        info = uiString(R.string.l10n_settings_screen_shows_a_soft_sunrise_day_dusk_2d20b417),
                     )
                 }
                 Switch(
@@ -1757,15 +1732,10 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    TitleWithInfo(
                         uiString(R.string.l10n_settings_screen_sky_behind_cards_efbe5cb8),
-                        style = NoopType.subhead,
+                        info = uiString(R.string.l10n_settings_screen_extends_the_sky_behind_the_whole_39bb82cc),
                         color = if (showDayCycleBackground) Palette.textPrimary else Palette.textTertiary,
-                    )
-                    Text(
-                        uiString(R.string.l10n_settings_screen_extends_the_sky_behind_the_whole_39bb82cc),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
                     )
                 }
                 Switch(
@@ -1796,11 +1766,9 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Transparent cards", style = NoopType.subhead, color = Palette.textPrimary)
-                    Text(
-                        "Let the background show through every card. Tune how much just below.",
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                    TitleWithInfo(
+                        "Transparent cards",
+                        info = "Let the background show through every card. Tune how much just below.",
                     )
                 }
                 Switch(
@@ -1828,10 +1796,9 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Text(
+                    TitleWithInfo(
                         uiString(R.string.l10n_settings_screen_card_transparency_c5c7b4f3),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
+                        info = uiString(R.string.l10n_settings_screen_how_see_through_the_cards_heart_436105b9),
                         modifier = Modifier.weight(1f),
                     )
                     Text(
@@ -1840,11 +1807,6 @@ fun SettingsScreen(
                         color = Palette.accent,
                     )
                 }
-                Text(
-                    uiString(R.string.l10n_settings_screen_how_see_through_the_cards_heart_436105b9),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
                 Slider(
                     // The slider shows TRANSPARENCY (0 = solid, 1 = fully clear); we store the OPACITY.
                     value = 1f - cardOpacity,
@@ -1960,8 +1922,10 @@ fun SettingsScreen(
             // Transparency, in the eight steps the store defines. The slider writes on every change so the
             // bar updates live underneath the sheet - the whole point is seeing it against your own screen.
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(uiString(R.string.l10n_settings_screen_bar_transparency_3f648fbb), style = NoopType.subhead, color = Palette.textPrimary)
-                Text(uiString(R.string.l10n_settings_screen_how_see_through_the_bar_is_ddb0c208), style = NoopType.footnote, color = Palette.textTertiary)
+                TitleWithInfo(
+                    uiString(R.string.l10n_settings_screen_bar_transparency_3f648fbb),
+                    info = uiString(R.string.l10n_settings_screen_how_see_through_the_bar_is_ddb0c208),
+                )
                 Slider(
                     value = BottomBarStyleStore.opacityStep.toFloat(),
                     // Live while dragging, persisted once on release: a drag emits a value per frame, and
@@ -2168,14 +2132,12 @@ fun SettingsScreen(
                 if (live.connected && live.whoop5Detected) {
                     var nameDraft5 by remember(live.advertisingName) { mutableStateOf(live.advertisingName ?: "") }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(uiString(R.string.l10n_settings_screen_strap_name_350de547), style = NoopType.subhead, color = Palette.textPrimary)
-                        Text(
-                            uiString(
+                        TitleWithInfo(
+                            uiString(R.string.l10n_settings_screen_strap_name_350de547),
+                            info = uiString(
                                 if (fiveMgRenameUnlocked) R.string.l10n_settings_screen_experimental_on_a_whoop_5_0_711d5341
                                 else R.string.l10n_settings_screen_renaming_is_not_supported_on_a_02f7af2c,
                             ),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
                         )
                         if (fiveMgRenameUnlocked) {
                             OutlinedTextField(
@@ -2232,11 +2194,9 @@ fun SettingsScreen(
                 if (live.connected && !live.whoop5Detected) {
                     var nameDraft by remember(live.advertisingName) { mutableStateOf(live.advertisingName ?: "") }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(uiString(R.string.l10n_settings_screen_strap_name_350de547), style = NoopType.subhead, color = Palette.textPrimary)
-                        Text(
-                            uiString(R.string.l10n_settings_screen_rename_your_strap_s_bluetooth_name_6032668b),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
+                        TitleWithInfo(
+                            uiString(R.string.l10n_settings_screen_strap_name_350de547),
+                            info = uiString(R.string.l10n_settings_screen_rename_your_strap_s_bluetooth_name_6032668b),
                         )
                         OutlinedTextField(
                             value = nameDraft,
@@ -2277,15 +2237,9 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
+                        TitleWithInfo(
                             uiString(R.string.l10n_settings_screen_keep_connected_in_the_background_44499d45),
-                            style = NoopType.subhead,
-                            color = Palette.textPrimary,
-                        )
-                        Text(
-                            uiString(R.string.l10n_settings_screen_keeps_streaming_from_your_strap_with_d31b4af9),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
+                            info = uiString(R.string.l10n_settings_screen_keeps_streaming_from_your_strap_with_d31b4af9),
                         )
                     }
                     Switch(
@@ -2314,15 +2268,9 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
+                        TitleWithInfo(
                             stringResource(R.string.fast_history_sync),
-                            style = NoopType.subhead,
-                            color = Palette.textPrimary,
-                        )
-                        Text(
-                            stringResource(R.string.fast_history_sync_desc),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
+                            info = stringResource(R.string.fast_history_sync_desc),
                         )
                     }
                     Switch(
@@ -2353,15 +2301,9 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
+                        TitleWithInfo(
                             stringResource(R.string.fast_link_phy),
-                            style = NoopType.subhead,
-                            color = Palette.textPrimary,
-                        )
-                        Text(
-                            stringResource(R.string.fast_link_phy_desc),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
+                            info = stringResource(R.string.fast_link_phy_desc),
                         )
                     }
                     Switch(
@@ -2435,11 +2377,6 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    uiString(R.string.l10n_settings_screen_keep_noop_alive_overnight_e43b2fba),
-                                    style = NoopType.subhead,
-                                    color = Palette.textPrimary,
-                                )
                                 // #386: this was a hardcoded literal — and INVISIBLE to the i18n gate,
                                 // whose Android regex only matches a literal directly after `Text(`.
                                 // Inside a `Text(if ...)` expression it slid past, so the whole warning
@@ -2448,13 +2385,12 @@ fun SettingsScreen(
                                 // Only the vendor-named variant survives: the row no longer appears on a
                                 // phone that isn't one of these, so the generic "some phones" wording had
                                 // no reachable caller.
-                                Text(
-                                    uiString(
+                                TitleWithInfo(
+                                    uiString(R.string.l10n_settings_screen_keep_noop_alive_overnight_e43b2fba),
+                                    info = uiString(
                                         R.string.keep_alive_needed_vendor,
                                         android.os.Build.MANUFACTURER,
                                     ),
-                                    style = NoopType.footnote,
-                                    color = Palette.textTertiary,
                                 )
                                 // A SEPARATE, explicit link to the vendor's auto-start screen, which the
                                 // generic whitelist cannot reach. One extra tap by choice — never
@@ -2511,15 +2447,9 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
+                        TitleWithInfo(
                             uiString(R.string.l10n_settings_screen_continuous_hrv_capture_1f0805d8),
-                            style = NoopType.subhead,
-                            color = Palette.textPrimary,
-                        )
-                        Text(
-                            uiString(R.string.l10n_settings_screen_keeps_the_detailed_beat_to_beat_87b78edd),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
+                            info = uiString(R.string.l10n_settings_screen_keeps_the_detailed_beat_to_beat_87b78edd),
                         )
                     }
                     Switch(
@@ -2548,15 +2478,9 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
+                            TitleWithInfo(
                                 uiString(R.string.l10n_settings_screen_overnight_only_05747985),
-                                style = NoopType.subhead,
-                                color = Palette.textPrimary,
-                            )
-                            Text(
-                                uiString(R.string.l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5),
-                                style = NoopType.footnote,
-                                color = Palette.textTertiary,
+                                info = uiString(R.string.l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5),
                             )
                         }
                         Switch(
@@ -2580,7 +2504,10 @@ fun SettingsScreen(
                 // the whole night (NOOP's long-standing value) or DEEP sleep only (WHOOP-style, reads lower
                 // and more comparable to WHOOP/Polar). Unlike the Effort scale this CHANGES the number, so a
                 // switch forces a re-score + re-baseline.
-                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_hrv_window_e74320b8)) {
+                SettingsFormRow(
+                    label = uiString(R.string.l10n_settings_screen_hrv_window_e74320b8),
+                    info = uiString(R.string.l10n_settings_screen_whole_night_is_noop_s_default_fbfff434),
+                ) {
                     SegmentedPillControl(
                         items = listOf(HrvWindow.WHOLE_NIGHT, HrvWindow.DEEP_SLEEP),
                         selection = hrvWindow,
@@ -2609,11 +2536,6 @@ fun SettingsScreen(
                         },
                     )
                 }
-                Text(
-                    uiString(R.string.l10n_settings_screen_whole_night_is_noop_s_default_fbfff434),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
 
                 // Diagnostics: export the strap connection log so people can attach it to a bug report.
                 NoopButton(
@@ -3118,10 +3040,9 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Text(
+                    TitleWithInfo(
                         uiString(R.string.l10n_settings_screen_sleep_staging_v2_a4176770),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
+                        info = uiString(R.string.l10n_settings_screen_a_transparent_cardiorespiratory_recipe_that_recovers_eebe00c2),
                         modifier = Modifier.weight(1f),
                     )
                     Switch(
@@ -3142,11 +3063,6 @@ fun SettingsScreen(
                         },
                     )
                 }
-                Text(
-                    uiString(R.string.l10n_settings_screen_a_transparent_cardiorespiratory_recipe_that_recovers_eebe00c2),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
 
                 // --- Motion-aware wake refinement (#364 follow-up) — OFF by default. ---
                 Row(
@@ -3154,10 +3070,9 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Text(
+                    TitleWithInfo(
                         uiString(R.string.l10n_settings_screen_motion_aware_wake_refinement_67a91e47),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
+                        info = uiString(R.string.l10n_settings_screen_reviews_each_scored_wake_block_for_537924ea),
                         modifier = Modifier.weight(1f),
                     )
                     Switch(
@@ -3178,11 +3093,6 @@ fun SettingsScreen(
                         },
                     )
                 }
-                Text(
-                    uiString(R.string.l10n_settings_screen_reviews_each_scored_wake_block_for_537924ea),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
 
                 // --- #103/queue-11a: Blood Oxygen strap estimate, ON by default. ---
                 // Device-conditional (see IntelligenceEngine.nightlySpo2CeilingMean / .nightlySpo2CandidateMean):
@@ -3201,10 +3111,16 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Text(
+                    TitleWithInfo(
                         "Blood Oxygen: strap estimate",
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
+                        info = "Surfaces your strap's nightly SpO₂ estimate in the Blood Oxygen tile when no " +
+                        "calibrated percentage is available: a WHOOP 5.0/MG's @82 candidate byte, or an " +
+                        "Oura ring's own reading with each sample capped at 100% first (the ring's raw " +
+                        "reading runs high otherwise). This is an UNVERIFIED strap-computed value — the " +
+                        "WHOOP candidate matched a reference device closely on most nights but moved " +
+                        "opposite on some; the Oura one has only been checked against a few nights so " +
+                        "far. Shown as an 'estimate' and never fed into recovery or illness scoring. Off " +
+                        "by default.",
                         modifier = Modifier.weight(1f),
                     )
                     Switch(
@@ -3222,18 +3138,6 @@ fun SettingsScreen(
                         ),
                     )
                 }
-                Text(
-                    "Surfaces your strap's nightly SpO₂ estimate in the Blood Oxygen tile when no " +
-                        "calibrated percentage is available: a WHOOP 5.0/MG's @82 candidate byte, or an " +
-                        "Oura ring's own reading with each sample capped at 100% first (the ring's raw " +
-                        "reading runs high otherwise). This is an UNVERIFIED strap-computed value — the " +
-                        "WHOOP candidate matched a reference device closely on most nights but moved " +
-                        "opposite on some; the Oura one has only been checked against a few nights so " +
-                        "far. Shown as an 'estimate' and never fed into recovery or illness scoring. Off " +
-                        "by default.",
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
 
                 // --- #463: Personal daytime-stress baseline — OFF by default. ---
                 // Scores today's intraday stress timeline against a PERSONAL cross-day rolling baseline
@@ -3247,10 +3151,12 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Text(
+                    TitleWithInfo(
                         "Stress: personal daytime baseline",
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
+                        info = "Scores today's hour-by-hour stress timeline against YOUR own cross-day baseline " +
+                        "(how your days usually run, Oura-style) instead of the day's own calm hours. The " +
+                        "cutoff is tuned from a single-subject reference so far, so it's an alternative lens, " +
+                        "not the default. HR-only; never fed into recovery or illness scoring. Off by default.",
                         modifier = Modifier.weight(1f),
                     )
                     Switch(
@@ -3269,51 +3175,41 @@ fun SettingsScreen(
                     )
                 }
 
-                Text(
-                    "Scores today's hour-by-hour stress timeline against YOUR own cross-day baseline " +
-                        "(how your days usually run, Oura-style) instead of the day's own calm hours. The " +
-                        "cutoff is tuned from a single-subject reference so far, so it's an alternative lens, " +
-                        "not the default. HR-only; never fed into recovery or illness scoring. Off by default.",
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
 
                 // Diagnostics: dump the decoded per-sample sensor streams (last 24h) to one long-format
                 // CSV so power users / external devs can prototype sleep/activity/VBT algorithms on real
                 // data without a BLE stream (#308/#276/#322). On-device only; plain text, no BLE hex.
-                NoopButton(
-                    text = uiString(R.string.l10n_settings_screen_export_raw_sensor_data_csv_a171b81e),
-                    leadingIcon = Icons.Filled.Upload,
-                    kind = NoopButtonKind.Secondary,
-                    fullWidth = true,
-                    onClick = { scope.launch { RawSensorExport.export(context, vm.repo, vm.activeStrapId) } },
-                )
-                Text(
-                    uiString(R.string.l10n_settings_screen_saves_the_last_24h_of_decoded_f7026f47),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    NoopButton(
+                        text = uiString(R.string.l10n_settings_screen_export_raw_sensor_data_csv_a171b81e),
+                        leadingIcon = Icons.Filled.Upload,
+                        kind = NoopButtonKind.Secondary,
+                        fullWidth = true,
+                        modifier = Modifier.weight(1f),
+                        onClick = { scope.launch { RawSensorExport.export(context, vm.repo, vm.activeStrapId) } },
+                    )
+                    InfoButton(uiString(R.string.l10n_settings_screen_export_raw_sensor_data_csv_a171b81e), uiString(R.string.l10n_settings_screen_saves_the_last_24h_of_decoded_f7026f47))
+                }
 
                 // Haptic clock (#460): buzz the current time on the strap as a sequence of buzzes. No-ops
                 // safely when disconnected, so it stays enabled regardless of connection (matches the
                 // "Share strap log" row above, which also doesn't gate on a live strap). 12/24h follows the
                 // phone's own clock setting.
-                NoopButton(
-                    text = uiString(R.string.l10n_settings_screen_buzz_the_time_on_your_strap_06fc879d),
-                    leadingIcon = Icons.Filled.Vibration,
-                    kind = NoopButtonKind.Secondary,
-                    fullWidth = true,
-                    onClick = {
-                        // #1821: buzzTimeNow's doc asked for "a Settings toggle" to supply this.
-                        // Now there is one, so the pulses read the clock the user chose.
-                        vm.ble.buzzTimeNow(is24h = ClockPrefs.uses24Hour(context))
-                    },
-                )
-                Text(
-                    uiString(R.string.l10n_settings_screen_feel_the_current_time_as_a_8ca41db1),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    NoopButton(
+                        text = uiString(R.string.l10n_settings_screen_buzz_the_time_on_your_strap_06fc879d),
+                        leadingIcon = Icons.Filled.Vibration,
+                        kind = NoopButtonKind.Secondary,
+                        fullWidth = true,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            // #1821: buzzTimeNow's doc asked for "a Settings toggle" to supply this.
+                            // Now there is one, so the pulses read the clock the user chose.
+                            vm.ble.buzzTimeNow(is24h = ClockPrefs.uses24Hour(context))
+                        },
+                    )
+                    InfoButton(uiString(R.string.l10n_settings_screen_buzz_the_time_on_your_strap_06fc879d), uiString(R.string.l10n_settings_screen_feel_the_current_time_as_a_8ca41db1))
+                }
             }
         }
 
@@ -3458,11 +3354,9 @@ fun SettingsScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(uiString(R.string.l10n_settings_screen_recalibrate_charge_baseline_52a05a26), style = NoopType.subhead, color = Palette.textPrimary)
-                    Text(
-                        uiString(R.string.l10n_settings_screen_restarts_the_roughly_4_night_build_84f9f8d0),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                    TitleWithInfo(
+                        uiString(R.string.l10n_settings_screen_recalibrate_charge_baseline_52a05a26),
+                        info = uiString(R.string.l10n_settings_screen_restarts_the_roughly_4_night_build_84f9f8d0),
                     )
                 }
                 NoopButton(

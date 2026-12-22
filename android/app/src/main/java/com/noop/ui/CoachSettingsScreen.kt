@@ -184,12 +184,11 @@ private fun MorningBriefCard(vm: CoachViewModel) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.coach_morning_brief), style = NoopType.subhead, color = Palette.textPrimary)
-                    Text(
-                        if (enabled)
+                    TitleWithInfo(
+                        stringResource(R.string.coach_morning_brief),
+                        info = if (enabled)
                             stringResource(R.string.coach_morning_brief_desc)
                         else stringResource(R.string.coach_morning_brief_off),
-                        style = NoopType.footnote, color = Palette.textTertiary,
                     )
                 }
                 androidx.compose.material3.Switch(
@@ -199,17 +198,17 @@ private fun MorningBriefCard(vm: CoachViewModel) {
             }
             if (enabled) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.coach_morning_brief_time), style = NoopType.subhead, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+                    TitleWithInfo(
+                        stringResource(R.string.coach_morning_brief_time),
+                        info = stringResource(R.string.coach_morning_brief_best_effort),
+                        modifier = Modifier.weight(1f),
+                    )
                     TimeChip(
                         minutes = minutes,
                         accessibilityLabel = "Morning brief time",
                         onPicked = { vm.setBriefMinutes(context, it) },
                     )
                 }
-                Text(
-                    stringResource(R.string.coach_morning_brief_best_effort),
-                    style = NoopType.caption, color = Palette.textTertiary,
-                )
                 CoachPrimaryButton(
                     label = if (generating) stringResource(R.string.coach_generating) else stringResource(R.string.coach_generate_now),
                     enabled = !generating,
@@ -256,11 +255,10 @@ private fun CoachInstructions(vm: CoachViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(uiString(R.string.l10n_coach_screen_coach_instructions_28a07975), style = NoopType.subhead, color = Palette.textPrimary)
-                    Text(
-                        if (hasCustom) uiString(R.string.l10n_coach_settings_screen_customised_your_edited_instructions_frame_every_reply_bab91200)
+                    TitleWithInfo(
+                        uiString(R.string.l10n_coach_screen_coach_instructions_28a07975),
+                        info = if (hasCustom) uiString(R.string.l10n_coach_settings_screen_customised_your_edited_instructions_frame_every_reply_bab91200)
                         else uiString(R.string.l10n_coach_settings_screen_edit_how_the_coach_thinks_and_talks_takes_5104835d),
-                        style = NoopType.footnote, color = Palette.textTertiary,
                     )
                 }
                 Icon(

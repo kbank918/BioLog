@@ -2841,4 +2841,5 @@
         <item quantity="one">A semana passada só teve %1$d dia de dados, por isso as variações face à semana anterior são aproximadas, não uma tendência.</item>
         <item quantity="other">A semana passada só teve %1$d dias de dados, por isso as variações face à semana anterior são aproximadas, não uma tendência.</item>
     </plurals>
+    <string name="option_info_about">Acerca de %1$s</string>
 </resources>

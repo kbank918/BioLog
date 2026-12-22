@@ -2846,4 +2846,5 @@
         <item quantity="one">La semaine dernière n\'avait qu\'%1$d jour de données, donc les écarts d\'une semaine à l\'autre sont approximatifs, pas une tendance.</item>
         <item quantity="other">La semaine dernière n\'avait que %1$d jours de données, donc les écarts d\'une semaine à l\'autre sont approximatifs, pas une tendance.</item>
     </plurals>
+    <string name="option_info_about">À propos de %1$s</string>
 </resources>

@@ -178,11 +178,10 @@ fun CaffeineLogCard() {
                 // late intake below. A guide from the same half-life model, not a rule.
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(uiString(R.string.l10n_caffeine_log_late_caffeine_nudge_6b2ff690), style = NoopType.body, color = Palette.textPrimary)
-                        Text(
-                            uiString(R.string.l10n_caffeine_log_flag_drinks_late_enough_to_still_af311272),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
+                        TitleWithInfo(
+                            uiString(R.string.l10n_caffeine_log_late_caffeine_nudge_6b2ff690),
+                            info = uiString(R.string.l10n_caffeine_log_flag_drinks_late_enough_to_still_af311272),
+                            style = NoopType.body,
                         )
                     }
                     Switch(
