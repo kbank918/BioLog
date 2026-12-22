@@ -1,6 +1,7 @@
 package com.noop.analytics
 
 import com.noop.data.HrSample
+import com.noop.data.WorkoutRow
 
 /**
  * Re-score a manual workout's HR-derived metrics (avg/peak HR, strain, calories) from the HR samples
@@ -61,6 +62,28 @@ object ManualWorkoutRescore {
         )
         val kcalRaw = Calories.estimateBoutCalories(windowSamples, profile, hrMax, restingHR).first
         return Scored(avg, peak, strain, if (kcalRaw > 0) kcalRaw else null)
+    }
+
+    /** [row], an activity imported from another app, with the strain it came without and any heart rate or energy
+     *  it lacks, scored from the strap's own [windowSamples] in time order. Null until those reach its end and
+     *  cover at least half of it, so a half-synced walk is not scored as a short one. */
+    fun filledImport(
+        row: WorkoutRow,
+        windowSamples: List<HrSample>,
+        profile: UserProfile,
+        hrMax: Double,
+        restingHR: Double?,
+        effortMethod: StrainScorer.Method,
+    ): WorkoutRow? {
+        val newest = windowSamples.lastOrNull()?.ts ?: return null
+        if (newest < row.endTs - 60 || windowSamples.size * 2L < row.endTs - row.startTs) return null
+        val s = scored(windowSamples, profile, hrMax, restingHR, effortMethod) ?: return null
+        return row.copy(
+            strain = s.strain ?: return null,
+            avgHr = row.avgHr ?: s.avgHr,
+            maxHr = row.maxHr ?: s.maxHr,
+            energyKcal = row.energyKcal ?: s.kcal,
+        )
     }
 
     /** Is [scored] a worthwhile improvement over the stored row? Two ways to qualify:

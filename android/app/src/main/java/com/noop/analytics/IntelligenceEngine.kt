@@ -2355,6 +2355,16 @@ object IntelligenceEngine {
             val energyKcal = if (kcalBeatsStored) s.kcal else row.energyKcal
             updated.add(row.copy(energyKcal = energyKcal, avgHr = s.avgHr, maxHr = s.maxHr, strain = s.strain))
         }
+        // Health Connect activities arrive without strain, though the strap measured the heart rate.
+        val imported = runCatching { repo.workouts(WhoopRepository.HEALTH_CONNECT_SOURCE, since, nowSeconds) }
+            .getOrDefault(emptyList())
+        for (row in imported) {
+            if (row.strain != null) continue
+            val samples = runCatching { repo.hrSamplesForDevice(deviceId, row.startTs, row.endTs, 50_000) }
+                .getOrNull() ?: continue
+            ManualWorkoutRescore.filledImport(row, samples, profile, hrMax, restingHR, effortMethod)
+                ?.let(updated::add)
+        }
         if (updated.isNotEmpty()) repo.upsertWorkouts(updated)
     }
 

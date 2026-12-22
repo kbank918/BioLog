@@ -1,6 +1,7 @@
 package com.noop.analytics
 
 import com.noop.data.HrSample
+import com.noop.data.WorkoutRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -78,5 +79,21 @@ class ManualWorkoutRescoreTest {
         val s = ManualWorkoutRescore.scored(window(900, 150), profile, 190.0)!!
         assertTrue(ManualWorkoutRescore.improves(s, stored))
         assertFalse(ManualWorkoutRescore.improves(s, s.kcal))   // re-running over the good value is a no-op
+    }
+
+    @Test fun anImportedWalkGetsItsStrainFromTheStrap() {
+        val walk = WorkoutRow(
+            deviceId = "health-connect", startTs = 1_000L, endTs = 2_800L, sport = "Walking",
+            source = "health-connect", energyKcal = 198.0,
+        )
+        fun filled(n: Int) =
+            ManualWorkoutRescore.filledImport(walk, window(n, 113), profile, 190.0, 50.0, StrainScorer.Method.WHOOP)
+
+        val row = filled(1800)!!
+        assertEquals(113, row.avgHr)
+        assertEquals("the other app's energy stays", 198.0, row.energyKcal!!, 0.0)
+        assertTrue(row.strain!! > 20)
+        assertNull("the strap has not synced to the end yet", filled(1500))
+        assertNull(filled(0))
     }
 }

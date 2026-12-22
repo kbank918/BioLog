@@ -236,16 +236,16 @@ object StrainScorer {
      *
      * Load per minute is `x·e^(b·x)` over the same at [whoopFloorHRR], with x the share of heart-rate reserve;
      * strain is `100·(1 − e^−(load/k)^p)`. Fitted to 1,217 activities and the full days of four WHOOP exports,
-     * then tested on each person with that person left out: typical error 0.9-2.1 per activity and 1.1-1.7 per
+     * then tested on each person with that person left out: typical error 0.9-2.2 per activity and 1.1-1.6 per
      * day on the 0-21 scale. Edwards is 3.0-3.7 and 4.7-6.3 off, because it pays nothing below half of the reserve.
      *
-     * shortcut: the exports hold averages and zone shares, not second-by-second heart rate, so refit if days read
-     * steadily high or low against WHOOP.
+     * shortcut: the exports hold averages and zone shares, not second-by-second heart rate. How it spreads through
+     * a quiet day comes from one real day of strap data. Days WHOOP scores under 8 still read about 1.5 high.
      */
     const val whoopIntensity: Double = 6.0
-    const val whoopFloorHRR: Double = 0.155
-    const val whoopLoadScale: Double = 2123.0
-    const val whoopShape: Double = 0.446
+    const val whoopFloorHRR: Double = 0.189
+    const val whoopLoadScale: Double = 2187.0
+    const val whoopShape: Double = 0.432
 
     fun whoopLoad(hr: List<HrSample>, restingHR: Double, hrReserve: Double, durations: List<Double>): Double {
         val floor = whoopFloorHRR * exp(whoopIntensity * whoopFloorHRR)

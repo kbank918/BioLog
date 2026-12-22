@@ -892,7 +892,13 @@ object HealthConnectImporter {
                 repo.upsertSleepSessions(sleepRows)
             }
             if (workouts.isNotEmpty()) {
-                repo.upsertWorkouts(workouts)
+                // The scoring pass fills strain from the strap, so a re-import must not blank it again.
+                val stored = repo.workouts(HC_DEVICE, workouts.minOf { it.startTs }, workouts.maxOf { it.startTs })
+                    .associateBy { Triple(it.startTs, it.endTs, it.sport) }
+                repo.upsertWorkouts(workouts.map { w ->
+                    val old = stored[Triple(w.startTs, w.endTs, w.sport)] ?: return@map w
+                    w.copy(strain = old.strain, avgHr = w.avgHr ?: old.avgHr, maxHr = w.maxHr ?: old.maxHr)
+                })
             }
         } catch (e: Exception) {
             return ImportSummary.failure(SOURCE, "Saving Health Connect data failed: ${e.message}")
