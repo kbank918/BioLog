@@ -35,9 +35,6 @@ class HrReadUnionTest {
     private fun bucket(start: Long, avg: Double) =
         HrBucket(bucket = start, avgBpm = avg, minBpm = avg, maxBpm = avg)
 
-    private fun step(ts: Long, activityClass: Int?, source: String = canonical) =
-        StepSample(deviceId = source, ts = ts, counter = 0, activityClass = activityClass)
-
     // --- (a) single-id list is returned unchanged (byte-identical passthrough) ---
 
     /** A single-WHOOP install resolves to ONE source id, so [mergeHrByTs] must return that same list
@@ -131,52 +128,6 @@ class HrReadUnionTest {
 
         assertEquals("the union surfaces the full dense bucket day", dense.size, union.size)
         assertEquals("union is time-ordered by bucket start", dense.map { it.bucket }, union.map { it.bucket })
-    }
-
-    // --- #316 / @63 step activity-class union (the Steps tile icon), parity with iOS ---
-
-    /** Single list reduces to "last non-null class in that list": a trailing null-class sample does not blank
-     *  the icon, so the earlier real walk (1) wins. */
-    @Test
-    fun latestActivityClassSingleListTakesLastNonNull() {
-        val single = listOf(step(10, 0), step(20, 1), step(30, null))
-        assertEquals(1, WhoopRepository.latestActivityClass(listOf(single)))
-    }
-
-    /** Two lists: the greatest-ts classed sample across the union wins, and an exact ts tie favours the FIRST
-     *  (active) list, matching the union's active-wins rule. */
-    @Test
-    fun latestActivityClassUnionGreatestTsAndActiveWinsTie() {
-        val active = listOf(step(100, 2, reAdded))
-        val canonicalImport = listOf(step(90, 0))
-        assertEquals("greatest-ts classed sample wins", 2,
-            WhoopRepository.latestActivityClass(listOf(active, canonicalImport)))
-
-        val activeTie = listOf(step(200, 1, reAdded))
-        val canonicalTie = listOf(step(200, 0))
-        assertEquals("active strap wins a ts tie", 1,
-            WhoopRepository.latestActivityClass(listOf(activeTie, canonicalTie)))
-    }
-
-    /** The regression at the step grain: a re-added strap banks its classed step samples under its OWN id, so a
-     *  pinned "my-whoop" read is empty (no icon) while the union surfaces the re-added strap's latest class. */
-    @Test
-    fun latestActivityClassSurfacesReAddedStrapClass() {
-        val live = (0 until 20).map { step(1_000L + it, if (it == 19) 2 else 1, reAdded) }
-        val byId = mapOf(reAdded to live, canonical to emptyList<StepSample>())
-
-        // A pinned "my-whoop" read finds no class: this is the vanished-icon bug.
-        assertEquals(null, byId.getValue(canonical).lastOrNull { it.activityClass != null }?.activityClass)
-
-        val ids = WhoopRepository.importedSourceIdsFor(reAdded)
-        assertEquals("union surfaces the re-added strap's latest class", 2,
-            WhoopRepository.latestActivityClass(ids.map { byId.getValue(it) }))
-    }
-
-    /** An empty union returns null (no icon), never a crash. */
-    @Test
-    fun latestActivityClassEmptyUnionIsNull() {
-        assertEquals(null, WhoopRepository.latestActivityClass(listOf(emptyList(), emptyList())))
     }
 
     // --- (d) the union carries a bucket's EXTREMES, not just its mean (#2032) ---

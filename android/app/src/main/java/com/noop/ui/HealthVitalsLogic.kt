@@ -66,7 +66,7 @@ internal data class Vital(
 
     /** The in-range caption that stands in for a StatePill inside the fixed-height tile.
      *  The wording says which yardstick judged it: your baseline vs typical ranges. */
-    private val baseCaption: String = when {
+    internal val baseCaption: String = when {
         // #103: when the Blood O₂ tile is showing the spo2_candidate_82 strap estimate (not a
         // calibrated spo2Pct), label it "estimate" so the user knows this is an unverified value.
         isEstimate && banding.band != VitalBands.Band.NO_DATA -> "Estimate (unverified)"

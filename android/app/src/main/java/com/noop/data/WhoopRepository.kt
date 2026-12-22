@@ -1660,18 +1660,6 @@ class WhoopRepository(
         List<SleepStateRow> =
         dao.sleepStateSamples(deviceId, from, to, limit).map { SleepStateRow(it.ts, it.state) }
 
-    /**
-     * The latest (greatest-ts) non-null @63 activity class over [from, to], read across the active strap ∪
-     * canonical "my-whoop" union ([importedSourceIds]), for the Steps tile icon (#316 / @63). Kotlin twin of
-     * the Swift Repository.stepActivityClassLatest(from:to:). #908 family: a re-added strap banks its LIVE step
-     * samples (which carry [com.noop.data.StepSample.activityClass]) under its OWN fresh id, exactly like HR,
-     * so a read pinned to the canonical "my-whoop" returned nothing and the tile icon vanished for a re-added
-     * strap. A single-WHOOP install resolves to one id ⇒ byte-identical read. A ts tie favours the active strap
-     * (its list is scanned first by [latestActivityClass]).
-     */
-    suspend fun stepActivityClassLatestUnion(activeDeviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT):
-        Int? = latestActivityClass(importedSourceIds(activeDeviceId).map { dao.stepSamples(it, from, to, limit) })
-
     // MARK: - Workout editing (manual add/edit · relabel · dismiss · delete) (#107)
     //
     // Mirrors macOS Repository's workout-editing surface. Manual workouts live under the strap source
@@ -3121,27 +3109,6 @@ class WhoopRepository(
             val byStart = LinkedHashMap<Long, HrBucket>()
             for (list in lists) for (b in list) byStart.putIfAbsent(b.bucket, b)
             return byStart.values.sortedBy { it.bucket }
-        }
-
-        /**
-         * Pure pick of the latest classed @63 activity across the union's per-id step-sample lists: the
-         * non-null [com.noop.data.StepSample.activityClass] on the greatest-ts sample, resolving a ts tie in
-         * favour of the FIRST list (the active strap, mirroring the union's active-wins rule). Kotlin twin of
-         * the Swift Repository.latestActivityClass. A single non-empty list reduces to "last non-null class in
-         * that list"; an empty union returns null (no icon). (#908 family / #316.)
-         */
-        internal fun latestActivityClass(lists: List<List<StepSample>>): Int? {
-            var bestTs = Long.MIN_VALUE
-            var bestClass: Int? = null
-            for (list in lists) for (s in list) {
-                // Strict > keeps the FIRST list's sample on an exact ts tie: earlier lists are scanned first,
-                // so a later list's equal-ts sample never overwrites the active strap's.
-                if (s.activityClass != null && s.ts > bestTs) {
-                    bestTs = s.ts
-                    bestClass = s.activityClass
-                }
-            }
-            return bestClass
         }
 
         /**

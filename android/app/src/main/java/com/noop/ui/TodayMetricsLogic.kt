@@ -90,9 +90,6 @@ internal fun dayActivities(
     return (slept + worked).sortedByDescending { it.startTs }
 }
 
-/** S5: the Key-Metric overflow cap, mirroring TodayView.metricsCollapsedCap (two columns, three rows). */
-internal const val METRICS_COLLAPSED_CAP = 6
-
 /** The Weight tile's display string and an honest caption. */
 internal enum class WeightCaption(@StringRes val labelRes: Int) {
     LATEST(R.string.today_weight_latest),

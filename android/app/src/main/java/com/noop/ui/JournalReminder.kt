@@ -1,6 +1,7 @@
 package com.noop.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,8 +11,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -22,13 +28,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -53,7 +62,8 @@ internal fun energyWordRes(value: Int): Int = listOf(
 )[(value.coerceIn(1, 10) + 1) / 2 - 1]
 
 /**
- * Today's optional check-in: energy from 1 to 10, plus four journal answers. No score reads any of it.
+ * Today's optional check-in: energy from 1 to 10, plus four journal answers. No score reads any of it. One
+ * line until tapped, so it asks without taking over the page.
  * Off with [NoopPrefs.journalReminderEnabled], the same switch that gates the morning journal sheet.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -66,6 +76,7 @@ fun EnergyCheckInCard(viewModel: AppViewModel, onOpenJournal: () -> Unit) {
     val store = remember { MoodStore(viewModel.repo) }
     val day = journalDayKey(0)
     var energy by remember(day) { mutableStateOf<Int?>(null) }
+    var open by rememberSaveable { mutableStateOf(false) }
     var yes by remember(day) { mutableStateOf<Set<String>>(emptySet()) }
     var imported by remember { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(day) {
@@ -79,14 +90,26 @@ fun EnergyCheckInCard(viewModel: AppViewModel, onOpenJournal: () -> Unit) {
     val word = energy?.let { uiString(energyWordRes(it)) } ?: uiString(R.string.checkin_not_rated)
     NoopCard(padding = Metrics.space16) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = NoopType.title2, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+            Row(
+                modifier = Modifier
+                    .clickable { open = !open }
+                    .semantics {
+                        if (open) collapse { open = false; true } else expand { open = true; true }
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(title, style = NoopType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                 Text(
                     energy?.let { "$it/10 · $word" } ?: word,
                     style = NoopType.bodyNumber,
                     color = if (energy == null) Palette.textSecondary else Palette.textPrimary,
                 )
+                Icon(
+                    if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.size(20.dp),
+                )
             }
+            if (!open) return@Column
             Slider(
                 value = (energy ?: 5).toFloat(),
                 onValueChange = { energy = it.roundToInt() },

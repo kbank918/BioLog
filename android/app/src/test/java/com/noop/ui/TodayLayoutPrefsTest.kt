@@ -21,14 +21,13 @@ class TodayLayoutPrefsTest {
     @Test
     fun encodeDecode_roundTripsAReorderedList() {
         val reordered = listOf(
-            TodaySection.HEART_RATE, TodaySection.HERO, TodaySection.LIVE_HR, TodaySection.YOUR_CARDS,
-            TodaySection.LIVE_SESSION, TodaySection.SYNTHESIS, TodaySection.KEY_METRICS,
+            TodaySection.LIVE_HR, TodaySection.HERO, TodaySection.LIVE_SESSION, TodaySection.SYNTHESIS,
             TodaySection.WORKOUTS, TodaySection.RECOVERY_VITALS, TodaySection.JOURNAL,
             TodaySection.MENSTRUAL_CYCLE, TodaySection.ADDED_CARDS,
         )
         val encoded = TodayLayoutPrefs.encode(reordered)
         assertEquals(
-            "heartRate,hero,liveHr,yourCards,liveSession,synthesis,keyMetrics,workouts,recoveryVitals,journal,menstrualCycle,addedCards",
+            "liveHr,hero,liveSession,synthesis,workouts,recoveryVitals,journal,menstrualCycle,addedCards",
             encoded,
         )
         assertEquals(reordered, TodayLayoutPrefs.decodeOrder(encoded))
@@ -36,16 +35,16 @@ class TodayLayoutPrefsTest {
 
     /** The v1 upgrade path: an order saved by the FIRST cut (6 sections — no hero/liveSession, which were
      *  pinned then) must surface the new sections at their default position, not teleport
-     *  them to the bottom of the user's saved order. */
+     *  them to the bottom of the user's saved order. The sections merged into the Health monitor and the
+     *  Heart rate row (keyMetrics, yourCards, heartRate) simply drop out. */
     @Test
     fun decode_savedOrderFromFirstCut_insertsHeroAndSessionAtTheirDefaultPosition() {
         val firstCut = "synthesis,keyMetrics,workouts,heartRate,recoveryVitals,yourCards"
         assertEquals(
             listOf(
-                TodaySection.HERO, TodaySection.SYNTHESIS, TodaySection.LIVE_HR,
-                TodaySection.LIVE_SESSION, TodaySection.JOURNAL, TodaySection.MENSTRUAL_CYCLE,
-                TodaySection.KEY_METRICS, TodaySection.WORKOUTS, TodaySection.HEART_RATE,
-                TodaySection.RECOVERY_VITALS, TodaySection.YOUR_CARDS, TodaySection.ADDED_CARDS,
+                TodaySection.HERO, TodaySection.SYNTHESIS, TodaySection.LIVE_HR, TodaySection.LIVE_SESSION,
+                TodaySection.WORKOUTS, TodaySection.RECOVERY_VITALS, TodaySection.JOURNAL,
+                TodaySection.MENSTRUAL_CYCLE, TodaySection.ADDED_CARDS,
             ),
             TodayLayoutPrefs.decodeOrder(firstCut),
         )
@@ -53,17 +52,16 @@ class TodayLayoutPrefsTest {
 
     @Test
     fun decode_insertsAnyMissingSectionAtItsDefaultPositionRelativeToSaved_neverHides() {
-        // A saved order that omits WORKOUTS + YOUR_CARDS (and the newer hero/liveSession) must still
+        // A saved order that omits WORKOUTS + JOURNAL (and the newer hero/liveSession) must still
         // surface all of them, each before the first saved section that follows it in the default order.
-        val partial = "heartRate,synthesis,keyMetrics,recoveryVitals"
+        val partial = "menstrualCycle,synthesis,recoveryVitals"
         val decoded = TodayLayoutPrefs.decodeOrder(partial)
         assertEquals(TodaySection.entries.size, decoded.size)
         assertEquals(
             listOf(
                 TodaySection.HERO, TodaySection.LIVE_HR, TodaySection.LIVE_SESSION,
-                TodaySection.WORKOUTS, TodaySection.JOURNAL, TodaySection.YOUR_CARDS,
-                TodaySection.MENSTRUAL_CYCLE, TodaySection.HEART_RATE, TodaySection.SYNTHESIS,
-                TodaySection.KEY_METRICS, TodaySection.RECOVERY_VITALS, TodaySection.ADDED_CARDS,
+                TodaySection.WORKOUTS, TodaySection.JOURNAL, TodaySection.MENSTRUAL_CYCLE,
+                TodaySection.SYNTHESIS, TodaySection.RECOVERY_VITALS, TodaySection.ADDED_CARDS,
             ),
             decoded,
         )
@@ -71,15 +69,14 @@ class TodayLayoutPrefsTest {
 
     @Test
     fun decode_dropsUnknownTokensAndCollapsesDuplicates() {
-        val messy = "yourCards,BOGUS,yourCards,heartRate, ,heartRate"
+        val messy = "journal,BOGUS,journal,menstrualCycle, ,menstrualCycle"
         val decoded = TodayLayoutPrefs.decodeOrder(messy)
         assertEquals(TodaySection.entries.size, decoded.size)
         assertEquals(
             listOf(
                 TodaySection.HERO, TodaySection.SYNTHESIS, TodaySection.RECOVERY_VITALS,
                 TodaySection.LIVE_HR, TodaySection.LIVE_SESSION, TodaySection.WORKOUTS,
-                TodaySection.JOURNAL, TodaySection.YOUR_CARDS, TodaySection.MENSTRUAL_CYCLE,
-                TodaySection.HEART_RATE, TodaySection.KEY_METRICS, TodaySection.ADDED_CARDS,
+                TodaySection.JOURNAL, TodaySection.MENSTRUAL_CYCLE, TodaySection.ADDED_CARDS,
             ),
             decoded,
         )
@@ -99,13 +96,12 @@ class TodayLayoutPrefsTest {
 
     @Test
     fun visibleOrder_filtersHiddenWithoutChangingSavedOrder() {
-        val order = "heartRate,hero,yourCards,liveSession,synthesis,keyMetrics,workouts,recoveryVitals,journal"
+        val order = "journal,hero,liveSession,synthesis,workouts,recoveryVitals"
         assertEquals(
             listOf(
-                TodaySection.LIVE_HR, TodaySection.MENSTRUAL_CYCLE, TodaySection.HEART_RATE,
-                TodaySection.YOUR_CARDS, TodaySection.LIVE_SESSION, TodaySection.SYNTHESIS,
-                TodaySection.KEY_METRICS, TodaySection.RECOVERY_VITALS, TodaySection.JOURNAL,
-                TodaySection.ADDED_CARDS,
+                TodaySection.LIVE_HR, TodaySection.JOURNAL, TodaySection.LIVE_SESSION,
+                TodaySection.SYNTHESIS, TodaySection.RECOVERY_VITALS,
+                TodaySection.MENSTRUAL_CYCLE, TodaySection.ADDED_CARDS,
             ),
             TodayLayoutPrefs.visibleOrder(order, "hero,workouts"),
         )
@@ -136,8 +132,8 @@ class TodayLayoutPrefsTest {
         // Pin the exact wire strings — they cross the .noopbak boundary and must match macOS byte-for-byte.
         assertEquals(
             listOf(
-                "hero", "liveHr", "liveSession", "synthesis", "keyMetrics",
-                "workouts", "heartRate", "recoveryVitals", "yourCards", "menstrualCycle", "journal",
+                "hero", "liveHr", "liveSession", "synthesis",
+                "workouts", "recoveryVitals", "menstrualCycle", "journal",
                 "addedCards",
             ),
             raws,

@@ -6,14 +6,13 @@ import com.noop.R
 
 // MARK: - Reorderable Today sections (#today-layout)
 //
-// The Today screen's sections — the Charge/Effort/Rest hero, the Start-session entry, Synthesis, Key
-// Metrics, Workouts, Heart Rate, Recovery Vitals, Your Cards — rendered in one fixed order. This lets the
+// The Today screen's sections used to render in one fixed order. This lets the
 // user REORDER or HIDE them, with the default being the original order so nothing changes for anyone who
 // never customizes Today. Display-only — no metric is computed or stored differently; this only decides
 // which already-built sections render and in what sequence.
 //
 // Stored as a single comma-joined string of section keys in SharedPreferences ("today.sectionOrder"), the
-// same mechanism KeyMetricPrefs/DashboardCards use. Mirrors the macOS TodayLayoutPrefs.swift +
+// same mechanism the other layout prefs use. Mirrors the macOS TodayLayoutPrefs.swift +
 // @AppStorage("today.sectionOrder"). Every known section stays in the order registry: unknown tokens are
 // dropped, and missing known sections are inserted at their default positions. Explicit reversible
 // visibility lives separately in "today.hiddenSections", byte-identical to the Apple-platform key.
@@ -24,14 +23,11 @@ import com.noop.R
  */
 enum class TodaySection(val raw: String, @StringRes val titleRes: Int) {
     HERO("hero", R.string.today_section_hero),
-    LIVE_HR("liveHr", R.string.action_live_hr),
+    LIVE_HR("liveHr", R.string.today_section_heart_rate),
     LIVE_SESSION("liveSession", R.string.today_section_live_session),
     SYNTHESIS("synthesis", R.string.today_section_synthesis),
-    KEY_METRICS("keyMetrics", R.string.today_section_key_metrics),
     WORKOUTS("workouts", R.string.today_section_workouts),
-    HEART_RATE("heartRate", R.string.today_section_heart_rate),
     RECOVERY_VITALS("recoveryVitals", R.string.today_section_recovery_vitals),
-    YOUR_CARDS("yourCards", R.string.today_section_your_cards),
     MENSTRUAL_CYCLE("menstrualCycle", R.string.today_section_menstrual_cycle),
     JOURNAL("journal", R.string.today_section_journal),
 
@@ -43,10 +39,11 @@ enum class TodaySection(val raw: String, @StringRes val titleRes: Int) {
     companion object {
         fun fromRaw(raw: String?): TodaySection? = entries.firstOrNull { it.raw == raw }
 
-        /** Readiness first, then health, the day's activity and the check-in; the detailed cards follow. */
+        /** Readiness first, then health, the day's activity and the check-in. Every number is shown once here;
+         *  its full page is a tap away. */
         val defaultOrder: List<TodaySection> = listOf(
-            HERO, SYNTHESIS, RECOVERY_VITALS, LIVE_HR, LIVE_SESSION, WORKOUTS, JOURNAL, YOUR_CARDS,
-            MENSTRUAL_CYCLE, HEART_RATE, KEY_METRICS, ADDED_CARDS,
+            HERO, SYNTHESIS, RECOVERY_VITALS, LIVE_HR, LIVE_SESSION, WORKOUTS, JOURNAL,
+            MENSTRUAL_CYCLE, ADDED_CARDS,
         )
     }
 }
