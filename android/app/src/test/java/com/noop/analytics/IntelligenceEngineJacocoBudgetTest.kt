@@ -258,6 +258,8 @@ class IntelligenceEngineJacocoBudgetTest {
                 // The witness memo's frontier read (#2314), left out of the sequence. Every invocation builds a
                 // fresh repository, so its memo starts cold and each day's witness is still read once.
                 "streamLandings" -> emptyList<Any>()
+                // The recent runs the weekly VO2max reads; none here.
+                "workouts", "pairedDevices" -> emptyList<Any>()
                 else -> throw UnsupportedOperationException("Extracted block must not call ${method.name}")
             }
         } as WhoopDao

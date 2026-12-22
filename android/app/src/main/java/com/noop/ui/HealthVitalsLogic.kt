@@ -3,9 +3,11 @@ package com.noop.ui
 import androidx.compose.ui.graphics.Color
 import com.noop.R
 import com.noop.analytics.Baselines
+import com.noop.analytics.LabBookProjection
 import com.noop.analytics.SkinTempDisplay
 import com.noop.analytics.VitalBands
 import com.noop.data.DailyMetric
+import com.noop.data.LabMarkerRow
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -70,6 +72,7 @@ internal data class Vital(
         // Raw SpO₂ is a device-dependent ADC, not a clinical value — never claim an in/out-of-range
         // judgment. Show a plain "uncalibrated" note when a value decoded. (#93)
         key == "spo2raw" && banding.band != VitalBands.Band.NO_DATA -> "Uncalibrated"
+        key == "bp" && banding.band != VitalBands.Band.NO_DATA -> "Cuff reading"
         // Nothing resolved: say WHY this tile is empty rather than a bare "No data", which reads as a
         // bug for metrics NOOP cannot derive from a strap at all (the calibrated SpO₂ % is import-only:
         // AnalyticsEngine writes spo2Pct = null on purpose, see Spo2ReTrace). Ports the Apple behaviour
@@ -541,6 +544,24 @@ internal fun missingVitalsTitle(offset: Int): String = when (offset) {
     0 -> "We didn't get today's data"
     1 -> "We didn't get yesterday's data"
     else -> "We didn't get data from 2 days ago"
+}
+
+/** The newest complete cuff reading as a tile. The strap cannot measure blood pressure, so this is only ever
+ *  a number the user entered or imported, and it is never banded as normal or high. */
+internal fun bloodPressureVital(rows: List<LabMarkerRow>): Vital {
+    val mean = LabBookProjection.meanArterialRows(rows).maxByOrNull { it.takenAt }
+    fun of(key: String) = rows.firstOrNull {
+        it.markerKey == key && it.takenAt == mean?.takenAt && it.source == mean.source
+    }?.value?.roundToInt()
+    val systolic = of(LabBookProjection.BP_SYSTOLIC_KEY)
+    return Vital(
+        key = "bp", label = uiString(R.string.device_bp), unit = "",
+        missingCaption = uiString(R.string.action_device_reading),
+        value = systolic?.toDouble(), format = { "$systolic/${of(LabBookProjection.BP_DIASTOLIC_KEY)}" },
+        asOfLabel = mean?.let { "${asOfLabel(it.day)} · mean ${it.value?.roundToInt()}" },
+        banding = VitalBands.band(systolic?.toDouble(), emptyList(), 0.0..400.0, null),
+        metricColor = Palette.metricRose,
+    )
 }
 
 internal fun asOfLabel(day: String?): String? {

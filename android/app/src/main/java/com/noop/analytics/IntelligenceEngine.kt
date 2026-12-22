@@ -2144,14 +2144,15 @@ object IntelligenceEngine {
         for (d in faPriorDaily) faGateByDay[d.day] = d
         for (d in dailies) faGateByDay[d.day] = d
         val faGate7 = faGateByDay.values.sortedBy { it.day }.takeLast(7)
-        val faPts = fitnessAgeRows(faGate7, profile, computedId, saturdayKeyOnOrBefore(newestDay))
+        val runs = recentRuns(repo, importedDeviceId, nowLocalMidnight)
+        val faPts = fitnessAgeRows(faGate7, profile, computedId, saturdayKeyOnOrBefore(newestDay), runs)
         // Strap-log proof: the RHR-night count the engine sees for the gate , should equal the "N of last 7
         // nights" the readiness card shows; `computed` says whether the value was (re)written this pass.
         diag("fitnessAge gate day=$newestDay rhrNights=${faGate7.mapNotNull { it.restingHr }.size} activityDays=${faGate7.mapNotNull { it.strain }.size} computed=${faPts.isNotEmpty()}")
         if (faPts.isNotEmpty()) {
             repo.upsertMetricSeriesWithProvenance(
                 rows = faPts,
-                provenance = vo2MaxProvenance(faPts, profile.waistCm, computedId),
+                provenance = vo2MaxProvenance(faPts, vo2Max(faGate7, profile, runs)?.second, computedId),
             )
         }
 
@@ -2735,6 +2736,7 @@ object IntelligenceEngine {
      *  Fitness Age" button so the two can never drift. */
     fun fitnessAgeRows(
         gateDays: List<DailyMetric>, profile: UserProfile, computedId: String, satKey: String,
+        runs: List<WorkoutRow> = emptyList(),
     ): List<MetricSeriesRow> {
         val rhrs = gateDays.mapNotNull { it.restingHr }.map { it.toDouble() }
         val strains = gateDays.mapNotNull { it.strain }.filter { it >= 30.0 }
@@ -2751,32 +2753,64 @@ object IntelligenceEngine {
             paIndex = FitnessAgeEngine.physicalActivityIndexFromStrain(strains.size, meanStrain),
             waistCm = waist) ?: return emptyList()
         val rows = mutableListOf(MetricSeriesRow(deviceId = computedId, day = satKey, key = "fitness_age", value = res.fitnessAge))
-        // #1391: offer a VO₂max even without a waist. res.vo2max is the Nes 2011 waist-based estimate (null
-        // when no waist is set). Fall back to the Uth 2004 HR-ratio estimate (15.3·HRmax/RHR — waist-free,
-        // the SAME formula the calorie path already uses), so any user past the age+RHR fitness-age gate gets
-        // a (rougher) VO₂max instead of a blank. HRmax via the shared Tanaka estimator (no HR history here →
-        // age-predicted); RHR = the same median the Nes value used. Both persist under "vo2max_est"; the card
-        // labels it "Estimated". Mirrors the Swift twin.
-        val vo2: Double? = res.vo2max ?: run {
-            val hrmax: Double = StrainScorer.estimateHRmax(emptyList<Double>(), profile.age).first
-            Calories.vo2maxFor(hrmax, medianOfDoubles(rhrs))
-        }
+        val vo2 = vo2Max(gateDays, profile, runs)?.first
         if (vo2 != null) rows.add(MetricSeriesRow(deviceId = computedId, day = satKey, key = "vo2max_est", value = vo2))
         return rows
+    }
+
+    /** The week's VO₂max and the formula behind it, best evidence first: the median of recent runs (measured
+     *  pace and heart rate), the waist equation (Nes 2011), the height/weight equation (Jurca 2005), and the
+     *  heart-rate ratio (Uth 2004) only when height or weight is missing. Uth is last because it was fitted
+     *  on 46 trained men and reads high for others. All persist under "vo2max_est" as an estimate. */
+    fun vo2Max(
+        gateDays: List<DailyMetric>, profile: UserProfile, runs: List<WorkoutRow> = emptyList(),
+    ): Pair<Double, Vo2MaxEstimator>? {
+        val rhrs = gateDays.mapNotNull { it.restingHr }.map { it.toDouble() }
+        if (rhrs.isEmpty()) return null
+        val rhr = medianOfDoubles(rhrs)
+        val ageMax = StrainScorer.estimateHRmax(emptyList<Double>(), profile.age).first
+        val hrMax = if (profile.hrMaxOverride > 0) profile.hrMaxOverride
+        else maxOf(ageMax, runs.mapNotNull { it.maxHr }.maxOrNull()?.toDouble() ?: 0.0)
+        val fromRuns = runs.mapNotNull { run ->
+            val distance = run.distanceM ?: return@mapNotNull null
+            val hr = run.avgHr ?: return@mapNotNull null
+            FitnessAgeEngine.runVO2max(
+                distance, run.durationS ?: (run.endTs - run.startTs).toDouble(), hr.toDouble(), hrMax, rhr)
+        }
+        if (fromRuns.isNotEmpty()) return medianOfDoubles(fromRuns) to Vo2MaxEstimator.RUN
+        val strains = gateDays.mapNotNull { it.strain }.filter { it >= 30.0 }
+        if (profile.waistCm > 0) {
+            val pa = FitnessAgeEngine.physicalActivityIndexFromStrain(
+                strains.size, if (strains.isEmpty()) 0.0 else strains.average())
+            return FitnessAgeEngine.estimateVO2max(
+                profile.age, profile.sex, profile.waistCm, rhr, pa) to Vo2MaxEstimator.NES
+        }
+        val bmi = FitnessAgeEngine.bmi(profile.weightKg, profile.heightCm)
+        if (bmi > 0) return FitnessAgeEngine.estimateVO2maxJurca(
+            profile.age, profile.sex, bmi, rhr, strains.size) to Vo2MaxEstimator.JURCA
+        return Calories.vo2maxFor(ageMax, rhr)?.let { it to Vo2MaxEstimator.UTH }
+    }
+
+    /** Runs of the last four weeks, recorded or imported. Treadmill runs carry their own sport name. */
+    private suspend fun recentRuns(repo: WhoopRepository, deviceId: String, nowLocalMidnight: Long): List<WorkoutRow> {
+        val from = nowLocalMidnight - 28 * SECONDS_PER_DAY
+        val to = nowLocalMidnight + SECONDS_PER_DAY
+        return (repo.workoutsUnion(deviceId, from, to) + repo.workouts("apple-health", from, to) +
+            repo.workouts("health-connect", from, to)).filter { it.sport == "Running" }
     }
 
     /** Method metadata for a newly computed VO₂max point. Empty when [rows] contains no VO₂max value.
      *  Method selection is captured at compute time; UI readers must never reconstruct it from today's
      *  profile because changing/removing a waist is a legitimate transition between estimators. */
     fun vo2MaxProvenance(
-        rows: List<MetricSeriesRow>, waistCm: Double, computedId: String,
+        rows: List<MetricSeriesRow>, estimator: Vo2MaxEstimator?, computedId: String,
     ): List<ScoreInputProvenanceRow> = rows.firstOrNull { it.key == "vo2max_est" }?.let { point ->
         listOf(
             ScoreInputProvenanceRow(
                 deviceId = computedId,
                 day = point.day,
                 key = point.key,
-                sourceId = Vo2MaxEstimator.forWaistCm(waistCm).provenanceId,
+                sourceId = (estimator ?: return emptyList()).provenanceId,
             ),
         )
     }.orEmpty()
@@ -2797,11 +2831,12 @@ object IntelligenceEngine {
         val oldestDay = AnalyticsEngine.dayString(nowLocalMidnight - (maxDays - 1) * SECONDS_PER_DAY, tzOffsetSeconds)
         val gate7 = repo.daysMerged(importedDeviceId)
             .filter { it.day in oldestDay..newestDay }.sortedBy { it.day }.takeLast(7)
-        val rows = fitnessAgeRows(gate7, profile, computedId, saturdayKeyOnOrBefore(newestDay))
+        val runs = recentRuns(repo, importedDeviceId, nowLocalMidnight)
+        val rows = fitnessAgeRows(gate7, profile, computedId, saturdayKeyOnOrBefore(newestDay), runs)
         if (rows.isNotEmpty()) {
             repo.upsertMetricSeriesWithProvenance(
                 rows = rows,
-                provenance = vo2MaxProvenance(rows, profile.waistCm, computedId),
+                provenance = vo2MaxProvenance(rows, vo2Max(gate7, profile, runs)?.second, computedId),
             )
         }
         return rows.isNotEmpty()

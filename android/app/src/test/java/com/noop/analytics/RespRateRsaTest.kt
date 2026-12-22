@@ -71,6 +71,21 @@ class RespRateRsaTest {
         assertTrue("resp estimate must not be doubled toward ~22 (#958), got $est", est < 16.0)
     }
 
+    /** A fast breather used to read low: a fixed 2.5 s peak spacing merged neighbouring breaths. */
+    @Test
+    fun respRateFromRR_fastBreatherIsNotReadLow() {
+        val start = 1_700_000_000L
+        val noise = java.util.Random(7)
+        val rows = ArrayList<RrInterval>()
+        var tSec = 0.0
+        while (tSec < 900.0) {
+            val rrMs = 950.0 + 40.0 * Math.sin(2.0 * Math.PI * (21.0 / 60.0) * tSec) + 8.0 * noise.nextGaussian()
+            tSec += rrMs / 1000.0
+            rows.add(RrInterval(deviceId = "test", ts = start + tSec.toLong(), rrMs = rrMs.toInt()))
+        }
+        assertEquals(21.0, SleepStager.respRateFromRR(rows, start, start + tSec.toLong()), 1.0)
+    }
+
     @Test
     fun respRateFromRR_batchedTimestampsIsNaN() {
         // A banked/batched R-R stream whose timestamps are NOT beat-accurate (an Oura overnight IBI stamps

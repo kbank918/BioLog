@@ -93,7 +93,7 @@ import kotlin.math.sqrt
 // "association, not a medical finding".
 
 /** The strap device id the markers are stored under (matches the rest of the app + Swift test). */
-private const val LAB_STRAP_DEVICE_ID = "my-whoop"
+internal const val LAB_STRAP_DEVICE_ID = "my-whoop"
 
 /** Reading-count floor below which NO conclusion sentence renders (spec default 4). */
 private const val LAB_FLOOR = 4
@@ -123,7 +123,7 @@ fun LabBookScreen(vm: AppViewModel) {
         for (category in LabMarkerCategory.entries) {
             all += vm.repo.labMarkersByCategory(LAB_STRAP_DEVICE_ID, category.raw)
         }
-        markers = all.sortedBy { it.takenAt }
+        markers = (all + LabBookProjection.meanArterialRows(all)).sortedBy { it.takenAt }
         loaded = true
     }
 
@@ -183,7 +183,7 @@ fun LabBookScreen(vm: AppViewModel) {
                         Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = Palette.metricCyan, modifier = Modifier.size(16.dp))
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(countLine(markers), style = NoopType.headline, color = Palette.textPrimary)
+                        Text(countLine(markers.filter { it.markerKey != LabBookProjection.BP_MEAN_KEY }), style = NoopType.headline, color = Palette.textPrimary)
                         Text(
                             uiString(R.string.l10n_lab_book_screen_all_stays_on_this_phone_nothing_9a966c1c),
                             style = NoopType.footnote,
@@ -442,7 +442,7 @@ private fun MarkerDetailSheet(
             }
 
             // Compare with a signal (reuses the Pearson idiom + restrained copy).
-            if (numeric.isNotEmpty()) {
+            if (numeric.isNotEmpty() && markerKey != LabBookProjection.BP_MEAN_KEY) {
                 SectionHeader("Compare with a signal", overline = "side by side · ${window.phrase} before each reading")
                 NoopCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -600,7 +600,8 @@ private fun HistoryRow(markerKey: String, row: LabMarkerRow, onDelete: (String) 
                 Text(it, style = NoopType.footnote, color = Palette.textSecondary)
             }
         }
-        Box(
+        // A worked-out mean goes away with its cuff reading, so it has no delete of its own.
+        if (markerKey != LabBookProjection.BP_MEAN_KEY) Box(
             modifier = Modifier
                 .size(28.dp)
                 .clip(RoundedCornerShape(8.dp))

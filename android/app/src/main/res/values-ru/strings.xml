@@ -2153,6 +2153,8 @@
     <string name="today_source_on_device">На устройстве</string>
     <string name="vo2max_method_nes">На устройстве · Nes 2011</string>
     <string name="vo2max_method_uth">На устройстве · Uth 2004</string>
+    <string name="vo2max_method_jurca">На устройстве · Jurca 2005</string>
+    <string name="vo2max_method_run">На устройстве · ваши пробежки (ACSM)</string>
     <string name="vo2max_method_unknown">На устройстве · метод неизвестен</string>
     <string name="today_source_nutrition">Питание</string>
     <string name="today_source_cached">Em cache</string>

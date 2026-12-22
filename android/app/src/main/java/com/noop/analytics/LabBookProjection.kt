@@ -1,5 +1,6 @@
 package com.noop.analytics
 
+import com.noop.data.LabMarkerRow
 import java.time.LocalDate
 
 /*
@@ -67,6 +68,24 @@ object LabBookProjection {
     /** The two keys a blood-pressure pair is stored as (two keys for clean correlation). */
     const val BP_SYSTOLIC_KEY = "bp_systolic"
     const val BP_DIASTOLIC_KEY = "bp_diastolic"
+
+    /** Worked out from a cuff pair when shown, never stored. */
+    const val BP_MEAN_KEY = "mean_arterial_pressure"
+
+    /** Mean arterial pressure for each complete cuff pair: diastolic + 0.40 x pulse pressure (Bos 2007,
+     *  upper-arm cuff). The classic one-third rule reads about 5 mmHg low at the upper arm. */
+    fun meanArterialRows(rows: List<LabMarkerRow>): List<LabMarkerRow> {
+        val diastolic = rows.filter { it.markerKey == BP_DIASTOLIC_KEY }.associateBy { it.takenAt to it.source }
+        return rows.filter { it.markerKey == BP_SYSTOLIC_KEY }.mapNotNull { sys ->
+            val s = sys.value ?: return@mapNotNull null
+            val d = diastolic[sys.takenAt to sys.source]?.value ?: return@mapNotNull null
+            if (s <= d) return@mapNotNull null
+            sys.copy(
+                id = "${sys.id}-map", markerKey = BP_MEAN_KEY, value = Math.round(d + 0.40 * (s - d)).toDouble(),
+                note = null, referenceText = null,
+            )
+        }
+    }
 
     /** Default trailing window (days, inclusive of the reading day). */
     const val DEFAULT_WINDOW_DAYS = 14

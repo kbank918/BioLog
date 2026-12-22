@@ -73,6 +73,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.noop.analytics.Baselines
 import com.noop.analytics.IllnessSignalEngine
+import com.noop.analytics.LabMarkerCategory
 import com.noop.analytics.V5HealthSignals
 import com.noop.analytics.FitnessAgeEngine
 import com.noop.analytics.VitalityEngine
@@ -84,6 +85,7 @@ import com.noop.analytics.SkinTempDisplay
 import com.noop.analytics.VitalBands
 import com.noop.ble.LiveState
 import com.noop.data.DailyMetric
+import com.noop.data.LabMarkerRow
 import com.noop.data.Vo2MaxEstimator
 import java.time.Instant
 import java.time.LocalDate
@@ -151,6 +153,10 @@ fun HealthScreen(
     val spo2CandidateByDay by vm.spo2CandidateByDay.collectAsStateWithLifecycle()
     val hrvOverCountByDay by vm.hrvOverCountByDay.collectAsStateWithLifecycle()   // #1118
     val hasLiveHr by remember { derivedStateOf { displayHr(bpm, live) != null } }
+    var cuffRows by remember { mutableStateOf<List<LabMarkerRow>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        cuffRows = vm.repo.labMarkersByCategory(LAB_STRAP_DEVICE_ID, LabMarkerCategory.BLOOD_PRESSURE.raw)
+    }
 
     // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles into
     // the theme canvas behind this screen's top region, full-bleed up behind the status bar via the
@@ -185,14 +191,15 @@ fun HealthScreen(
                     title = uiString(R.string.l10n_health_screen_vital_signs_e7d9e1b1),
                     overline = "Latest readings",
                     trailing = null,
+                    // Raw SpO₂ counts exist on a WHOOP 4.0 only; without them the tile shows blood pressure.
                     vitals = latestVitals(
                         days,
                         UnitPrefs.temperature(LocalContext.current),
                         spo2CandidateByDay,
                         NoopPrefs.spo2CandidateDisplay(LocalContext.current),
                         hrvOverCountByDay = hrvOverCountByDay,   // #1118
-                    ),
-                    onVitalClick = onVitalClick,
+                    ).map { if (it.key == "spo2raw" && it.value == null) bloodPressureVital(cuffRows) else it },
+                    onVitalClick = { if (it == "bp") onOpenLabBook() else onVitalClick(it) },
                     captionMode = VitalCaptionMode.AS_OF,
                 )
             }
@@ -708,7 +715,7 @@ private fun FitnessAgeSection(vm: AppViewModel, days: List<DailyMetric>, profile
                 onHowAccurate = { showChecklist = !showChecklist },
                 checklistOpen = showChecklist,
             )
-            // #1391: VO₂max is shown even without a waist (the Uth HR-ratio fallback), so a waist no longer
+            // #1391: VO₂max is shown even without a waist (the Jurca height/weight formula), so a waist no longer
             // "unlocks" the number — it upgrades it to the more accurate Nes waist-based estimate. Key on
             // waist being unset and nudge for it (tap → Settings) to sharpen the figure already displayed.
             if (profile.waistCm <= 0.0) {
@@ -1637,7 +1644,8 @@ private fun VitalsSection(
                         vital = v,
                         value = v.formattedValue ?: "—",
                         caption = when (captionMode) {
-                            VitalCaptionMode.AS_OF -> v.asOfLabel ?: v.stateCaption
+                            // An unverified estimate says so instead of its date.
+                            VitalCaptionMode.AS_OF -> v.asOfLabel.takeUnless { v.isEstimate } ?: v.stateCaption
                             VitalCaptionMode.RANGE -> v.rangeCaption ?: v.stateCaption
                         },
                         accent = v.accent,

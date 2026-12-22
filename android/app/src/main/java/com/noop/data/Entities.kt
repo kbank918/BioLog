@@ -464,14 +464,14 @@ data class ScoreInputProvenanceRow(
  *  from the user's current profile because a waist measurement may have changed since they were scored. */
 enum class Vo2MaxEstimator(val provenanceId: String) {
     NES("nes"),
-    UTH("uth");
+    UTH("uth"),
+    JURCA("jurca"),
+    RUN("run");
 
     companion object {
         fun fromProvenanceId(value: String?): Vo2MaxEstimator? = entries.firstOrNull {
             it.provenanceId == value
         }
-
-        fun forWaistCm(waistCm: Double): Vo2MaxEstimator = if (waistCm > 0.0) NES else UTH
     }
 }
 

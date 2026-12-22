@@ -2182,6 +2182,8 @@
     <string name="today_source_on_device">Na urządzeniu</string>
     <string name="vo2max_method_nes">Na urządzeniu · Nes 2011</string>
     <string name="vo2max_method_uth">Na urządzeniu · Uth 2004</string>
+    <string name="vo2max_method_jurca">Na urządzeniu · Jurca 2005</string>
+    <string name="vo2max_method_run">Na urządzeniu · Twoje biegi (ACSM)</string>
     <string name="vo2max_method_unknown">Na urządzeniu · Nieznana metoda</string>
     <string name="today_source_whoop">WHOOP</string>
     <string name="today_source_apple_health">Apple Health</string>

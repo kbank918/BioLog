@@ -292,7 +292,7 @@ class ProfileStore(private val prefs: SharedPreferences) {
      * Every field matters somewhere and a missing one fails silently rather than loudly. Dropping
      * [waistCm] does not blank VO₂max, it swaps the estimator: `FitnessAgeEngine.compute` returns a
      * waist-based Nes value only when a waist is supplied, and `fitnessAgeRows` otherwise falls back to
-     * the Uth HR-ratio formula and writes THAT under the same "vo2max_est" key. Two passes built two
+     * another formula and writes THAT under the same "vo2max_est" key. Two passes built two
      * profiles, one of them lost the waist, and the card alternated between the two estimators with no
      * visible cause — a fit user with a low resting HR saw it swing by ~14 (#1493). Build the profile
      * here so a caller cannot omit a field by writing one out longhand.
@@ -304,6 +304,7 @@ class ProfileStore(private val prefs: SharedPreferences) {
         sex = sex,
         stepTicksPerStep = stepTicksPerStep,
         waistCm = waistCm,
+        hrMaxOverride = hrMaxOverride.toDouble(),
     )
 
     // ── Steps ESTIMATE calibration (WHOOP 4.0; StepsEstimateEngine) ─────────────────────────────
@@ -1149,7 +1150,7 @@ fun SettingsScreen(
                     }
                 }
                 Text(
-                    // #1391: VO₂max is offered from heart rate alone (Uth HR-ratio) even without a
+                    // #1391: VO₂max is offered from heart rate, height and weight (Jurca) even without a
                     // waist; a waist switches it to the more accurate body-composition estimate. So the
                     // sub-text says what's used + how a waist helps, not "adds/unlocks". The unset copy
                     // now also carries the Apple twin's two missing beats: the Fitness Age doesn't need a
@@ -3183,14 +3184,14 @@ fun SettingsScreen(
                     color = Palette.textTertiary,
                 )
 
-                // --- #103/queue-11a: Blood Oxygen strap estimate — OFF by default. ---
+                // --- #103/queue-11a: Blood Oxygen strap estimate, ON by default. ---
                 // Device-conditional (see IntelligenceEngine.nightlySpo2CeilingMean / .nightlySpo2CandidateMean):
                 // a WHOOP 5/MG strap computes a nightly SpO₂ candidate at byte @82 of the V18Aux stream
                 // (cross-device evidence split, corr +0.99 on 8 nights but 2 nights moved opposite); an
                 // Oura ring's own decoded 0x6F SpO2 runs high on the wire, so this instead surfaces the
                 // ceiling@100 mean (each sample capped at 100% before averaging), which has matched the
                 // Oura app's own displayed value on every full night checked so far (n=3, 2026-08-22).
-                // Neither is a validated calibration; both ship behind this one default-off toggle,
+                // Neither is a validated calibration; both sit behind this one toggle,
                 // labelled "estimate" in the UI, never fed into a downstream gate (recovery, illness).
                 // Mirrors the iOS toggle.
                 SettingsRowDivider()

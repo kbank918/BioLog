@@ -51,6 +51,34 @@ object FitnessAgeEngine {
         return c[0] - c[1] * age + c[4] * paIndex - c[2] * waistCm - c[3] * restingHR
     }
 
+    /** Jurca 2005 (NASA/JSC sample, R 0.81, SEE ~5.1 ml/kg/min): VO₂max without a waist measurement. The
+     *  paper asks for a 1–5 activity level; [activeDaysPerWeek] stands in for it.
+     *  shortcut: active days are not the paper's weekly aerobic minutes, map minutes if a level looks off. */
+    fun estimateVO2maxJurca(age: Double, sex: String, bmi: Double, restingHR: Double, activeDaysPerWeek: Int): Double {
+        val activity = when (activeDaysPerWeek) {
+            0 -> 0.0
+            1 -> 0.32
+            2 -> 1.06
+            3, 4 -> 1.76
+            else -> 3.03
+        }
+        val mets = 18.07 + (if (isFemale(sex)) 0.0 else 2.77) - 0.10 * age - 0.17 * bmi - 0.03 * restingHR + activity
+        return mets * 3.5
+    }
+
+    /** VO₂max from one steady run: the ACSM running cost of the pace, scaled up by the share of heart-rate
+     *  reserve it took (%HRR ≈ %VO₂ reserve). Null when the run cannot support it: under 15 min, slower
+     *  than ACSM's running range (134 m/min), faster than a GPS run plausibly is, or effort outside
+     *  50–100 % of reserve.
+     *  shortcut: hills are ignored, add 0.9·speed·grade from the splits if hilly routes read low. */
+    fun runVO2max(distanceM: Double, durationS: Double, avgHr: Double, hrMax: Double, restingHR: Double): Double? {
+        if (durationS < 900.0 || restingHR <= 0.0 || hrMax <= restingHR) return null
+        val speed = distanceM / (durationS / 60.0)
+        val effort = (avgHr - restingHR) / (hrMax - restingHR)
+        if (speed !in 134.0..350.0 || effort !in 0.5..1.0) return null
+        return (3.5 + 0.2 * speed / effort).takeIf { it in 20.0..85.0 }
+    }
+
     /** Self-consistent Fitness Age (years, clamped [20,80]). The waist term cancels:
      *  FA = age + (rhrC·(RHR−RHRref) − paiC·(PAI−PAIref)) / ageC. */
     fun fitnessAge(age: Double, sex: String, restingHR: Double, paIndex: Double): Double {

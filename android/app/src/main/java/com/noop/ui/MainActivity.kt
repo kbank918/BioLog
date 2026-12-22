@@ -281,12 +281,11 @@ object NoopPrefs {
      *  [com.noop.ble.WhoopBleClient] at every arm site (re-derived at arm time, never cached). */
     const val KEY_CONTINUOUS_HRV_OVERNIGHT = "biolog.continuousHrvOvernight"
 
-    /** #103: "Blood Oxygen: strap estimate" opt-in. When ON, the WHOOP 5/MG `spo2_candidate_82` nightly
+    /** #103: "Blood Oxygen: strap estimate". When ON, the WHOOP 5/MG `spo2_candidate_82` nightly
      *  mean is surfaced in the Blood Oxygen tile as a "strap estimate (unverified)" fallback when no
      *  calibrated `spo2Pct` exists. Display-only — writes nothing to the strap. The @82 candidate has
      *  split cross-device evidence (corr +0.99 on 8 nights, but 2 nights moved opposite on the original
-     *  device), so it ships behind a default-off toggle per the derived-biosignal rule (CLAUDE.md).
-     *  Mirrors iOS `PuffinExperiment.spo2CandidateDisplayKey`. */
+     *  device), so it can be switched off in Settings. */
     const val KEY_SPO2_CANDIDATE_DISPLAY = "biolog.spo2CandidateDisplay"
 
     /** "Personal daytime-stress baseline" (#463). When ON, the intraday stress timeline scores TODAY
@@ -596,9 +595,9 @@ object NoopPrefs {
     }
 
     /** #103: whether the SpO₂ candidate @82 strap estimate is surfaced in the Blood Oxygen tile.
-     *  Default false — the @82 candidate has split cross-device evidence and ships behind a toggle. */
+     *  Default true: this build's owner asked for it. The value stays labelled unverified, and no score uses it. */
     fun spo2CandidateDisplay(context: Context): Boolean =
-        of(context).getBoolean(KEY_SPO2_CANDIDATE_DISPLAY, false)
+        of(context).getBoolean(KEY_SPO2_CANDIDATE_DISPLAY, true)
 
     /**
      * [spo2CandidateDisplay] as a flow that re-emits when the user changes it.

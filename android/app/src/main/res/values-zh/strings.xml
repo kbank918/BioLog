@@ -2107,6 +2107,8 @@
     <string name="today_source_on_device">设备端</string>
     <string name="vo2max_method_nes">设备端 · Nes 2011</string>
     <string name="vo2max_method_uth">设备端 · Uth 2004</string>
+    <string name="vo2max_method_jurca">设备端 · Jurca 2005</string>
+    <string name="vo2max_method_run">设备端 · 你的跑步 (ACSM)</string>
     <string name="vo2max_method_unknown">设备端 · 方法未知</string>
     <string name="today_source_whoop">WHOOP</string>
     <string name="today_source_apple_health">Apple 健康</string>

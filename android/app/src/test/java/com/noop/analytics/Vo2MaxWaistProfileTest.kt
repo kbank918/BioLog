@@ -44,29 +44,13 @@ class Vo2MaxWaistProfileTest {
         rows.firstOrNull { it.key == "vo2max_est" }?.value
 
     /**
-     * The regression, stated as the thing the user actually saw: the same nights, the same person, and the
-     * only difference is whether the pass knew the waist — yet the number moves by more than a real year of
-     * training would. That is two estimators, not one changing its mind.
+     * The jump users saw (#1493) was the waist-free formula reading ~14 higher for a fit person. With the
+     * height/weight formula in its place, losing the waist must no longer move the number visibly.
      */
-    @Test fun losingTheWaistSilentlyChangesTheEstimatorAndTheNumber() {
-        val withWaist = vo2(IntelligenceEngine.fitnessAgeRows(week(), profile(92.0), computedId, satKey))
-        val without = vo2(IntelligenceEngine.fitnessAgeRows(week(), profile(0.0), computedId, satKey))
-        assertNotNull("a waist-based pass must still produce a value", withWaist)
-        assertNotNull("a waist-free pass must still produce a value (that is #1391)", without)
-        assertTrue(
-            "the two estimators should disagree enough to be visible as a jump: $withWaist vs $without",
-            abs(without!! - withWaist!!) > 5.0,
-        )
-    }
-
-    /**
-     * ...and names which estimator the waist-free pass used, so a future change to either formula fails
-     * here loudly instead of quietly moving one branch of a value the card presents as a single number.
-     */
-    @Test fun theWaistFreeValueIsTheUthHrRatio() {
-        val without = vo2(IntelligenceEngine.fitnessAgeRows(week(), profile(0.0), computedId, satKey))
-        val hrmax = StrainScorer.estimateHRmax(emptyList(), 40.0).first
-        assertEquals(Calories.vo2maxFor(hrmax, 43.0)!!, without!!, 0.001)
+    @Test fun losingTheWaistNoLongerMovesTheNumberMuch() {
+        val withWaist = vo2(IntelligenceEngine.fitnessAgeRows(week(), profile(92.0), computedId, satKey))!!
+        val without = vo2(IntelligenceEngine.fitnessAgeRows(week(), profile(0.0), computedId, satKey))!!
+        assertTrue("$withWaist vs $without", abs(without - withWaist) < 3.0)
     }
 
     /**

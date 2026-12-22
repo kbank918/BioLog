@@ -1,5 +1,6 @@
 package com.noop.analytics
 
+import com.noop.data.LabMarkerRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -201,5 +202,18 @@ class LabBookProjectionTest {
         if (r > 1.0) r = 1.0
         if (r < -1.0) r = -1.0
         return r to nn
+    }
+
+    @Test
+    fun meanArterialPressureNeedsACompletePair() {
+        fun bp(key: String, at: Long, value: Double) = LabMarkerRow(
+            id = "$key-$at", deviceId = "d", markerKey = key, category = "bloodPressure", day = "2026-12-22",
+            takenAt = at, value = value, unit = "mmHg", source = "manual",
+        )
+        val rows = listOf(
+            bp("bp_systolic", 1, 120.0), bp("bp_diastolic", 1, 80.0),
+            bp("bp_systolic", 2, 130.0), bp("bp_diastolic", 3, 85.0), // two halves, not a pair
+        )
+        assertEquals(listOf(96.0), LabBookProjection.meanArterialRows(rows).map { it.value }) // 80 + 0.40 x 40
     }
 }

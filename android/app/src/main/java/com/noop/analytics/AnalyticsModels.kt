@@ -52,6 +52,8 @@ data class UserProfile(
      * (the body term cancels out of the age formula). Default param so existing call-sites compile.
      */
     val waistCm: Double = 0.0,
+    /** The user's own max heart rate (bpm). 0 = not set, estimate it from age. */
+    val hrMaxOverride: Double = 0.0,
 ) {
     /**
      * Every stored field, for a cache key that must change when the profile does (the per-cycle load cache,
@@ -61,7 +63,7 @@ data class UserProfile(
      */
     val cacheKey: String
         get() = "w=${weightKg.toRawBits()},h=${heightCm.toRawBits()},a=${age.toRawBits()},s=$sex," +
-            "t=${stepTicksPerStep.toRawBits()},waist=${waistCm.toRawBits()}"
+            "t=${stepTicksPerStep.toRawBits()},waist=${waistCm.toRawBits()},hrMax=${hrMaxOverride.toRawBits()}"
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
