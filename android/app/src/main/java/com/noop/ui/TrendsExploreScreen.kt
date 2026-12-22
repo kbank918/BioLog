@@ -419,23 +419,14 @@ fun TrendsExploreScreen(vm: AppViewModel) {
         )
         }
 
-        // RANGE BAR , overline + title + the one segmented window control, with a caption
-        // that flags a sparse auto-widen.
+        // RANGE BAR , the segmented window control, with a caption that flags a sparse auto-widen.
+        // The picker above already names the metric.
         item {
-        Row(verticalAlignment = Alignment.Top) {
-            Column(modifier = Modifier.weight(1f)) {
-                Overline(selected.category)
-                Text(selected.title, style = NoopType.title2, color = Palette.textPrimary)
-                // The plain-English one-liner for the three headline scores (Charge/Effort/Rest);
-                // null for every other metric, so only the scores show a subtitle here.
-                selected.description?.let { blurb ->
-                    Text(
-                        blurb,
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
-                        modifier = Modifier.padding(top = Metrics.space2),
-                    )
-                }
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+            // The plain-English one-liner for the three headline scores (Charge/Effort/Rest);
+            // null for every other metric.
+            selected.description?.let { blurb ->
+                Text(blurb, style = NoopType.footnote, color = Palette.textTertiary)
             }
             SegmentedPillControl(
                 items = ExploreRange.entries.toList(),
@@ -627,7 +618,7 @@ private fun HeroChartCard(
     fellBack: Boolean,
 ) {
     val heroValue = latest?.let { metric.format(it.value) } ?: ","
-    val asOf = latest?.let { "as of ${it.day}" } ?: "no readings yet"
+    val asOf = latest?.let { "as of ${prettyExploreDate(it.day)}" } ?: "no readings yet"
     // The range bar above already prints the authoritative reading-count caption; the hero only
     // names its window so the count isn't doubled in one card height.
     val subtitle = stringResource((if (fellBack) effectiveRange else range).trailingRes)
@@ -853,7 +844,7 @@ private fun StatRow(
                 modifier = Modifier.weight(1f),
                 label = stringResource(R.string.explore_latest),
                 value = latest?.let { metric.format(it.value) } ?: ",",
-                caption = latest?.day,
+                caption = latest?.let { prettyExploreDate(it.day) },
                 accent = metric.accent,
             )
         }

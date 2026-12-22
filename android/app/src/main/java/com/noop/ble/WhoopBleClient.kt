@@ -3224,7 +3224,7 @@ class WhoopBleClient(
                 // advances the watermark at the end of EVERY successful analyzeRecent (IntelligenceEngine.swift);
                 // this brings Android into lockstep. Captured before the run, written only on success, so an
                 // interrupted/failed pass can never advance the watermark past unscored data.
-                val analyzeFp = repository.analysisFingerprint()
+                val analyzeFp = profileStore.scoringFingerprint(repository.analysisFingerprint())
                 // Attribute this forced post-offload re-score. A completed offload ALWAYS re-scores (#836),
                 // so an EMPTY/duplicate offload (rows=0, common on a flapping link) still pays for a full
                 // ~18-day pass over the whole raw store (#1146). Compare the pre-run raw-input fingerprint

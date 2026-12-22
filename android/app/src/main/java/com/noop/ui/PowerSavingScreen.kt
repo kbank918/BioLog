@@ -24,28 +24,16 @@ import androidx.compose.ui.unit.dp
 import com.noop.R
 import kotlin.math.roundToInt
 
-/**
- * Power saving (#477) — lifted out of Settings into its own screen so the strap-battery levers are a
- * first-class More row (between Test Centre and Settings) instead of one card buried mid-scroll. Twin of
- * the Apple `PowerSavingView`.
- *
- * The controls, their prefs and their wiring are UNCHANGED: [AppViewModel.applyPowerSaving] still reads
- * every value from [NoopPrefs], so moving the surface cannot alter behaviour. The master gates the
- * sub-options — the threshold slider, "Pause HRV capture" and "Low refresh" only appear (and only apply)
- * while Power saving is on.
- */
+/** Power saving (#477): the strap-battery switches, as a card in Settings beside the strap. The master switch
+ *  gates the rest, which only appear (and only apply) while it is on. */
 @Composable
-fun PowerSavingScreen(vm: AppViewModel) {
+fun PowerSavingCard(vm: AppViewModel) {
     val context = LocalContext.current
     var powerSaving by remember { mutableStateOf(NoopPrefs.powerSaving(context)) }
     var powerSavingBatteryPct by remember { mutableStateOf(NoopPrefs.powerSavingBatteryPct(context)) }
     var pauseHrvOnPowerSave by remember { mutableStateOf(NoopPrefs.pauseHrvOnPowerSave(context)) }
     var lowRefresh by remember { mutableStateOf(NoopPrefs.lowRefresh(context)) }
 
-    ScreenScaffold(
-        title = stringResource(R.string.power_saving),
-        subtitle = "Ease the load on your strap when its battery is running low.",
-    ) {
     // #477 Power saving. Two BENIGN battery levers only: the offload-cadence stretch (%-gated) and
     // the HRV-capture pause (Battery-Saver-gated). The riskier connection-priority idle throttle is
     // deliberately not surfaced here — it stays dormant pending on-strap validation (#478).
@@ -164,6 +152,5 @@ fun PowerSavingScreen(vm: AppViewModel) {
                 )
             }
         }
-    }
     }
 }

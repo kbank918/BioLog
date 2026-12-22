@@ -145,10 +145,6 @@ fun WeeklyDigestScreen(vm: AppViewModel) {
 
 // MARK: - Shared content
 
-private val MONTHS = arrayOf(
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-)
-
 private val DISPLAY_ORDER = listOf(
     WeeklyMetric.CHARGE, WeeklyMetric.EFFORT, WeeklyMetric.REST, WeeklyMetric.HRV, WeeklyMetric.RHR,
 )
@@ -171,7 +167,7 @@ fun WeeklyDigestContent(digest: WeeklyDigest, compact: Boolean = false) {
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Overline("Week in review")
-                Text(weekRangeLabel(digest), style = NoopType.title2, color = Palette.textPrimary)
+                Text(weekRangeLabel(digest.weekStart, digest.weekEnd), style = NoopType.title2, color = Palette.textPrimary)
             }
             Text(
                 uiString(R.string.l10n_weekly_digest_card_digest_dayswithdata_7_days_182e6a18, digest.daysWithData),
@@ -287,15 +283,10 @@ private fun DeltaChip(s: WeeklyMetricSummary) {
 
 // MARK: - Formatting
 
-private fun weekRangeLabel(digest: WeeklyDigest): String =
-    "${shortDate(digest.weekStart)}-${shortDate(digest.weekEnd)}"
-
-/** "Jun 8" from "2026-06-08", via the engine's own pure parse (no Calendar). */
-private fun shortDate(ymd: String): String {
-    val p = WeeklyDigestEngine.parseYMD(ymd) ?: return ymd
-    val name = if (p[1] in 1..12) MONTHS[p[1] - 1] else p[1].toString()
-    return "$name ${p[2]}"
-}
+/** "21–27 Dec", or "28 Dec – 3 Jan" across a month end, day first like every other date in the app. */
+internal fun weekRangeLabel(start: String, end: String): String =
+    if (start.take(7) == end.take(7)) "${start.takeLast(2).toInt()}–${shortDayLabel(end)}"
+    else "${shortDayLabel(start)} – ${shortDayLabel(end)}"
 
 internal fun meanText(s: WeeklyMetricSummary, effortScale: EffortScale): String {
     if (s.thisWeek.n == 0) return "—"

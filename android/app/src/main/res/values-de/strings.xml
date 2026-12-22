@@ -27,7 +27,7 @@
     <string name="nav_trends">Trends</string>
     <string name="nav_coach">Coach</string>
     <string name="nav_insights_hub">Was dich bewegt</string>
-    <string name="nav_insights">Einblicke</string>
+    <string name="nav_insights">Tagebuch</string>
     <string name="nav_explore">Entdecken</string>
     <string name="nav_compare">Vergleichen</string>
     <string name="nav_health">Gesundheit</string>
@@ -556,7 +556,6 @@
     <string name="l10n_hydration_screen_undo_last_last_ml_330befc5">Undo last (%1$s ml)</string>
     <string name="l10n_insights_hub_screen_dose_here_is_timing_later_in_1b1e9326">„Dosis“ heißt hier Timing (später am Tag = stärker), nicht Milligramm.</string>
     <string name="l10n_insights_hub_screen_everything_here_is_a_pattern_in_ed2162a6">Alles hier ist ein Muster in deinen eigenen protokollierten Tagen: eine Assoziation mit einem effect size and confidence, never a cause or a diagnosis. Population patterns are shown as “typical” and are always overridden by your own data once you have enough of it. Approximations, not WHOOP’s scores; not a medical device.</string>
-    <string name="l10n_insights_hub_screen_insights_b4510362">Einblicke</string>
     <string name="l10n_insights_hub_screen_log_alcohol_or_late_caffeine_with_dec9dadf">Log Alkohol oder spätes Koffein mit einer Menge und BioLog passt zu einer persönlichen Dosiskurve: how much each extra unit tends to move your numbers. Until then it shows typical patterns, clearly labelled as not yet yours.</string>
     <string name="l10n_insights_hub_screen_not_enough_overlap_between_your_journal_0ebdd7a2">Nicht genug Überlappungen zwischen deinen Journal Antworten und %1$s yet. Keep logging. Each behaviour needs days both with and without it before BioLog can read its effect.</string>
     <string name="l10n_insights_hub_screen_per_extra_card_unitnoun_a92a5e91">Per extra %1$s</string>
@@ -1425,7 +1424,6 @@
     <string name="l10n_hrv_snapshot_screen_close_hrv_reading_a29a99a1">HRV-Messung schließen</string>
     <string name="l10n_hrv_snapshot_screen_hrv_reading_a2cf71f3">HRV-Messung</string>
     <string name="l10n_insights_screen_charge_d4e1aee4">Ladung</string>
-    <string name="l10n_insights_screen_insights_b4510362">Einblicke</string>
     <string name="l10n_insights_screen_insights_read_your_journal_and_outcomes_6ec8aaf9">Insights lesen dein Tagebuch und Ergebnisse</string>
     <string name="l10n_insights_screen_pre_filled_from_last_night_tap_ce81097c">Vorgefüllt von gestern Abend. Tippe, um zu bestätigen oder zu ändern.</string>
     <string name="l10n_insights_screen_reading_your_journal_and_outcomes_4a59af69">Dein Journal und deine Ergebnisse werden gelesen…</string>
@@ -1497,7 +1495,6 @@
     <string name="l10n_settings_screen_check_for_updates_736b9062">Nach Updates suchen</string>
     <string name="l10n_settings_screen_checking_820d6004">Wird geprüft…</string>
     <string name="l10n_settings_screen_checks_github_for_the_latest_version_c10a81e2">Prüft GitHub auf die neueste Version, wenn du tippst. Nichts anderes wird verschickt.</string>
-    <string name="l10n_settings_screen_contact_support_at_support_email_f0c4adce">Kontakt-Support bei %1$s</string>
     <string name="l10n_settings_screen_continuous_hrv_capture_1f0805d8">Kontinuierliche HRV-Erfassung</string>
     <string name="l10n_settings_screen_couldn_t_check_try_again_b3c885d9">Prüfung fehlgeschlagen. Versuch es erneut.</string>
     <string name="l10n_settings_screen_counter_ticks_per_step_leave_at_3ce8c1d5">Zählerticks pro Schritt für den eigenen Schrittzähler eines WHOOP 5/MG. Lass es bei 1,0, sofern deine Schritte nicht durchgehend zu hoch angezeigt werden. Gehe 1.000 bekannte Schritte und teile den Wert von BioLog durch die tatsächliche Anzahl, um deinen Wert zu erhalten.</string>
@@ -1517,7 +1514,6 @@
     <string name="l10n_settings_screen_feel_the_current_time_as_a_8ca41db1">Fühle die aktuelle Zeit als eine Folge von Summen (#460). Tut nichts, es sei denn, dein Gurt ist angeschlossen.</string>
     <string name="l10n_settings_screen_flags_accepted_but_the_enable_sequence_542b2595">Flags akzeptiert, aber die Aktivierungssequenz startet keinen separaten Live-Stream. Die Deep-Datensätze kommen als Teil der normalen Verlaufssynchronisierung an (#494).</string>
     <string name="l10n_settings_screen_for_a_whoop_4_0_which_df865854">Für ein WHOOP 4.0, das keine Schrittzahl sendet: BioLog schätzt Schritte aus Bewegung, kalibriert an deinem Telefon. Tippe, um zu sehen, wie nah es dran ist, und passe es an.</string>
-    <string name="l10n_settings_screen_github_code_releases_issues_and_the_50b41e25">GitHub: Code, Releases, Issues und das Wiki.</string>
     <string name="l10n_settings_screen_health_wellness_93475778">Gesundheit &amp; Wellness</string>
     <string name="l10n_settings_screen_height_3f608b49">Größe</string>
     <string name="l10n_settings_screen_how_noop_works_3396b27a">So funktioniert BioLog</string>
@@ -1547,9 +1543,6 @@
     <string name="l10n_settings_screen_overnight_only_05747985">Nur über Nacht</string>
     <string name="l10n_settings_screen_profile_ff4fc027">Profil</string>
     <string name="l10n_settings_screen_profile_photo_33f385bb">Profilfoto</string>
-    <string name="l10n_settings_screen_project_home_and_source_on_github_a067ed35">Projekthaus und Quelle auf GitHub</string>
-    <string name="l10n_settings_screen_project_home_source_994627c1">Projekt-Zuhause &amp; Quellcode</string>
-    <string name="l10n_settings_screen_questions_feedback_bugs_support_email_ed10662a">Fragen, Feedback, Bugs: %1$s</string>
     <string name="l10n_settings_screen_recalibrate_aaa989ea">Neu kalibrieren</string>
     <string name="l10n_settings_screen_recalibrate_charge_baseline_52a05a26">Ladungs-Basislinie neu kalibrieren</string>
     <string name="l10n_settings_screen_recalibrate_your_charge_baseline_018e3846">Deine Ladungs-Basislinie neu kalibrieren?</string>
@@ -1582,7 +1575,6 @@
     <string name="l10n_settings_screen_steps_estimate_ce7a604d">Schritte-Schätzung</string>
     <string name="l10n_settings_screen_strap_02b88eeb">Strap</string>
     <string name="l10n_settings_screen_strap_name_350de547">Strap-Name</string>
-    <string name="l10n_settings_screen_support_contact_f4c31b01">Support &amp; Kontakt</string>
     <string name="l10n_settings_screen_temperature_0a9062a9">Temperatur</string>
     <string name="l10n_settings_screen_test_centre_37b36828">Testzentrum</string>
     <string name="l10n_settings_screen_theme_a797e309">Design</string>
@@ -1779,7 +1771,7 @@
     <string name="explore_metric_fat">Fett</string>
     <string name="explore_metric_mood">Stimmung</string>
     <string name="explore_description_charge">Wie erholt du bist, angeführt von der HRV gegenüber deiner persönlichen Basislinie.</string>
-    <string name="explore_description_effort">Herz-Kreislauf-Belastung für den Tag auf einer Skala von 0–100 (zuvor 0–21).</string>
+    <string name="explore_description_effort">Herz-Kreislauf-Belastung für den Tag.</string>
     <string name="explore_description_rest">Wie erholsam dein Schlaf war: Dauer, Effizienz, Tief- und REM-Schlaf sowie Timing.</string>
     <string name="l10n_workouts_screen_heart_rate_recovery_516">Herzfrequenzerholung</string>
     <string name="l10n_workouts_screen_after_high_intensity_effort_516">Nach hochintensiver Belastung</string>
@@ -2467,8 +2459,8 @@
     <string name="scoring_guide_charge_body">Maßgeblich ist deine HRV im Vergleich zur persönlichen Basislinie. Hinzu kommen Ruheherzfrequenz, die Erholung der letzten Nacht, Atemfrequenz und Hauttemperatur. Eine höhere HRV bedeutet mehr Energie. BioLog benötigt einige Nächte, um deine Basislinie zu lernen; bis dahin wird „Kalibrierung“ angezeigt.</string>
     <string name="scoring_guide_charge_vs_whoop">Die Idee ähnelt WHOOPs Recovery-Wert. Unsere Gewichtung und Berechnung der Basislinie sind jedoch eigenständig und offen dokumentiert.</string>
     <string name="scoring_guide_effort_headline">Belastung: Wie stark hat dein Herz gearbeitet?</string>
-    <string name="scoring_guide_effort_body">Belastung misst die Beanspruchung des Herz-Kreislauf-Systems. Die Herzfrequenz wird mithilfe von Herzfrequenzreserve-Zonen in einen Trainingsimpuls umgerechnet; intensive Zonen zählen stärker. Das Ergebnis liegt auf einer logarithmischen Skala von 0 bis 100. Schritte und aktive Energie bilden eine Untergrenze für lange Aktivitäten mit geringer Herz-Kreislauf-Belastung.</string>
-    <string name="scoring_guide_effort_vs_whoop">Die Idee ähnelt WHOOPs Day Strain (0–21), wurde aber auf 0–100 skaliert. Eine 100 bleibt so selten wie eine 21,0.</string>
+    <string name="scoring_guide_effort_body">Belastung misst die Beanspruchung des Herz-Kreislauf-Systems. Die Herzfrequenz wird mithilfe von Herzfrequenzreserve-Zonen in einen Trainingsimpuls umgerechnet; intensive Zonen zählen stärker. Das Ergebnis liegt auf einer logarithmischen Skala von 0 bis 21 (0 bis 100, wenn du es in den Einstellungen wählst). Schritte und aktive Energie bilden eine Untergrenze für lange Aktivitäten mit geringer Herz-Kreislauf-Belastung.</string>
+    <string name="scoring_guide_effort_vs_whoop">Idee und Skala (0–21) entsprechen WHOOPs Day Strain, aber unsere Berechnung ist unabhängig.</string>
     <string name="scoring_guide_rest_headline">Erholung: Wie erholsam war dein Schlaf?</string>
     <string name="scoring_guide_rest_body">Erholung kombiniert Schlafdauer im Verhältnis zu deinem Bedarf, Schlafeffizienz, erholsamen Tief- und REM-Schlaf sowie die Regelmäßigkeit deiner Schlaf- und Aufwachzeiten.</string>
     <string name="scoring_guide_rest_vs_whoop">Die Idee ähnelt WHOOPs Sleep Performance; unsere Berechnung ist jedoch eigenständig.</string>
@@ -2490,7 +2482,6 @@
     <string name="settings_waist_footnote_set">Dein VO₂max nutzt deinen Taillenumfang für eine genauere Schätzung</string>
     <string name="power_saving_low_refresh">Seltener aktualisieren</string>
     <string name="power_saving_low_refresh_desc">Synchronisiert im Hintergrund stündlich statt alle 15 Minuten, unabhängig vom Ladestand — weniger Verbindungsaufbauten sind die größte Ersparnis bei einer WHOOP 4.0. Es geht nichts verloren: Das Band speichert alles und übergibt es in größeren Paketen. Manuelles Synchronisieren läuft weiterhin sofort, die Live-Herzfrequenz bleibt unberührt.</string>
-    <string name="nav_power_saving">Energiesparen</string>
     <string name="l10n_app_changelog_training_load_a_vo_max_without_f9205a67">Trainingsbelastung, VO₂max ohne Maßband und deutlich weniger Akku fürs Neuberechnen</string>
     <string name="nav_self_hosted_push">Self-hosted Push</string>
     <string name="push_title">Self-hosted Push</string>
@@ -2882,7 +2873,7 @@
     <string name="today_insight_strain_above">Die Belastung liegt bei %1$s, über dem Ziel von %2$s–%3$s. Komm zur Ruhe und geh früh schlafen.</string>
     <string name="today_insight_strain_past">Die Belastung endete bei %1$s, das Ziel war %2$s–%3$s.</string>
     <string name="checkin_title">Wie ist deine Energie?</string>
-    <string name="checkin_not_rated">Nicht bewertet</string>
+    <string name="checkin_not_rated">Zum Bewerten schieben</string>
     <string name="checkin_energy_drained">Erschöpft</string>
     <string name="checkin_energy_low">Niedrig</string>
     <string name="checkin_energy_okay">Okay</string>
@@ -2940,4 +2931,5 @@
     <string name="calendar_previous_month">Vorheriger Monat</string>
     <string name="calendar_next_month">Nächster Monat</string>
     <string name="option_info_about">Info zu %1$s</string>
+    <string name="workout_start_needs_strap">Verbinde dein Band, um ein Live-Training zu starten.</string>
 </resources>

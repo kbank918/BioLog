@@ -53,7 +53,6 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.automirrored.filled.Rule
 import androidx.compose.material.icons.filled.Sensors
-import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Storage
@@ -167,7 +166,7 @@ internal enum class Destination(
     // one-for-one, and the iOS twin hangs off Coach in the same way.
     CoachSettings("coach_settings", R.string.coach_settings, Icons.Filled.Tune),
     InsightsHub("insights_hub", R.string.nav_insights_hub, Icons.Filled.Insights),
-    Insights("insights", R.string.nav_insights, Icons.Filled.Insights),
+    Insights("insights", R.string.nav_insights, Icons.Filled.Edit),
     Explore("explore", R.string.nav_explore, Icons.Filled.Explore),
     Compare("compare", R.string.nav_compare, Icons.AutoMirrored.Filled.CompareArrows),
 
@@ -194,7 +193,6 @@ internal enum class Destination(
     BackupSync("backup_sync", R.string.nav_backup_sync, Icons.Filled.CloudSync),
     FusedRecord("fused_record", R.string.nav_fused_record, Icons.AutoMirrored.Filled.CompareArrows),
     Notifications("notifications", R.string.nav_notifications, Icons.Filled.Notifications),
-    PowerSaving("power_saving", R.string.nav_power_saving, Icons.Filled.BatteryStd),
     Settings("settings", R.string.nav_settings, Icons.Filled.Settings),
     // Experimental and intentionally absent from More: reachable only through Settings > Advanced.
     SelfHostedPush("self_hosted_push", R.string.nav_self_hosted_push, Icons.Filled.CloudSync),
@@ -237,7 +235,7 @@ internal data class DrawerGroup(
 )
 
 // The bar's own tabs (Today / Sleep / Vitals / Trends) are NOT listed here. Intelligence, Compare, Breathe,
-// Intervals, Rhythm, FusedRecord, NoopLimitations and CoupledView are off the menus on purpose: their screens
+// Intervals, Rhythm, FusedRecord, NoopLimitations, VitalSigns and CoupledView are off the menus on purpose: their screens
 // and routes stay, so listing one here again brings it back.
 internal val drawerGroups: List<DrawerGroup> = listOf(
     DrawerGroup("Insights", R.string.more_group_insights, listOf(
@@ -245,15 +243,14 @@ internal val drawerGroups: List<DrawerGroup> = listOf(
         Destination.Coach, Destination.InsightsHub, Destination.Insights, Destination.Explore,
     ), defaultExpanded = true),
     DrawerGroup("Body", R.string.more_group_body, listOf(
-        Destination.Live, Destination.Workouts, Destination.VitalSigns,
-        Destination.LabBook, Destination.Stress,
+        Destination.Live, Destination.Workouts, Destination.LabBook, Destination.Stress,
     ), defaultExpanded = true),
     DrawerGroup("Data", R.string.more_group_data, listOf(
         Destination.AppleHealth, Destination.DataSources, Destination.BackupSync, Destination.Devices,
     ), defaultExpanded = false),
     DrawerGroup("App", R.string.more_group_app, listOf(
         Destination.Automations, Destination.SmartAlarm, Destination.Notifications,
-        Destination.TestCentre, Destination.PowerSaving, Destination.Settings,
+        Destination.TestCentre, Destination.Settings,
     ), defaultExpanded = false),
 )
 
@@ -765,7 +762,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 composable(Destination.NoopLimitations.route) { NoopLimitationsScreen() }
                 composable(Destination.BackupSync.route) { BackupSyncScreen() }
                 composable(Destination.Notifications.route) { NotificationsSettingsScreen(viewModel) }
-                composable(Destination.PowerSaving.route) { PowerSavingScreen(viewModel) }
                 composable(Destination.Settings.route) {
                     SettingsScreen(
                         viewModel,

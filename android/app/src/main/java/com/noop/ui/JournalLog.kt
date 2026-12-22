@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +65,24 @@ val STARTER_JOURNAL_QUESTIONS: List<String> = listOf(
     "Did you feel fatigued?",
     "Did you have a headache?",
 )
+
+/** The starter questions a WHOOP export asks in other words, as worded in the owner's own export. */
+private val WHOOP_WORDING: Map<String, String> = mapOf(
+    "Did you drink any alcohol?" to "Have any alcoholic drinks?",
+    "Did you view a screen in bed?" to "Viewed a screen device in bed?",
+    "Did you eat close to bedtime?" to "Ate food close to bedtime?",
+    "Did you use a sauna?" to "Used a sauna?",
+    "Did you feel sick or ill?" to "Feeling sick or ill?",
+    "Did you read before bed?" to "Read (non-screened device) while in bed?",
+    "Did you stay hydrated?" to "Hydrated sufficiently?",
+    "Did you feel fatigued?" to "Experienced fatigue?",
+    "Did you have a headache?" to "Experienced a headache?",
+)
+
+/** [starter] as the [imported] WHOOP history asks it, so an answer continues that history instead of starting
+ *  a second question with the same meaning; [starter] itself when the export never asked it. */
+internal fun whoopWording(starter: String, imported: Collection<String>): String =
+    WHOOP_WORDING[starter]?.takeIf { it in imported } ?: starter
 
 /** Dedup/identity key for a question. Normalises ALL whitespace, leading/trailing AND internal
  *  runs collapse to a single space, then lowercases. A WHOOP export commonly leaves a trailing
@@ -183,8 +202,12 @@ fun JournalLogCard(
     onSetKind: (String, JournalKind) -> Unit = { _, _ -> },
     onRemoveQuestion: (String) -> Unit = {},
     onRestoreQuestion: (String) -> Unit = {},
+    /** The questions shown before "Show all". */
+    shortList: List<JournalCatalogItem> = items,
 ) {
     var editing by remember { mutableStateOf(false) }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val shown = if (editing || showAll) items else shortList
     var renaming by remember { mutableStateOf<JournalCatalogItem?>(null) }
 
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
@@ -251,7 +274,7 @@ fun JournalLogCard(
                 )
                 // Grouped, collapsible blocks in the fixed display order. Empty groups hide outside edit.
                 JournalGroup.displayOrder.forEach { group ->
-                    val groupItems = items.filter { it.group == group }
+                    val groupItems = shown.filter { it.group == group }
                         .sortedWith(compareBy({ it.sortIndex }, { it.display }))
                     if (groupItems.isNotEmpty() || editing) {
                         JournalGroupBlock(
@@ -269,6 +292,11 @@ fun JournalLogCard(
                             onRemoveQuestion = onRemoveQuestion,
                             onRestoreQuestion = onRestoreQuestion,
                         )
+                    }
+                }
+                if (!editing && shortList.size < items.size) {
+                    JournalChip(if (showAll) "Show fewer" else "Show all ${items.size} questions", selected = false) {
+                        showAll = !showAll
                     }
                 }
                 JournalDivider()

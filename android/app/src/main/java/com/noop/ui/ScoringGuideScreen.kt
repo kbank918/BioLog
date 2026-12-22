@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -108,10 +109,6 @@ enum class ScoreSection {
             EFFORT -> 0.64
             REST -> 0.88
         }
-
-    /** The number shown inside the sample gauge (the 0–100 score the fraction maps to). */
-    val sampleNumber: String
-        get() = "${(sampleFraction * 100).roundToInt()}"
 }
 
 /**
@@ -381,6 +378,7 @@ private fun ScoreCard(
  */
 @Composable
 private fun SampleRing(section: ScoreSection) {
+    val effortScale = UnitPrefs.effortScale(LocalContext.current)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp),
@@ -391,6 +389,10 @@ private fun SampleRing(section: ScoreSection) {
             color = section.accent,
             diameter = 76.dp,
             lineWidth = 8.dp,
+            // Strain in the scale the rest of the app shows it in (0–21 by default).
+            format = {
+                if (section == ScoreSection.EFFORT) UnitFormatter.effortDisplay(it, effortScale) else "${it.roundToInt()}"
+            },
         )
         Text(
             stringResource(section.labelRes).uppercase(),

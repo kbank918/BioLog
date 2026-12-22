@@ -25,7 +25,7 @@
     <string name="nav_trends">趋势</string>
     <string name="nav_coach">AI教练</string>
     <string name="nav_insights_hub">动力之源</string>
-    <string name="nav_insights">深度洞察</string>
+    <string name="nav_insights">日志</string>
     <string name="nav_explore">探索</string>
     <string name="nav_compare">对比</string>
     <string name="nav_health">健康档案</string>
@@ -504,7 +504,6 @@
     <string name="l10n_hydration_screen_undo_last_last_ml_330befc5">撤销上一笔 (%1$s ml)</string>
     <string name="l10n_insights_hub_screen_dose_here_is_timing_later_in_1b1e9326">这里的“剂量 (Dose)”指的是时间效应（越晚摄入，残余剂量越大），而不是指毫克数。</string>
     <string name="l10n_insights_hub_screen_everything_here_is_a_pattern_in_ed2162a6">这里的每一项都是从您填写的日志中总结出的规律，展示了某个习惯与结果之间的相关性。 effect size and confidence, never a cause or a diagnosis. Population patterns are shown as “typical” and are always overridden by your own data once you have enough of it. Approximations, not WHOOP’s scores; not a medical device.</string>
-    <string name="l10n_insights_hub_screen_insights_b4510362">深度洞察</string>
     <string name="l10n_insights_hub_screen_log_alcohol_or_late_caffeine_with_dec9dadf">如果在日志中记录了酒精或晚间咖啡因及其摄入量，BioLog 将能为您拟合出专属的剂量反馈曲线： how much each extra unit tends to move your numbers. Until then it shows typical patterns, clearly labelled as not yet yours.</string>
     <string name="l10n_insights_hub_screen_not_enough_overlap_between_your_journal_0ebdd7a2">您的日志答卷与相关结果之间重叠的数据不够，不足以生成洞察。 %1$s yet. Keep logging. Each behaviour needs days both with and without it before BioLog can read its effect.</string>
     <string name="l10n_insights_hub_screen_per_extra_card_unitnoun_a92a5e91">每多一份 %1$s</string>
@@ -1365,7 +1364,6 @@
     <string name="l10n_hrv_snapshot_screen_close_hrv_reading_a29a99a1">关闭 HRV 测量</string>
     <string name="l10n_hrv_snapshot_screen_hrv_reading_a2cf71f3">HRV 测量</string>
     <string name="l10n_insights_screen_charge_d4e1aee4">充能(Charge)</string>
-    <string name="l10n_insights_screen_insights_b4510362">数据洞察</string>
     <string name="l10n_insights_screen_insights_read_your_journal_and_outcomes_6ec8aaf9">数据洞察会分析您的日记行为和指标结果</string>
     <string name="l10n_insights_screen_pre_filled_from_last_night_tap_ce81097c">已从昨晚的数据预填入。点击以确认或修改。</string>
     <string name="l10n_insights_screen_reading_your_journal_and_outcomes_4a59af69">正在分析您的日记与指标数据…</string>
@@ -1437,7 +1435,6 @@
     <string name="l10n_settings_screen_check_for_updates_736b9062">检查更新</string>
     <string name="l10n_settings_screen_checking_820d6004">正在检查…</string>
     <string name="l10n_settings_screen_checks_github_for_the_latest_version_c10a81e2">点击后仅会向 GitHub 查询最新版本号。不会发送任何其他信息。</string>
-    <string name="l10n_settings_screen_contact_support_at_support_email_f0c4adce">联系支持团队: %1$s</string>
     <string name="l10n_settings_screen_continuous_hrv_capture_1f0805d8">全天候 HRV 捕获</string>
     <string name="l10n_settings_screen_couldn_t_check_try_again_b3c885d9">检查更新失败。请重试。</string>
     <string name="l10n_settings_screen_counter_ticks_per_step_leave_at_3ce8c1d5">WHOOP 5/MG 自带计步器每一步对应的计数器刻度数。除非你的步数持续偏高，否则请保持 1.0。走已知的 1000 步，用 BioLog 的计数除以实际步数，即可得到你的值。</string>
@@ -1457,7 +1454,6 @@
     <string name="l10n_settings_screen_feel_the_current_time_as_a_8ca41db1">通过一阵连续的震动组合来“感知”当前时间 (#460)。仅在手环保持连接时有效。</string>
     <string name="l10n_settings_screen_flags_accepted_but_the_enable_sequence_542b2595">配置指令已接受，但启用序列并未成功建立单独的实时数据流。不过深度数据记录会作为常规历史同步的一部分到达 (#494)。</string>
     <string name="l10n_settings_screen_for_a_whoop_4_0_which_df865854">针对不会发送步数数据的 WHOOP 4.0 手环：BioLog 会根据手环检测到的运动幅度估算步数，并与您的手机传感器进行校准。点击查看它有多准，并进行微调。</string>
-    <string name="l10n_settings_screen_github_code_releases_issues_and_the_50b41e25">GitHub 仓库：查看源码、发布版本、提交问题(Issues)及参与 Wiki 建设。</string>
     <string name="l10n_settings_screen_health_wellness_93475778">健康与身心状态</string>
     <string name="l10n_settings_screen_height_3f608b49">身高</string>
     <string name="l10n_settings_screen_how_noop_works_3396b27a">了解 BioLog 的工作原理</string>
@@ -1487,9 +1483,6 @@
     <string name="l10n_settings_screen_overnight_only_05747985">仅在夜间</string>
     <string name="l10n_settings_screen_profile_ff4fc027">个人资料</string>
     <string name="l10n_settings_screen_profile_photo_33f385bb">头像照片</string>
-    <string name="l10n_settings_screen_project_home_and_source_on_github_a067ed35">项目主页及 GitHub 源码</string>
-    <string name="l10n_settings_screen_project_home_source_994627c1">项目主页与源码</string>
-    <string name="l10n_settings_screen_questions_feedback_bugs_support_email_ed10662a">疑问、反馈、Bug 提交: %1$s</string>
     <string name="l10n_settings_screen_recalibrate_aaa989ea">重新校准</string>
     <string name="l10n_settings_screen_recalibrate_charge_baseline_52a05a26">重新校准充能(Charge)基线</string>
     <string name="l10n_settings_screen_recalibrate_your_charge_baseline_018e3846">要重新校准您的充能(Charge)基线吗？</string>
@@ -1522,7 +1515,6 @@
     <string name="l10n_settings_screen_steps_estimate_ce7a604d">步数估算</string>
     <string name="l10n_settings_screen_strap_02b88eeb">手环设备</string>
     <string name="l10n_settings_screen_strap_name_350de547">手环名称</string>
-    <string name="l10n_settings_screen_support_contact_f4c31b01">支持与联系</string>
     <string name="l10n_settings_screen_temperature_0a9062a9">温度</string>
     <string name="l10n_settings_screen_test_centre_37b36828">测试中心</string>
     <string name="l10n_settings_screen_theme_a797e309">主题</string>
@@ -1716,7 +1708,7 @@
     <string name="explore_metric_fat">脂肪</string>
     <string name="explore_metric_mood">情绪</string>
     <string name="explore_description_charge">你当前的恢复水平，以 HRV 相对于你个人基线的表现为主导。</string>
-    <string name="explore_description_effort">全天累积的心血管负荷，采用 0-100 分制（旧版为 0-21）。</string>
+    <string name="explore_description_effort">全天累积的心血管负荷。</string>
     <string name="explore_description_rest">你的睡眠质量与修复力：综合睡眠时长、睡眠效率、深睡+REM占比以及入睡时机等。</string>
     <string name="timeline_spo2_not_on_whoop5">此手环不会为此图表发送 SpO₂ 信号。导入 WHOOP 数据或 Health Connect 数据即可查看。</string>
     <string name="timeline_resp_not_on_whoop5">此设备不发送原始呼吸数据流。你的估算呼吸频率显示在“健康”屏幕上。</string>
@@ -2369,8 +2361,8 @@
     <string name="scoring_guide_charge_body">能量主要依据 HRV 与个人基线的对比，同时考虑静息心率、昨晚的休息、呼吸和皮肤温度。HRV 越高，能量越高。BioLog 需要几个夜晚学习基线；在此之前会显示“校准中”。</string>
     <string name="scoring_guide_charge_vs_whoop">理念与 WHOOP 的 Recovery % 相似，但权重和基线计算由我们独立设计并公开说明。</string>
     <string name="scoring_guide_effort_headline">负荷：你的心脏工作得有多辛苦？</string>
-    <string name="scoring_guide_effort_body">负荷衡量心血管压力。心率通过心率储备区间转化为训练冲量，高强度区间权重更大，再映射到 0–100 的对数刻度。步数和活动能量会让长时间低心肺负荷活动也计入。</string>
-    <string name="scoring_guide_effort_vs_whoop">理念与 WHOOP 的 Day Strain（0–21）相似，并换算为 0–100。100 分与过去的 21.0 一样罕见。</string>
+    <string name="scoring_guide_effort_body">负荷衡量心血管压力。心率通过心率储备区间转化为训练冲量，高强度区间权重更大，再映射到 0–21 的对数刻度（可在设置中改为 0–100）。步数和活动能量会让长时间低心肺负荷活动也计入。</string>
+    <string name="scoring_guide_effort_vs_whoop">理念和刻度（0–21）与 WHOOP 的 Day Strain 相同，但我们的计算是独立的。</string>
     <string name="scoring_guide_rest_headline">休息：你的睡眠恢复效果如何？</string>
     <string name="scoring_guide_rest_body">休息综合睡眠时长与个人需求、睡眠效率、恢复性深睡和 REM，以及入睡和起床时间的规律性。</string>
     <string name="scoring_guide_rest_vs_whoop">理念与 WHOOP 的 Sleep Performance % 相似，但计算方法由我们独立设计。</string>
@@ -2383,7 +2375,6 @@
     <string name="settings_waist_footnote_set">你的 VO₂max 使用腰围来获得更准确的估算</string>
     <string name="power_saving_low_refresh">低频刷新</string>
     <string name="power_saving_low_refresh_desc">无论手环电量如何，后台同步改为每小时一次而非每 15 分钟一次——减少重新连接是 WHOOP 4.0 上最大的省电项。不会丢失任何数据：手环会记录全部内容，并以更大的批次交付。手动同步仍会立即运行，实时心率不受影响。</string>
-    <string name="nav_power_saving">省电模式</string>
     <string name="l10n_app_changelog_training_load_a_vo_max_without_f9205a67">训练负荷、无需量腰围的 VO₂max，以及大幅降低的重算耗电</string>
     <string name="nav_self_hosted_push">自托管推送</string>
     <string name="push_title">自托管推送</string>
@@ -2817,4 +2808,5 @@
         <item quantity="other">上周只有 %1$d 天数据，因此环比变化只是粗略参考，不构成趋势。</item>
     </plurals>
     <string name="option_info_about">关于%1$s</string>
+    <string name="workout_start_needs_strap">连接手环即可开始实时锻炼。</string>
 </resources>

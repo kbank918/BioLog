@@ -180,7 +180,7 @@ private fun MetricGrid(
 internal fun SleepDebtLedgerHostCard(m: SleepModel) {
     val ledger = m.sleepDebtLedger
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader("Sleep-debt ledger", overline = "Last 14 nights", trailing = "tonight's target")
+        SectionHeader("Sleep debt for tonight", overline = "Last ${ledger.nightCount} nights")
         NoopCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
             if (ledger.nightCount == 0) {
                 Text(
@@ -218,8 +218,7 @@ internal fun SleepDebtLedgerHostCard(m: SleepModel) {
                     SleepChartFooter(
                         listOf(
                             "Balance" to debtSigned(ledger.balanceMin),
-                            "Per-night need" to durationText(ledger.needMin),
-                            "Nights" to "${ledger.nightCount}",
+                            "Tonight's need" to durationText(ledger.needMin),
                         ),
                     )
                 }
@@ -566,7 +565,7 @@ internal fun DurationTrend(m: SleepModel) {
 
         SleepChartCard(
             title = uiString(R.string.l10n_sleep_screen_sleep_debt_3aec7d9c),
-            subtitle = "Sleep debt per day",
+            subtitle = "Debt you went into each night with",
             // #691: sleep debt is usually well under an hour, so decimal hours ("0.6h") reads badly —
             // show hours+minutes. trendDebtHours is in hours; durationText takes minutes.
             trailing = m.trendDebtHours.lastOrNull()?.let { durationText(it * 60.0) },
@@ -869,12 +868,12 @@ internal fun HoursVsNeededCard(m: SleepModel) {
             val totalBar = (healthyMin + strainBuffer + debtRepay).coerceAtLeast(1.0)
             Row(modifier = Modifier.fillMaxWidth().height(Metrics.space8).clip(RoundedCornerShape(Metrics.cornerPill))) {
                 Box(modifier = Modifier.weight((healthyMin / totalBar).toFloat()).fillMaxHeight().background(Palette.metricPurple))
-                if (strainBuffer > 0) Box(modifier = Modifier.weight((strainBuffer / totalBar).toFloat()).fillMaxHeight().background(Palette.strain066))
+                if (strainBuffer > 0) Box(modifier = Modifier.weight((strainBuffer / totalBar).toFloat()).fillMaxHeight().background(Palette.sleepLight))
                 if (debtRepay > 0) Box(modifier = Modifier.weight((debtRepay / totalBar).toFloat()).fillMaxHeight().background(debtVerdict(debtRepay * 60.0).fill))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space14)) {
                 SleepLegendDot("Healthy Min", Palette.metricPurple)
-                SleepLegendDot("Strain", Palette.strain066)
+                SleepLegendDot("Strain", Palette.sleepLight)
                 SleepLegendDot("Debt", debtVerdict(debtRepay * 60.0).fill)
             }
 

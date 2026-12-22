@@ -764,8 +764,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var todayVitalityCache: Double? = null
     var todayVo2maxCache: Double? = null
 
+    /** The day and Sleep score Today last loaded; null until the first load of this launch. */
+    var todayRestCache: Pair<String, Double?>? = null
+
     /** Counts weekly-score recomputes. metricSeries has no Flow, so screens key their reads on this. */
     val weeklyScoresTick = MutableStateFlow(0)
+
+    /** [recentDays], but null until the first read finishes, so Today can tell "loading" from "no history". */
+    val loadedDays: StateFlow<List<DailyMetric>?> =
+        // #797: bound the dashboard merge window. The unbounded daysMergedFlow re-merged the WHOLE daily
+        // history on every DB change; a years-deep import made that a heavy refresh feeding Today / Trends /
+        // illness watch. recentDaysMergedFlow caps each source to RECENT_DAYS_CAP most-recent days first, so
+        // the merge stays bounded while every current surface (deepest Trends range, 7-day Fitness Age /
+        // Vitality windows) keeps its data. Same oldest-first ordering as before.
+        repository.recentDaysMergedFlow(deviceId)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
      * Recent daily metrics (newest last), backing the Today grid + illness watch.
@@ -774,12 +787,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * the strap with no WHOOP import.
      */
     val recentDays: StateFlow<List<DailyMetric>> =
-        // #797: bound the dashboard merge window. The unbounded daysMergedFlow re-merged the WHOLE daily
-        // history on every DB change; a years-deep import made that a heavy refresh feeding Today / Trends /
-        // illness watch. recentDaysMergedFlow caps each source to RECENT_DAYS_CAP most-recent days first, so
-        // the merge stays bounded while every current surface (deepest Trends range, 7-day Fitness Age /
-        // Vitality windows) keeps its data. Same oldest-first ordering as before.
-        repository.recentDaysMergedFlow(deviceId)
+        loadedDays.map { it.orEmpty() }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
@@ -1037,12 +1045,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // The weekly scores follow the daily history itself, not the strap: the scoring pass below only runs
         // when raw recordings change, so an import alone used to leave Vitality and Fitness Age empty.
         viewModelScope.launch {
-            recentDays.collectLatest { days ->
-                if (days.isEmpty()) return@collectLatest
-                runCatching { IntelligenceEngine.recomputeWeeklyScores(repository, currentProfile(), deviceId) }
-                    .onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
-                weeklyScoresTick.value++
-            }
+            recentDays.collectLatest { days -> if (days.isNotEmpty()) refreshWeeklyScores() }
         }
         // Recompute the illness banner + today's row whenever cached days change.
         viewModelScope.launch {
@@ -1266,7 +1269,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // moves the complete raw-input fingerprint, so skip the heavy 21-day rescore when every scoring stream is unchanged
                 // since the last COMPLETED run. Mirrors the Swift analyzeRecent(force:false) gate; the watermark
                 // advances only on success (below), so an interrupted run can never hide unscored data.
-                val analyzeFp = repository.analysisFingerprint()
+                val analyzeFp = profileStore.scoringFingerprint(repository.analysisFingerprint())
                 // #1538: attribute the tick that is about to run. An idle-tick pass previously emitted NO
                 // trigger line at all — a "re-score: done" with nothing before it — so a strap log could not
                 // be read by pairing trigger->done, and a stalled background pass was easy to misattribute to
@@ -1523,7 +1526,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Snapshot the user's body profile from SharedPreferences as an analytics [UserProfile]. */
-    private fun currentProfile(): UserProfile = profileStore.toUserProfile()
+    internal fun currentProfile(): UserProfile = profileStore.toUserProfile()
+
+    private suspend fun refreshWeeklyScores() {
+        runCatching { IntelligenceEngine.recomputeWeeklyScores(repository, currentProfile(), deviceId) }
+            .onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
+        weeklyScoresTick.value++
+    }
+
+    /** Re-score when Settings closes with a different weight, birthday, waist or max HR than [before]. The
+     *  scoring loop only looks for new recordings every 15 minutes, so an edit used to change nothing. */
+    fun rescoreIfProfileChanged(before: UserProfile) {
+        if (before == currentProfile()) return
+        viewModelScope.launch {
+            rescoreAfterEdit()
+            refreshWeeklyScores()
+        }
+    }
 
     // MARK: - HR smoothing (median filter)
 

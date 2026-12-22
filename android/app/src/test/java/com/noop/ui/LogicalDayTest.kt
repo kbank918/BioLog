@@ -86,4 +86,21 @@ class LogicalDayTest {
         val expected = LocalDate.of(2026, 6, 12).atStartOfDay(zone).toEpochSecond()
         assertEquals(expected, logicalDayStartEpochSecond(at(9, 0), zone))
     }
+
+    /** 01:30 on the 22nd: every section must name the same night, the new one only once it is banked. */
+    @Test
+    fun todayMovesToTheNewDateOnceItsNightIsBanked() {
+        fun row(day: String, sleep: Double?) = com.noop.data.DailyMetric(deviceId = "s", day = day, totalSleepMin = sleep)
+        val yesterday = row("2026-12-21", 410.0)
+        fun key(vararg days: com.noop.data.DailyMetric) = resolveTodayKey(days.toList(), "2026-12-21", "2026-12-22")
+        assertEquals("2026-12-22", key(yesterday, row("2026-12-22", 422.0)))
+        assertEquals("2026-12-21", key(yesterday, row("2026-12-22", null)))
+        assertEquals("2026-12-21", key(yesterday))
+    }
+
+    @Test
+    fun weekRangePutsTheDayFirst() {
+        assertEquals("21–27 Dec", weekRangeLabel("2026-12-21", "2026-12-27"))
+        assertEquals("28 Dec – 3 Jan", weekRangeLabel("2026-12-28", "2027-01-03"))
+    }
 }

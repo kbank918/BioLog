@@ -28,7 +28,6 @@ import com.noop.analytics.TrainingLoadEngine
 import com.noop.data.DailyMetric
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
-import kotlin.math.max
 
 /**
  * Training Load card (CTL / ATL / TSB) — the first UI surface for [TrainingLoadEngine], twin of the
@@ -85,7 +84,19 @@ fun TrainingLoadCard(days: List<DailyMetric>, modifier: Modifier = Modifier) {
                     LegendDot(Palette.gold, stringResource(R.string.trends_tl_legend_ctl))
                     LegendDot(Palette.titaniumLow, stringResource(R.string.trends_tl_legend_atl))
                 }
-                TwoLineChart(result.points, Modifier.fillMaxWidth().height(Metrics.chartHeight))
+                // One y-scale over BOTH series, so the gap between the lines is a faithful Form. It runs from
+                // the lowest to the highest load: from zero, both lines squeeze into a strip at the top.
+                val loads = result.points.flatMap { listOf(it.chronicLoad, it.acuteLoad) }
+                Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space4)) {
+                    Column(Modifier.height(Metrics.chartHeight), verticalArrangement = Arrangement.SpaceBetween) {
+                        Text(fmt(loads.max()), style = NoopType.footnote, color = Palette.textTertiary)
+                        Text(fmt(loads.min()), style = NoopType.footnote, color = Palette.textTertiary)
+                    }
+                    TwoLineChart(
+                        result.points, loads.min(), loads.max(),
+                        Modifier.weight(1f).height(Metrics.chartHeight),
+                    )
+                }
                 Row(Modifier.fillMaxWidth()) {
                     // CTL/ATL are universal training-science acronyms (like HRV/SpO2) — same in every language.
                     Stat("CTL", latest?.let { fmt(it.chronicLoad) } ?: "—")
@@ -134,11 +145,10 @@ internal fun trainingLoads(days: List<DailyMetric>): Pair<List<TrainingLoadEngin
 }
 
 @Composable
-private fun TwoLineChart(points: List<TrainingLoadEngine.Point>, modifier: Modifier) {
+private fun TwoLineChart(points: List<TrainingLoadEngine.Point>, minY: Double, maxY: Double, modifier: Modifier) {
     val ctl = Palette.gold
     val atl = Palette.titaniumLow
-    // Shared y-scale over BOTH series so the gap between the lines is a faithful TSB.
-    val maxY = points.fold(1.0) { acc, p -> max(acc, max(p.chronicLoad, p.acuteLoad)) }
+    val span = (maxY - minY).takeIf { it > 0.0 } ?: 1.0
     Canvas(modifier) {
         val n = points.size
         if (n < 2) return@Canvas
@@ -148,7 +158,7 @@ private fun TwoLineChart(points: List<TrainingLoadEngine.Point>, modifier: Modif
             val p = Path()
             points.forEachIndexed { i, pt ->
                 val x = w * i / (n - 1)
-                val y = h - (value(pt) / maxY).toFloat() * h
+                val y = h - ((value(pt) - minY) / span).toFloat() * h
                 if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
             }
             return p

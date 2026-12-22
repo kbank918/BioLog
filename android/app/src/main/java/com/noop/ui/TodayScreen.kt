@@ -331,7 +331,8 @@ fun TodayScreen(
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     val alert by viewModel.healthAlert.collectAsStateWithLifecycle()
-    val days by viewModel.recentDays.collectAsStateWithLifecycle()
+    val loadedDays by viewModel.loadedDays.collectAsStateWithLifecycle()
+    val days = loadedDays.orEmpty()
     // #2525: the Charge baselines the engine's rule resolves, the one source for every Charge readout below
     // the headline (calibration count, "What shaped it", confidence tier).
     val chargeBaselines by viewModel.chargeBaselines.collectAsStateWithLifecycle()
@@ -444,10 +445,9 @@ fun TodayScreen(
         )
         if (selectedDayOffset != landed) selectedDayOffset = landed
     }
-    // Anchor offset-0 to the LOGICAL day (rolls at 04:00 local), so between midnight and 4am "Today"
-    // still resolves to the prior calendar day's banked row instead of an empty new-calendar-day row
-    // that blanks the dashboard (#144). Past offsets count back from this anchor. Presentation-only.
-    val todayDate = logicalDayNow()
+    // Offset 0 is the day the rings show: the logical day (rolls at 04:00 local, #144), or the new calendar
+    // day once its night is banked (#304). Every section counts from this one date. Presentation-only.
+    val todayDate = LocalDate.parse(todayKeyNow(days))
     // #860 item 1: the launch auto-land (#605/#739 "snap to the most recent data day when today is empty")
     // is RETIRED. It fired on a fresh process when today had no row yet, and for a calibrating user whose
     // newest data was a few days back it stranded them on that old day, overriding the snap-to-today above.
@@ -455,17 +455,8 @@ fun TodayScreen(
     // memory (#739/#614) is preserved because nothing rewrites `selectedDayOffset` after launch. iOS parity
     // in TodayView (which retired the same block).
     val selectedDay = remember(selectedDayOffset, todayDate) { todayDate.minusDays(selectedDayOffset.toLong()) }
-    // The key the day-scoped read-outs (Rest score, HR window, sleep band) key on. At offset 0 it
-    // follows the resolver's `today?.day` so it tracks the row actually surfaced, including the non-UTC
-    // pre-04:00 case (#304) where Today is the LOCAL-calendar-day row, not the logical-day one. Falls
-    // back to the logical key when no row is banked yet. Past offsets use the logical key directly.
-    val selectedDayKey = remember(selectedDay, today, selectedDayOffset) {
-        if (selectedDayOffset == 0) today?.day ?: selectedDay.toString() else selectedDay.toString()
-    }
-    val historicalMetric = remember(days, selectedDayKey) { days.lastOrNull { it.day == selectedDayKey } }
-    val displayMetric = remember(today, historicalMetric, selectedDayOffset) {
-        if (selectedDayOffset == 0) today ?: historicalMetric else historicalMetric
-    }
+    val selectedDayKey = selectedDay.toString()
+    val displayMetric = remember(days, selectedDayKey) { days.lastOrNull { it.day == selectedDayKey } }
     val dayCycleMode = NoopPrefs.dayCycleMode(LocalContext.current)
     // Steps alone use the physiological sleep-onset cycle. Every other field stays on the dashboard's
     // existing logical-day row; past-day navigation continues to show the persisted historical cycle row.
@@ -481,13 +472,7 @@ fun TodayScreen(
     // honest, between midnight and 04:00 "Today" still points at the prior calendar date, and showing
     // that date makes it obvious which day's row is on screen (#144).
     val dayLabel = run {
-        // Date the label by the row ACTUALLY on screen, not the raw logical date. `selectedDayKey` already
-        // follows the resolver's `today?.day` at offset 0, so when the resolver surfaces yesterday's
-        // complete row (today not scored yet) the date now reads that row's day, instead of stamping
-        // "Today · <today>" over yesterday's values, which disagreed with the Intelligence History row for
-        // the same data (#434). iOS/Mac already label by the shown row's day; this brings Android to parity.
-        val keyDate = runCatching { LocalDate.parse(selectedDayKey) }.getOrNull() ?: selectedDay
-        val date = keyDate.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault()))
+        val date = selectedDay.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault()))
         when (selectedDayOffset) {
             0 -> uiString(R.string.today_day_with_date, date)
             1 -> uiString(R.string.today_yesterday_with_date, date)
@@ -952,8 +937,15 @@ fun TodayScreen(
     // as the caption; the tile previously showed hours where the score belonged (#248). resolvedSeries
     // merges imported + computed sleep_performance (imported-wins), so an importer sees the export's
     // figure and a Bluetooth-only user sees the on-device composite. Null until loaded / no night yet.
-    var restScoreForDay by remember { mutableStateOf<Double?>(null) }
-    LaunchedEffect(days, selectedDayKey, selectedDayOffset) {
+    var restScoreForDay by remember {
+        mutableStateOf(viewModel.todayRestCache?.takeIf { it.first == selectedDayKey }?.second)
+    }
+    // Until the history AND the Sleep score are in, Today shows a spinner: the empty states below would
+    // otherwise tell someone with years of history that BioLog is still calibrating.
+    var restLoaded by remember { mutableStateOf(viewModel.todayRestCache != null) }
+    val todayReady = loadedDays != null && restLoaded
+    LaunchedEffect(loadedDays, selectedDayKey, selectedDayOffset) {
+        if (loadedDays == null) return@LaunchedEffect
         val byDay = runCatching {
             viewModel.repo.resolvedSeries("sleep_performance", "my-whoop", "0000-00-00", "9999-99-99",
                 strapDeviceId = viewModel.activeStrapId)
@@ -967,6 +959,8 @@ fun TodayScreen(
         restScoreForDay = freshRestScore(
             todayValue = byDay[selectedDayKey], lastDay = latest?.key, lastValue = latest?.value,
             isTodaySelected = selectedDayOffset == 0, today = selectedDayKey)
+        viewModel.todayRestCache = selectedDayKey to restScoreForDay
+        restLoaded = true
     }
 
     // The Rest tile's SPARKLINE series (#614 follow-up). The Rest tile's NUMBER is the Rest composite
@@ -1407,11 +1401,10 @@ fun TodayScreen(
     ) {
         item {
         val headerDate = run {
-            val keyDate = runCatching { LocalDate.parse(selectedDayKey) }.getOrNull() ?: selectedDay
             when (selectedDayOffset) {
                 0 -> uiString(R.string.today_day_today) + ", " +
-                    keyDate.format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
-                else -> keyDate.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault()))
+                    selectedDay.format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
+                else -> selectedDay.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault()))
             }
         }
         Column(
@@ -1454,6 +1447,15 @@ fun TodayScreen(
                 )
             }
         }
+        }
+
+        if (!todayReady) {
+            item {
+                Box(Modifier.fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.CircularProgressIndicator(color = Palette.accent)
+                }
+            }
+            return@LazyScreenScaffold
         }
 
         // A "workout in progress" indicator whenever a manual workout is active (iOS parity: the Today
@@ -2519,9 +2521,8 @@ private fun TodayHeader(
             val cal = Calendar.getInstance().apply {
                 set(selectedDay.year, selectedDay.monthValue - 1, selectedDay.dayOfMonth)
             }
-            // Anchor the offset to the LOGICAL day (matches selectedDayOffset's anchor) so a picked date
-            // resolves to the same row the header is labelling, never drifting against LocalDate.now().
-            val anchor = logicalDayNow()
+            // Today's date as the header counts it, so a picked date opens the row the header then names.
+            val anchor = selectedDay.plusDays(dayOffset.toLong())
             val dialog = DatePickerDialog(
                 context,
                 { _, year, month, day ->
@@ -3314,7 +3315,7 @@ private fun SynthesisHeroCard(
     val detail = if (recoveryCalibration != null) {
         // #612: if the baseline aged out silently — connected, but no new night for > staleDays — say WHY
         // it's calibrating instead of only "learning your baseline". `stale` is always > staleDays (14).
-        val stale = Baselines.nightsSinceNewestValidNight(days.map { it.day }, days.map { it.avgHrv }, logicalDayKeyNow())
+        val stale = Baselines.nightsSinceNewestValidNight(days.map { it.day }, days.map { it.avgHrv }, todayKeyNow(days))
         if (stale != null && stale > Baselines.staleDays) {
             uiString(R.string.l10n_today_screen_no_new_nights_from_your_strap_for_stale_days_8863bcfe, stale)
         } else {
@@ -3326,7 +3327,7 @@ private fun SynthesisHeroCard(
             // missing nights so a wearer has something to act on instead of something to wait for.
             // Swift twin: TodayView.calibrationDetail.
             val cov = Baselines.recentHrvCoverage(
-                days.map { it.day }, days.map { it.avgHrv }, logicalDayKeyNow(),
+                days.map { it.day }, days.map { it.avgHrv }, todayKeyNow(days),
             )
             val base = uiString(
                 R.string.today_synthesis_learning_baseline, recoveryCalibration, Baselines.minNightsSeed,
@@ -4176,7 +4177,8 @@ private fun dashboardCardValue(
             // seed the 30-day RHR/HRV baseline StressScreen reads, the front card has no number to show. The
             // old `?: NO_DATA` rendered a bare dash that read like a broken card; show the honest calibrating
             // state instead, matching the owner's reply on #706 and the StressScreen empty/calibrating copy.
-            stress?.let { it.roundToInt().toString() } ?: STRESS_CALIBRATING
+            // One decimal, like the Stress page: 1.8 is Medium, but a rounded "2" reads as High.
+            stress?.let { String.format(Locale.US, "%.1f", it) } ?: STRESS_CALIBRATING
         DashboardCard.FITNESS_AGE ->
             // Carries the bound symbol the Health hero uses (#2173), so a floored reading does not read
             // as an exact one here and as a bounded one there.
@@ -7344,7 +7346,7 @@ private fun ReadinessSection(days: List<DailyMetric>, carriedDay: DailyMetric? =
     // VANISH while live HR ticks, the same blank the carried Charge/Synthesis avoid. So when carrying,
     // anchor on the last scored day's key instead, and stamp the overline "Last night · <date>". Honest:
     // it's the real prior read; today's own readiness wins the instant tonight is scored.
-    val anchorKey = carriedDay?.day ?: logicalDayKeyNow()
+    val anchorKey = carriedDay?.day ?: todayKeyNow(days)
     val readiness = remember(days, anchorKey) { ReadinessEngine.evaluate(days, today = anchorKey) }
     if (readiness.level == ReadinessEngine.Level.INSUFFICIENT) return
 
@@ -7832,7 +7834,7 @@ private fun KeyMetricsEditorDialog(
     val shown = remember { mutableStateListOf<KeyMetric>().apply { addAll(initial) } }
     val hidden = remember {
         mutableStateListOf<KeyMetric>().apply {
-            addAll(KeyMetric.defaultOrder.filter { it !in initial })
+            addAll(KeyMetric.entries.filter { it !in initial })
         }
     }
 

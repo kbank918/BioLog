@@ -1259,6 +1259,10 @@ interface WhoopDao : DeviceRegistryDao {
     )
     suspend fun journal(deviceId: String, from: String, to: String): List<JournalEntry>
 
+    /** Every question [deviceId] has an answer to. */
+    @Query("SELECT DISTINCT question FROM journal WHERE deviceId = :deviceId")
+    suspend fun journalQuestions(deviceId: String): List<String>
+
     /**
      * Delete one journal answer by natural key (the native logging card's "clear"). Source-scoped
      * by deviceId, so clearing a native ("noop-journal") answer never removes an identical imported

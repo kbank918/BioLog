@@ -6,8 +6,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -985,22 +985,21 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
             .clip(RoundedCornerShape(Metrics.cornerSm))
             .semantics { contentDescription = daytimeLineDescription(hours) }
             .pointerInput(hours) {
-                // Single gesture handler: first touch shows the crosshair; dragging scrubs
-                // across hours; lifting the finger clears it.
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    val chartW = (size.width - yAxisPx).coerceAtLeast(1f)
-                    scrubFrac = ((down.position.x - yAxisPx) / chartW).coerceIn(0f, 1f)
-                    var ptr = down
-                    while (ptr.pressed) {
-                        val event = awaitPointerEvent()
-                        ptr = event.changes.firstOrNull() ?: break
-                        if (ptr.pressed) {
-                            ptr.consume()
-                            scrubFrac = ((ptr.position.x - yAxisPx) / chartW).coerceIn(0f, 1f)
-                        }
-                    }
+                // Touching shows the crosshair and lifting clears it.
+                detectTapGestures(onPress = {
+                    scrubFrac = ((it.x - yAxisPx) / (size.width - yAxisPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    tryAwaitRelease()
                     scrubFrac = null
+                })
+            }
+            .pointerInput(hours) {
+                // Dragging sideways scrubs the hours; an up/down swipe is left for the page to scroll.
+                detectHorizontalDragGestures(
+                    onDragEnd = { scrubFrac = null },
+                    onDragCancel = { scrubFrac = null },
+                ) { change, _ ->
+                    change.consume()
+                    scrubFrac = ((change.position.x - yAxisPx) / (size.width - yAxisPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
                 }
             },
     ) {
@@ -1201,10 +1200,16 @@ private fun StressTotalsBar(day: DaytimeStress.Result) {
     }
 }
 
-private enum class StressTotalsBand(val title: String, val color: Color) {
-    Calm("Calm", StressRamp.CALM),         // green
-    Moderate("Moderate", StressRamp.STEADY), // yellow
-    High("High", StressRamp.TENSE),        // red
+private enum class StressTotalsBand(val title: String) {
+    Calm("Calm"), Moderate("Moderate"), High("High");
+
+    /** Read on every draw: a stored colour would keep the old theme after a light/dark switch. */
+    val color: Color
+        get() = when (this) {
+            Calm -> StressRamp.CALM
+            Moderate -> StressRamp.STEADY
+            High -> StressRamp.TENSE
+        }
 }
 
 /** One band's share of the scored waking hours as a liquid tube row: a swatch + label on the left, the

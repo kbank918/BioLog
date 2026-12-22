@@ -3,8 +3,6 @@ package com.noop.ui
 import com.noop.analytics.StagePercentages
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
@@ -846,11 +844,12 @@ fun BarChart(
     val axisWidth = if (axisStep != null && axisStep > 0) with(density) { 54.dp.toPx() } else 0f
     // Pre-laid value-label Paint, remembered rather than allocated inside the draw block (the old code
     // built a fresh android.graphics.Paint every draw). Keyed on color so it tracks a tint change.
-    val barLabelPaint = remember(color, density, largeSelectionReadout) {
+    val labelInk = Palette.textPrimary
+    val barLabelPaint = remember(labelInk, density, largeSelectionReadout) {
         android.graphics.Paint().apply {
             isAntiAlias = true
             textSize = if (largeSelectionReadout) with(density) { 22.sp.toPx() } else 30f
-            this.color = color.copy(alpha = StrandAlpha.chartLabel).toArgb()
+            this.color = labelInk.toArgb()
             typeface = android.graphics.Typeface.create(
                 android.graphics.Typeface.DEFAULT,
                 android.graphics.Typeface.BOLD,
@@ -873,26 +872,26 @@ fun BarChart(
             .clearAndSetSemantics { contentDescription = axSummary }
             .then(
                 if (selectionEnabled) {
-                    Modifier.pointerInput(values, cleanSelectionLabels, axisWidth) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            fun select(x: Float) {
-                                if (cleanValues.isNotEmpty() && size.width > axisWidth) selectedIndex = nearestBarIndexForX(
-                                    cleanValues.size, size.width.toFloat() - axisWidth, x - axisWidth,
-                                )
-                            }
-                            select(down.position.x)
-                            holding = true
-                            try {
-                                do {
-                                    val event = awaitPointerEvent()
-                                    val pointer = event.changes.firstOrNull { it.id == down.id } ?: break
-                                    select(pointer.position.x)
-                                    pointer.consume()
-                                } while (pointer.pressed)
-                            } finally { holding = false }
-                        }
+                    fun select(x: Float, width: Int) {
+                        if (cleanValues.isNotEmpty() && width > axisWidth) selectedIndex = nearestBarIndexForX(
+                            cleanValues.size, width.toFloat() - axisWidth, x - axisWidth,
+                        )
                     }
+                    // A tap or a sideways drag picks a bar; an up/down swipe is left for the page to scroll.
+                    Modifier
+                        .pointerInput(values, cleanSelectionLabels, axisWidth) {
+                            detectTapGestures { select(it.x, size.width) }
+                        }
+                        .pointerInput(values, cleanSelectionLabels, axisWidth) {
+                            detectHorizontalDragGestures(
+                                onDragStart = { holding = true; select(it.x, size.width) },
+                                onDragEnd = { holding = false },
+                                onDragCancel = { holding = false },
+                            ) { change, _ ->
+                                select(change.position.x, size.width)
+                                change.consume()
+                            }
+                        }
                 } else {
                     Modifier
                 },
@@ -930,6 +929,8 @@ fun BarChart(
                     val topPad = when {
                         largeSelectionReadout -> 82.dp.toPx()
                         showValueLabels -> 22.dp.toPx()
+                        // Room for the picked bar's label, so it never sits on top of the bars.
+                        selectionEnabled -> barLabelPaint.textSize * 1.6f
                         else -> 4f
                     }
                     val usableH = (h - topPad).coerceAtLeast(1f)
@@ -979,7 +980,7 @@ fun BarChart(
                                 },
                             )
                             if (selectionEnabled && i == selectedIndex && values.getOrNull(i)?.isFinite() == true) drawLine(
-                                color, Offset(seg.cx, seg.top), Offset(seg.cx, if (largeSelectionReadout) 62.dp.toPx() else 0f),
+                                color, Offset(seg.cx, seg.top), Offset(seg.cx, if (largeSelectionReadout) 62.dp.toPx() else topPad),
                                 strokeWidth = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
                             )
                             if (showValueLabels && values.getOrNull(i)?.isFinite() == true) {

@@ -29,7 +29,7 @@
     <string name="nav_trends">Тренды</string>
     <string name="nav_coach">ИИ-тренер</string>
     <string name="nav_insights_hub">Что вами движет</string>
-    <string name="nav_insights">Выводы</string>
+    <string name="nav_insights">Журнал</string>
     <string name="nav_explore">Обзор</string>
     <string name="nav_compare">Сравнить</string>
     <string name="nav_health">Здоровье</string>
@@ -584,7 +584,6 @@
     <string name="l10n_hydration_screen_undo_last_last_ml_330befc5">Отменить последнее (%1$s мл)</string>
     <string name="l10n_insights_hub_screen_dose_here_is_timing_later_in_1b1e9326">«Доза» здесь — это время приёма (чем позже днём, тем сильнее эффект), а не миллиграммы.</string>
     <string name="l10n_insights_hub_screen_everything_here_is_a_pattern_in_ed2162a6">Всё здесь — закономерность в ваших собственных записанных днях: связь с effect size and confidence, never a cause or a diagnosis. Population patterns are shown as “typical” and are always overridden by your own data once you have enough of it. Approximations, not WHOOP’s scores; not a medical device.</string>
-    <string name="l10n_insights_hub_screen_insights_b4510362">Выводы</string>
     <string name="l10n_insights_hub_screen_log_alcohol_or_late_caffeine_with_dec9dadf">Отмечайте алкоголь или поздний кофеин с количеством, и BioLog построит персональную кривую дозы: how much each extra unit tends to move your numbers. Until then it shows typical patterns, clearly labelled as not yet yours.</string>
     <string name="l10n_insights_hub_screen_not_enough_overlap_between_your_journal_0ebdd7a2">Недостаточно пересечений между вашими ответами в журнале и %1$s yet. Keep logging. Each behaviour needs days both with and without it before BioLog can read its effect.</string>
     <string name="l10n_insights_hub_screen_per_extra_card_unitnoun_a92a5e91">На каждый дополнительный %1$s</string>
@@ -1453,7 +1452,6 @@
     <string name="l10n_hrv_snapshot_screen_close_hrv_reading_a29a99a1">Закрыть измерение ВСР</string>
     <string name="l10n_hrv_snapshot_screen_hrv_reading_a2cf71f3">Измерение ВСР</string>
     <string name="l10n_insights_screen_charge_d4e1aee4">Заряд</string>
-    <string name="l10n_insights_screen_insights_b4510362">Выводы</string>
     <string name="l10n_insights_screen_insights_read_your_journal_and_outcomes_6ec8aaf9">Выводы читают ваш журнал и результаты</string>
     <string name="l10n_insights_screen_pre_filled_from_last_night_tap_ce81097c">Заполнено по прошлой ночи. Нажмите, чтобы подтвердить или изменить.</string>
     <string name="l10n_insights_screen_reading_your_journal_and_outcomes_4a59af69">Анализирую журнал и результаты…</string>
@@ -1520,7 +1518,6 @@
     <string name="l10n_settings_screen_check_for_updates_736b9062">Проверить обновления</string>
     <string name="l10n_settings_screen_checking_820d6004">Проверка…</string>
     <string name="l10n_settings_screen_checks_github_for_the_latest_version_c10a81e2">Проверяет последнюю версию на GitHub по нажатию. Больше ничего не отправляется.</string>
-    <string name="l10n_settings_screen_contact_support_at_support_email_f0c4adce">Связаться с поддержкой: %1$s</string>
     <string name="l10n_settings_screen_continuous_hrv_capture_1f0805d8">Непрерывный захват ВСР</string>
     <string name="l10n_settings_screen_couldn_t_check_try_again_b3c885d9">Не удалось проверить. Попробуйте снова.</string>
     <string name="l10n_settings_screen_counter_ticks_per_step_leave_at_3ce8c1d5">Тики счётчика на шаг для собственного счётчика шагов WHOOP 5/MG. Оставьте 1,0, если ваши шаги стабильно не завышены. Пройдите известные 1000 шагов и разделите значение BioLog на реальное, чтобы получить своё значение.</string>
@@ -1540,7 +1537,6 @@
     <string name="l10n_settings_screen_feel_the_current_time_as_a_8ca41db1">Почувствуйте текущее время как последовательность вибраций (#460). Ничего не делает, если браслет не подключён.</string>
     <string name="l10n_settings_screen_flags_accepted_but_the_enable_sequence_542b2595">Флаги приняты, но последовательность включения не запускает отдельный живой поток. Глубокие записи приходят в составе обычной синхронизации истории (#494).</string>
     <string name="l10n_settings_screen_for_a_whoop_4_0_which_df865854">Для WHOOP 4.0, который не передаёт количество шагов: BioLog оценивает шаги по данным движения, откалиброванным по вашему телефону. Нажмите, чтобы увидеть точность и настроить её.</string>
-    <string name="l10n_settings_screen_github_code_releases_issues_and_the_50b41e25">GitHub: код, релизы, обращения и вики.</string>
     <string name="l10n_settings_screen_health_wellness_93475778">Здоровье и самочувствие</string>
     <string name="l10n_settings_screen_height_3f608b49">Рост</string>
     <string name="l10n_settings_screen_how_noop_works_3396b27a">Как работает BioLog</string>
@@ -1570,9 +1566,6 @@
     <string name="l10n_settings_screen_overnight_only_05747985">Только ночью</string>
     <string name="l10n_settings_screen_profile_ff4fc027">Профиль</string>
     <string name="l10n_settings_screen_profile_photo_33f385bb">Фото профиля</string>
-    <string name="l10n_settings_screen_project_home_and_source_on_github_a067ed35">Страница проекта и исходный код на GitHub</string>
-    <string name="l10n_settings_screen_project_home_source_994627c1">Домашняя страница и исходный код проекта</string>
-    <string name="l10n_settings_screen_questions_feedback_bugs_support_email_ed10662a">Вопросы, отзывы, ошибки: %1$s</string>
     <string name="l10n_settings_screen_recalibrate_aaa989ea">Перекалибровать</string>
     <string name="l10n_settings_screen_recalibrate_charge_baseline_52a05a26">Перекалибровать норму Заряда</string>
     <string name="l10n_settings_screen_recalibrate_your_charge_baseline_018e3846">Перекалибровать норму Заряда?</string>
@@ -1605,7 +1598,6 @@
     <string name="l10n_settings_screen_steps_estimate_ce7a604d">Оценка шагов</string>
     <string name="l10n_settings_screen_strap_02b88eeb">Браслет</string>
     <string name="l10n_settings_screen_strap_name_350de547">Название браслета</string>
-    <string name="l10n_settings_screen_support_contact_f4c31b01">Поддержка и контакты</string>
     <string name="l10n_settings_screen_temperature_0a9062a9">Температура</string>
     <string name="l10n_settings_screen_test_centre_37b36828">Тестовый центр</string>
     <string name="l10n_settings_screen_theme_a797e309">Тема</string>
@@ -1793,7 +1785,7 @@
     <string name="explore_metric_fat">Жир</string>
     <string name="explore_metric_mood">Настроение</string>
     <string name="explore_description_charge">Насколько вы восстановились, в первую очередь по ВСР относительно вашей личной нормы.</string>
-    <string name="explore_description_effort">Сердечно-сосудистая нагрузка за день по шкале 0–100 (раньше 0–21).</string>
+    <string name="explore_description_effort">Сердечно-сосудистая нагрузка за день.</string>
     <string name="explore_description_rest">Насколько восстанавливающим был ваш сон: длительность, эффективность, глубокий+быстрый сон, время.</string>
     <string name="l10n_workouts_screen_heart_rate_recovery_516">Восстановление пульса</string>
     <string name="l10n_workouts_screen_after_high_intensity_effort_516">После высокоинтенсивной нагрузки</string>
@@ -2385,8 +2377,8 @@
     <string name="scoring_guide_charge_body">Заряд ведёт ВСР в сравнении с вашей личной нормой, плюс пульс в покое, Отдых за прошлую ночь, частота дыхания и температура кожи. Более высокая ВСР означает больше Заряда. BioLog нужно несколько ночей, чтобы выучить вашу норму; до тех пор он показывает «Калибровка».</string>
     <string name="scoring_guide_charge_vs_whoop">Идея похожа на Recovery % у WHOOP, но наши веса и расчёт нормы независимы и открыто задокументированы.</string>
     <string name="scoring_guide_effort_headline">Усилие: насколько интенсивно работало ваше сердце?</string>
-    <string name="scoring_guide_effort_body">Усилие измеряет сердечно-сосудистую нагрузку. Пульс переводится в тренировочный импульс по зонам резерва пульса, где более тяжёлые зоны весят больше, а затем отображается на логарифмическую шкалу 0–100. Шаги и активная энергия задают нижнюю границу для длительной активности с малой кардионагрузкой.</string>
-    <string name="scoring_guide_effort_vs_whoop">Идея похожа на Day Strain у WHOOP (0–21), пересчитанный в 0–100. Сотня остаётся такой же редкой, как 21,0.</string>
+    <string name="scoring_guide_effort_body">Усилие измеряет сердечно-сосудистую нагрузку. Пульс переводится в тренировочный импульс по зонам резерва пульса, где более тяжёлые зоны весят больше, а затем отображается на логарифмическую шкалу 0–21 (0–100, если выбрать её в настройках). Шаги и активная энергия задают нижнюю границу для длительной активности с малой кардионагрузкой.</string>
+    <string name="scoring_guide_effort_vs_whoop">Идея и шкала (0–21) те же, что у Day Strain в WHOOP, но наш расчёт независимый.</string>
     <string name="scoring_guide_rest_headline">Отдых: насколько восстанавливающим был ваш сон?</string>
     <string name="scoring_guide_rest_body">Отдых объединяет длительность сна относительно вашей потребности, эффективность сна, восстанавливающие глубокий сон и REM, а также постоянство времени засыпания и подъёма.</string>
     <string name="scoring_guide_rest_vs_whoop">Идея похожа на Sleep Performance % у WHOOP, но наш расчёт независим.</string>
@@ -2408,7 +2400,6 @@
     <string name="settings_waist_footnote_set">Ваш VO₂max использует обхват талии для более точной оценки</string>
     <string name="power_saving_low_refresh">Редкое обновление</string>
     <string name="power_saving_low_refresh_desc">Синхронизировать в фоне раз в час вместо каждых 15 минут, независимо от заряда браслета — меньше переподключений даёт наибольшую экономию на WHOOP 4.0. Ничего не теряется: браслет всё накапливает и отдаёт большими порциями. Синхронизация жестом по-прежнему работает сразу, а живой пульс не затрагивается.</string>
-    <string name="nav_power_saving">Энергосбережение</string>
     <string name="l10n_app_changelog_training_load_a_vo_max_without_f9205a67">Тренировочная нагрузка, VO₂max без сантиметровой ленты и намного меньше батареи на пересчёты</string>
     <string name="l10n_sleep_screen_sleep_outside_the_new_times_was_6229881e">Сон вне нового интервала удалён. BioLog не определит его снова.</string>
     <string name="workout_action_pause">Пауза</string>
@@ -2748,4 +2739,5 @@
         <item quantity="other">На прошлой неделе дней с данными было лишь %1$d, поэтому недельные изменения приблизительны, это не тенденция.</item>
     </plurals>
     <string name="option_info_about">Сведения: %1$s</string>
+    <string name="workout_start_needs_strap">Подключите браслет, чтобы начать тренировку вживую.</string>
 </resources>

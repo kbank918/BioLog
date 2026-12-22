@@ -307,6 +307,10 @@ class ProfileStore(private val prefs: SharedPreferences) {
         hrMaxOverride = hrMaxOverride.toDouble(),
     )
 
+    /** [recordings] (what has been recorded) plus the profile the scores are computed with, so changing either
+     *  one makes the scoring loop run again. */
+    internal fun scoringFingerprint(recordings: String): String = "$recordings|${toUserProfile().cacheKey}"
+
     // ── Steps ESTIMATE calibration (WHOOP 4.0; StepsEstimateEngine) ─────────────────────────────
     // Mirror of the macOS ProfileStore fields: the engine writes the auto-fit each analytics pass and
     // the Settings/Steps screen reads them. [stepsManualCoefficient] is the ONLY user-settable field
@@ -566,6 +570,10 @@ fun SettingsScreen(
     val profile = remember { ProfileStore.from(context) }
     var rev by remember { mutableStateOf(0) }
     fun mutate(block: () -> Unit) { block(); rev++ }
+    DisposableEffect(Unit) {
+        val before = vm.currentProfile()
+        onDispose { vm.rescoreIfProfileChanged(before) }
+    }
 
     // #820 made a BLE callback a writer of `biolog_experiments`: a strap FAMILY switch clears the
     // 5/MG-only probes. Without this the toggles below would keep showing their old state until you
@@ -1590,7 +1598,12 @@ fun SettingsScreen(
             SettingsRowDivider()
             // Chrome accent colour — links/buttons/selection tint only. The recovery/strain/sleep DATA
             // colours follow "Chart colours", never this. Custom reveals RGB sliders.
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_accent)) {
+            // Label on its own line: beside three options it breaks into "Acce / nt".
+            Column(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(uiString(R.string.l10n_settings_screen_accent), style = NoopType.body, color = Palette.textPrimary)
                 SegmentedPillControl(
                     items = listOf(AccentColor.MINT, AccentColor.WHOOP_BLUE, AccentColor.CUSTOM),
                     selection = accentColor,
@@ -1958,14 +1971,14 @@ fun SettingsScreen(
             blurb = "Optional. Use your own photo behind every tab, in place of the day-cycle sky. " +
                 "Stored only on this phone. Pair it with Transparent cards above to let it show through.",
         ) {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 NoopButton(
                     text = if (BackgroundImageStore.hasImage) "Replace from Photos" else "Choose from Photos",
                     kind = NoopButtonKind.Secondary,
-                    modifier = Modifier.weight(1f),
+                    fullWidth = true,
                     onClick = {
                         backgroundPhotoLauncher.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
@@ -1975,7 +1988,7 @@ fun SettingsScreen(
                 NoopButton(
                     text = "Browse files",
                     kind = NoopButtonKind.Secondary,
-                    modifier = Modifier.weight(1f),
+                    fullWidth = true,
                     onClick = { backgroundFileLauncher.launch(arrayOf("image/*")) },
                 )
             }
@@ -2063,6 +2076,8 @@ fun SettingsScreen(
                 )
             }
         }
+
+        PowerSavingCard(vm)
 
         // --- Strap ---
         SettingsCard(
@@ -3517,18 +3532,13 @@ fun SettingsScreen(
             blurb = "Move all your BioLog data to another phone. Export saves everything (history, sleeps, workouts, settings) to a single file you can copy across; import replaces this phone's data with a backup.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                // Three equal-width buttons share the row (each takes a third via weight) — mirrors the
-                // iOS Backup card's three fullWidth NoopButtonStyle buttons. The busy spinner sits BELOW
-                // the row (not inside it) so it never steals a button's share of the width.
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
+                // One per line: side by side they all read "Expor…", and Import replaces everything here.
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     NoopButton(
                         text = uiString(R.string.l10n_settings_screen_export_0a116345),
                         kind = NoopButtonKind.Primary,
                         enabled = !backupBusy,
-                        modifier = Modifier.weight(1f),
+                        fullWidth = true,
                         onClick = {
                             backupBusy = true
                             exportLauncher.launch("biolog-backup-${java.time.LocalDate.now()}.biologbak")
@@ -3536,24 +3546,24 @@ fun SettingsScreen(
                     )
 
                     NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_import_4834caf8),
+                        text = uiString(R.string.l10n_settings_screen_export_csv_6bce63a3),
                         kind = NoopButtonKind.Secondary,
                         enabled = !backupBusy,
-                        modifier = Modifier.weight(1f),
+                        fullWidth = true,
                         onClick = {
                             backupBusy = true
-                            importLauncher.launch(arrayOf("*/*"))
+                            csvExportLauncher.launch("biolog-export-${java.time.LocalDate.now()}.zip")
                         },
                     )
 
                     NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_export_csv_6bce63a3),
+                        text = uiString(R.string.l10n_settings_screen_import_4834caf8),
                         kind = NoopButtonKind.Secondary,
                         enabled = !backupBusy,
-                        modifier = Modifier.weight(1f),
+                        fullWidth = true,
                         onClick = {
                             backupBusy = true
-                            csvExportLauncher.launch("biolog-export-${java.time.LocalDate.now()}.zip")
+                            importLauncher.launch(arrayOf("*/*"))
                         },
                     )
                 }
@@ -3624,39 +3634,6 @@ fun SettingsScreen(
                 ) {
                     Text("BioLog", style = NoopType.title2, color = Palette.textPrimary)
                     StatePill("v${BuildConfig.VERSION_NAME}", tone = StrandTone.Neutral, showsDot = false)
-                }
-
-                // Project home — NOOP's code, releases, issues and wiki live on GitHub.
-                val projectHomeInteraction = remember { MutableInteractionSource() }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .liquidPress(projectHomeInteraction)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Palette.accent.copy(alpha = 0.10f))
-                        .border(1.dp, Palette.accent.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
-                        .clickable(
-                            interactionSource = projectHomeInteraction,
-                            indication = null,
-                        ) {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ryanbr/noop"))
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(context, "github.com/ryanbr/noop", Toast.LENGTH_LONG).show()
-                            }
-                        }
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                        .semantics { contentDescription = uiString(R.string.l10n_settings_screen_project_home_and_source_on_github_a067ed35) },
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(uiString(R.string.l10n_settings_screen_project_home_source_994627c1), style = NoopType.body, color = Palette.textPrimary)
-                        Text(
-                            uiString(R.string.l10n_settings_screen_github_code_releases_issues_and_the_50b41e25),
-                            style = NoopType.caption,
-                            color = Palette.textTertiary,
-                        )
-                    }
                 }
 
                 Text(
@@ -3821,51 +3798,6 @@ fun SettingsScreen(
                     style = NoopType.footnote,
                     color = Palette.textTertiary,
                 )
-
-                SettingsRowDivider()
-
-                // Support link — opens the project's contact email (same address the
-                // Support screen lists). NOOP is anonymous, so email is the support channel.
-                val supportInteraction = remember { MutableInteractionSource() }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .liquidPress(supportInteraction)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Palette.accent.copy(alpha = 0.10f))
-                        .border(1.dp, Palette.accent.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
-                        .clickable(
-                            interactionSource = supportInteraction,
-                            indication = null,
-                        ) {
-                            val intent = Intent(Intent.ACTION_SENDTO).apply {
-                                data = Uri.parse("mailto:$SUPPORT_EMAIL")
-                                putExtra(Intent.EXTRA_SUBJECT, "NOOP support") // goes to the upstream NOOP team
-                            }
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(context, "Email us at $SUPPORT_EMAIL", Toast.LENGTH_LONG).show()
-                            }
-                        }
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                        .semantics { contentDescription = uiString(R.string.l10n_settings_screen_contact_support_at_support_email_f0c4adce, SUPPORT_EMAIL) },
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(uiString(R.string.l10n_settings_screen_support_contact_f4c31b01), style = NoopType.headline, color = Palette.textPrimary)
-                            Text(
-                                uiString(R.string.l10n_settings_screen_questions_feedback_bugs_support_email_ed10662a, SUPPORT_EMAIL),
-                                style = NoopType.footnote,
-                                color = Palette.textSecondary,
-                            )
-                        }
-                        Text("›", style = NoopType.title2, color = Palette.accent)
-                    }
-                }
             }
         }
 
@@ -3919,8 +3851,6 @@ fun SettingsScreen(
         }
     }
 }
-
-private const val SUPPORT_EMAIL = "thenoopapp@gmail.com"
 
 // MARK: - App icon swap (v3 "Titanium & Gold")
 

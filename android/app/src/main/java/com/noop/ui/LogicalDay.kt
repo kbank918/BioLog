@@ -64,11 +64,18 @@ internal fun logicalDayStartEpochSecond(
  * lookup. Mirrors Swift Repository.resolveToday.
  */
 internal fun resolveTodayRow(days: List<DailyMetric>, logicalKey: String, localKey: String): DailyMetric? {
-    if (localKey != logicalKey) {
-        days.lastOrNull { it.day == localKey && it.totalSleepMin != null }?.let { return it }
-    }
-    return days.lastOrNull { it.day == logicalKey }
+    val key = resolveTodayKey(days, logicalKey, localKey)
+    return days.lastOrNull { it.day == key }
 }
+
+/** The day [resolveTodayRow] stands for, also when that day has no row yet. */
+internal fun resolveTodayKey(days: List<DailyMetric>, logicalKey: String, localKey: String): String =
+    if (localKey != logicalKey && days.any { it.day == localKey && it.totalSleepMin != null }) localKey else logicalKey
+
+/** "Today" for a screen that has [days]. Every part of a screen must use this one: with [logicalDayKeyNow]
+ *  beside it, a night that ends before 04:00 shows under two different dates. */
+internal fun todayKeyNow(days: List<DailyMetric>): String =
+    resolveTodayKey(days, logicalDayKeyNow(), LocalDate.now().toString())
 
 /**
  * #911: the SINGLE anchor the home-screen widget push resolves the row it describes through, from BOTH

@@ -29,6 +29,16 @@ class ProfileStoreAgeMigrationTest {
         assertTrue("a DOB must be persisted after the first read", prefs.contains("date_of_birth"))
     }
 
+    /** Editing the profile must make the scoring loop see a change even when nothing new was recorded. */
+    @Test
+    fun scoringFingerprintFollowsTheProfile() {
+        val profile = ProfileStore(FakeSharedPreferences())
+        val before = profile.scoringFingerprint("rows")
+        assertEquals(before, profile.scoringFingerprint("rows"))
+        profile.waistCm = 80.0
+        assertTrue(before != profile.scoringFingerprint("rows"))
+    }
+
     @Test
     fun pre146Install_migratesStoredAgeIntoADob() {
         val prefs = FakeSharedPreferences()

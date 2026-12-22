@@ -1964,6 +1964,8 @@ class WhoopRepository(
     suspend fun journal(deviceId: String, from: String, to: String): List<JournalEntry> =
         dao.journal(deviceId, from, to)
 
+    suspend fun journalQuestions(deviceId: String): List<String> = dao.journalQuestions(deviceId)
+
     /** Delete one native journal answer by natural key (only ever called with the "noop-journal"
      *  source id , imported rows are never touched). */
     suspend fun deleteJournalEntry(deviceId: String, day: String, question: String) =

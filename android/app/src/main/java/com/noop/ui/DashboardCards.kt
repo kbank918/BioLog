@@ -72,14 +72,9 @@ enum class DashboardCard(
     companion object {
         fun fromRaw(raw: String?): DashboardCard? = entries.firstOrNull { it.raw == raw }
 
-        /**
-         * The default set when the user hasn't customised the dashboard: the original Stress / Fitness age /
-         * Vitality trio plus HRV + Resting HR (per the task's "sensible default"). Cards with no value yet
-         * simply render a dash, so the default set is safe on a fresh install. Mirrors iOS defaultSelection.
-         */
-        val defaultSelection: List<DashboardCard> = listOf(
-            STRESS, FITNESS_AGE, VITALITY, HRV, RESTING_HR,
-        )
+        /** The default set when the dashboard isn't customised. HRV and Resting HR are left to Health monitor
+         *  on the same page. Cards with no value yet simply render a dash. */
+        val defaultSelection: List<DashboardCard> = listOf(STRESS, FITNESS_AGE, VITALITY)
 
         /** Canonical order used to list the disabled remainder in the editor (matches iOS allCases order). */
         val canonicalOrder: List<DashboardCard> = entries.toList()

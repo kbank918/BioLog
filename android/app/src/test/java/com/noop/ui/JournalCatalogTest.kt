@@ -177,4 +177,24 @@ class JournalCatalogTest {
         assertTrue(e.answeredYes)
         assertEquals(180.0, e.numericValue!!, 0.0001)
     }
+
+    /** A WHOOP export already asks about the sauna, so the starter with the same meaning must not appear too. */
+    @Test
+    fun aStarterGivesWayToTheSameQuestionFromWhoop() {
+        val shown = resolveJournalItems(listOf("Used a sauna?"), emptyList()).map { it.canonical }
+        assertEquals(1, shown.count { "sauna" in it })
+        assertTrue("Did you stay hydrated?" in shown)
+        assertEquals("Used a sauna?", whoopWording("Did you use a sauna?", listOf("Used a sauna?")))
+        assertEquals("Did you use a sauna?", whoopWording("Did you use a sauna?", emptyList()))
+    }
+
+    @Test
+    fun theShortListHoldsWhatIsUsedLatelyPlusOwnAndAnsweredQuestions() {
+        val items = resolveJournalItems(listOf("Old", "Lately", "Never", "Answered"), emptyList(), starter = emptyList()) +
+            JournalCatalogItem("Mine", kind = JournalKind.Bool, group = JournalGroup.Other, custom = true)
+        val yes = mapOf("Old" to setOf("2026-01-01", "2026-01-02", "2026-01-03"), "Lately" to setOf("2026-12-20"))
+        fun short(limit: Int) = shortJournalList(items, yes, setOf("Answered"), since = "2026-09-23", limit).map { it.canonical }
+        assertEquals(listOf("Lately", "Answered", "Mine"), short(1))
+        assertEquals(listOf("Old", "Lately", "Answered", "Mine"), short(2))
+    }
 }

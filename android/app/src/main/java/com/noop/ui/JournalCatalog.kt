@@ -143,7 +143,7 @@ fun resolveJournalItems(
     val out = ArrayList<JournalCatalogItem>()
     val seen = HashSet<String>()
     var fallbackIndex = (savedItems.maxOfOrNull { it.sortIndex } ?: -1) + 1
-    for (q in imported + starter) {
+    for (q in imported + starter.map { whoopWording(it, imported) }) {
         val t = q.trim()
         val key = normJournalKey(q)
         if (t.isEmpty() || !seen.add(key)) continue
@@ -164,6 +164,22 @@ fun resolveJournalItems(
         }
     }
     return if (includeHidden) out else out.filterNot { it.hidden }
+}
+
+/** The rows the journal opens with: the [limit] questions answered Yes most often since [since] (older Yes
+ *  answers break ties), plus whatever the user added and whatever the open day already answers. */
+internal fun shortJournalList(
+    items: List<JournalCatalogItem>,
+    yesDays: Map<String, Set<String>>,
+    answered: Set<String>,
+    since: String,
+    limit: Int = 8,
+): List<JournalCatalogItem> {
+    val top = items.sortedWith(
+        compareByDescending<JournalCatalogItem> { i -> yesDays[i.canonical].orEmpty().count { it >= since } }
+            .thenByDescending { yesDays[it.canonical].orEmpty().size },
+    ).take(limit).toSet()
+    return items.filter { it in top || it.custom || it.canonical in answered }
 }
 
 /**

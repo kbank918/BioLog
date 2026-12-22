@@ -25,7 +25,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -68,7 +67,9 @@ fun EnergyCheckInCard(viewModel: AppViewModel, onOpenJournal: () -> Unit) {
     val day = journalDayKey(0)
     var energy by remember(day) { mutableStateOf<Int?>(null) }
     var yes by remember(day) { mutableStateOf<Set<String>>(emptySet()) }
+    var imported by remember { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(day) {
+        imported = runCatching { viewModel.repo.journalQuestions("my-whoop") }.getOrDefault(emptyList()).toSet()
         energy = runCatching { store.energy(day) }.getOrNull()
         yes = runCatching { viewModel.repo.journal(JOURNAL_DEVICE_ID, day, day) }.getOrDefault(emptyList())
             .filter { it.answeredYes }.map { it.question }.toSet()
@@ -98,12 +99,14 @@ fun EnergyCheckInCard(viewModel: AppViewModel, onOpenJournal: () -> Unit) {
                 valueRange = 1f..10f,
                 steps = 8,
                 colors = SliderDefaults.colors(
-                    thumbColor = Palette.accent, activeTrackColor = Palette.accent,
+                    thumbColor = Palette.accent,
+                    // A grey track until it is rated: the thumb rests on 5, but nothing is saved yet.
+                    activeTrackColor = if (energy == null) Palette.surfaceInset else Palette.accent,
+                    activeTickColor = if (energy == null) Palette.textTertiary else Palette.surfaceRaised,
                     inactiveTrackColor = Palette.surfaceInset, inactiveTickColor = Palette.textTertiary,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .alpha(if (energy == null) 0.45f else 1f)
                     .semantics { contentDescription = title; stateDescription = energy?.let { "$it/10, $word" } ?: word },
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -114,7 +117,8 @@ fun EnergyCheckInCard(viewModel: AppViewModel, onOpenJournal: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                CHECK_IN_TAGS.forEach { (label, question) ->
+                CHECK_IN_TAGS.forEach { (label, starter) ->
+                    val question = whoopWording(starter, imported)
                     val on = question in yes
                     Box(
                         modifier = Modifier

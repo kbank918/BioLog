@@ -41,11 +41,9 @@ enum class KeyMetric(val raw: String, @StringRes val titleRes: Int) {
     companion object {
         fun fromRaw(raw: String?): KeyMetric? = entries.firstOrNull { it.raw == raw }
 
-        /** The original, hard-coded grid order — the default when the layout isn't customised. */
-        val defaultOrder: List<KeyMetric> = listOf(
-            CHARGE, EFFORT, REST, HRV, RESTING_HR,
-            BLOOD_OXYGEN, RESPIRATORY, STEPS, WEIGHT, CALORIES,
-        )
+        /** The default grid. The scores are already in the rings and the vitals in Health monitor on the same
+         *  page, so only what is nowhere else is here; the editor still offers the rest. */
+        val defaultOrder: List<KeyMetric> = listOf(STEPS, CALORIES, WEIGHT)
     }
 }
 
