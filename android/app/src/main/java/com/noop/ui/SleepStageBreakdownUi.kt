@@ -44,7 +44,7 @@ import kotlin.math.roundToInt
 
 /**
  * The four WHOOP-style stage rows that replace the old "label · value" footer grid, read like WHOOP's
- * sleep detail: a colour swatch, the UPPERCASE stage name, the share-of-night % in the stage colour, a
+ * sleep detail: a colour swatch, the UPPERCASE stage name, the share-of-night %, a
  * segmented [PipBar] (the NOOP signature) tinted in the stage colour, and the right-aligned duration.
  * Ordered by chart depth (awake / REM / light / deep); the values and colours stay attached to their
  * stage. Mirrors macOS SleepView.stageBreakdownRows. (PipBar)
@@ -92,7 +92,7 @@ private fun StageBreakdownRow(stage: String, minutes: Double, total: Double, col
         Text(
             uiString(R.string.l10n_sleep_screen_percent_2281d326, percent),
             style = NoopType.captionNumber,
-            color = color,
+            color = Palette.textSecondary,
             maxLines = 1,
             modifier = Modifier.width(38.dp),
         )

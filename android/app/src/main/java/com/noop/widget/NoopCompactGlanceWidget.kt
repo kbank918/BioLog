@@ -71,14 +71,14 @@ private fun compactWidgetTextSecondary(dark: Boolean) =
 
 private fun compactBandColor(recovery: Int, dark: Boolean): ColorProvider = ColorProvider(
     when {
-        recovery >= 67 -> if (dark) Color(0xFFE8B84B) else Color(0xFFB07D17)
-        recovery >= 34 -> if (dark) Color(0xFFD98A3D) else Color(0xFFC2792E)
-        else -> if (dark) Color(0xFFE0662F) else Color(0xFFC84E1E)
+        recovery >= 67 -> if (dark) Color(0xFF34D399) else Color(0xFF047857)
+        recovery >= 34 -> if (dark) Color(0xFFFACC15) else Color(0xFFA16207)
+        else -> if (dark) Color(0xFFF87171) else Color(0xFFDC2626)
     },
 )
 
 private fun compactEffortColor(dark: Boolean): ColorProvider =
-    ColorProvider(if (dark) Color(0xFF4FB6A8) else Color(0xFF2E7D74))
+    ColorProvider(if (dark) Color(0xFF60A5FA) else Color(0xFF2563EB))
 
 @Composable
 private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {

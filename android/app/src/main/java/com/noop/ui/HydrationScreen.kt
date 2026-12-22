@@ -74,7 +74,7 @@ import java.util.Locale
 
 /** The reset accent blue (matches NoopButton's pinned iOS `StrandPalette.accent`: #234F9E / #60A0E0). */
 private val hydrationAccent: Color
-    @Composable get() = if (Palette.isLight) Color(0xFF234F9E) else Color(0xFF60A0E0)
+    @Composable get() = if (Palette.isLight) Color(0xFF2563EB) else Color(0xFF60A0E0)
 
 // MARK: - Liquid hero tokens (shared with the liquid Today hero card)
 //

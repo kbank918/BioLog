@@ -92,14 +92,14 @@ private fun stressTextSecondary(dark: Boolean) = ColorProvider(if (dark) Color(0
 /**
  * The screen's three-stop ramp, as raw colours the renderer can paint with.
  *
- * These are the same blue / green / amber the Stress screen samples across 0-3, kept as local literals
+ * These are the same green / yellow / red the Stress screen samples across 0-3, kept as local literals
  * for the reason every colour in this package is one: Glance composes outside the app theme, so the
  * widget cannot read `Palette`. A widget drawing a different ramp from the screen it mirrors would
  * make the same hour look like two different readings.
  */
-private fun stressCalm(dark: Boolean) = if (dark) Color(0xFF4C8DFF) else Color(0xFF2D6FE0)
-private fun stressSteady(dark: Boolean) = if (dark) Color(0xFF3ECF8E) else Color(0xFF1FA971)
-private fun stressTense(dark: Boolean) = if (dark) Color(0xFFE0A62F) else Color(0xFFC8861E)
+private fun stressCalm(dark: Boolean) = if (dark) Color(0xFF34D399) else Color(0xFF10B981)
+private fun stressSteady(dark: Boolean) = if (dark) Color(0xFFFACC15) else Color(0xFFEAB308)
+private fun stressTense(dark: Boolean) = if (dark) Color(0xFFF87171) else Color(0xFFEF4444)
 
 /** Card padding, both sides. The chart and the axis under it must subtract the SAME figure or the
  *  labels drift out of line with the curve they annotate. */

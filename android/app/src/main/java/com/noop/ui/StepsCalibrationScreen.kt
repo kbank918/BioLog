@@ -374,7 +374,7 @@ private fun ComparisonCard(rows: List<StepsComparisonRow>) {
                         Text(
                             String.format(Locale.US, "%+.0f%%", row.errorPct),
                             style = NoopType.captionNumber,
-                            color = if (abs(row.errorPct) <= 15) Palette.metricCyan else Palette.statusWarning,
+                            color = if (abs(row.errorPct) <= 15) Palette.statusPositive else Palette.statusWarning,
                             textAlign = TextAlign.End,
                             modifier = Modifier.width(52.dp),
                         )

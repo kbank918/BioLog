@@ -379,7 +379,7 @@ private val LIQUID_HERO_RADIUS = 26.dp
 // The liquid restyle: the headline 0–3 read is now a band-tinted [LiquidVessel] filling to score/3, with
 // the count-up value rolled up over it in white (the same HeroScoreVessel idiom as the liquid Today). The
 // band word + StatePill + the one plain-English line ride beside / under it. The score, band, tints
-// (StressRamp: calm blue → steady green → tense amber) and the explanation are UNCHANGED — only the
+// (StressRamp: green → yellow → red) and the explanation are UNCHANGED — only the
 // presentation moved from the flat PipBar to the sloshing vessel. The card wrapper is the liquid frosted
 // translucent-black hero surface so the vessel + white number stay crisp over the day-of-sky.
 
@@ -452,7 +452,7 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                         Text(
                             model.band.title,
                             style = NoopType.display(30f),
-                            color = bandColor,
+                            color = Palette.textPrimary,
                         )
                         Text(
                             uiString(R.string.l10n_stress_screen_of_3_46203495),
@@ -529,7 +529,7 @@ private fun StressAdvancedCard(
                         label = uiString(R.string.l10n_stress_screen_baevsky_stress_index_296cf7c0),
                         value = "${stressIndex.si.roundToInt()}",
                         caption = "Autonomic rigidity from your heart-rate rhythm. Higher means a more rigid, stressed rhythm.",
-                        accent = StressRamp.TENSE,
+                        accent = Palette.accent,
                     )
                 }
             }
@@ -544,7 +544,7 @@ private fun StressAdvancedCard(
                             label = uiString(R.string.l10n_stress_screen_autonomic_balance_lf_hf_776cb6f7),
                             value = StressTrace.formatRatio(ratio),
                             caption = "Sympathetic vs parasympathetic tone from frequency-domain HRV. Higher leans sympathetic (stress-ward).",
-                            accent = StressRamp.STEADY,
+                            accent = Palette.accent,
                         )
                     }
                 } else if (freqHrv.hf > 0) {
@@ -554,7 +554,7 @@ private fun StressAdvancedCard(
                             label = uiString(R.string.l10n_stress_screen_hf_power_3a9fd8c9),
                             value = "${freqHrv.hf.roundToInt()}",
                             caption = "Parasympathetic (rest) band of your HRV.",
-                            accent = StressRamp.STEADY,
+                            accent = Palette.accent,
                         )
                     }
                 }
@@ -627,7 +627,7 @@ private fun StressDaytimeSection(
                                 hourLabel(peak.hour),
                             ),
                             style = NoopType.captionNumber,
-                            color = StressRamp.color(peakLevel),
+                            color = stressVerdict(peakLevel).ink,
                         )
                     }
                 }
@@ -730,9 +730,6 @@ internal fun StressTodayCard(
     // #2106: the movement marks read as data, not chrome, so they take the same tone the WIDGET
     // already uses for them rather than the tertiary one the axis labels use.
     val markTone = Palette.textSecondary
-    val calm = StressRamp.CALM
-    val steady = StressRamp.STEADY
-    val tense = StressRamp.TENSE
 
     NoopCard(tint = Palette.stressColor, modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -818,11 +815,12 @@ internal fun StressTodayCard(
                             val hasMarks = points.any { it.moving }
                             val markBand = if (hasMarks) (strokeW * 2.5f).coerceAtMost(h / 6f) else 0f
                             val chartH = (h - markBand).coerceAtLeast(1f)
-                            // Amber at the top through green to blue at the bottom: because the domain is
-                            // fixed, vertical position IS the level, so one shader colours every run by the
-                            // score it actually carries.
-                            val gradient = Brush.verticalGradient(listOf(tense, steady, calm),
-                                                                  startY = 0f, endY = chartH)
+                            // Red at the top, yellow, then green: because the domain is fixed, vertical
+                            // position IS the level, so one shader colours every run by its own score.
+                            val gradient = Brush.verticalGradient(
+                                *StressRamp.stops.map { (at, color) -> (1f - at) to color }.reversed().toTypedArray(),
+                                startY = 0f, endY = chartH,
+                            )
 
                             StressTrace.segments(points, w, chartH).forEach { run ->
                                 if (run.isEmpty()) return@forEach
@@ -852,7 +850,7 @@ internal fun StressTodayCard(
                             }
                             // Hours in the HIGH band, dotted above the line exactly as the screen marks them.
                             StressTrace.highPoints(points, w, chartH).forEach {
-                                drawCircle(color = tense, radius = strokeW,
+                                drawCircle(color = StressRamp.TENSE, radius = strokeW,
                                            center = Offset(it.x, (it.y - strokeW * 2f).coerceAtLeast(strokeW)))
                             }
                             // The stretches the motion gate masked: exertion raises heart rate on its own, so
@@ -1178,7 +1176,7 @@ private fun daytimeLineDescription(hours: List<DaytimeStress.HourPoint>): String
 // The liquid restyle of the README screen-9 totals split: instead of one stacked proportional bar, each
 // band gets its OWN [LiquidTube] row filled to that band's SHARE of the day's scored hours (a genuine
 // single-value 0..1 fraction per row — Calm hours / total, Moderate / total, High / total), tinted by the
-// SAME StressRamp band colour (blue → green → amber). `animated = false` so the three tubes pose once and
+// SAME StressRamp band colour (green → yellow → red). `animated = false` so the three tubes pose once and
 // cost nothing per frame. The swatch + label sit on the left, the hour count on the right; the shares still
 // sum to the day.
 
@@ -1204,9 +1202,9 @@ private fun StressTotalsBar(day: DaytimeStress.Result) {
 }
 
 private enum class StressTotalsBand(val title: String, val color: Color) {
-    Calm("Calm", StressRamp.CALM),         // blue — low stress
-    Moderate("Moderate", StressRamp.STEADY), // green — balanced
-    High("High", StressRamp.TENSE),        // amber — high
+    Calm("Calm", StressRamp.CALM),         // green
+    Moderate("Moderate", StressRamp.STEADY), // yellow
+    High("High", StressRamp.TENSE),        // red
 }
 
 /** One band's share of the scored waking hours as a liquid tube row: a swatch + label on the left, the
@@ -1277,7 +1275,7 @@ private fun StressTiles(model: StressModel) {
                 label = uiString(R.string.l10n_stress_screen_stress_bad33342),
                 value = String.format(Locale.US, "%.1f", model.score),
                 caption = "of 3 · ${model.band.title}",
-                accent = StressRamp.color(model.score),
+                accent = Palette.textPrimary,
             )
         },
         { m ->
@@ -1309,7 +1307,7 @@ private fun StressTiles(model: StressModel) {
                 label = uiString(R.string.l10n_stress_screen_calm_time_fa546d52),
                 value = model.calmTimeValue,
                 caption = model.calmTimeCaption,
-                accent = StressRamp.CALM,
+                accent = Palette.accent,
             )
         },
     )
@@ -1419,7 +1417,7 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
                     LineChart(
                         values = values,
                         modifier = Modifier.height(Metrics.chartHeight),
-                        color = StressRamp.STEADY,
+                        color = Palette.accent,
                         fill = true,
                         selectionEnabled = true,
                         // #1600: the same omission the Vital Signs detail chart had — a dated daily
@@ -1605,25 +1603,19 @@ internal enum class StressBand(val title: String, val tone: StrandTone) {
     }
 }
 
-// MARK: - Stress ramp (the WHOOP Stress sweep: blue → green → amber)
-//
-// The Stress screen's one ramp, matching the iOS StressRamp exactly. WHOOP has NO gold:
-// calm reads as the link blue, a balanced day as positive green, and a high-stress day as
-// warning amber. The PipBar tint, the day autonomic-load line, the Calm/Moderate/High totals
-// bar and the trend all sample this SAME ramp, so the colour language is identical across the
-// screen. Never the gold or red→green recovery ramp.
+// MARK: - Stress ramp: the same three bands as [StressBand], green, yellow and red
 
 private object StressRamp {
-    val CALM = Palette.accent           // calm WHOOP blue — low
-    val STEADY = Palette.statusPositive // balanced WHOOP green — baseline
-    val TENSE = Palette.statusWarning   // high WHOOP amber — high
+    val CALM get() = Verdict.GOOD.fill
+    val STEADY get() = Verdict.WATCH.fill
+    val TENSE get() = Verdict.BAD.fill
 
-    /** The 3-stop ramp, evenly spaced (blue → green → amber). */
-    val stops: List<Pair<Float, Color>> = listOf(
-        0.00f to CALM,
-        0.50f to STEADY,
-        1.00f to TENSE,
-    )
+    /** Flat bands cut at 1 and 2 on the 0–3 scale, so a colour never sits between two verdicts. */
+    val stops: List<Pair<Float, Color>>
+        get() = listOf(
+            0f to CALM, 0.3333f to CALM, 0.3333f to STEADY,
+            0.6666f to STEADY, 0.6666f to TENSE, 1f to TENSE,
+        )
 
     /** Sample the ramp at a 0–3 stress score. */
     fun color(score: Double): Color = Palette.sample(stops, (score / 3.0).toFloat())

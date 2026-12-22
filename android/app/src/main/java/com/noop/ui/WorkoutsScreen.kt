@@ -1788,9 +1788,7 @@ private fun RecoveryStat(label: String, value: Int?, modifier: Modifier = Modifi
  *  distance between lines remains meaningful. Missing minute windows are omitted from that series. */
 @Composable
 private fun RecoveryTrendSection(points: List<WorkoutRecoveryTrendPoint>, rangeCaption: String) {
-    val oneColor = Palette.metricRose
-    val twoColor = Palette.metricCyan
-    val fiveColor = Palette.metricPurple
+    val (oneColor, twoColor, fiveColor) = Palette.chartSeries
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader(
             title = uiString(R.string.l10n_workouts_screen_recovery_trend_516),
@@ -2580,7 +2578,7 @@ private val WorkoutRow.sourceBadge: Pair<String, Color>
         // context disambiguate. iOS keeps the full words — its Source column is a fixed 80pt that fits them
         // and those labels are localized; Android's badge labels are hardcoded, so this stays platform-local.
         WorkoutSource.DETECTED -> "AUTO" to Palette.metricPurple
-        WorkoutSource.MANUAL -> "MAN" to Palette.statusWarning
+        WorkoutSource.MANUAL -> "MAN" to Palette.textSecondary
         WorkoutSource.LIFTING -> "LIFT" to Palette.zone2 // imported Hevy / Liftosaur strength log
         WorkoutSource.ACTIVITY_FILE -> "FILE" to Palette.metricAmber // imported GPX / TCX / FIT
         else -> when (workoutSourceLabel(deviceId, source)) {

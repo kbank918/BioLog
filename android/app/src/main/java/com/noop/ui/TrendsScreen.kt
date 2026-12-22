@@ -495,7 +495,7 @@ private fun WeekInReviewCard(
             if (chargeAvg != null) {
                 PipScoreRow(
                     label = stringResource(R.string.trends_charge), value = chargeAvg, range = 0f..100f,
-                    tint = Palette.chargeColor, format = { "${it.roundToInt()}" },
+                    tint = Palette.recoveryColor(chargeAvg), format = { "${it.roundToInt()}" },
                 )
             }
             if (effortAvg != null) {
@@ -514,7 +514,7 @@ private fun WeekInReviewCard(
             if (restAvg != null) {
                 PipScoreRow(
                     label = stringResource(R.string.trends_rest), value = restAvg, range = 0f..100f,
-                    tint = Palette.restColor, format = { "${it.roundToInt()}" },
+                    tint = sleepVerdict(restAvg).fill, format = { "${it.roundToInt()}" },
                 )
             }
         }
@@ -714,7 +714,7 @@ private fun HeadlineVessel(value: Double, tint: Color) {
     }
 }
 
-/** A TrendChip for a window's period change , green/rose by whether the move is good for THIS metric. */
+/** A TrendChip for a window's period change , green/red by whether the move is good for THIS metric. */
 @Composable
 private fun ChangeChip(change: Double?, higherIsBetter: Boolean?, fmt: (Double) -> String) {
     // A move that rounds to zero has no direction to colour.
@@ -723,7 +723,7 @@ private fun ChangeChip(change: Double?, higherIsBetter: Boolean?, fmt: (Double) 
     val deltaText = uiString(R.string.l10n_trends_screen_sign_fmt_kotlin_math_abs_change_9ad2f71e, sign, fmt(kotlin.math.abs(change)))
     val color = when (higherIsBetter) {
         null -> Palette.textTertiary
-        else -> if ((change > 0) == higherIsBetter) Palette.statusPositive else Palette.metricRose
+        else -> if ((change > 0) == higherIsBetter) Palette.statusPositive else Palette.statusCritical
     }
     // Parity with iOS #967 (fix(trends): label change indicators): a "Trend" overline above the delta chip
     // so it reads as a labeled statistic beside the ChartFooter columns instead of an unlabeled pill at the

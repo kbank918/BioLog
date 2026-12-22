@@ -1268,7 +1268,7 @@ private fun RestHero(score: Double?, asleepMin: Double?, source: String, overlin
                     SleepHeroVessel(
                         fraction = (score / 100.0).coerceIn(0.0, 1.0),
                         value = score,
-                        tint = Palette.restColor,
+                        tint = sleepVerdict(score).fill,
                         diameter = 184.dp,
                     )
                     Text(sleepScoreWord(score), style = NoopType.subhead, color = Palette.textSecondary)
@@ -2165,7 +2165,7 @@ private fun StageTimelineRow(
     onTap: () -> Unit,
 ) {
     val segColor = if (dimmed) Palette.textTertiary.copy(alpha = 0.55f) else color
-    val pctColor = if (dimmed) Palette.textTertiary else color
+    val pctColor = if (dimmed) Palette.textTertiary else Palette.textSecondary
     val shape = RoundedCornerShape(Metrics.stageRowCorner)
     Column(
         verticalArrangement = Arrangement.spacedBy(Metrics.space6),

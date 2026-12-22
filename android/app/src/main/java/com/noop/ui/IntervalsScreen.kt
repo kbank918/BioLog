@@ -173,13 +173,13 @@ fun IntervalsScreen(vm: AppViewModel) {
     // The active phase's colour world: WORK → Effort (amber), REST → Rest (periwinkle), DONE → green.
     val phaseColor = when (phase) {
         IntervalPhase.Work -> Palette.effortColor
-        IntervalPhase.Rest -> Palette.restColor
+        IntervalPhase.Rest -> Palette.textTertiary
         IntervalPhase.Done -> Palette.statusPositive
     }
     // Deep→bright ramp for the active phase, fed to the hero progress BevelGauge's arc.
     val phaseStops = when (phase) {
         IntervalPhase.Work -> Palette.effortGradientStops
-        IntervalPhase.Rest -> Palette.restGradientStops
+        IntervalPhase.Rest -> listOf(0f to Palette.textTertiary, 1f to Palette.textTertiary)
         IntervalPhase.Done -> listOf(
             0f to Palette.statusPositive.copy(alpha = 0.6f),
             1f to Palette.statusPositive,
@@ -381,7 +381,7 @@ fun IntervalsScreen(vm: AppViewModel) {
 
                 Row(modifier = Modifier.fillMaxWidth()) {
                     OverviewStat(Modifier.weight(1f), "Work", "${workSeconds}s", Palette.effortColor)
-                    OverviewStat(Modifier.weight(1f), "Rest", "${restSeconds}s", Palette.restColor)
+                    OverviewStat(Modifier.weight(1f), "Rest", "${restSeconds}s", Palette.textTertiary)
                     OverviewStat(Modifier.weight(1f), "Rounds", rounds.toString(), Palette.textPrimary)
                     OverviewStat(
                         Modifier.weight(1f), "Remaining",

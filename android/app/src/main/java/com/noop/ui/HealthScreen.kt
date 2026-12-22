@@ -578,14 +578,14 @@ private fun HealthContributorsSection(day: DailyMetric?) {
                     label = uiString(R.string.l10n_health_screen_sleep_3cac34e6),
                     readout = sleepMin?.let { sleepHoursText(it) } ?: "—",
                     fraction = sleepMin?.let { (it / 60.0) / 8.0 },
-                    color = Palette.sleepLight,
+                    color = Palette.restColor,
                     modifier = Modifier.staggeredAppear(2),
                 )
                 ContributorBar(
                     label = uiString(R.string.l10n_health_screen_respiratory_1cd8c175),
                     readout = resp?.let { String.format(Locale.US, "%.1f rpm", it) } ?: "—",
                     fraction = resp?.let { 1.0 - ((it - 12.0) / 8.0) },
-                    color = Palette.sleepLight,
+                    color = Palette.restColor,
                     modifier = Modifier.staggeredAppear(3),
                 )
                 Text(
@@ -837,7 +837,7 @@ private fun VitalityHero(
                     HealthHeroVessel(
                         fraction = vitality / 100.0,
                         value = vitality,
-                        tint = Palette.chargeColor,
+                        tint = vitalityVerdict(vitality).fill,
                         diameter = 96.dp,
                     )
                     Text(uiString(R.string.l10n_health_screen_out_of_100_da0953a8), style = NoopType.footnote, color = Palette.textTertiary)
@@ -1007,7 +1007,7 @@ private fun FitnessAgeHero(
                     HealthHeroVessel(
                         fraction = youthFraction,
                         value = shown.toDouble(),
-                        tint = Palette.chargeColor,
+                        tint = (if (deltaYears == 0 || younger) Verdict.GOOD else Verdict.WATCH).fill,
                         diameter = 96.dp,
                         // The vessel already takes a formatter, so a bounded reading needs no change
                         // to the component: the count-up still runs, it just arrives at "≤20".
@@ -1207,7 +1207,7 @@ private fun ReadinessRow(item: FitnessReadinessItem, onOpenSettings: (() -> Unit
         FitnessReadinessStatus.MISSING -> "○"
     }
     val glyphColor = when (item.status) {
-        FitnessReadinessStatus.SATISFIED -> Palette.chargeColor
+        FitnessReadinessStatus.SATISFIED -> Palette.statusPositive
         FitnessReadinessStatus.PARTIAL -> Palette.statusWarning
         FitnessReadinessStatus.MISSING -> Palette.textTertiary
     }
@@ -1651,7 +1651,6 @@ private fun VitalsSection(
                             VitalCaptionMode.AS_OF -> v.asOfLabel.takeUnless { v.isEstimate } ?: v.stateCaption
                             VitalCaptionMode.RANGE -> v.rangeCaption ?: v.stateCaption
                         },
-                        accent = v.accent,
                     )
                 }
                 // Pad an odd final row so the tile keeps half-width, matching the grid.
@@ -1677,13 +1676,13 @@ private fun VitalTile(
     modifier: Modifier = Modifier,
     value: String = vital.formattedValue ?: "—",
     caption: String = vital.stateCaption,
-    accent: Color = vital.accent,
 ) {
-    // The tile borrows its accent as a faint card wash, so each vital reads as part of its colour
-    // world while staying legible on the deep blue-black — matching Today's StatTile.
-    NoopCard(modifier = modifier.height(Metrics.tileHeight), padding = Metrics.space14, tint = accent) {
+    NoopCard(modifier = modifier.height(Metrics.tileHeight), padding = Metrics.space14) {
         Column {
-            Overline(vital.label)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Overline(vital.label, modifier = Modifier.weight(1f))
+                VerdictDot(vital.verdict)
+            }
             Spacer(Modifier.weight(1f))
             Text(
                 text = value,
@@ -2312,7 +2311,11 @@ private fun VitalReadingsCalendar(detail: VitalDetailModel, strapId: String) {
     val marks = byDay.mapValues { (_, r) ->
         DayMark(
             dayCellValue(r.value, detail.format),
-            if (detail.key == "recovery") Palette.recoveryColor(r.value) else detail.color,
+            when (detail.key) {
+                "recovery" -> Palette.recoveryColor(r.value)
+                "rest" -> sleepVerdict(r.value).fill
+                else -> detail.color
+            },
         )
     }
     SectionHeader(uiString(R.string.steps_readings))

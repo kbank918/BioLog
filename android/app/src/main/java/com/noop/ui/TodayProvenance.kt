@@ -185,14 +185,14 @@ internal fun todayPullToSyncEnabled(
     historyReady: Boolean,
 ): Boolean = WhoopBleClient.canRequestSync(connected, bonded, backfilling) && historyReady
 
-/** The tint for a per-metric provenance badge, keyed on the resolved LABEL, gold for Whoop, cyan for
- *  Apple Health, the positive status hue for on-device (and anything else). Matches the Data Sources
+/** The tint for a per-metric provenance badge, keyed on the resolved LABEL: blue for an
+ *  import, grey for on-device (and anything else). Matches the Data Sources
  *  footer + the Swift `provenanceTint` so the same source reads the same colour on Today. */
 internal fun provenanceLabelTint(label: DisplayText): Color = when ((label as? DisplayText.Resource)?.id) {
     R.string.today_source_whoop -> Palette.accent
     R.string.today_source_apple_health -> Palette.metricCyan
     R.string.today_source_health_connect -> Palette.metricPurple
-    else -> Palette.statusPositive
+    else -> Palette.textSecondary
 }
 
 /**

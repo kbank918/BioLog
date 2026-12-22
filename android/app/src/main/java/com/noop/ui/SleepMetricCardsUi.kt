@@ -77,8 +77,8 @@ private fun MetricGrid(
                 mod, "Sleep",
                 value = pctValue(m.performance.latest),
                 caption = tileCaption(m.performance.latestDay, m.performance.latest, m.performance.typical, "%"),
-                accent = m.performance.latest?.let { Palette.recoveryColor(it) } ?: Palette.textPrimary,
-                spark = m.performance.series, sparkColor = Palette.restColor,
+                verdict = sleepVerdict(m.performance.latest),
+                spark = m.performance.series,
                 onClick = { onMetricClick("performance") },
             )
         },
@@ -87,8 +87,9 @@ private fun MetricGrid(
                 mod, "Efficiency",
                 value = efficiencyText,
                 caption = tileCaption(m.efficiency.latestDay, m.efficiency.latest, m.efficiency.typical, "%"),
-                accent = Palette.statusPositive,
-                spark = m.efficiency.series, sparkColor = Palette.statusPositive,
+                // 85% is the usual clinical line for normal sleep efficiency.
+                verdict = verdictAt(m.efficiency.latest, good = 85.0, watch = 75.0),
+                spark = m.efficiency.series,
                 onClick = { onMetricClick("efficiency") },
             )
         },
@@ -97,8 +98,8 @@ private fun MetricGrid(
                 mod, "Consistency",
                 value = pctValue(m.consistency.latest),
                 caption = tileCaption(m.consistency.latestDay, m.consistency.latest, m.consistency.typical, "%"),
-                accent = m.consistency.latest?.let { Palette.recoveryColor(it) } ?: Palette.textPrimary,
-                spark = m.consistency.series, sparkColor = Palette.metricCyan,
+                verdict = sleepVerdict(m.consistency.latest),
+                spark = m.consistency.series,
                 onClick = { onMetricClick("consistency") },
             )
         },
@@ -107,8 +108,8 @@ private fun MetricGrid(
                 mod, "Hours vs Needed",
                 value = pctValue(m.hoursVsNeeded.latest),
                 caption = tileCaption(m.hoursVsNeeded.latestDay, m.hoursVsNeeded.latest, m.hoursVsNeeded.typical, "%"),
-                accent = m.hoursVsNeeded.latest?.let { Palette.recoveryColor(minOf(100.0, it)) } ?: Palette.textPrimary,
-                spark = m.hoursVsNeeded.series, sparkColor = Palette.restColor,
+                verdict = verdictAt(m.hoursVsNeeded.latest, good = 85.0, watch = 70.0),
+                spark = m.hoursVsNeeded.series,
                 onClick = { onMetricClick("hours_vs_needed") },
             )
         },
@@ -117,8 +118,8 @@ private fun MetricGrid(
                 mod, "Restorative",
                 value = pctValue(m.restorative.latest),
                 caption = tileCaption(m.restorative.latestDay, m.restorative.latest, m.restorative.typical, "%"),
-                accent = Palette.sleepREM,
-                spark = m.restorative.series, sparkColor = Palette.sleepREM,
+                verdict = null,
+                spark = m.restorative.series,
                 onClick = { onMetricClick("restorative") },
             )
         },
@@ -127,8 +128,8 @@ private fun MetricGrid(
                 mod, "Respiratory",
                 value = m.respiratory.latest?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
                 caption = tileCaption(m.respiratory.latestDay, m.respiratory.latest, m.respiratory.typical, " rpm", decimals = 1),
-                accent = Palette.metricPurple,
-                spark = m.respiratory.series, sparkColor = Palette.metricPurple,
+                verdict = null,
+                spark = m.respiratory.series,
                 onClick = { onMetricClick("respiratory") },
             )
         },
@@ -146,8 +147,8 @@ private fun MetricGrid(
             // same tab is always NOOP's own and the two can differ.
             caption = if (m.sleepDebtFromWhoop && m.sleepDebt.latest != null) uiString(R.string.sleep_debt_from_whoop)
                       else debtCaption(m.sleepDebt.latest),
-            accent = debtColor(m.sleepDebt.latest),
-            spark = m.sleepDebt.series, sparkColor = Palette.metricRose,
+            verdict = debtVerdict(m.sleepDebt.latest),
+            spark = m.sleepDebt.series,
             onClick = { onMetricClick("sleep_debt") },
         )
 
@@ -229,14 +230,14 @@ internal fun SleepDebtLedgerHostCard(m: SleepModel) {
 
 /**
  * The diverging per-night delta strip: each night a bar from the centre line — up (accent)
- * for a surplus, down (rose) for a deficit — scaled to the largest |delta|.
+ * for a surplus, down (red) for a deficit — scaled to the largest |delta|.
  */
 @Composable
 private fun DebtDeltaBars(ledger: SleepDebtLedger) {
     val deltas = ledger.nights.map { it.deltaMin }
     val scale = max(deltas.maxOfOrNull { abs(it) } ?: 1.0, 1.0)
-    val accentColor = Palette.accent
-    val deficitColor = Palette.metricRose
+    val accentColor = Verdict.GOOD.fill
+    val deficitColor = Verdict.BAD.fill
     val centreColor = Palette.hairline
     Box(
         modifier = Modifier
@@ -721,9 +722,8 @@ private fun SparkTile(
     label: String,
     value: String,
     caption: String?,
-    accent: Color,
+    verdict: Verdict?,
     spark: List<Double>,
-    sparkColor: Color,
     onClick: (() -> Unit)? = null,
 ) {
     // liquidPress on the tappable tile: it settles inward on press (the pilot's card feel). The SAME
@@ -743,7 +743,10 @@ private fun SparkTile(
         // fillMaxHeight so the weight-spacer can pin the sparkline to the card bottom once the
         // MetricGrid row bounds the height (Row height(IntrinsicSize.Max) + tile fillMaxHeight()).
         Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
-            Overline(label)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Overline(label, modifier = Modifier.weight(1f))
+                VerdictDot(verdict)
+            }
             Text(
                 value,
                 style = NoopType.tileValue,
@@ -770,7 +773,7 @@ private fun SparkTile(
                 // internal 28dp default down to the 22dp tile spark (same override SparkTailBox does).
                 Sparkline(
                     values = tail,
-                    color = sparkColor,
+                    color = Palette.accent,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = Metrics.space8)
@@ -867,12 +870,12 @@ internal fun HoursVsNeededCard(m: SleepModel) {
             Row(modifier = Modifier.fillMaxWidth().height(Metrics.space8).clip(RoundedCornerShape(Metrics.cornerPill))) {
                 Box(modifier = Modifier.weight((healthyMin / totalBar).toFloat()).fillMaxHeight().background(Palette.metricPurple))
                 if (strainBuffer > 0) Box(modifier = Modifier.weight((strainBuffer / totalBar).toFloat()).fillMaxHeight().background(Palette.strain066))
-                if (debtRepay > 0) Box(modifier = Modifier.weight((debtRepay / totalBar).toFloat()).fillMaxHeight().background(Palette.statusCritical))
+                if (debtRepay > 0) Box(modifier = Modifier.weight((debtRepay / totalBar).toFloat()).fillMaxHeight().background(debtVerdict(debtRepay * 60.0).fill))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space14)) {
                 SleepLegendDot("Healthy Min", Palette.metricPurple)
                 SleepLegendDot("Strain", Palette.strain066)
-                SleepLegendDot("Debt", Palette.statusCritical)
+                SleepLegendDot("Debt", debtVerdict(debtRepay * 60.0).fill)
             }
 
             SleepHairline()
@@ -1035,7 +1038,7 @@ internal fun SleepConsistencyCard(
             // sleep-window bars + wake marker read in the Rest world's indigo; the bed marker keeps
             // the periwinkle (metricPurple) so the two overlays stay distinguishable. (Bevel)
             val accentColor = Palette.restColor
-            val purpleColor = Palette.metricPurple
+            val purpleColor = Palette.sleepLight
             val hairlineColor = Palette.hairline
             val labelArgb = Palette.textTertiary.toArgb()
             Box(
@@ -1116,7 +1119,7 @@ internal fun SleepConsistencyCard(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space14)) {
-                SleepLegendDot("Typical bedtime  $typicalBedLabel", Palette.metricPurple)
+                SleepLegendDot("Typical bedtime  $typicalBedLabel", Palette.sleepLight)
                 SleepLegendDot("Wake  $typicalWakeLabel", Palette.restColor)
             }
 

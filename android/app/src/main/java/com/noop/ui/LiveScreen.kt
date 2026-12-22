@@ -1075,9 +1075,9 @@ private fun showsModeBadge(live: LiveState, activeConnection: Boolean): Boolean 
     !(!activeConnection && !live.connected && !live.encryptedBond)
 
 private fun connectionModeColor(live: LiveState, activeConnection: Boolean): Color = when {
-    (activeConnection && live.encryptedBond) || ringStreaming(live) -> Palette.accent
+    (activeConnection && live.encryptedBond) || ringStreaming(live) -> Palette.statusPositive
     activeConnection || live.connected -> Palette.statusWarning
-    else -> Palette.metricRose
+    else -> Palette.statusCritical
 }
 
 private fun lastSyncLabel(live: LiveState): String =
@@ -1396,7 +1396,7 @@ private fun signalTiles(
         if (activeConnection) (if (live.worn) "Eligible for live physiology" else "Wear the strap for scoring") else "Connect to read wear state",
         when {
             !activeConnection -> Palette.textTertiary
-            live.worn -> Palette.accent
+            live.worn -> Palette.statusPositive
             else -> Palette.statusWarning
         },
     ),
@@ -1443,9 +1443,9 @@ private fun rollingRMSSD(rrRecent: List<Int>): Double? {
 
 private fun batteryTint(pct: Double?): Color = when {
     pct == null -> Palette.textTertiary
-    pct <= 15 -> Palette.metricRose
+    pct <= 15 -> Palette.statusCritical
     pct <= 30 -> Palette.statusWarning
-    else -> Palette.accent
+    else -> Palette.statusPositive
 }
 
 /**

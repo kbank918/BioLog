@@ -293,9 +293,7 @@ private object ComparePrefs {
 
 // MARK: - Per-series model
 
-/** Distinct, high-legibility categorical series colors (avoid the recovery/strain ramps). */
-private val seriesPalette: List<Color> =
-    listOf(Palette.accent, Palette.metricCyan, Palette.metricPurple, Palette.metricAmber)
+private val seriesPalette: List<Color> get() = Palette.chartSeries
 
 /**
  * One selected metric, resolved over the active window: its descriptor, the windowed

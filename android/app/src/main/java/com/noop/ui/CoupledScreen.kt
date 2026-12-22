@@ -381,7 +381,7 @@ private fun HeroCard(
 
 @Composable
 private fun HeroCentre(recovery: Double?, readinessLevel: ReadinessEngine.Level) {
-    val sampled = recovery?.let { Palette.recoveryColor(it) } ?: Palette.textTertiary
+    val sampled = recovery?.let { recoveryVerdict(it).ink } ?: Palette.textTertiary
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -426,10 +426,10 @@ private fun ReadinessPill(word: String, level: ReadinessEngine.Level) {
 
 /** Level -> tint, the SAME mapping TodayScreen.readinessColor uses (that one is private, so mirror it). */
 private fun readinessTint(level: ReadinessEngine.Level): Color = when (level) {
-    ReadinessEngine.Level.PRIMED -> Palette.accent
+    ReadinessEngine.Level.PRIMED -> Palette.statusPositive
     ReadinessEngine.Level.BALANCED -> Palette.statusPositive
     ReadinessEngine.Level.STRAINED -> Palette.statusWarning
-    ReadinessEngine.Level.RUNDOWN -> Palette.metricRose
+    ReadinessEngine.Level.RUNDOWN -> Palette.statusCritical
     ReadinessEngine.Level.INSUFFICIENT -> Palette.textTertiary
 }
 
@@ -581,7 +581,7 @@ private fun SleepCard(
                 // a posed empty vessel, no number.
                 RingGauge(
                     value = ((sleepPerformance ?: 0.0) / 100.0).coerceIn(0.0, 1.0),
-                    tint = Palette.restColor,
+                    tint = sleepVerdict(sleepPerformance).fill,
                     modifier = Modifier.size(96.dp),
                 )
                 if (sleepPerformance != null) {

@@ -258,11 +258,6 @@ private var todayDidSnapToTodayThisLaunch = false
 // count-up numbers read crisp on it. Radius 26 + a white@0.11 hairline give the frosted-glass edge.
 private val LIQUID_HERO_RADIUS: Dp = 26.dp
 
-// The Vitality ring purple (#9b7bff) — no exact Palette token in this theme, so a fixed brand literal
-// matching the iOS liquid Today's `liquidPurple` (Color(.sRGB, red:0x9b, green:0x7b, blue:0xff)). Used by
-// the mini "Your cards" ring so Vitality reads the same purple as iOS.
-private val LIQUID_PURPLE: Color = Color(red = 0x9b / 255f, green = 0x7b / 255f, blue = 0xff / 255f, alpha = 1f)
-
 /**
  * The minimal, stable slice of the BLE [com.noop.ble.LiveState] the Today top-level body reads. Pulled out
  * so a per-second heart-rate tick, which the body does not display numerically, produces an EQUAL value
@@ -1776,6 +1771,7 @@ fun TodayScreen(
                             }
                             Box(modifier = Modifier.fillMaxWidth().staggeredAppear(stagger)) {
                                 MetricGrid(
+                                    vitals = monitorVitals,
                                     d = stepResolvedDisplayMetric,
                                     w = window,
                                     recoveryCalibration = recoveryCalibration,
@@ -1847,6 +1843,9 @@ fun TodayScreen(
                         // section emits no item; visibleDashboardCards is the loop-level filtered list.
                         TodaySection.YOUR_CARDS -> YourCardsSection(
                             cards = visibleDashboardCards,
+                            vitals = monitorVitals,
+                            age = profileStore.age,
+                            sleepScore = restScoreForDay,
                             stepsAverage30 = stepsAverage30,
                             day = stepResolvedDisplayMetric,
                             carriedDay = lastScoredRecoveryDay,
@@ -2788,9 +2787,9 @@ private fun LiquidBatteryRing(batteryPct: Double?, isRing: Boolean, onClick: () 
         if (batteryPct != null) {
             val pct = batteryPct.coerceIn(0.0, 100.0)
             val ringColor = when {
-                pct < 15 -> Palette.statusCritical
-                pct < 35 -> Palette.statusWarning
-                else -> Palette.chargeColor
+                pct < 15 -> Verdict.BAD.fill
+                pct < 35 -> Verdict.WATCH.fill
+                else -> Verdict.GOOD.fill
             }
             Canvas(modifier = Modifier.size(HeaderClusterControl).padding(2.5.dp)) {
                 val strokePx = 3.dp.toPx()
@@ -2996,7 +2995,7 @@ private fun ScoreHeroRow(
                         HeroScoreVessel(
                             fraction = (restScore ?: 0.0) / 100.0,
                             value = restScore ?: 0.0,
-                            tint = Palette.restColor,
+                            tint = sleepVerdict(restScore).fill,
                             diameter = ring,
                             showsValue = restScore != null,
                             animated = heroVesselsAnimated,
@@ -3035,7 +3034,7 @@ private fun ScoreHeroRow(
                         HeroScoreVessel(
                             fraction = if (effortOutOf > 0) effortVal / effortOutOf else 0.0,
                             value = effortVal,
-                            tint = Palette.effortColor,
+                            tint = strainVerdict(strain, targetRecovery).fill,
                             diameter = ring,
                             showsValue = strain != null,
                             format = { if (effortScale == EffortScale.WHOOP) String.format(Locale.getDefault(), "%.1f", it) else it.toInt().toString() },
@@ -3804,6 +3803,9 @@ private fun HostedCardsSection(
 @Composable
 private fun YourCardsSection(
     cards: List<DashboardCard>,
+    vitals: List<Vital>,
+    age: Int,
+    sleepScore: Double?,
     stepsAverage30: Pair<Double?, Int>,
     day: DailyMetric?,
     carriedDay: DailyMetric?,
@@ -3904,7 +3906,7 @@ private fun YourCardsSection(
                         importedStepsForDay = importedStepsForDay,
                         estimatedStepsForDay = estimatedStepsForDay,
                     ),
-                    tint = dashboardCardTint(card),
+                    tint = dashboardCardVerdict(card, vitals, stress, fitnessAge, age, vitality, sleepScore).fill,
                     // #110: label the sleep row with its source + night (this section renders at offset 0
                     // only, so it IS last night), so a WHOOP-imported figure is never silently shown as
                     // "last night" with no provenance. iOS TodayView.sleepSourceSubtitle twin.
@@ -3993,29 +3995,30 @@ private fun dashboardCardDestination(
     }
 }
 
-/** A dashboard card's WHOOP-token tint (icon + accent). Score cards take their domain colour; vitals take
- *  their biometric hue; everything else the blue accent. No gold (WHOOP), tokens only. Mirrors iOS
- *  dashboardTint. This drives the mini liquid ring's tint on each row, so it follows the iOS `liquidCard`
- *  per-card tints exactly: Stress=accent, Fitness age=charge-green, Vitality=liquid-purple, HRV=cyan,
- *  Resting HR=rose, Respiratory=accent, Steps=cyan, Sleep=rest, Coupled=charge. */
-private fun dashboardCardTint(card: DashboardCard): Color = when (card) {
-    // iOS `liquidCard`: stress → StrandPalette.accent (blue), not the Effort orange.
-    DashboardCard.STRESS -> Palette.accent
-    DashboardCard.FITNESS_AGE -> Palette.chargeColor
-    DashboardCard.VO2MAX -> Palette.chargeColor
-    // iOS vitality → liquidPurple (#9b7bff).
-    DashboardCard.VITALITY -> LIQUID_PURPLE
-    // iOS hrv → metricCyan (this theme's metricPurple is a blue, cyan reads as the iOS HRV teal).
-    DashboardCard.HRV -> Palette.metricCyan
-    DashboardCard.RESTING_HR -> Palette.metricRose
-    DashboardCard.RESPIRATORY -> Palette.accent
-    DashboardCard.BLOOD_OXYGEN -> Palette.metricCyan
-    DashboardCard.SKIN_TEMP -> Palette.metricAmber
-    DashboardCard.SLEEP -> Palette.restColor
-    DashboardCard.STEPS, DashboardCard.STEPS_AVERAGE_30 -> Palette.metricCyan
-    DashboardCard.CALORIES -> Palette.metricAmber
-    DashboardCard.HYDRATION -> Palette.metricCyan
-    DashboardCard.COACH -> Palette.accent
+/** A dashboard card's ring colour: its verdict where the card has one, else the neutral blue. */
+private fun dashboardCardVerdict(
+    card: DashboardCard,
+    vitals: List<Vital>,
+    stress: Double?,
+    fitnessAge: Double?,
+    age: Int,
+    vitality: Double?,
+    sleepScore: Double?,
+): Verdict? {
+    fun vital(key: String) = vitals.firstOrNull { it.key == key }?.verdict
+    return when (card) {
+        DashboardCard.STRESS -> stressVerdict(stress)
+        DashboardCard.FITNESS_AGE -> fitnessAgeVerdict(fitnessAge, age)
+        DashboardCard.VITALITY -> vitalityVerdict(vitality)
+        DashboardCard.HRV -> vital("hrv")
+        DashboardCard.RESTING_HR -> vital("rhr")
+        DashboardCard.RESPIRATORY -> vital("resp")
+        DashboardCard.BLOOD_OXYGEN -> vital("spo2")
+        DashboardCard.SKIN_TEMP -> vital("skin")
+        DashboardCard.SLEEP -> sleepVerdict(sleepScore)
+        DashboardCard.VO2MAX, DashboardCard.STEPS, DashboardCard.STEPS_AVERAGE_30, DashboardCard.CALORIES,
+        DashboardCard.HYDRATION, DashboardCard.COACH -> null
+    }
 }
 
 /**
@@ -5358,14 +5361,14 @@ private fun RecoveryContributorsSection(day: DailyMetric?, carriedDay: DailyMetr
                 label = uiString(R.string.l10n_today_screen_sleep_3cac34e6),
                 readout = sleepMin?.let { sleepValue(cd) } ?: NO_DATA,
                 fraction = sleepMin?.let { (it / 60.0) / 8.0 },
-                color = Palette.sleepLight,
+                color = Palette.restColor,
             )
             // Respiratory, stability around a typical 12–20 rpm span. Deep blue (sleep world).
             ContributorBar(
                 label = uiString(R.string.l10n_today_screen_respiratory_1cd8c175),
                 readout = resp?.let { String.format(Locale.getDefault(), "%.1f rpm", it) } ?: NO_DATA,
                 fraction = resp?.let { 1.0 - ((it - 12.0) / 8.0) },
-                color = Palette.sleepDeep,
+                color = Palette.restColor,
             )
             Text(
                 uiString(R.string.l10n_today_screen_baselines_learned_on_device_over_14_359f6812),
@@ -5568,6 +5571,7 @@ internal fun resolveSkinTempReading(
 private fun MetricGrid(
     d: DailyMetric?,
     w: Window,
+    vitals: List<Vital>,
     recoveryCalibration: Int? = null,
     lastScoredCharge: LastCharge? = null,
     carriedDay: DailyMetric? = null,
@@ -5657,6 +5661,7 @@ private fun MetricGrid(
     // old 2-column large sparkline cards. One descriptor per KeyMetric, carrying the SAME value/tint reads
     // the old builders used PLUS the tile's LiquidTube fraction (mirroring the iOS ktile frac). The #251
     // editor + enabled-order + collapse expander are all preserved; only the tile look changes.
+    fun vitalFill(key: String): Color = vitals.firstOrNull { it.key == key }?.verdict.fill
     val descriptors: Map<KeyMetric, KeyTileData> = mapOf(
         KeyMetric.CHARGE to run {
             val v = d?.recovery ?: lastScoredCharge?.value
@@ -5682,7 +5687,7 @@ private fun MetricGrid(
             // strain axis as an "of 21"/"of 100" caption with no % (TodayView effort tile); match that.
             // A carried day is dated here, in the unit slot, so the tile keeps the row height.
             unit = lastStrain?.second?.takeIf { effortForDay == null && d?.strain == null }.orEmpty(),
-            tint = (effortForDay ?: d?.strain)?.let { Palette.effortTint(it / StrainScorer.maxStrain) } ?: Palette.effortColor,
+            tint = strainVerdict(effortForDay ?: d?.strain, d?.recovery ?: lastScoredCharge?.value).fill,
             frac = (effortForDay ?: d?.strain)?.let { (it / 100.0).coerceIn(0.0, 1.0) },
             spark = w.strain,
         ),
@@ -5694,7 +5699,7 @@ private fun MetricGrid(
             // send — which on a continuously-banking strap is most of the day.
             value = restScore?.let { "${it.roundToInt()}" } ?: NO_DATA,
             unit = if (restScore != null) "%" else "",
-            tint = Palette.restColor,
+            tint = sleepVerdict(restScore).fill,
             frac = restScore?.let { (it / 100.0).coerceIn(0.0, 1.0) },
             spark = restSpark,
             // Composed from the two shipped strings rather than a third one needing four translations.
@@ -5712,7 +5717,7 @@ private fun MetricGrid(
                 label = "HRV",
                 value = v?.let { "${it.roundToInt()}" } ?: NO_DATA,
                 unit = if (v != null) "ms" else "",
-                tint = Palette.metricCyan,
+                tint = vitalFill("hrv"),
                 frac = v?.let { (it / 120.0).coerceIn(0.0, 1.0) },
                 spark = w.hrv,
             )
@@ -5723,7 +5728,7 @@ private fun MetricGrid(
                 label = uiString(R.string.l10n_today_screen_rest_hr_04005617),
                 value = v?.toString() ?: NO_DATA,
                 unit = if (v != null) "bpm" else "",
-                tint = Palette.metricRose,
+                tint = vitalFill("rhr"),
                 frac = v?.let { (it / 100.0).coerceIn(0.0, 1.0) },
                 spark = w.rhr,
             )
@@ -5743,7 +5748,7 @@ private fun MetricGrid(
                 label = uiString(R.string.l10n_today_screen_blood_oxygen_a8ad9ff5),
                 value = v?.let { String.format(Locale.getDefault(), "%.0f", it) } ?: NO_DATA,
                 unit = if (v != null) "%" else "",
-                tint = Palette.metricCyan,
+                tint = vitalFill("spo2"),
                 frac = v?.let { (it / 100.0).coerceIn(0.0, 1.0) },
                 // Say WHOSE number this is. The Apple tile has carried this caption all along; Android
                 // showed an unlabelled figure, which is the harder of the two to argue with.
@@ -5757,7 +5762,7 @@ private fun MetricGrid(
                 label = uiString(R.string.l10n_today_screen_respiratory_1cd8c175),
                 value = v?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: NO_DATA,
                 unit = if (v != null) "rpm" else "",
-                tint = Palette.accent,
+                tint = vitalFill("resp"),
                 frac = v?.let { (it / 24.0).coerceIn(0.0, 1.0) },
                 spark = w.resp,
             )
@@ -5821,7 +5826,7 @@ private fun MetricGrid(
                 // same as the DashboardCard.SKIN_TEMP card and the classic TodayView Skin Temp tile.
                 value = reading?.let { com.noop.analytics.SkinTempDisplay.formatReading(it, fahrenheit = fahrenheit) } ?: NO_DATA,
                 unit = "",
-                tint = Palette.metricAmber,
+                tint = vitalFill("skin"),
                 frac = null,
                 spark = w.skinTemp,
             )
@@ -6857,7 +6862,7 @@ private fun OverviewHRChart(
             if (chargeX != null) {
                 ChartMarkerPill(
                     text = uiString(R.string.l10n_today_screen_recovery_roundtoint_charge_92fbaa5e, recovery.roundToInt()),
-                    color = Palette.recoveryColor(recovery),
+                    color = recoveryVerdict(recovery).ink,
                     modifier = Modifier.markerOffset(chargeX, density, topPadDp),
                 )
             }
@@ -7439,19 +7444,19 @@ private fun ReadinessSection(days: List<DailyMetric>, carriedDay: DailyMetric? =
 
 /** Level → color, mirroring TodayView.readinessColor. */
 private fun readinessColor(level: ReadinessEngine.Level): Color = when (level) {
-    ReadinessEngine.Level.PRIMED -> Palette.accent
+    ReadinessEngine.Level.PRIMED -> Palette.statusPositive
     ReadinessEngine.Level.BALANCED -> Palette.statusPositive
     ReadinessEngine.Level.STRAINED -> Palette.statusWarning
-    ReadinessEngine.Level.RUNDOWN -> Palette.metricRose
+    ReadinessEngine.Level.RUNDOWN -> Palette.statusCritical
     ReadinessEngine.Level.INSUFFICIENT -> Palette.textTertiary
 }
 
 /** Flag → color, mirroring TodayView.flagColor. */
 private fun flagColor(flag: ReadinessEngine.Flag): Color = when (flag) {
-    ReadinessEngine.Flag.GOOD -> Palette.accent
+    ReadinessEngine.Flag.GOOD -> Palette.statusPositive
     ReadinessEngine.Flag.NEUTRAL -> Palette.textTertiary
     ReadinessEngine.Flag.WATCH -> Palette.statusWarning
-    ReadinessEngine.Flag.BAD -> Palette.metricRose
+    ReadinessEngine.Flag.BAD -> Palette.statusCritical
 }
 
 /**

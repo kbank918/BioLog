@@ -139,6 +139,11 @@ object Palette {
     val zone4 get() = if (isClassic) classic.zone4 else active.zone4
     val zone5 get() = if (isClassic) classic.zone5 else active.zone5
 
+    /** Up to four lines on one chart. None is green, yellow or red; checked for colour blindness. */
+    val chartSeries: List<Color>
+        get() = if (isLight) listOf(Color(0xFF2563EB), Color(0xFF22A7B8), Color(0xFF7E22CE), Color(0xFFE879C9))
+                else listOf(Color(0xFF3B82F6), Color(0xFF22A7B8), Color(0xFF9333EA), Color(0xFFD86BB8))
+
     /** HR zones indexed 1..5; index 0 mirrors zone1 for convenience. */
     val hrZones: List<Color> get() = listOf(zone1, zone1, zone2, zone3, zone4, zone5)
 

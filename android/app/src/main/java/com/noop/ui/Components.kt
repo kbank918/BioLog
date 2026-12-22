@@ -275,12 +275,21 @@ fun SectionHeader(
 
 // MARK: - StrandTone (ported from StrandDesign/StatePill.swift)
 
-enum class StrandTone(val color: Color) {
-    Neutral(Palette.textSecondary),
-    Accent(Palette.accent),
-    Positive(Palette.statusPositive),
-    Warning(Palette.statusWarning),
-    Critical(Palette.statusCritical),
+enum class StrandTone {
+    Neutral, Accent, Positive, Warning, Critical;
+
+    /** Read on every use, so a light/dark switch reaches it. */
+    val color: Color
+        get() = when (this) {
+            Neutral -> Palette.textSecondary
+            Accent -> Palette.accent
+            Positive -> Palette.statusPositive
+            Warning -> Palette.statusWarning
+            Critical -> Palette.statusCritical
+        }
+
+    /** For dots and tints, where [color]'s text step of yellow would look brown. */
+    val fill: Color get() = if (this == Warning) Verdict.WATCH.fill else color
 }
 
 // MARK: - ConnectionDot — tiny status dot with optional breathing pulse halo
@@ -312,7 +321,7 @@ fun ConnectionDot(
             modifier = Modifier
                 .size(size)
                 .clip(CircleShape)
-                .background(tone.color),
+                .background(tone.fill),
         )
     }
 }
@@ -344,7 +353,7 @@ private fun PulsingDotHalo(tone: StrandTone, size: Dp) {
         modifier = Modifier
             .size(size)
             .drawBehind {
-                drawCircleScaled(tone.color, scale, haloAlpha)
+                drawCircleScaled(tone.fill, scale, haloAlpha)
             },
     )
 }
@@ -378,8 +387,8 @@ fun StatePill(
     Row(
         modifier = modifier
             .clip(shape)
-            .background(tone.color.copy(alpha = 0.12f))
-            .border(1.dp, tone.color.copy(alpha = 0.32f), shape)
+            .background(tone.fill.copy(alpha = 0.12f))
+            .border(1.dp, tone.fill.copy(alpha = 0.32f), shape)
             .padding(horizontal = 10.dp, vertical = 5.dp)
             .semantics { contentDescription = title },
         verticalAlignment = Alignment.CenterVertically,

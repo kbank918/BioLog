@@ -48,11 +48,11 @@ internal fun debtCaption(debt: Double?): String {
     return if (debt < SleepDebt.ON_TARGET_BAND_MIN) "On target" else "Below need"
 }
 
-internal fun debtColor(debt: Double?): Color = when {
-    debt == null -> Palette.textPrimary
-    debt < SleepDebt.ON_TARGET_BAND_MIN -> Palette.statusPositive
-    debt < 60.0 -> Palette.statusWarning
-    else -> Palette.statusCritical
+internal fun debtVerdict(debt: Double?): Verdict? = when {
+    debt == null -> null
+    debt < SleepDebt.ON_TARGET_BAND_MIN -> Verdict.GOOD
+    debt < 60.0 -> Verdict.WATCH
+    else -> Verdict.BAD
 }
 
 // MARK: - Sleep-debt ledger formatting (mirror SleepView.swift)

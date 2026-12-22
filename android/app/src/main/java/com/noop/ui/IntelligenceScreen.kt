@@ -162,7 +162,7 @@ private fun ForecastCard(f: RecoveryForecast) {
                     Text(
                         Palette.recoveryState(f.charge),
                         style = NoopType.overline,
-                        color = Palette.recoveryColor(f.charge),
+                        color = recoveryVerdict(f.charge).ink,
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
@@ -349,7 +349,7 @@ private fun DayCard(d: DailyMetric, effortScale: EffortScale) {
                 DayStat(
                     "Recovery",
                     d.recovery?.let { "${it.roundToInt()}%" } ?: "—",
-                    d.recovery?.let { Palette.recoveryColor(it) } ?: Palette.textSecondary,
+                    d.recovery?.let { recoveryVerdict(it).ink } ?: Palette.textSecondary,
                     Modifier.weight(1f),
                 )
                 DayStat(

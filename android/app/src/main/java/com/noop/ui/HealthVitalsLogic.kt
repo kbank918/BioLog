@@ -29,7 +29,7 @@ internal data class Vital(
     val missingCaption: String,
     /** Personal-baseline banding (population fallback until 14 trusted nights). */
     val banding: VitalBands.Result,
-    /** The metric's category colour (used only when in range). */
+    /** The colour of the metric's own trend chart. */
     val metricColor: Color,
     /** Trailing values (oldest → newest) for the tile's metric-tinted sparkline trail, matching
      *  Today's Key-Metrics tiles. Presentation-only; defaulted so existing call sites compile. */
@@ -55,12 +55,13 @@ internal data class Vital(
     /** Value with its unit appended, or null when no data. */
     val formattedValue: String? = value?.let { "${format(it)} $unit" }
 
-    /** Colour communicates state: in-range = the metric's category colour,
-     *  out-of-range = warning amber, no data = tertiary. */
-    val accent: Color = when (banding.band) {
-        VitalBands.Band.NO_DATA -> Palette.textTertiary
-        VitalBands.Band.IN_RANGE -> metricColor
-        VitalBands.Band.OUT_OF_RANGE -> Palette.statusWarning
+    /** In range is good, out of range needs care. A measured blood oxygen under 90% is the one reading that is
+     *  bad outright. Null when there is no reading, or when nothing judges it (raw counts, a cuff reading). */
+    val verdict: Verdict? = when {
+        key == "spo2raw" || key == "bp" || banding.band == VitalBands.Band.NO_DATA -> null
+        banding.band == VitalBands.Band.IN_RANGE -> Verdict.GOOD
+        key == "spo2" && !isEstimate && value != null && value < 90.0 -> Verdict.BAD
+        else -> Verdict.WATCH
     }
 
     /** The in-range caption that stands in for a StatePill inside the fixed-height tile.

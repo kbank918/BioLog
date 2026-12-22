@@ -68,7 +68,7 @@ import kotlin.math.roundToInt
 // (docs/superpowers/specs/2026-07-04-live-sessions-design.md): one breathing ring, one guarding line, a
 // Charge sentence that fades after ~6s, and an End button. No live numbers by default — silence (and an
 // empty screen) means you're on track; a long-press on the ring reveals the live bpm briefly for the
-// curious. The ring encodes the engine state: in-band = lit teal breathing slowly, below = dim teal,
+// curious. The ring encodes the engine state: in-band = lit green breathing slowly, below = dim green,
 // above = hot orange, STALE = grey with coaching honestly declared paused (never a fabricated read).
 // A thin outer arc fills with accrued in-band time toward a 60-minute session.
 //
@@ -256,8 +256,8 @@ private fun LiveSessionBody(
 
 /**
  * The breathing state ring + the thin outer in-band arc. State encoding per the design contract:
- * in-band = lit teal breathing slowly, below = dim teal, above = hot orange, STALE = grey and still.
- * The outer arc fills with accrued in-band time toward the 60-minute goal (teal — it only ever counts
+ * in-band = lit green breathing slowly, below = dim green, above = hot orange, STALE = grey and still.
+ * The outer arc fills with accrued in-band time toward the 60-minute goal (green — it only ever counts
  * honest in-band seconds — greying with the rest of the ring when the signal is lost). A long-press
  * anywhere on the ring fires [onLongPress] (the bpm reveal); [revealedBpm] renders centred when set.
  * The breathing transition is only composed while it actually breathes (the ConnectionDot perf idiom).
@@ -271,15 +271,15 @@ private fun GuardianRing(
     revealedBpm: Int?,
     onLongPress: () -> Unit,
 ) {
-    val teal = Palette.metricCyan
-    // Dim teal until the first engine output lands (settled=false, the first ~1s) — not grey, which
+    val inBand = Verdict.GOOD.fill
+    // Dim green until the first engine output lands (settled=false, the first ~1s) — not grey, which
     // would flash "signal lost" before the stream has had a chance to say anything.
     val target = when {
         stale -> Palette.textTertiary
-        !settled -> teal.copy(alpha = 0.30f)
+        !settled -> inBand.copy(alpha = 0.30f)
         position == LiveSessionEngine.Position.ABOVE -> Palette.statusCritical
-        position == LiveSessionEngine.Position.BELOW -> teal.copy(alpha = 0.30f)
-        else -> teal
+        position == LiveSessionEngine.Position.BELOW -> inBand.copy(alpha = 0.30f)
+        else -> inBand
     }
     val ringColor by animateColorAsState(target, animationSpec = tween(600), label = uiString(R.string.l10n_live_session_screen_guardianringcolor_f20ad757))
 
@@ -311,9 +311,9 @@ private fun GuardianRing(
                 ),
                 label = uiString(R.string.l10n_live_session_screen_guardianbreathscale_38b62ee7),
             )
-            RingCanvas(ringColor, breath, inBandFraction, arcColor = if (stale) ringColor else teal)
+            RingCanvas(ringColor, breath, inBandFraction, arcColor = if (stale) ringColor else inBand)
         } else {
-            RingCanvas(ringColor, 0f, inBandFraction, arcColor = if (stale) ringColor else teal)
+            RingCanvas(ringColor, 0f, inBandFraction, arcColor = if (stale) ringColor else inBand)
         }
         // Long-press reveal — the ONLY number this screen can show, and only from a live smoothed read.
         if (revealedBpm != null) {
@@ -382,7 +382,7 @@ private fun LiveSessionSummary(
     onDone: () -> Unit,
 ) {
     val inBandSec = snap.output?.inBandSeconds ?: 0.0
-    val teal = Palette.metricCyan
+    val inBand = Verdict.GOOD.fill
 
     // The streak line, from the banked rows (this session's end row is already upserted by end()).
     // "N sessions guarded" counts COMPLETED sessions; the day-streak rides along when it's a real run.
@@ -414,7 +414,7 @@ private fun LiveSessionSummary(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Overline("Live Session", color = teal)
+                Overline("Live Session", color = inBand)
                 Text(uiString(R.string.l10n_live_session_screen_session_summary_f9418e16), style = NoopType.title1, color = Palette.textPrimary)
             }
             StatePill("BETA", tone = StrandTone.Accent, showsDot = false)
@@ -445,7 +445,7 @@ private fun LiveSessionSummary(
         Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
             StatTile(
                 modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_session_screen_in_band_2c23d86e),
-                value = elapsedClock(inBandSec.toLong()), accent = teal,
+                value = elapsedClock(inBandSec.toLong()), accent = inBand,
             )
             StatTile(
                 modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_session_screen_below_5ba07a31),
@@ -468,7 +468,7 @@ private fun LiveSessionSummary(
         guardedCount?.let { n ->
             val sessions = "$n session${if (n == 1) "" else "s"} guarded"
             val run = if (streakDays >= 2) " · $streakDays days in a row" else ""
-            Text(sessions + run, style = NoopType.subhead, color = teal)
+            Text(sessions + run, style = NoopType.subhead, color = inBand)
         }
 
         Spacer(Modifier.height(12.dp))
