@@ -1,5 +1,7 @@
 package com.noop.ble
 
+import com.noop.protocol.DeviceFamily
+import com.noop.protocol.Framing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -27,6 +29,17 @@ class ExtendedBatteryProbeFormatTest {
         assertTrue(text.contains("@00  0d 01 01 65 00 6b ff 82"))  // offset-labelled hex grid, 8/row
         assertTrue(text.contains("first capture"))           // no previous payload to diff
         assertEquals(29 * 2, payHex!!.length)                // 29-byte payload persisted for the next diff
+    }
+
+    @Test fun aHeartRateFrameWhoseClockByteIs98IsNotABatteryReply() {
+        // Captured on an MG: type 40, clock 0x6b29cc62, 61 bpm. The app showed it as a battery report.
+        val heartRate = hexToBytes("aa011800010022e1280262cc296b1e253d02780329020000000001007857395f")
+        val live = Framing.parseFrame(heartRate, DeviceFamily.WHOOP5)
+        assertEquals(61, live.parsed["heart_rate"])
+        assertNull(WhoopBleClient.commandReplyOpcode(heartRate, live, cmdOff = 10))
+
+        val reply = hexToBytes(realFrame)
+        assertEquals(98, WhoopBleClient.commandReplyOpcode(reply, Framing.parseFrame(reply, DeviceFamily.WHOOP4), cmdOff = 6))
     }
 
     @Test fun diff_flagsTheChangedBytes() {

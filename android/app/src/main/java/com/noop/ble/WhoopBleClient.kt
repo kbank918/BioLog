@@ -1607,6 +1607,12 @@ class WhoopBleClient(
         /** #592: persisted previous extended-battery payload hex, so a new capture can diff against it. */
         private const val KEY_592_PREV_PAYLOAD = "biolog.592.prevPayload"
 
+        /** The command [frame] answers, or null when it is not a COMMAND_RESPONSE. The byte at [cmdOff] means
+         *  "command" only there: in a live heart-rate frame it is the low byte of the clock, which equals any
+         *  given opcode once every 256 s and used to pop the battery report up by itself. */
+        internal fun commandReplyOpcode(frame: ByteArray, parsed: com.noop.protocol.ParsedFrame, cmdOff: Int): Int? =
+            if (parsed.typeName == "COMMAND_RESPONSE" && frame.size > cmdOff) frame[cmdOff].toInt() and 0xFF else null
+
         /**
          * #592: format a GET_EXTENDED_BATTERY_INFO COMMAND_RESPONSE into a clean, readable, copyable report
          * (verdict, full raw hex, an offset-labelled payload hex grid, the decoded voltage, and a per-byte
@@ -8184,11 +8190,12 @@ class WhoopBleClient(
                     // stays: on 5/MG it lands word-aligned with the body at 11, and a straddling word
                     // can't fall in the unix-range window. (#78 fork)
                     val cmdOff = if (connectedFamily == DeviceFamily.WHOOP5) 10 else 6
+                    val replyTo = commandReplyOpcode(frame, parsed, cmdOff)
                     // #592 opcode probe: dump the raw GET_EXTENDED_BATTERY_INFO(98) response in FULL (no
                     // prefix cap — the tail fields are the evidence) so a normal strap-log export settles
                     // the disputed number: a battery-shaped payload (mV etc.) confirms 98 on this firmware;
                     // a short generic stub keeps it ambiguous (see the probe note on the enum case).
-                    if (frame.size > cmdOff && (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_EXTENDED_BATTERY_INFO.rawValue) {
+                    if (replyTo == CommandNumber.GET_EXTENDED_BATTERY_INFO.rawValue) {
                         // Format the #592 result (pure + testable), then BOTH log it (so it rides the strap-log
                         // bundle) AND publish it to the StateFlow the Devices dialog shows + copies — so a
                         // capture doesn't require a full log export. Diffs against the persisted previous
@@ -8208,7 +8215,7 @@ class WhoopBleClient(
                     // probe on purpose: 0x54 could coincidentally be a data/event frame's cmd-offset byte,
                     // and this is a strictly user-triggered diagnostic, so a stray match must never pop the
                     // result dialog. (A reply arriving after the 8s timeout is dropped — acceptable.)
-                    if (frame.size > cmdOff && (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_BODY_LOCATION_AND_STATUS.rawValue &&
+                    if (replyTo == CommandNumber.GET_BODY_LOCATION_AND_STATUS.rawValue &&
                         _bodyLocationProbe.value == WAITING_BODY_LOCATION_PROBE) {
                         val prevHex = NoopPrefs.of(context).getString(KEY_690_PREV_PAYLOAD, null)
                         val (text, payHex) = formatBodyLocationProbe(
@@ -8222,7 +8229,7 @@ class WhoopBleClient(
                     // dialog and the strap log. In-flight-guarded like #690 above — 0x97 could
                     // coincidentally be some data frame's cmd-offset byte, and this is strictly a
                     // user-triggered diagnostic, so a stray match must never pop the result dialog.
-                    if (frame.size > cmdOff && (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_BATTERY_PACK_INFO.rawValue &&
+                    if (replyTo == CommandNumber.GET_BATTERY_PACK_INFO.rawValue &&
                         _batteryPackProbe.value == WAITING_BATTERY_PACK_PROBE) {
                         val text = formatBatteryPackProbe(frame, cmdOff)
                         log("Battery-pack probe (151):\n$text")
@@ -8235,7 +8242,7 @@ class WhoopBleClient(
                     // #2338: a reply to the read-only advertising-name probe (141). In-flight-guarded like
                     // 151 above, for the same reason: 0x8D could coincidentally be some data frame's
                     // cmd-offset byte, and a stray match must never pop a user-triggered dialog.
-                    if (frame.size > cmdOff && (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_ADVERTISING_NAME.rawValue &&
+                    if (replyTo == CommandNumber.GET_ADVERTISING_NAME.rawValue &&
                         _advertisingNameProbe.value == WAITING_ADVERTISING_NAME_PROBE) {
                         val decoded = advertisingNameFromWhoop5Response(frame)
                         // Redact BEFORE anything is stored or logged. An advertising name carries a
@@ -8251,9 +8258,8 @@ class WhoopBleClient(
                     }
                     // #761: a reply to the read-only feature-flag enumeration (117/118). In-flight-guarded
                     // inside handleFeatureFlagProbeResponse, so this is a byte compare on every other frame.
-                    if (frame.size > cmdOff &&
-                        ((frame[cmdOff].toInt() and 0xFF) == CommandNumber.START_FF_KEY_EXCHANGE.rawValue ||
-                            (frame[cmdOff].toInt() and 0xFF) == CommandNumber.SEND_NEXT_FF.rawValue)
+                    if (replyTo == CommandNumber.START_FF_KEY_EXCHANGE.rawValue ||
+                        replyTo == CommandNumber.SEND_NEXT_FF.rawValue
                     ) {
                         handleFeatureFlagProbeResponse(frame)
                     }
@@ -8306,7 +8312,7 @@ class WhoopBleClient(
                     // exposure there is a diagnostic asserting something the strap never said: a real
                     // violation of "a diagnostic may only assert what it can attribute", but a reading,
                     // not a data path. Hardening them is a scope decision, not this change's.
-                    if (frame.size > cmdOff && (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_DATA_RANGE.rawValue) {
+                    if (replyTo == CommandNumber.GET_DATA_RANGE.rawValue) {
                         // #451: dump raw GET_DATA_RANGE response bytes unconditionally (even if decode returns
                         // null) so a stale/wrong-epoch "newest" can be told apart from a frame-alignment bug in
                         // dataRangeNewestUnix straight from a normal strap-log export. Mirrors the Swift line.
