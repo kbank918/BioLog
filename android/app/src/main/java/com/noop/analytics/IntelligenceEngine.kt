@@ -1628,8 +1628,7 @@ object IntelligenceEngine {
         val sleepRows = ArrayList<SleepSession>()
         // #2187: the analytics detector remains useful for enriching an already logged workout, but it
         // no longer publishes generic sport="detected" rows. Keep this list intentionally limited to
-        // backfills of real manual/imported rows; the opt-in Today confirmation path is the sole producer
-        // of a new user-visible workout.
+        // backfills of real manual/imported rows; `autoSaveWorkouts` is what saves a detected workout.
         val workoutBackfills = ArrayList<WorkoutRow>()
         // Rest composite (0–100) per night → persisted as the sleep_performance metric series so the
         // dashboard Rest score reflects the new composite, not raw efficiency. Swift parity.
@@ -1829,7 +1828,7 @@ object IntelligenceEngine {
             }
             // The daily analytics detector still computes bouts for daily analytics and can enrich
             // missing fields on an overlapping real imported/manual workout. It does NOT publish a new
-            // generic workout: the opt-in Today card remains the only creation path, and requires Save.
+            // generic workout: `autoSaveWorkouts` does that, after this pass.
             // #1545: where the detector lost every candidate workout on this day, emitted BEFORE the
             // per-bout loop so it is present even when that loop runs zero times — which is exactly the
             // report it exists for. The `effort bout` line below explains a bout that exists; a strap log

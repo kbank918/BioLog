@@ -1218,15 +1218,11 @@ object NoopPrefs {
         else of(context).edit().putString(KEY_COACH_SYSTEM_PROMPT, prompt).apply()
     }
 
-    /** "Auto-detect workouts" (MVP, opt-in, on-device, NON-DESTRUCTIVE). When ON, NOOP scans the last
-     *  day or two of strap HR for a sustained-elevated bout and surfaces ONE dismissible Today card
-     *  suggesting you save it, it NEVER creates a workout on its own (the user taps Save). Default OFF;
-     *  when off no detection runs and no card shows, while existing workout history is retained. Mirrors
-     *  macOS/iOS @AppStorage("autoDetectWorkouts"). */
+    /** Save workouts the strap saw without asking, see [autoSaveWorkouts]. */
     const val KEY_AUTO_DETECT_WORKOUTS = "biolog.autoDetectWorkouts"
 
     fun autoDetectWorkouts(context: Context): Boolean =
-        of(context).getBoolean(KEY_AUTO_DETECT_WORKOUTS, false)
+        of(context).getBoolean(KEY_AUTO_DETECT_WORKOUTS, true)
 
     fun setAutoDetectWorkouts(context: Context, enabled: Boolean) {
         of(context).edit().putBoolean(KEY_AUTO_DETECT_WORKOUTS, enabled).apply()

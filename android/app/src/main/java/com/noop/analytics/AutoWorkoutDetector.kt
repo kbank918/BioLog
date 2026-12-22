@@ -11,17 +11,13 @@ import kotlin.math.sqrt
  * BYTE-PARITY on the detection logic (same thresholds, same span/merge/overlap rules,
  * same outputs), verified by the mirrored unit tests on each platform.
  *
- * This remains the published, validation-frozen suggestion policy during #2187's shadow phase.
- * [WorkoutDetector] separately computes daily analytics and missing-field enrichment, but no
- * longer publishes generic workout rows. This lightweight, OPT-IN, NON-DESTRUCTIVE path only ever
- * SUGGESTS a workout via a dismissible Today card — it never writes a row on its own. The user taps
- * "Save" to turn a suggestion into a manual workout, or X to dismiss it forever.
+ * [WorkoutDetector] separately computes daily analytics and missing-field enrichment. This lightweight path
+ * finds the workouts that `autoSaveWorkouts` saves after a strap sync.
  *
  * The thresholds here are intentionally CONSERVATIVE (low sensitivity): a sustained ≥12-min
  * elevation of HR ≥ resting+30 bpm, brief (≤90 s) dips tolerated, near windows merged. This
  * is tuned to avoid false positives from stress / caffeine / a brief flight of stairs, at the
- * cost of missing the odd short or gentle session — exactly right for a SUGGESTION you can
- * decline. An OPTIONAL continuous motion signal, when one is readily available, is required as
+ * cost of missing the odd short or gentle session. An OPTIONAL continuous motion signal, when one is readily available, is required as
  * confirmation; with no motion series it runs HR-only.
  *
  * Pure / headless: no Android, no I/O, no clock. Inputs are the Room entities
@@ -37,13 +33,6 @@ object AutoWorkoutDetector {
 
     /** A candidate must hold the elevated gate for a contiguous span of at least this long. */
     const val minSustainedMin: Double = 12.0
-
-    /**
-     * Candidate duration policies evaluated only by the local Workouts Test Centre shadow pass.
-     * Neither value changes the published 12-minute suggestion policy until labelled real-world
-     * validation supports a rollout decision.
-     */
-    val shadowSustainedMinutes: List<Double> = listOf(10.0, 15.0)
 
     /** A dip below the gate no longer than this does NOT break the span (a red light, a sip of water). */
     const val maxDipS: Long = 90L

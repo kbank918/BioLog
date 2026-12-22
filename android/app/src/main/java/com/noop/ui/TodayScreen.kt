@@ -1910,12 +1910,6 @@ fun TodayScreen(
                 }
             }
         }
-        // Auto-detect workouts (MVP, opt-in, default OFF), a NON-DESTRUCTIVE "looks like a workout?"
-        // card that suggests logging a detected sustained-elevated-HR bout. Renders nothing when the
-        // toggle is off or there's nothing to suggest. Save → a manual "Workout" row; × → dismissed forever.
-        if (selectedDayOffset == 0) {
-            item { AutoWorkoutNudgeCard(viewModel = viewModel, days = days) }
-        }
         // Strap battery only while the link is up AND a real reading exists, a stale % from a
         // dropped connection must not present as live (#159).
         item {
@@ -6073,29 +6067,6 @@ private fun LiquidKeyTile(
     }
 }
 
-// Workouts across every recorded + imported source over [from, to]. Recorded sessions live under
-// the ACTIVE strap id — "whoop-<id>" after a re-pair — unioned with the canonical legacy "my-whoop"
-// via [WhoopRepository.workoutsUnion] (#814): this read was pinned to the literal "my-whoop", which
-// stranded a re-paired strap's fresh recordings, so the "Latest Workouts" feed and the HR-graph
-// glyphs silently dropped the newest sessions while the Workouts screen (already on the union, #28)
-// still showed them. Apple Health and Health Connect imports are stored under their own device ids
-// (since #34/#53). Both the "Last Workouts" feed and the HR-graph sport glyphs need the SAME union,
-// or Health-Connect-imported sessions get no glyph on the Today trend, so they share this one seam.
-// Deduped here (not per-consumer) with the Workouts screen's #687 semantics: a live strap recording
-// and its thin Health Connect import collapse to the richer row, so neither the feed shows a
-// duplicate card nor the HR trend a doubled sport glyph. dropDetectedShadows/filterDismissed are
-// deliberately absent: `detected` rows live under `<deviceId>-biolog`, which this union never queries.
-private suspend fun WhoopRepository.workoutsAllSources(
-    activeDeviceId: String,
-    from: Long,
-    to: Long,
-): List<WorkoutRow> =
-    WorkoutEditing.dedupCrossSource(
-        workoutsUnion(activeDeviceId, from, to) +
-            workouts("apple-health", from, to) +
-            workouts("health-connect", from, to)
-    )
-
 // MARK: - Heart-rate trend (today's continuous HR off the strap's own ~1Hz history)
 //
 // A full-width 24h HR trend, plotted from 5-minute bucket means of the strap's hrSample history
@@ -6985,7 +6956,8 @@ private fun TodayActivitiesSection(
     // Null until read, so the empty line never flashes up first.
     var activities by remember(selectedDay) { mutableStateOf<List<DayActivity>?>(null) }
     val latestSleepEnd by viewModel.latestSleepEnd.collectAsStateWithLifecycle()
-    LaunchedEffect(days, selectedDay, latestSleepEnd) {
+    val latestWorkoutEnd by viewModel.latestWorkoutEnd.collectAsStateWithLifecycle()
+    LaunchedEffect(days, selectedDay, latestSleepEnd, latestWorkoutEnd) {
         val zone = ZoneId.systemDefault()
         val start = selectedDay.atStartOfDay(zone).toEpochSecond()
         val next = selectedDay.plusDays(1).atStartOfDay(zone).toEpochSecond()

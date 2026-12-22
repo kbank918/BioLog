@@ -523,18 +523,14 @@ object AndroidDiagnostics {
             add("Stored: " + perSource.joinToString("  ") { "${it.first}=${it.second.size}" })
             val latest = perSource.flatMap { it.second }.maxByOrNull { it.startTs }
             add(if (latest != null) "Latest: ${dayStamp(latest.startTs)} · ${latest.sport} (${latest.source})" else "Latest: none")
-            // #1735/#2187: the Settings toggle governs the opt-in suggestion card, now the only path that
-            // can create a new user-visible automatic workout, and only after Save. The engine may still
-            // analyze bouts to enrich an overlapping real workout, but no longer publishes generic rows.
-            // Counts remain useful because grandfathered sport="detected" history is deliberately retained.
             // Guarded SEPARATELY from the section: this file's contract is that every probe is guarded,
             // and a throw in here would otherwise be caught by the outer handler and reported as
             // "(workout sources unavailable)" - blaming the store for a failure in the auto-detect probe,
             // with the sources sitting right above it having plainly worked.
             runCatching {
                 autoDetectStateLine(
-                    suggestionCardEnabled = com.noop.ui.NoopPrefs.autoDetectWorkouts(context),
-                    storedDetectedRows = perSource.flatMap { it.second }.count { it.sport == "detected" },
+                    enabled = com.noop.ui.NoopPrefs.autoDetectWorkouts(context),
+                    storedDetectedRows = perSource.filter { it.first.endsWith("-biolog") }.sumOf { it.second.size },
                     // Summed over the SAME strap ids whose rows were counted above. A two-strap install
                     // banks detected rows under both "<active>-biolog" and "my-whoop-biolog", so reading
                     // dismissals for the active strap alone could print "detected=52 dismissed=0" while
@@ -935,32 +931,13 @@ object AndroidDiagnostics {
         else "Scoring:     last pass $ago"
 
     /**
-     * Whether automatic workout suggestions are enabled and how much grandfathered detected history is
-     * still stored. The suggestion card is the only path that can create a new user-visible automatic
-     * workout, and it saves nothing until the user confirms. IntelligenceEngine still analyzes bouts for
-     * daily analytics and overlap enrichment, but never publishes or reconciles generic workout rows.
-     *
-     * Reads COUNTS from the store rather than describing intent: it states what is on disk, not what the
-     * code believes it does. The retained-history clause is emitted only when the card is off and legacy
-     * rows remain, making clear that disabling stops future suggestions without destructively erasing them.
+     * Whether workouts are saved automatically, how many are stored, and how many the user removed.
      * [dismissedMarkers] is null when the query failed, and renders "n/a" rather than a wrong zero, which
      * would read as "your dismissals are not sticking".
      */
-    internal fun autoDetectStateLine(
-        suggestionCardEnabled: Boolean,
-        storedDetectedRows: Int,
-        dismissedMarkers: Int?,
-    ): String {
-        val card = if (suggestionCardEnabled) "on" else "off"
-        val dismissed = dismissedMarkers?.toString() ?: "n/a"
-        val note = if (!suggestionCardEnabled && storedDetectedRows > 0) {
-            " (stored rows are retained legacy history; disabling does not delete them)"
-        } else {
-            ""
-        }
-        return "Auto-detect: suggestion card=$card · new workouts=confirmation only; analytics does not " +
-            "publish generic rows · stored legacy detected=$storedDetectedRows · dismissed markers=$dismissed$note"
-    }
+    internal fun autoDetectStateLine(enabled: Boolean, storedDetectedRows: Int, dismissedMarkers: Int?): String =
+        "Auto-detect: ${if (enabled) "on" else "off"} · stored detected=$storedDetectedRows · " +
+            "dismissed markers=${dismissedMarkers?.toString() ?: "n/a"}"
 
     /** A coarse OEM-kill heuristic by manufacturer (the aggressive-background-kill vendors). Pure and
      *  internal so it unit-tests without a Context (the suite stays Robolectric-free). */

@@ -3297,7 +3297,7 @@ fun SettingsScreen(
                 SettingsRowDivider()
                 SettingsToggleRow(
                     title = uiString(R.string.l10n_settings_screen_auto_detect_workouts_bed4cf2a),
-                    detail = "After a sync, BioLog looks over your recent heart rate for a sustained, raised stretch that looks like exercise and offers to save it. It only ever suggests. Nothing is saved until you tap Save, and you can dismiss any suggestion. Turning this off stops future suggestions; workouts already in your history remain. Deliberately conservative, so the odd workout may be missed. On this phone only.",
+                    detail = "After a sync, BioLog saves any stretch of 12 minutes or more with a raised heart rate and movement as an activity, about 20 to 30 minutes after it ends. It names the sport from your past workouts, or calls it Activity. To rename or remove one, open Workouts and tap the three dots. A removed activity does not come back. Weights, yoga and other gentle sessions may be missed, so start those yourself.",
                     checked = autoDetectWorkouts,
                     onCheckedChange = {
                         autoDetectWorkouts = it

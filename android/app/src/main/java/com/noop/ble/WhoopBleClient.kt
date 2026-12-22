@@ -3356,6 +3356,14 @@ class WhoopBleClient(
                             .putLong("score.lastPassAt", System.currentTimeMillis() / 1000).apply()
                     }
                     log("Backfill: post-sync scoring pass done")
+                    runCatching {
+                        com.noop.ui.autoSaveWorkouts(context, repository, deviceId) { line, domain ->
+                            if (domain == null) log(line) else log(line, domain)
+                        }
+                    }.onFailure {
+                        if (it is kotlin.coroutines.cancellation.CancellationException) throw it
+                        log("Auto workout: failed: ${it.message}")
+                    }
                     // #277 diagnostic: surface the day-key the dashboard treats as "today" against the
                     // newest banked row, so a UTC-bucket vs local-day split (rows persist but Today
                     // freezes) shows up plainly in the shared strap log. Best-effort — a diagnostic read

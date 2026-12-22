@@ -20,7 +20,7 @@ import kotlin.math.min
  * Constants were checked on four WHOOP CSV exports (1,111 labelled workouts, history-only replay):
  * 58% of workouts got a suggestion and 78% of those were right (yoga 100%, badminton 91%, running ~90%).
  * Rarely played sports (tennis, pickleball) are mostly left unsuggested rather than guessed.
- * Advisory only: the user still taps Save and can edit the sport afterwards.
+ * A wrong guess is fixed with Re-label on the Workouts screen.
  */
 object WorkoutLabelSuggester {
     const val k: Int = 7

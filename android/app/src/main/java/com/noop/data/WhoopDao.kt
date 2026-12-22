@@ -1304,6 +1304,10 @@ interface WhoopDao : DeviceRegistryDao {
     )
     suspend fun workouts(deviceId: String, from: Long, to: Long, limit: Int): List<WorkoutRow>
 
+    /** When the latest workout ended. Emits again when one is added or grows. */
+    @Query("SELECT MAX(endTs) FROM workout")
+    fun latestWorkoutEndFlow(): Flow<Long?>
+
     /** Scalar COUNT twin of [workouts] (no row limit — a count badge wants the exact total), for
      *  badges that were materializing the row list for `.size`. */
     @Query("SELECT COUNT(*) FROM workout WHERE deviceId = :deviceId AND startTs >= :from AND startTs <= :to")

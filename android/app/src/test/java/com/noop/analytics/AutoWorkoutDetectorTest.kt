@@ -176,7 +176,6 @@ class AutoWorkoutDetectorTest {
         val elevenMinutesFiftyNine = block(start, 12 * 60, 120)
         val exactlyTwelveMinutes = block(start, 12 * 60 + 1, 120)
 
-        assertEquals(listOf(10.0, 15.0), AutoWorkoutDetector.shadowSustainedMinutes)
         assertTrue(AutoWorkoutDetector.detect(elevenMinutesFiftyNine, restingHR = 60).isEmpty())
         assertEquals(1, AutoWorkoutDetector.detect(exactlyTwelveMinutes, restingHR = 60).size)
     }

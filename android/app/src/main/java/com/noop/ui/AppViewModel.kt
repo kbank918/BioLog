@@ -770,9 +770,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Counts weekly-score recomputes. metricSeries has no Flow, so screens key their reads on this. */
     val weeklyScoresTick = MutableStateFlow(0)
 
-    /** Sleep rows are saved AFTER the day's scores, so a screen that lists sleeps must also reload on this. */
+    /** Sleeps and workouts are saved AFTER the day's scores, so a screen that lists them must also reload on these. */
     val latestSleepEnd: StateFlow<Long?> =
         repository.latestSleepEndFlow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val latestWorkoutEnd: StateFlow<Long?> =
+        repository.latestWorkoutEndFlow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** [recentDays], but null until the first read finishes, so Today can tell "loading" from "no history". */
     val loadedDays: StateFlow<List<DailyMetric>?> =

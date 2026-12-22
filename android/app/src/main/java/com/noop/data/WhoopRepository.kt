@@ -1747,6 +1747,14 @@ class WhoopRepository(
         dao.upsertWorkouts(listOf(row))
     }
 
+    /** Save an auto-detected workout in place of the shorter versions of it saved earlier. */
+    suspend fun saveDetectedWorkout(row: WorkoutRow, replaces: List<WorkoutRow>) {
+        dao.upsertWorkouts(listOf(row))
+        // The same key was just overwritten, not left behind.
+        replaces.filterNot { it.deviceId == row.deviceId && it.startTs == row.startTs && it.sport == row.sport }
+            .forEach { dao.deleteWorkoutByKey(it.deviceId, it.startTs, it.sport) }
+    }
+
     /**
      * Re-label a grandfathered detected bout: write a manual strap row with the chosen [sport], then retain
      * the legacy dismissal marker and delete the detected original. Writing first preserves history on a
@@ -2263,6 +2271,7 @@ class WhoopRepository(
         dedupSleepBlocks(rawWhoopSourceIds(deviceId).flatMap { dao.sleepSessions(it, from, to, limit) })
 
     fun latestSleepEndFlow(): Flow<Long?> = dao.latestSleepEndFlow()
+    fun latestWorkoutEndFlow(): Flow<Long?> = dao.latestWorkoutEndFlow()
 
     /** The COMPUTED ("-biolog") twin of [sleepSessionsUnion]: all computed sleep blocks across the computed
      *  union ids, near-identical nights collapsed (active's computed sibling first). Mirrors Swift
@@ -2552,8 +2561,8 @@ class WhoopRepository(
          *
          *  Why MANUAL cannot key on its own `rowDeviceId`: [com.noop.ui.WorkoutEditing.buildManualRow]
          *  stores whatever `deviceId` its CALLER passes, and the two callers disagree — the Workouts screen
-         *  passes the canonical "my-whoop" placeholder, while [com.noop.ui.AutoWorkoutNudge] deliberately
-         *  passes the ACTIVE strap id (mirroring iOS `saveDetectedWorkout`). Both write source "manual", so
+         *  passes the canonical "my-whoop" placeholder, while the former auto-workout card
+         *  passed the ACTIVE strap id (mirroring iOS `saveDetectedWorkout`). Both write source "manual", so
          *  the source string cannot tell them apart. Keying on the stored id therefore served the nudge rows
          *  and broke the placeholder ones: a manual workout on a SECOND WHOOP ("whoop-<mac>") or any re-added
          *  strap read the empty "my-whoop" window, leaving Avg HR un-reconciled and a null Effort
