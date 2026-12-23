@@ -28,7 +28,7 @@ private val MIN_STRAIN = StrainScorer.effortValueFromWhoopStrain(4.0)
 private const val MIN_RESERVE = 0.30
 
 /** Raise this when the saving rule changes: what the old rule saved in the last days is then judged again. */
-private const val RULE = 2
+private const val RULE = 3
 
 /** Why a found workout is not saved, or null to save it. [motion] is null when the strap sent none. */
 internal fun autoWorkoutSkipReason(strain: Double?, motion: Double?): String? = when {

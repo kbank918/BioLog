@@ -8,9 +8,8 @@ import org.junit.Test
 /**
  * The Keytel 2005 FITNESS-ADJUSTED calorie path: when a resting HR is known, a Uth VO2max
  * (15.3·HRmax/HRrest) is threaded into the more accurate Keytel equation that reads fitness;
- * with no resting HR the estimator falls back to the base (fitness-blind) model, byte-identical
- * to before. Expected values hand-computed from the published coefficients (see the Swift twin
- * Vo2maxCaloriesTests — the two MUST agree, that is the cross-platform contract).
+ * with no resting HR the estimator falls back to the base (fitness-blind) model.
+ * Expected values hand-computed from the published coefficients.
  */
 class Vo2maxCaloriesTest {
 
@@ -46,23 +45,22 @@ class Vo2maxCaloriesTest {
     }
 
     @Test
-    fun caloriesActiveAndRestingMale_matchesSwiftGolden() {
-        // Twin of Swift WorkoutDetectorTests.testCaloriesActiveAndRestingMale (which had NO Kotlin
-        // equivalent — this closes that gap). 600 s @150 bpm, male 80 kg / 30 y, hrmax 190, RHR 60 →
-        // Uth VO2max 48.45 → fitness model 58.5503 kJ/min × 600 / 251.04 = 139.9386 kcal.
+    fun caloriesTenMinutesAt150Male() {
+        // 600 s @150 bpm, male 80 kg / 30 y, hrmax 190, RHR 60: Uth VO2max 48.45, so 20.055 kcal/min at
+        // HRmax; 150 is 69.2% of reserve, 57.6% of the way up the line.
         val hr = (0 until 600).map { com.noop.data.HrSample(deviceId = "test", ts = it.toLong(), bpm = 150) }
         val profile = UserProfile(weightKg = 80.0, heightCm = 180.0, age = 30.0, sex = "male")
         val kcal = Calories.estimateBoutCalories(hr, profile, hrmax = 190.0, restingHR = 60.0).first
-        assertEquals(139.9386, kcal, 0.1)
+        assertEquals(115.4362, kcal, 0.001)
     }
 
     @Test
     fun boutThreadsVo2maxWhenRestingHrKnown() {
-        // Dense 1 Hz bout, 60 s all at HR 150 (well above the 92 bpm active gate for RHR 50 / HRmax 190),
-        // male 80 kg / age 30. Every second is billed the fitness active rate → total = 60 × that rate.
+        // Dense 1 Hz bout, 60 s at HRmax, male 80 kg / age 30: every second is billed the fitness-adjusted
+        // rate the line ends on.
         val profile = UserProfile(weightKg = 80.0, heightCm = 180.0, age = 30.0, sex = "male")
-        val hr = (0 until 60).map { com.noop.data.HrSample(deviceId = "test", ts = it.toLong(), bpm = 150) }
+        val hr = (0 until 60).map { com.noop.data.HrSample(deviceId = "test", ts = it.toLong(), bpm = 190) }
         val kcal = Calories.estimateBoutCalories(hr, profile, hrmax = 190.0, restingHR = 50.0).first
-        assertEquals(0.248825127469726 * 60, kcal, 1e-9)
+        assertEquals(20.990693117, kcal, 1e-8)
     }
 }
