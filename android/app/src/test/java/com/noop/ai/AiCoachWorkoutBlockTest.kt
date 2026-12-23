@@ -59,7 +59,7 @@ class AiCoachWorkoutBlockTest {
         )
         assertEquals(
             "Recent workouts (newest first):\n" +
-                "  2026-09-08 Running, 42 min, effort 12.4, avg HR 148, 512 kcal, 8.2 km",
+                "  2026-09-08 Running, 42 min, strain 12.4, avg HR 148, 512 kcal, 8.2 km",
             out,
         )
     }
@@ -114,7 +114,7 @@ class AiCoachWorkoutBlockTest {
                 listOf(row("2026-09-08", "Running", strain = 12.43, distanceM = 8_200.0)),
                 UnitSystem.METRIC,
             )
-            assertTrue(out, out.contains("effort 12.4"))
+            assertTrue(out, out.contains("strain 12.4"))
             assertTrue(out, out.contains("8.2 km"))
             assertFalse("a comma decimal must never reach the model", out.contains(","+"4") )
         } finally {

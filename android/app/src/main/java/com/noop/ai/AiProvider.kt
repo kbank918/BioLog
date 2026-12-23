@@ -51,15 +51,11 @@ enum class AiProvider(
     ),
     ANTHROPIC(
         displayName = "Anthropic",
-        defaultModel = "claude-sonnet-4-6",
+        defaultModel = "claude-opus-5-6",
         models = listOf(
-            "claude-opus-4-8",
-            "claude-sonnet-4-6",
-            "claude-haiku-4-5-20251001",
-            "claude-3-7-sonnet-latest",
-            "claude-3-5-sonnet-latest",
-            "claude-3-5-haiku-latest",
-            "claude-3-opus-latest",
+            "claude-opus-5-6",
+            "claude-sonnet-5-6",
+            "claude-haiku-5-5",
         ),
         endpoint = "https://api.anthropic.com/v1/messages",
         modelsEndpoint = "https://api.anthropic.com/v1/models",
@@ -80,7 +76,7 @@ enum class AiProvider(
      * default as the Swift enum.
      */
     GEMINI(
-        displayName = "Google Gemini",
+        displayName = "Gemini",
         defaultModel = "gemini-flash-latest",
         models = listOf(
             "gemini-pro-latest",
@@ -99,7 +95,7 @@ enum class AiProvider(
      * optional — local servers usually need none.
      */
     CUSTOM(
-        displayName = "Custom (OpenAI-compatible)",
+        displayName = "Custom",
         defaultModel = "",
         models = emptyList(),
         endpoint = "",

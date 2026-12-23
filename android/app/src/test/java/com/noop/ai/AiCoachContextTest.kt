@@ -111,14 +111,14 @@ class AiCoachContextTest {
         val ctx = coach().buildContext(merged)
 
         // Real figures, exactly as buildContext formats them.
-        assertTrue("daily recovery", ctx.contains("charge 67%"))
-        assertTrue("daily strain", ctx.contains("effort 12.3"))
-        assertTrue("daily sleep", ctx.contains("rest 7.5h"))
+        assertTrue("daily recovery", ctx.contains("recovery 67%"))
+        assertTrue("daily strain", ctx.contains("strain 12.3"))
+        assertTrue("daily sleep", ctx.contains("sleep 7.5h"))
         assertTrue("daily HRV", ctx.contains("HRV 65ms"))
         assertTrue("daily RHR", ctx.contains("RHR 52bpm"))
         assertTrue(
             "latest snapshot",
-            ctx.contains("Most recent day (${june(14)}): charge 67%, effort 12.3."),
+            ctx.contains("Most recent day (${june(14)}): recovery 67%, strain 12.3."),
         )
         // The #124 symptom: with data present the no-data sentinel must NOT appear.
         assertFalse("no-data sentinel leaked", ctx.contains("No wearable data is available yet"))
@@ -145,11 +145,11 @@ class AiCoachContextTest {
         // the point — it is what catches a field silently dropping out of the line.
         assertTrue(
             "daily dashes",
-            ctx.contains("charge -, effort -, rest 7h, deep -, REM -, light -, eff -, HRV -, RHR -"),
+            ctx.contains("recovery -, strain -, sleep 7h, deep -, REM -, light -, eff -, HRV -, RHR -"),
         )
-        assertTrue("latest snapshot n/a", ctx.contains("charge n/a, effort n/a"))
+        assertTrue("latest snapshot n/a", ctx.contains("recovery n/a, strain n/a"))
         // Never an invented score: no digit ever follows "recovery " or "HRV ".
-        assertFalse("invented charge", Regex("charge \\d").containsMatchIn(ctx))
+        assertFalse("invented recovery", Regex("recovery \\d").containsMatchIn(ctx))
         assertFalse("invented HRV", Regex("HRV \\d").containsMatchIn(ctx))
         // Data exists (sleep), so the no-data sentinel is still wrong here.
         assertFalse("no-data sentinel leaked", ctx.contains("No wearable data is available yet"))

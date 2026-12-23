@@ -1,5 +1,7 @@
 package com.noop.ai
 
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -26,5 +28,15 @@ class AiCoachEmptyReplyTest {
     fun malformedBodyStillGivesTheFallback() {
         val msg = AiCoach.emptyReplyMessage("not json at all")
         assertTrue(msg.contains("model name"))
+    }
+
+    /** Current Claude models send their thinking first. Reading block 0 made every daily brief come out empty. */
+    @Test
+    fun aClaudeReplyIsItsTextBlocks_notItsThinking() {
+        val reply = JSONObject(
+            """{"content":[{"type":"thinking","thinking":""},{"type":"text","text":"Rest "},{"type":"text","text":"today."}]}""",
+        )
+        assertEquals("Rest today.", AiCoach.anthropicText(reply))
+        assertEquals("", AiCoach.anthropicText(JSONObject("""{"content":[{"type":"thinking","thinking":""}]}""")))
     }
 }

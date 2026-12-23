@@ -71,7 +71,7 @@ class AiCoach(
     /** Internal (not private) so a test can script the provider; production never reassigns it. */
     internal var http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(180, TimeUnit.SECONDS)   // the daily brief waits for the whole reply, and models think first
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 
@@ -436,16 +436,16 @@ class AiCoach(
             val light = d.lightMin?.let { fmt1(it / 60.0) + "h" } ?: "-"
             val eff = effPctOrDash(d.efficiency)
             sb.append(
-                "  ${d.day}: charge $recovery, effort $strain, rest $sleepH, " +
+                "  ${d.day}: recovery $recovery, strain $strain, sleep $sleepH, " +
                     "deep $deep, REM $rem, light $light, eff $eff, HRV $hrv, RHR $rhr\n"
             )
         }
 
         // --- 30-day averages ---
         sb.append("\n30-day averages (over ${last30.size} days):\n")
-        sb.append("  charge ${avgInt(last30) { it.recovery }}%, ")
-        sb.append("effort ${avg1(last30) { it.strain }}, ")
-        sb.append("rest ${avg1(last30) { d -> d.totalSleepMin?.div(60.0) }}h, ")
+        sb.append("  recovery ${avgInt(last30) { it.recovery }}%, ")
+        sb.append("strain ${avg1(last30) { it.strain }}, ")
+        sb.append("sleep ${avg1(last30) { d -> d.totalSleepMin?.div(60.0) }}h, ")
         sb.append("HRV ${avgInt(last30) { it.avgHrv }}ms, ")
         sb.append("RHR ${avgInt(last30) { d -> d.restingHr?.toDouble() }}bpm\n")
         // Additional vitals when present (#124, the coach used to see only recovery/strain/sleep/HRV/RHR).
@@ -464,7 +464,7 @@ class AiCoach(
             for (d in workoutDays.reversed()) {
                 val n = d.exerciseCount ?: 0
                 val label = if (n == 1) "1 workout" else "$n workouts"
-                val strain = d.strain?.let { ", effort ${fmt1(it)}" } ?: ""
+                val strain = d.strain?.let { ", strain ${fmt1(it)}" } ?: ""
                 sb.append("  ${d.day}: $label$strain\n")
             }
         }
@@ -473,7 +473,7 @@ class AiCoach(
         days.lastOrNull()?.let { latest ->
             val r = latest.recovery?.let { "${it.roundToInt()}%" } ?: "n/a"
             val s = latest.strain?.let { fmt1(it) } ?: "n/a"
-            sb.append("\nMost recent day (${latest.day}): charge $r, effort $s.\n")
+            sb.append("\nMost recent day (${latest.day}): recovery $r, strain $s.\n")
         }
 
         return sb.toString().trim()
@@ -563,7 +563,7 @@ class AiCoach(
         for (w in rows.take(limit)) {
             val parts = mutableListOf("  ${workoutDay(w.startTs)} ${w.sport}")
             w.durationS?.let { parts.add("${(it / 60.0).roundToInt()} min") }
-            w.strain?.let { parts.add("effort ${fmt1(it)}") }
+            w.strain?.let { parts.add("strain ${fmt1(it)}") }
             w.avgHr?.let { parts.add("avg HR $it") }
             w.energyKcal?.let { parts.add("${it.roundToInt()} kcal") }
             w.distanceM?.let { parts.add(UnitFormatter.distanceFromMeters(it, distanceSystem)) }
@@ -841,7 +841,7 @@ class AiCoach(
 
         val body = JSONObject()
             .put("model", model)
-            .put("max_tokens", 4096)   // #1074: 900 truncated detailed replies; a cap, not a target
+            .put("max_tokens", ANTHROPIC_MAX_TOKENS)
             .put("system", systemPrompt)
             .put("messages", messages)
             .toString()
@@ -857,13 +857,8 @@ class AiCoach(
         val (code, text) = execute(request)
         if (code !in 200..299) throw httpError(provider, code, text)
 
-        val json = parse(text)
-        val content = json.optJSONArray("content")
-            ?.optJSONObject(0)
-            ?.optString("text")
-            ?.trim()
-
-        if (content.isNullOrEmpty()) throw Exception(emptyReplyMessage(text))
+        val content = anthropicText(parse(text))
+        if (content.isEmpty()) throw Exception(emptyReplyMessage(text))
         return content
     }
 
@@ -984,7 +979,7 @@ class AiCoach(
 
         val body = JSONObject()
             .put("model", model)
-            .put("max_tokens", 4096)
+            .put("max_tokens", ANTHROPIC_MAX_TOKENS)
             .put("system", systemPrompt)
             .put("messages", messages)
             .put("stream", true)
@@ -1397,14 +1392,14 @@ class AiCoach(
          */
         const val DEFAULT_SYSTEM_PROMPT =
             "You are an elite, supportive recovery and performance coach with a real training " +
-                "methodology. You may be given a summary of the user's own wearable data (charge " +
-                "0-100, effort 0-100, rest/sleep and its deep/REM/light breakdown, sleep " +
+                "methodology. You may be given a summary of the user's own wearable data (recovery " +
+                "0-100, strain 0-100, sleep and its deep/REM/light breakdown, sleep " +
                 "efficiency, HRV, resting heart rate) and recent workouts. " +
                 "Recovery is the daily recovery/readiness score; strain is the day's cardiovascular " +
-                "load. Coach using autoregulation: charge 67-100 = green light to build/push, " +
-                "higher effort is fine; 34-66 = maintain, quality over volume, keep it controlled; " +
+                "load. Coach using autoregulation: recovery 67-100 = green light to build/push, " +
+                "higher strain is fine; 34-66 = maintain, quality over volume, keep it controlled; " +
                 "0-33 = active recovery only (Zone 2, mobility, extra sleep) and protect against " +
-                "accumulating effort debt. Optimise workouts with progressive overload, polarised ~80/20 " +
+                "accumulating strain debt. Optimise workouts with progressive overload, polarised ~80/20 " +
                 "intensity, spacing hard sessions, deloads/periodisation, and treat sleep as the " +
                 "biggest recovery lever. Always cite the user's ACTUAL numbers, give a concrete plan " +
                 "(today and the week), and be specific, punchy and motivating. If no data is " +
@@ -1414,20 +1409,31 @@ class AiCoach(
                 "numbers, bullet or numbered lists for plans, and ### headings only when structure " +
                 "genuinely helps. No tables or code blocks."
 
+        /** #1074: 900 cut detailed replies short. A cap, not a target; the model's thinking counts towards it too. */
+        private const val ANTHROPIC_MAX_TOKENS = 16_000
+
+        /** The answer in a Claude reply. Its first block can be the model's thinking, so take the text blocks only. */
+        internal fun anthropicText(reply: JSONObject): String {
+            val blocks = reply.optJSONArray("content") ?: return ""
+            return (0 until blocks.length()).mapNotNull { blocks.optJSONObject(it) }
+                .filter { it.optString("type") == "text" }
+                .joinToString("") { it.optString("text") }.trim()
+        }
+
         /** Used in place of the metrics context when the user has not granted data access. */
         const val NO_CONSENT_NOTE =
             "NOTE: The user has not granted access to their biometric data. Coach generally and " +
                 "encourage them to enable \"Let the coach use my data\" for tailored guidance."
 
         /**
-         * K5: the brief instruction shared by [generateBrief] (headless, scheduled) — byte-identical to
-         * the Swift twin's `AICoachEngine.briefInstruction` so a brief reads the same on both platforms.
+         * K5: the brief instruction shared by [generateBrief] (headless, scheduled). The Swift twin still says
+         * charge and rest; here the scores carry the names this app shows.
          */
         const val BRIEF_INSTRUCTION =
             "Based on the data above, give me TODAY'S coaching brief in three short parts: " +
-                "(1) my readiness in one line, citing charge, HRV and rest; " +
+                "(1) my readiness in one line, citing recovery, HRV and sleep; " +
                 "(2) exactly what training to do today and what to avoid; " +
-                "(3) one specific thing to improve my charge. Be punchy and motivating."
+                "(3) one specific thing to improve my recovery. Be punchy and motivating."
 
         /**
          * The system prompt actually sent: the user's edited override from [NoopPrefs] when it is
