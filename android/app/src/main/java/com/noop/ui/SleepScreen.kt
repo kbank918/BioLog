@@ -13,6 +13,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,8 +65,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -1335,7 +1339,7 @@ private fun Hero(
     nightLabel: String,
     onNavigate: (Int) -> Unit,
     session: SleepSession? = null,
-    // #1537: the night's HR buckets for [SleepHeartRateCard], loaded by the caller (which
+    // #1537: the night's HR buckets for the stage chart (or [SleepHeartRateCard]), loaded by the caller (which
     // holds the repo) and passed in like every other input here. Empty = nothing to draw.
     nightHr: List<HrBucket> = emptyList(),
     // #1492: the bridged night's fragments, forwarded to the editor so it frames itself on the whole
@@ -1370,6 +1374,8 @@ private fun Hero(
     windowWakeTs: Long? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
+        // The stage rows carry the heart rate themselves; the other charts have no room for it.
+        var heartRateDrawn = false
         NightNavHeader(nightOffset, nightLabel, lastIndex, clock, onNavigate, session,
             heroGroup = heroGroup, onUpdateTimes = onUpdateTimes, onDeleteSession = onDeleteSession,
             onAddNap = onAddNap, onPickNightDate = onPickNightDate)
@@ -1441,6 +1447,7 @@ private fun Hero(
                         )
                     }
                 } else {
+                    heartRateDrawn = true
                     SleepChartCard(
                         title = uiString(R.string.l10n_sleep_screen_stage_breakdown_e9b714f9),
                         subtitle = subtitle,
@@ -1457,6 +1464,7 @@ private fun Hero(
                             onsetTs = windowOnsetTs ?: session?.effectiveStartTs,
                             wakeTs = windowWakeTs ?: session?.endTs,
                             motionEpochs = motionEpochs,
+                            hr = nightHr,
                         )
                     }
                 }
@@ -1537,7 +1545,7 @@ private fun Hero(
                 SleepPartialNote(stageCoverage)
             }
         }
-        if (nightHr.size >= 2) SleepHeartRateCard(nightHr)
+        if (nightHr.size >= 2 && !heartRateDrawn) SleepHeartRateCard(nightHr)
         // Naps card (#508/#518): the day's blocks OTHER than the main night, each editable / deletable
         // with the SAME mechanism main sleep uses, plus a Main / Nap(s) / Total split so what drives the
         // day's Rest total is explainable. Mirrors iOS SleepView.napSection.
@@ -2060,7 +2068,8 @@ private const val STAGE_ROW_SMOOTH_SEC = 90.0
  * for real-stage nights. Four tappable rows in chart-depth order (AWAKE · REM · LIGHT · DEEP), each a
  * hatched full-night track with solid segments on the shared onset→wake axis; MotionStrip and the
  * clock-label axis sit under the rows on the SAME timeline; a fixed-height insight slot closes the
- * stack. The rows ARE the legend — no dot row, no footer. Mirrors SleepView.stageTimeline.
+ * stack. The night's heart rate [hr] sits above the rows, and a slide anywhere on the stack marks one
+ * moment in all of them and reads its time, stage and heart rate. The rows ARE the legend — no dot row, no footer. Mirrors SleepView.stageTimeline.
  */
 @Composable
 internal fun StageTimeline(
@@ -2069,6 +2078,7 @@ internal fun StageTimeline(
     onsetTs: Long?,
     wakeTs: Long?,
     motionEpochs: List<Double>,
+    hr: List<HrBucket> = emptyList(),
 ) {
     // Night span: the session window when we have one (the clock axis uses the same span), else
     // the segments' own summed minutes — the fractions are identical either way.
@@ -2083,8 +2093,30 @@ internal fun StageTimeline(
     }
     // Tap-to-highlight; keyed on the night's segments so navigating nights clears the selection.
     var selectedStage by remember(realSegments) { mutableStateOf<String?>(null) }
+    // The marked moment, 0..1 of the night. Read while drawing, so a slide redraws and does not rebuild the rows.
+    var scrub by remember(realSegments) { mutableStateOf<Float?>(null) }
+    val slidable = hr.size >= 2 && onsetTs != null && wakeTs != null && wakeTs > onsetTs
+    val slide = if (!slidable) Modifier else Modifier.pointerInput(realSegments) {
+        val inset = Metrics.stageRowPadH.toPx()
+        fun at(x: Float) { scrub = ((x - inset) / (size.width - 2 * inset)).coerceIn(0f, 1f) }
+        detectHorizontalDragGestures(
+            onDragStart = { at(it.x) },
+            onHorizontalDrag = { change, _ -> at(change.position.x); change.consume() },
+        )
+    }
 
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+    Column(modifier = slide, verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+        if (slidable) {
+            NightHeartRate(
+                hr = hr,
+                intervals = intervals,
+                onsetTs = onsetTs!!,
+                spanSec = spanSec,
+                selectedStage = selectedStage,
+                scrub = { scrub },
+                onTap = { scrub = it },
+            )
+        }
         listOf(
             Triple("Awake", s.awake, Palette.sleepAwake),
             Triple("REM", s.rem, Palette.sleepREM),
@@ -2100,6 +2132,7 @@ internal fun StageTimeline(
                 selected = selectedStage == label,
                 dimmed = selectedStage != null && selectedStage != label,
                 onTap = { selectedStage = if (selectedStage == label) null else label },
+                scrub = { scrub },
             )
         }
         // #407 — MotionStrip component + data path untouched; relocated UNDER the rows on the SAME
@@ -2111,14 +2144,97 @@ internal fun StageTimeline(
             modifier = Modifier.padding(horizontal = Metrics.stageRowPadH),
             verticalArrangement = Arrangement.spacedBy(Metrics.space2),
         ) {
-            MotionStrip(motionEpochs)
+            MotionStrip(motionEpochs) { scrub }
         }
         if (onsetTs != null && wakeTs != null) {
             Box(modifier = Modifier.padding(horizontal = Metrics.stageRowPadH)) {
                 ClockLabelRow(onsetTs, wakeTs)
             }
         }
-        StageInsight(selectedStage, s)
+        StageInsight(selectedStage, s, slidable)
+    }
+}
+
+/** The marked moment on one track of the night. */
+private fun DrawScope.scrubLine(scrub: Float?) {
+    val x = size.width * (scrub ?: return)
+    drawLine(Palette.textPrimary, Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx())
+}
+
+/** The heart rate at [ts], or null where the strap measured nothing that minute. [hr] is a point a minute. */
+internal fun heartRateAt(hr: List<HrBucket>, ts: Long): Int? =
+    hr.lastOrNull { it.bucket <= ts }?.takeIf { ts - it.bucket < 60L }?.avgBpm?.roundToInt()
+
+/**
+ * The night's heart rate on the stage rows' own time axis. Reads the whole night until a moment is marked, then
+ * that moment. The stage picked below is shaded, so its heart rate stands out.
+ */
+@Composable
+private fun NightHeartRate(
+    hr: List<HrBucket>,
+    intervals: List<StageInterval>,
+    onsetTs: Long,
+    spanSec: Double,
+    selectedStage: String?,
+    scrub: () -> Float?,
+    onTap: (Float) -> Unit,
+) {
+    val is24h = ClockPrefs.uses24Hour(LocalContext.current)
+    val night = remember(hr) {
+        uiString(
+            R.string.sleep_hr_range,
+            hr.minOf { it.minBpm }.roundToInt(), hr.map { it.avgBpm }.average().roundToInt(), hr.maxOf { it.maxBpm }.roundToInt(),
+        )
+    }
+    val moment = scrub()?.let { scrubHitAt(it, 1f, intervals, onsetTs.toDouble(), spanSec) }?.let { hit ->
+        listOfNotNull(
+            clockTimeLabel(hit.timestamp, is24h),
+            when (canonicalStage(hit.stage)) {
+                "awake" -> "Awake"
+                "rem" -> "REM"
+                "light" -> "Light"
+                "deep" -> "Deep"
+                else -> null
+            },
+            heartRateAt(hr, hit.timestamp)?.let { "$it bpm" },
+        ).joinToString(" · ")
+    }
+    val shaded = selectedStage?.let { stageRowSpans(intervals, it, spanSec) }.orEmpty()
+    val low = hr.minOf { it.avgBpm } - 2
+    val high = hr.maxOf { it.avgBpm } + 2
+    Column(
+        modifier = Modifier.padding(horizontal = Metrics.stageRowPadH),
+        verticalArrangement = Arrangement.spacedBy(Metrics.space2),
+    ) {
+        Overline(uiString(R.string.today_section_heart_rate))
+        Text(
+            moment ?: night,
+            style = NoopType.captionNumber,
+            color = if (moment != null) Palette.textPrimary else Palette.textSecondary,
+            maxLines = 1,
+        )
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(Metrics.nightHeartRateHeight)
+                .semantics { contentDescription = night }
+                .pointerInput(hr) { detectTapGestures { onTap((it.x / size.width).coerceIn(0f, 1f)) } },
+        ) {
+            fun at(b: HrBucket) = Offset(
+                x = (size.width * ((b.bucket + 30 - onsetTs) / spanSec)).toFloat().coerceIn(0f, size.width),
+                y = (size.height * (1 - (b.avgBpm - low) / (high - low))).toFloat(),
+            )
+            shaded.forEach { (start, width) ->
+                drawRect(Palette.accent.copy(alpha = 0.16f), Offset(size.width * start, 0f), Size(size.width * width, size.height))
+            }
+            val line = Path()
+            hr.forEachIndexed { i, b ->
+                val p = at(b)
+                if (i == 0 || b.bucket - hr[i - 1].bucket > 60L) line.moveTo(p.x, p.y) else line.lineTo(p.x, p.y)
+            }
+            drawPath(line, Palette.accent, style = Stroke(1.5.dp.toPx()))
+            scrubLine(scrub())
+        }
     }
 }
 
@@ -2138,6 +2254,7 @@ private fun StageTimelineRow(
     selected: Boolean,
     dimmed: Boolean,
     onTap: () -> Unit,
+    scrub: () -> Float?,
 ) {
     val segColor = if (dimmed) Palette.textTertiary.copy(alpha = 0.55f) else color
     val pctColor = if (dimmed) Palette.textTertiary else Palette.textSecondary
@@ -2172,7 +2289,7 @@ private fun StageTimelineRow(
                 maxLines = 1,
             )
         }
-        StageRowTrack(spans = spans, color = segColor)
+        StageRowTrack(spans = spans, color = segColor, scrub = scrub)
     }
 }
 
@@ -2184,7 +2301,7 @@ private fun StageTimelineRow(
  * (same #36 lesson as HypnogramWithAxis).
  */
 @Composable
-private fun StageRowTrack(spans: List<Pair<Float, Float>>, color: Color) {
+private fun StageRowTrack(spans: List<Pair<Float, Float>>, color: Color, scrub: () -> Float?) {
     Canvas(modifier = Modifier.fillMaxWidth().height(Metrics.stageRowTrackHeight)) {
         val w = size.width
         val h = size.height
@@ -2219,6 +2336,7 @@ private fun StageRowTrack(spans: List<Pair<Float, Float>>, color: Color) {
                 cornerRadius = segRadius,
             )
         }
+        scrubLine(scrub())
     }
 }
 
@@ -2229,13 +2347,14 @@ private fun StageRowTrack(spans: List<Pair<Float, Float>>, color: Color) {
  * §Real-stage nights item 6).
  */
 @Composable
-private fun StageInsight(selectedStage: String?, s: Stages) {
+private fun StageInsight(selectedStage: String?, s: Stages, slidable: Boolean) {
     val text = when (selectedStage) {
         "Awake" -> stageInsightLine("Awake", s.awake, stageSharePercent("Awake", s))
         "Light" -> stageInsightLine("Light", s.light, stageSharePercent("Light", s))
         "Deep" -> stageInsightLine("Deep", s.deep, stageSharePercent("Deep", s))
         "REM" -> stageInsightLine("REM", s.rem, stageSharePercent("REM", s))
-        else -> "Tap a stage to highlight it across the night."
+        else -> if (slidable) "Slide across the night to read any time. Tap a stage to highlight it."
+        else "Tap a stage to highlight it across the night."
     }
     Box(
         modifier = Modifier.fillMaxWidth().height(Metrics.stageInsightHeight),
@@ -2276,7 +2395,7 @@ internal fun stageSharePercent(label: String, s: Stages): Int {
  * SleepView motionStrip. Presentation-only.
  */
 @Composable
-private fun MotionStrip(epochs: List<Double>) {
+private fun MotionStrip(epochs: List<Double>, scrub: () -> Float?) {
     // Emits TWO children, the label and then the trace, so the caller must lay them out vertically
     // (see `StageTimeline`, which uses a Column for exactly this reason).
     //
@@ -2313,6 +2432,7 @@ private fun MotionStrip(epochs: List<Double>) {
             end = Offset(w, h - 1f),
             strokeWidth = 1f,
         )
+        scrubLine(scrub())
         val peak = epochs.maxOrNull()?.takeIf { it > 0.0 } ?: return@Canvas
         val n = epochs.size
         val usable = h - 2f

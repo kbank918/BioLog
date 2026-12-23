@@ -156,6 +156,7 @@ fun TrendsScreen(vm: AppViewModel) {
     val rest = remember(days, range, sleepPerfByDay) {
         resolveMetric(days, range) { d -> sleepPerfByDay[d.day] }
     }
+    val scores = remember(days, range, sleepPerfByDay) { scoreSlots(range, recovery.latest, days, sleepPerfByDay) }
     val recAvg = recovery.values.averageOrNull()
     val rangeSubtitle = stringResource(range.longRes)
 
@@ -213,19 +214,9 @@ fun TrendsScreen(vm: AppViewModel) {
             }
         }
 
-        // --- The Charge / Effort / Rest averages over the range selected just above, in NOOP's pip
-        // language (PipBar + CountUpText), mirroring the iOS TrendsView.weekInReview card. It sits BELOW the
-        // range control and is titled "Average" because it averages that window (3M by default): titled
-        // "Week in review" above the control, it read as a second, different figure for the week the
-        // digest at the top already summarises. Self-hides when none of the three carry a window mean. ---
+        // --- Recovery, Strain and Sleep together: the averages of the range picked above, and how they move ---
         item {
-            WeekInReviewCard(
-                charge = recovery,
-                effort = strain,
-                rest = rest,
-                effortScale = effortScale,
-                modifier = Modifier.staggeredAppear(index = 2),
-            )
+            ScoreLinesCard(scores, range, effortScale, modifier = Modifier.staggeredAppear(index = 2))
         }
 
         // --- Hero , charge over time. Charge (green) world: domain card wash, a crisp flat line with a
@@ -469,93 +460,13 @@ private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Uni
     }
 }
 
-// MARK: - Week in review , the Charge / Effort / Rest trio in pip language
-//
-// The three daily scores as NOOP pip rows over the resolved window: Charge (recovery, 0–100),
-// Effort (strain, shown on the WHOOP 0–21 / 0–100 scale per the unit toggle) and Rest (sleep
-// efficiency, 0–100). Each value ticks up via CountUpText; the segmented PipBar cascades on appear.
-// Self-hides when none of the three carry a window mean. Mirrors iOS TrendsView.weekInReview.
-
-@Composable
-private fun WeekInReviewCard(
-    charge: ResolvedMetric,
-    effort: ResolvedMetric,
-    rest: ResolvedMetric,
-    effortScale: EffortScale,
-    modifier: Modifier = Modifier,
-) {
-    val chargeAvg = charge.values.averageOrNull()
-    val effortAvg = effort.values.averageOrNull() // stored 0–100 internal Effort scale
-    val restAvg = rest.values.averageOrNull()
-    if (chargeAvg == null && effortAvg == null && restAvg == null) return
-
-    NoopCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionHeader(stringResource(R.string.explore_average), overline = stringResource(R.string.trends_charge_effort_rest))
-            if (chargeAvg != null) {
-                PipScoreRow(
-                    label = stringResource(R.string.trends_charge), value = chargeAvg, range = 0f..100f,
-                    tint = Palette.recoveryColor(chargeAvg), format = { "${it.roundToInt()}" },
-                )
-            }
-            if (effortAvg != null) {
-                // Effort is stored 0–100 but reads on the user's chosen scale: convert the displayed
-                // number AND the bar position so the pip fill and the count-up value agree. On WHOOP's
-                // 0–21 scale Effort reads to one decimal; on 0–100 it's a whole number.
-                val display = UnitFormatter.effortValue(effortAvg, effortScale)
-                val maxV = UnitFormatter.effortValue(100.0, effortScale)
-                val oneDecimal = effortScale == EffortScale.WHOOP
-                PipScoreRow(
-                    label = stringResource(R.string.trends_effort), value = display, range = 0f..maxV.toFloat(),
-                    tint = Palette.effortColor,
-                    format = { if (oneDecimal) String.format(Locale.US, "%.1f", it) else "${it.roundToInt()}" },
-                )
-            }
-            if (restAvg != null) {
-                PipScoreRow(
-                    label = stringResource(R.string.trends_rest), value = restAvg, range = 0f..100f,
-                    tint = sleepVerdict(restAvg).fill, format = { "${it.roundToInt()}" },
-                )
-            }
-        }
-    }
-}
-
-/**
- * One pip row matching PipBarRow's layout, but with the value driven by [CountUpText] so the big
- * number ticks up. UPPERCASE label + big white count-up value over the segmented count-up bar.
- * Mirrors iOS TrendsView.pipScoreRow.
- */
-@Composable
-private fun PipScoreRow(
-    label: String,
-    value: Double,
-    range: ClosedFloatingPointRange<Float>,
-    tint: Color,
-    format: (Double) -> String,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
-        Text(
-            text = label.uppercase(),
-            style = NoopType.overline,
-            color = Palette.textSecondary,
-        )
-        CountUpText(
-            value = value,
-            format = format,
-            style = NoopType.number(30f, weight = FontWeight.Bold),
-            color = Palette.textPrimary,
-        )
-        PipBar(value = value.toFloat(), range = range, tint = tint)
-    }
-}
-
 /** One metric's window: its chart points with their axis labels, and how many [days] of readings they hold.
  *  [widened] is true when nothing is recent and the window ends on the newest reading instead of today. */
 private data class ResolvedMetric(
     val values: List<Double>,
     val dates: List<String>,
     val days: Int,
+    val latest: LocalDate,
     val widened: Boolean,
     val caption: String,
 )
@@ -578,6 +489,7 @@ private fun resolveMetric(
         values = points.map { it.second },
         dates = points.map { range.axisLabel(it.first) },
         days = shown.size,
+        latest = if (widened) newest!! else LocalDate.now(),
         widened = widened,
         caption = if (widened) {
             uiString(R.string.chart_range_caption_old, shown.size, ChartRange.DAY.axisLabel(newest.toString()))
