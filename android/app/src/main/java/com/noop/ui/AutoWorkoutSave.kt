@@ -27,6 +27,9 @@ private val MIN_STRAIN = StrainScorer.effortValueFromWhoopStrain(4.0)
 /** Share of heart-rate reserve that counts as working: most of the user's WHOOP activities average more. */
 private const val MIN_RESERVE = 0.30
 
+/** Above a busy evening's heart rate. Four in five of the user's WHOOP activities average more. */
+private const val HARD_RESERVE = 0.35
+
 /** Raise this when the saving rule changes: what the old rule saved in the last days is then judged again. */
 private const val RULE = 3
 
@@ -37,6 +40,10 @@ internal fun autoWorkoutSkipReason(strain: Double?, motion: Double?): String? = 
     strain == null || strain < MIN_STRAIN -> "too light"
     else -> null
 }
+
+/** The [hard] stretches, and the [light] ones without any: an easy hour after a walk is not part of the walk. */
+internal fun trimmedToHard(light: List<DetectedWorkout>, hard: List<DetectedWorkout>): List<DetectedWorkout> =
+    hard + light.filter { l -> hard.none { it.startSec < l.endSec && l.startSec < it.endSec } }
 
 /**
  * Which of the [found] workouts to save now, each with the auto-saved rows it replaces.
@@ -79,15 +86,25 @@ internal suspend fun autoSaveWorkouts(context: Context, repo: WhoopRepository, d
     val newestHr = hr.maxOfOrNull { it.ts } ?: return
     val restingHr = repo.daysMerged(deviceId).lastOrNull { it.restingHr != null }?.restingHr
     val profile = ProfileStore.from(context)
-    val margin = (MIN_RESERVE * (profile.hrMax - (restingHr ?: AutoWorkoutDetector.defaultRestingHR))).roundToInt()
-        .coerceAtLeast(AutoWorkoutDetector.elevatedMarginBPM)
-    val found = if (TestCentre.from(context).active(TestDomain.WORKOUTS)) {
+    fun detect(reserve: Double): List<DetectedWorkout> {
+        val margin = (reserve * (profile.hrMax - (restingHr ?: AutoWorkoutDetector.defaultRestingHR))).roundToInt()
+            .coerceAtLeast(AutoWorkoutDetector.elevatedMarginBPM)
+        if (!TestCentre.from(context).active(TestDomain.WORKOUTS)) {
+            return AutoWorkoutDetector.detect(hr, restingHr, elevatedMargin = margin)
+        }
         val (results, trace) = AutoWorkoutDetectorTrace.detectTrace(hr, restingHr, elevatedMargin = margin)
         trace.forEach { log(it, TestDomain.WORKOUTS) }
-        results
-    } else {
-        AutoWorkoutDetector.detect(hr, restingHr, elevatedMargin = margin)
+        return results
     }
+    fun score(w: DetectedWorkout) = ManualWorkoutRescore.scored(
+        hr.filter { it.ts in w.startSec..w.endSec }, profile.toUserProfile(), profile.hrMax.toDouble(),
+        restingHr?.toDouble(), NoopPrefs.effortMethod,
+    )
+    // A hard stretch too short to be saved by itself must not cost the longer activity around it.
+    val found = trimmedToHard(
+        light = detect(MIN_RESERVE),
+        hard = detect(HARD_RESERVE).filter { autoWorkoutSkipReason(score(it)?.strain, motion = null) == null },
+    )
     val dayBefore = from - 86_400L
     var stored = repo.workoutsAllSources(deviceId, dayBefore, now)
     if (NoopPrefs.autoWorkoutRule(context) < RULE) {
@@ -109,10 +126,7 @@ internal suspend fun autoSaveWorkouts(context: Context, repo: WhoopRepository, d
         val motion = AutoWorkoutDetector.motionIntensityByTs(
             repo.gravitySamplesUnion(deviceId, w.startSec, w.endSec),
         ).values.takeIf { it.isNotEmpty() }?.average()
-        val scored = ManualWorkoutRescore.scored(
-            hr.filter { it.ts in w.startSec..w.endSec }, profile.toUserProfile(), profile.hrMax.toDouble(),
-            restingHr?.toDouble(), NoopPrefs.effortMethod,
-        )
+        val scored = score(w)
         val skip = autoWorkoutSkipReason(scored?.strain, motion)
         log(
             "Auto workout: ${w.durationMin} min, avg ${w.avgBpm} bpm, " +

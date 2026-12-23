@@ -47,11 +47,11 @@ class Vo2maxCaloriesTest {
     @Test
     fun caloriesTenMinutesAt150Male() {
         // 600 s @150 bpm, male 80 kg / 30 y, hrmax 190, RHR 60: Uth VO2max 48.45, so 20.055 kcal/min at
-        // HRmax; 150 is 69.2% of reserve, 57.6% of the way up the line.
+        // HRmax; 150 is 69.2% of reserve, 58.4% of the way up the line.
         val hr = (0 until 600).map { com.noop.data.HrSample(deviceId = "test", ts = it.toLong(), bpm = 150) }
         val profile = UserProfile(weightKg = 80.0, heightCm = 180.0, age = 30.0, sex = "male")
         val kcal = Calories.estimateBoutCalories(hr, profile, hrmax = 190.0, restingHR = 60.0).first
-        assertEquals(115.4362, kcal, 0.001)
+        assertEquals(117.1615, kcal, 0.001)
     }
 
     @Test

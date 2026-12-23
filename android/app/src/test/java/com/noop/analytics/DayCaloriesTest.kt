@@ -53,7 +53,7 @@ class DayCaloriesTest {
         val block = 8 * 3_600
         val day = hrDay(55, block) + hrDay(130, block, block) + hrDay(70, block, 2 * block)
         val total = Calories.estimateDayCalories(day, profile, hrmax = 185.0, restingHR = 55.0)
-        assertEquals(5197.166482, total, 1e-5)
+        assertEquals(5310.224719, total, 1e-5)
     }
 
     @Test
@@ -103,9 +103,9 @@ class DayCaloriesTest {
         // Worked out by hand from the published coefficients; the Swift app still has the older curve.
         val expected = listOf(
             doubleArrayOf(1825.247000000000, 0.000000000000, 1825.247000000000, 86_400.0),
-            doubleArrayOf(12.675326388889, 70.248322545746, 82.923648934635, 600.0),
-            doubleArrayOf(12.675326388889, 70.248322545746, 82.923648934635, 600.0),
-            doubleArrayOf(2.535065277778, 14.049664509149, 16.584729786927, 120.0),
+            doubleArrayOf(12.675326388889, 72.603702486220, 85.279028875109, 600.0),
+            doubleArrayOf(12.675326388889, 72.603702486220, 85.279028875109, 600.0),
+            doubleArrayOf(2.535065277778, 14.520740497244, 17.055805775022, 120.0),
         )
         vectors.zip(expected).forEach { (value, oracle) ->
             assertEquals(oracle[0], value.restingKcal, 1e-9)
@@ -160,7 +160,7 @@ class DayCaloriesTest {
         // A whole day at resting HR burns far less than the same length all-active day,
         // and the resting-day total is positive (BMR floor).
         val profile = UserProfile(weightKg = 70.0, heightCm = 170.0, age = 30.0, sex = "nonbinary")
-        // Burn rises above resting from 55 + 0.275*(185-55) = 91 bpm; 60 is resting, 150 is active.
+        // Burn rises above resting from 55 + 0.26*(185-55) = 89 bpm; 60 is resting, 150 is active.
         val restingDay = Calories.estimateDayCalories(hrDay(60, 3600), profile, hrmax = 185.0, restingHR = 55.0)
         val activeDay = Calories.estimateDayCalories(hrDay(150, 3600), profile, hrmax = 185.0, restingHR = 55.0)
         assertTrue("resting day must burn > 0 (BMR floor)", restingDay > 0.0)
@@ -188,7 +188,7 @@ class DayCaloriesTest {
         val block = 8 * 3_600
         val lightDay = hrDay(55, block) + hrDay(70, block, block) + hrDay(100, block, 2 * block)
         val total = Calories.estimateDayCalories(lightDay, profile, hrmax = 185.0, restingHR = 55.0)
-        assertEquals(2154.87, total, 1.0)
+        assertEquals(2329.60, total, 1.0)
     }
 
     /** One hour each at easy-walk, brisk and hard HR, against WHOOP's median at those averages. */

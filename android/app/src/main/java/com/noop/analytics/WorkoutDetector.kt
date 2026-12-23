@@ -643,9 +643,9 @@ object Calories {
      * to Keytel's rate at HRmax. Keytel was fitted on exercise and never comes down to resting, so used on its own
      * it gave an easy walk about twice the kcal WHOOP does (hard running 1.15 times).
      * WHOOP's own numbers bend at 0.25 to 0.28 in four people's exports; over 364 workouts this value
-     * is 6% off WHOOP per workout on average and 1% in total.
+     * is 5% off WHOOP per workout on average and 1% in total.
      */
-    const val activeHRRFraction: Double = 0.275
+    const val activeHRRFraction: Double = 0.26
 
     /**
      * Longest gap over which one daily HR reading may carry RESTING energy.

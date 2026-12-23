@@ -55,6 +55,14 @@ class AutoWorkoutSaveTest {
     }
 
     @Test
+    fun anActivityEndsWhenItsHardPartDoes() {
+        val withEasyHour = run.copy(endSec = end + 3600, durationMin = 100)
+        val stroll = DetectedWorkout(end + 7200, end + 9000, avgBpm = 97, peakBpm = 105, durationMin = 30)
+        assertEquals(listOf(run, stroll), trimmedToHard(light = listOf(withEasyHour, stroll), hard = listOf(run)))
+        assertEquals(listOf(withEasyHour), trimmedToHard(light = listOf(withEasyHour), hard = emptyList()))
+    }
+
+    @Test
     fun onlyRealEffortIsKept() {
         val four = StrainScorer.effortValueFromWhoopStrain(4.0)
         assertEquals(null, autoWorkoutSkipReason(four, motion = 0.2))
