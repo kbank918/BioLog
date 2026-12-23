@@ -33,10 +33,9 @@ enum class DashboardCard(val raw: String, @StringRes val titleRes: Int, val unit
     companion object {
         fun fromRaw(raw: String?): DashboardCard? = entries.firstOrNull { it.raw == raw }
 
-        /** Three rows of three. The recovery, sleep and strain scores are the rings above; Fitness Age and
-         *  VO₂ max move weekly and live on Vitals. */
-        val defaultSelection: List<DashboardCard> =
-            listOf(HRV, RESTING_HR, RESPIRATORY, BLOOD_OXYGEN, SKIN_TEMP, STRESS, STEPS, CALORIES, VITALITY)
+        /** Only what no other page leads with. The nightly vitals and the weekly scores live on Vitals; a vital
+         *  that is off today still gets its box here (see [healthBoxes]). */
+        val defaultSelection: List<DashboardCard> = listOf(STRESS, STEPS, CALORIES)
 
         fun hiddenOptions(shown: List<DashboardCard>): List<DashboardCard> = entries.filter { it !in shown }
     }

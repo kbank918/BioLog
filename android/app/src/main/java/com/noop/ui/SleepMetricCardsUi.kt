@@ -76,16 +76,6 @@ private fun MetricGrid(
     val tiles = listOf<@Composable (Modifier) -> Unit>(
         { mod ->
             SparkTile(
-                mod, "Sleep",
-                value = pctValue(m.performance.latest),
-                caption = tileCaption(m.performance.latestDay, m.performance.latest, m.performance.typical, "%"),
-                verdict = sleepVerdict(m.performance.latest),
-                spark = m.performance.series,
-                onClick = { onMetricClick("performance") },
-            )
-        },
-        { mod ->
-            SparkTile(
                 mod, "Efficiency",
                 value = efficiencyText,
                 caption = tileCaption(m.efficiency.latestDay, m.efficiency.latest, m.efficiency.typical, "%"),
@@ -125,23 +115,14 @@ private fun MetricGrid(
                 onClick = { onMetricClick("restorative") },
             )
         },
-        { mod ->
-            SparkTile(
-                mod, "Respiratory",
-                value = m.respiratory.latest?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
-                caption = tileCaption(m.respiratory.latestDay, m.respiratory.latest, m.respiratory.typical, " rpm", decimals = 1),
-                verdict = null,
-                spark = m.respiratory.series,
-                onClick = { onMetricClick("respiratory") },
-            )
-        },
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader("Night detail", overline = "Metrics", trailing = "vs typical")
+        SectionHeader("Night detail", trailing = "vs typical")
 
         // Sleep Debt is the actionable summary for the section, so it leads at the full
-        // two-column width. The remaining six peer metrics keep the established 2 × 3 grid.
+        // two-column width. The Sleep score is the ring above and
+        // the breathing rate is on Vitals, so neither is repeated here.
         SparkTile(
             Modifier.fillMaxWidth(), "Sleep Debt",
             value = m.sleepDebt.latest?.let { durationText(it) } ?: "—",
@@ -804,8 +785,6 @@ private fun SparkTile(
                     caption,
                     style = NoopType.footnote,
                     color = Palette.textTertiary,
-                    // Full card width now, so the "-3% vs typical" caption fits; ellipsis stays as a
-                    // safety net for extreme localized strings.
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = Metrics.space2),

@@ -144,7 +144,6 @@ import com.noop.R
 import com.noop.ai.AiKeyStore
 import com.noop.analytics.Baselines
 import com.noop.analytics.ChargeBaselines
-import com.noop.analytics.BatteryEstimator
 import com.noop.analytics.ChargeDriver
 import com.noop.analytics.ChargeDriverLabel
 import com.noop.analytics.ChargeDriverUnit
@@ -261,12 +260,6 @@ private data class TodayLiveSnapshot(
      *  so it adds no per-tick churn to this snapshot. */
     val pagesBehindAtConnect: Int?,
     val batteryPct: Double?,
-    /** True once a WHOOP 5/MG strap has been seen this session, picks the 5/MG rated-life fallback for the
-     *  battery runtime estimate (#713). Changes at most once per connection, so it doesn't reintroduce the
-     *  per-tick churn the snapshot exists to avoid. */
-    val whoop5: Boolean,
-    /** Charging hides the runtime estimate (no "X left" while topping up). Rare flips, snapshot-safe. */
-    val charging: Boolean?,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -383,14 +376,9 @@ fun TodayScreen(
                 scanning = s.scanning,
                 pagesBehindAtConnect = s.pagesBehindAtConnect,
                 batteryPct = s.batteryPct,
-                whoop5 = s.whoop5Detected,
-                charging = s.charging,
             )
         }
     }
-    // #849: seed from the ViewModel cache so a re-mount (tab-return / post-import) restores the last footer
-    // immediately instead of flashing empty while the heavy reload is (now) skipped for unchanged data.
-    var footer by remember { mutableStateOf(viewModel.todayFooterCache ?: TodayFooterState()) }
     // rememberSaveable (not plain remember): the bottom-tab NavHost (AppRoot) navigates with
     // saveState/restoreState, which only restores rememberSaveable-backed state. With plain remember a
     // tab-away wiped the chosen day back to 0, so on return the dashboard "shifted" off the day the user was
@@ -580,58 +568,6 @@ fun TodayScreen(
         viewModel.todayCardsLoadedSig = sig
     }
 
-    // #713, strap battery runtime estimate ("~X left") for the Data-sources battery row. The battery lane
-    // banks a SoC time series; here we read it and run the SHARED BatteryEstimator (the iOS twin computes the
-    // same value off LiveState.batteryEstimate). Rated-life fallback is chosen by strap generation: WHOOP 5/MG
-    // gets the ~12-day figure, WHOOP 4.0 the ~4.5-day one. Recomputed when the banked series grows (a new
-    // reading lands ~every 8 min), when the link comes/goes, or when the strap generation resolves. Charging
-    // hides it (no "X left" while topping up); a too-short discharge run returns null and the badge shows just
-    // the %. Display rule: hours < 48 -> "~Nh left", else "~N days left"; null hides the estimate.
-    var batteryEstimateText by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(liveSnap.connected, liveSnap.batteryPct, liveSnap.whoop5, liveSnap.charging) {
-        batteryEstimateText = if (!liveSnap.connected || liveSnap.charging == true) {
-            null
-        } else {
-            runCatching {
-                val now = System.currentTimeMillis() / 1000
-                // A wide window: SoC readings are sparse (~8 min apart), so a few days back is plenty for the
-                // estimator to find the trailing discharge run and still cheap to load.
-                val from = now - 14L * 86_400
-                // #1304/#512: a 2nd active strap banks its SoC under "whoop-<uuid>", so a "my-whoop" read
-                // returned empty and the runtime estimate went blank. Read the active strap's own battery.
-                val samples = viewModel.repo.batterySamples(viewModel.activeStrapId, from, now, limit = 2_000)
-                    .mapNotNull { s -> s.soc?.let { s.ts to it } }
-                val rated = if (liveSnap.whoop5) BatteryEstimator.ratedLifeHoursWhoop5
-                            else BatteryEstimator.ratedLifeHoursWhoop4
-                // Battery test mode (Test Centre #713): emit the discharge-run / fitted-slope / gate ANALYSIS
-                // trace, not only the per-reading "bank soc=" line. This LaunchedEffect re-runs on a natural
-                // throttle (battery% / connection / charging changes), never a tight loop, and reuses the
-                // samples + rated just loaded, so there is no extra Room read. estimateTrace returns the SAME
-                // Estimate the badge shows, so no displayed number changes. Gated zero-cost when the mode is off
-                // (one SharedPreferences bool read) and routed to the .battery-tagged strap log via externalLog.
-                if (com.noop.testcentre.TestCentre.from(context)
-                        .active(com.noop.testcentre.TestDomain.BATTERY)) {
-                    for (line in BatteryEstimator.estimateTrace(samples, rated).second) {
-                        viewModel.ble.externalLog(line, com.noop.testcentre.TestDomain.BATTERY)
-                    }
-                }
-                BatteryEstimator.estimate(samples, rated)?.let { est ->
-                    val hours = est.hoursRemaining
-                    if (!hours.isFinite() || hours <= 0.0) null
-                    else if (hours < 48) context.resources.getQuantityString(
-                        R.plurals.today_strap_hours_left, hours.roundToInt(), hours.roundToInt(),
-                    )
-                    else {
-                        val daysLeft = (hours / 24).roundToInt()
-                        context.resources.getQuantityString(
-                            R.plurals.today_strap_days_left, daysLeft, daysLeft,
-                        )
-                    }
-                }
-            }.getOrNull()
-        }
-    }
-
     // #616: ONE calorie definition across the Health monitor box and the detail — resolve per day,
     // IMPORTED-FIRST (the phone's Apple/Health-Connect activeKcal, the figure these surfaces already showed),
     // falling back to NOOP's on-device HR estimate (activeKcalEst) only for days the phone didn't cover.
@@ -710,7 +646,6 @@ fun TodayScreen(
     // item when disabled — an always-present zero-height slot would leave a blank draggable gap. Same
     // remember-once idiom the card uses; a resume/recompose re-reads it. (#656)
     val journalReminderOn = remember { NoopPrefs.journalReminderEnabled(context) }
-    var sourcesExpanded by remember { mutableStateOf(false) }
 
     // Per-card "dismissed into the inbox" flags for the two Today info-cards. A small × on each card
     // sets these (and posts a `.dismissedCard` update); "Restore to Today" in the inbox flips them back
@@ -1051,6 +986,8 @@ fun TodayScreen(
             displayMetric?.respRateBpm == null && lastVitalsDay != null
         showsHrOnlyNote(displayMetric, lastVitalsDay, carried, hrv, rhr)
     }
+    fun monitorVital(card: DashboardCard) =
+        vitalTile(card, monitorVitals.firstOrNull { it.key == dashboardCardMetricKey(card) }, selectedDayKey)
     // The Health monitor's boxes, in the user's order. A past day keeps only what was measured that day.
     val healthTiles = enabledDashboardCards.filter {
         (selectedDayOffset == 0 || it in PAST_DAY_CARDS) &&
@@ -1060,8 +997,7 @@ fun TodayScreen(
     }.map { card ->
         when (card) {
             DashboardCard.HRV, DashboardCard.RESTING_HR, DashboardCard.RESPIRATORY,
-            DashboardCard.BLOOD_OXYGEN, DashboardCard.SKIN_TEMP ->
-                vitalTile(card, monitorVitals.firstOrNull { it.key == dashboardCardMetricKey(card) }, selectedDayKey)
+            DashboardCard.BLOOD_OXYGEN, DashboardCard.SKIN_TEMP -> monitorVital(card)
             DashboardCard.STEPS -> {
                 val counted = stepResolvedDisplayMetric?.steps ?: importedStepsForDay
                 HealthTile(
@@ -1073,10 +1009,7 @@ fun TodayScreen(
             DashboardCard.CALORIES ->
                 HealthTile(card, caloriesByDay[selectedDayKey]?.let { "${grouped(it.roundToInt())} ${card.unit}" })
             DashboardCard.STRESS -> stressTile(stressToday, uiString(R.string.today_calibrating))
-            DashboardCard.FITNESS_AGE -> HealthTile(
-                card, fitnessAgeToday?.let { "${fitnessAgeBoundSymbol(it)}${it.roundToInt()} ${card.unit}" },
-                fitnessAgeVerdict(fitnessAgeToday, profileStore.age),
-            )
+            DashboardCard.FITNESS_AGE -> fitnessAgeTile(fitnessAgeToday, profileStore.age)
             DashboardCard.VO2MAX -> HealthTile(card, vo2maxToday?.roundToInt()?.toString())
             DashboardCard.VITALITY -> HealthTile(card, vitalityToday?.roundToInt()?.toString(), vitalityVerdict(vitalityToday))
             DashboardCard.SLEEP -> HealthTile(
@@ -1183,54 +1116,6 @@ fun TodayScreen(
         )
     }
     val heroSourceLabel = heroSourceParts.takeIf { it.isNotEmpty() }?.localizedSourceList()
-
-    LaunchedEffect(days) {
-        // #849: this footer pass is the heavy one. It derives HR per imported workout from raw strap samples
-        // (fillWorkoutHrFromStrap = potentially hundreds of raw-HR reads) and counts every workout / Apple /
-        // Health-Connect row across ALL history. A bare Today re-mount (tab-away + return, or an Apple-Health
-        // import that recreates the screen) re-fires this LaunchedEffect with the screen's `remember` state
-        // reset, so it re-ran the full pass for byte-identical data every time: the lag users see returning
-        // to Today after an import. The signature is `days` (a `data class` list, so its structural
-        // hashCode is a stable content signature) PLUS the 14-day cross-source workout union: `days`
-        // alone missed workouts imported without touching the Whoop day summaries (e.g. a Health
-        // Connect session recorded today), so the "Last Workouts" feed stayed stale until the next
-        // Whoop cycle bumped `days`. The union is a cheap windowed SELECT; only the heavy strap-HR
-        // derivation and all-history counts below are skipped on a signature match. The marker lives
-        // on the long-lived ViewModel, so it survives the re-mount that reset the screen state. A real
-        // data change bumps the signature and re-runs, so no real update is dropped.
-        val now = System.currentTimeMillis() / 1000
-        val recentCutoff = LocalDate.now()
-            .minusDays(13)
-            .atStartOfDay(ZoneId.systemDefault())
-            .toEpochSecond()
-        val recentUnion = viewModel.repo.workoutsAllSources(viewModel.deviceId, recentCutoff, now)
-            .sortedByDescending { it.startTs }
-        val sig = 31 * days.hashCode() + recentUnion.hashCode()
-        if (viewModel.todayFooterLoadedSig == sig) return@LaunchedEffect
-        // Union of the active strap id + legacy "my-whoop" (#814), NOT the literal id alone: after a
-        // re-pair the fresh recordings live under "whoop-<id>", and a pinned read undercounted them
-        // in the Whoop pill exactly like the feed dropped them from "Latest Workouts".
-        val whoopWorkouts = viewModel.repo.workoutsUnion(viewModel.deviceId, 0L, now)
-        // Apple Health and Health Connect are separate sources (since #34), keep them separate in the
-        // provenance footer too, so Health Connect data isn't mislabelled under the "Apple Health" pill
-        // (issue #53). The recent-workouts list below still unions all sources for a combined feed.
-        val appleWorkouts = viewModel.repo.workouts("apple-health", 0L, now)
-        val hcWorkouts = viewModel.repo.workouts("health-connect", 0L, now)
-        val appleDaysCount = viewModel.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31").size
-        val hcDaysCount = viewModel.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31").size
-        footer = TodayFooterState(
-            whoopDays = days.size,
-            whoopWorkouts = whoopWorkouts.size,
-            appleDays = appleDaysCount,
-            appleWorkouts = appleWorkouts.size,
-            hcDays = hcDaysCount,
-            hcWorkouts = hcWorkouts.size,
-        )
-        // Cache the result + record the signature so a later re-mount with unchanged data restores the footer
-        // and short-circuits the heavy reload above.
-        viewModel.todayFooterCache = footer
-        viewModel.todayFooterLoadedSig = sig
-    }
 
     // #817 - horizontal swipe to change day, alongside the header chevrons. `detectHorizontalDragGestures`
     // only claims HORIZONTAL drags, so the LazyColumn keeps its vertical scroll; we accumulate the drag and
@@ -1647,7 +1532,8 @@ fun TodayScreen(
                         }
                         TodaySection.RECOVERY_VITALS -> Box(modifier = Modifier.fillMaxWidth().staggeredAppear(stagger)) {
                             HealthMonitorCard(
-                                tiles = healthTiles,
+                                picked = healthTiles,
+                                watched = WATCHED_VITALS.map(::monitorVital),
                                 showHrOnlyNote = monitorHrOnly,
                                 onOpenAll = onOpenHealth,
                                 onEdit = { showDashboardEditor = true },
@@ -1691,25 +1577,6 @@ fun TodayScreen(
                     }
                 }
             }
-        }
-        // Strap battery only while the link is up AND a real reading exists, a stale % from a
-        // dropped connection must not present as live (#159).
-        item {
-            TodaySourcesSection(
-                footer,
-                // NOT routed through LiveConsoleReadout.batteryPercent, which substitutes the RING's charge
-                // for a non-WHOOP active device. That is right for a readout that names the active device,
-                // and wrong here: this value lands in the SourceRow badged `today_source_whoop`, and it
-                // also feeds that row's `present` flag. Substituting would put the ring's number under a
-                // WHOOP label and assert a WHOOP source that is not there, which is worse than the stale
-                // reading being fixed. Nothing is the honest answer for a strap that is not active.
-                strapBatteryPct = if (liveSnap.connected && activeIsWhoop)
-                    liveSnap.batteryPct?.roundToInt() else null,
-                // The runtime estimate is banked from strap SoC samples, so it is the strap's alone.
-                strapBatteryEstimate = if (liveSnap.connected && activeIsWhoop) batteryEstimateText else null,
-                expanded = sourcesExpanded,
-                onToggle = { sourcesExpanded = !sourcesExpanded },
-            )
         }
     }
         // Material3's PullToRefreshContainer draws its indicator circle even at rest (progress 0, not
@@ -3966,8 +3833,8 @@ private fun TodayLayoutEditorDialog(
 
 /**
  * A1/S4: the Charge breakdown sheet opened by tapping the hero Charge ring. A full-screen surface with a
- * titled top bar (Close) and a scrollable body hosting the existing What-shaped-it breakdown, the
- * Contributors bars and (S4) the folded Readiness card. Built only when shown (the caller gates on
+ * titled top bar (Close) and a scrollable body hosting the existing What-shaped-it breakdown and (S4) the
+ * folded Readiness card. Built only when shown (the caller gates on
  * showChargeBreakdown), so the heavy rows materialise on tap (#819). Nothing is recomputed here, it reuses
  * the existing sections, which read the SAME carried/today row the ring shows. Mirrors iOS chargeBreakdownSheet.
  * `internal` (not private) so the Coupled view's hero ring (task #43) opens THIS same sheet, one breakdown,
@@ -4015,108 +3882,45 @@ internal fun ChargeBreakdownSheet(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = Metrics.screenPadding)
                     .padding(bottom = Metrics.sectionGap),
-                verticalArrangement = Arrangement.spacedBy(Metrics.sectionGap),
+                verticalArrangement = Arrangement.spacedBy(Metrics.space16),
             ) {
-                // The breakdown self-gates: a calibrating night (empty drivers) renders nothing here, the
-                // Contributors + Readiness below still give an honest read, never a blank sheet.
+                // The breakdown self-gates: a calibrating night (empty drivers) renders nothing here.
                 RecoveryDriversSection(days = days, chargeBaselines = chargeBaselines, displayDay = displayDay, carriedDay = carriedDay)
-                RecoveryContributorsSection(day = displayDay, carriedDay = carriedDay)
                 // S4: the SEPARATE Readiness block now lives here behind the Charge-ring tap (today-only,
                 // matching the old inline gate). A one-word read (Push / Maintain / Rest) stays on the hero.
                 if (showReadiness) ReadinessSection(days, carriedDay = carriedDay)
-                onOpenTrend?.let { openTrend ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable(
-                                onClickLabel = uiString(R.string.l10n_today_screen_see_the_charge_trend_9dcbcff7),
-                                onClick = openTrend,
-                            )
-                            .background(Palette.surfaceInset)
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ShowChart,
-                            contentDescription = null,
-                            tint = DomainTheme.Charge.color,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(1.dp),
-                        ) {
-                            Text(
-                                uiString(R.string.l10n_today_screen_see_the_charge_trend_9dcbcff7),
-                                style = NoopType.subhead,
-                                color = Palette.textPrimary,
-                            )
-                            Text(
-                                uiString(R.string.l10n_today_screen_every_day_s_score_over_time_a00ea7c7),
-                                style = NoopType.caption,
-                                color = Palette.textTertiary,
-                            )
-                        }
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = Palette.textTertiary,
-                            modifier = Modifier.size(12.dp),
-                        )
-                    }
+                onOpenTrend?.let {
+                    SheetLinkRow(Icons.AutoMirrored.Filled.ShowChart, uiString(R.string.l10n_today_screen_see_the_charge_trend_9dcbcff7), it)
                 }
-                // Everything above is what shaped YOUR Charge today; this opens the general METHOD behind the
-                // score, so the two are clearly separated, not conflated. Opens the scoring guide at the
-                // Charge section, the same target the per-ring ⓘ buttons use. Mirrors the iOS chargeBreakdown
-                // "How Charge is calculated" NavigationLink to ScoringGuideView(initialSection: .charge).
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable(
-                            onClickLabel = uiString(R.string.today_action_how_charge),
-                            onClick = onHowCalculated,
-                        )
-                        .background(Palette.surfaceInset)
-                        .padding(14.dp)
-                        .semantics {
-                            contentDescription = uiString(R.string.l10n_today_screen_how_charge_is_calculated_the_method_3ea7548b)
-                        },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Icon(
-                        Icons.Filled.Functions,
-                        contentDescription = null,
-                        tint = DomainTheme.Charge.color,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(1.dp),
-                    ) {
-                        Text(
-                            uiString(R.string.l10n_today_screen_how_charge_is_calculated_142d5e8e),
-                            style = NoopType.subhead,
-                            color = Palette.textPrimary,
-                        )
-                        Text(
-                            uiString(R.string.l10n_today_screen_the_method_behind_the_score_not_5bc68508),
-                            style = NoopType.caption,
-                            color = Palette.textTertiary,
-                        )
-                    }
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = Palette.textTertiary,
-                        modifier = Modifier.size(12.dp),
-                    )
-                }
+                // Everything above is what shaped YOUR Recovery today; this opens the general method behind it.
+                SheetLinkRow(Icons.Filled.Functions, uiString(R.string.l10n_today_screen_how_charge_is_calculated_142d5e8e), onHowCalculated)
             }
         }
+    }
+}
+
+/** A row at the end of a sheet that opens another page. */
+@Composable
+private fun SheetLinkRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClickLabel = label, onClick = onClick)
+            .background(Palette.surfaceInset)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(14.dp))
+        Text(label, style = NoopType.subhead, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = Palette.textTertiary,
+            modifier = Modifier.size(12.dp),
+        )
     }
 }
 
@@ -4145,28 +3949,20 @@ private fun RecoveryDriversSection(
     if (drivers.isEmpty()) return
 
     val tier = remember(chargeBaselines, readDay) { chargeConfidenceTier(chargeBaselines, readDay) }
-    val overline = carriedDay?.let { uiString(R.string.today_charge_carried, carriedCaption(it.day).localized()) }
-        ?: uiString(R.string.trends_charge)
+    val header = carriedDay?.let { uiString(R.string.today_charge_carried, carriedCaption(it.day).localized()) }
+        ?: uiString(R.string.today_vs_your_baseline)
 
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        // Header row: section title + the SURFACED confidence pill (dot + tier tag) on the right.
-        Row(
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(Metrics.space8),
-        ) {
-            Box(modifier = Modifier.weight(1f)) {
-                SectionHeader(uiString(R.string.today_what_shaped_it), overline = overline, trailing = uiString(R.string.today_vs_your_baseline))
-            }
+        // What the rows compare with + the SURFACED confidence pill. The sheet's own title says the rest.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Overline(header)
+            InfoButton(uiString(R.string.today_what_shaped_it), uiString(R.string.today_charge_driver_guidance))
+            Spacer(Modifier.weight(1f))
             ChargeConfidencePill(tier)
         }
         NoopCard {
             Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
                 drivers.forEach { DriverRow(it) }
-                Text(
-                    uiString(R.string.today_charge_driver_guidance),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
             }
         }
     }
@@ -4290,101 +4086,15 @@ private fun DriverRow(driver: ChargeDriver) {
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, style = NoopType.headline, color = Palette.textPrimary)
-            Text(verdict, style = NoopType.footnote, color = Palette.textSecondary)
+            // The points and the baseline beside them already say the rest; these two need words.
+            if (driver.verdict == ChargeDriverVerdict.HRV_SATURATION_LIMITING || driver.unit == ChargeDriverUnit.CELSIUS_DEVIATION) {
+                Text(verdict, style = NoopType.footnote, color = Palette.textSecondary)
+            }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(valueText, style = NoopType.captionNumber, color = Palette.textPrimary)
             Text(baselineText, style = NoopType.footnote, color = Palette.textTertiary)
         }
-    }
-}
-
-// MARK: - Recovery contributors (README screen #5), labelled progress bars
-//
-// "CONTRIBUTORS", what drove today's Charge, each as a labelled progress bar in the shared stage/zone
-// bar style (inset track, round-capped metric-hue fill, right-aligned read-out). Design-Reset tokens
-// (iOS RecoveryContributorsSection parity): HRV reads teal (metricCyan), Resting HR the recovery/Charge
-// world (chargeColor), Sleep and Respiratory the blue sleep world. Each bar's fraction is a
-// presentation-only normalisation of the day's value to a typical adult span, no scoring/logic change.
-// Suppressed entirely until at least one contributor has a value.
-
-@Composable
-private fun RecoveryContributorsSection(day: DailyMetric?, carriedDay: DailyMetric? = null) {
-    // The row the contributors read from: today's own when it carries recovery, else the carried last
-    // scored day (#543) so the bars don't all read "No Data" at the rollover while live HR ticks. The
-    // overline stamps "Last night · <date>" when carrying so the prior read isn't passed off as today's.
-    val cd = carriedDay ?: day
-    val hrv = cd?.avgHrv
-    val rhr = cd?.restingHr?.toDouble()
-    val sleepMin = cd?.totalSleepMin
-    val resp = cd?.respRateBpm
-    if (hrv == null && rhr == null && sleepMin == null && resp == null) return
-
-    val overline = carriedDay?.let { uiString(R.string.today_recovery_carried, carriedCaption(it.day).localized()) }
-        ?: uiString(R.string.l10n_today_screen_recovery_ea924f72)
-    SectionHeader(uiString(R.string.today_contributors), overline = overline, trailing = uiString(R.string.today_what_drove_charge))
-    NoopCard {
-        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
-            // HRV, higher is better; map a typical 20–120 ms span. Teal (its biometric hue; iOS metricCyan).
-            ContributorBar(
-                label = uiString(R.string.today_metric_hrv),
-                readout = hrv?.let { "${it.roundToInt()} ms" } ?: NO_DATA,
-                fraction = hrv?.let { ((it - 20.0) / 100.0) },
-                color = Palette.metricCyan,
-            )
-            // Resting HR, lower is better, so invert a typical 40–80 bpm span. Charge/recovery world (iOS
-            // chargeColor, the recovery contributor reads on the WHOOP-green Charge world, not gold).
-            ContributorBar(
-                label = uiString(R.string.l10n_today_screen_resting_hr_26677094),
-                readout = rhr?.let { "${it.roundToInt()} bpm" } ?: NO_DATA,
-                fraction = rhr?.let { 1.0 - ((it - 40.0) / 40.0) },
-                color = Palette.chargeColor,
-            )
-            // Sleep, hours in bed against an 8h target. Blue (sleep world).
-            ContributorBar(
-                label = uiString(R.string.l10n_today_screen_sleep_3cac34e6),
-                readout = sleepMin?.let { sleepValue(cd) } ?: NO_DATA,
-                fraction = sleepMin?.let { (it / 60.0) / 8.0 },
-                color = Palette.restColor,
-            )
-            // Respiratory, stability around a typical 12–20 rpm span. Deep blue (sleep world).
-            ContributorBar(
-                label = uiString(R.string.l10n_today_screen_respiratory_1cd8c175),
-                readout = resp?.let { String.format(Locale.getDefault(), "%.1f rpm", it) } ?: NO_DATA,
-                fraction = resp?.let { 1.0 - ((it - 12.0) / 8.0) },
-                color = Palette.restColor,
-            )
-            Text(
-                uiString(R.string.l10n_today_screen_baselines_learned_on_device_over_14_359f6812),
-                style = NoopType.footnote,
-                color = Palette.textTertiary,
-            )
-        }
-    }
-}
-
-/** One labelled contributor bar: a label + right-aligned read-out over a liquid TUBE filled to [fraction].
- *  These ARE genuine single-value progress bars (each signal against a typical adult span), so the liquid
- *  finish reads well here (matching how the iOS liquid Today draws its single-value goal/strain bars as
- *  tubes). Static (not per-frame) — they sit in the tapped-open Charge breakdown, not a live surface, so
- *  `animated = false` keeps the sheet cheap. A null fraction renders an empty tube. */
-@Composable
-private fun ContributorBar(label: String, readout: String, fraction: Double?, color: Color) {
-    val fillFrac = fraction?.coerceIn(0.0, 1.0) ?: 0.0
-    val displayReadout = localizedMetricValue(readout)
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space6)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Overline(label, modifier = Modifier.weight(1f))
-            Text(displayReadout, style = NoopType.captionNumber, color = Palette.textPrimary)
-        }
-        BarGauge(
-            frac = fillFrac,
-            tint = color,
-            height = Metrics.progressHeight,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = uiString(R.string.l10n_today_screen_label_readout_3f166607, label, displayReadout) },
-        )
     }
 }
 
@@ -5519,152 +5229,6 @@ private fun DayActivityRow(
     }
 }
 
-@Composable
-private fun TodaySourcesSection(
-    footer: TodayFooterState,
-    strapBatteryPct: Int? = null,
-    strapBatteryEstimate: String? = null,
-    // S5: collapse to a single "Synced from: ..." summary line by default; tapping expands the full
-    // per-source rows + strap battery inline. Nothing is removed, only folded behind a tap.
-    expanded: Boolean = true,
-    onToggle: () -> Unit = {},
-) {
-    val whoopPresent = (footer.whoopDays ?: 0) > 0 || strapBatteryPct != null
-    val applePresent = (footer.appleDays ?: 0) > 0 || (footer.appleWorkouts ?: 0) > 0
-    val hcPresent = (footer.hcDays ?: 0) > 0 || (footer.hcWorkouts ?: 0) > 0
-    if (!expanded) {
-        // Collapsed: one tappable "Synced from: ..." line. Each source is named for what it is —
-        // Health Connect must NOT fold under "Apple Watch" (issue #176: Health-Connect-only users
-        // saw "Synced from: Apple Watch"); the expanded card lists every source by name too.
-        val collapsedInteraction = remember { MutableInteractionSource() }
-        NoopCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .liquidPress(collapsedInteraction)
-                .clickable(
-                    interactionSource = collapsedInteraction,
-                    indication = null,
-                    onClickLabel = uiString(R.string.today_action_show_sources),
-                    onClick = onToggle,
-                ),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    syncedFromSummary(hasWhoop = whoopPresent, hasApple = applePresent, hasHealthConnect = hcPresent, hasXiaomi = false)
-                        .let { names ->
-                            if (names.isEmpty()) uiString(R.string.today_no_sources_yet)
-                            else uiString(R.string.today_synced_from, names.localizedSourceList())
-                        },
-                    style = NoopType.subhead,
-                    color = Palette.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = Palette.textTertiary,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-        }
-        return
-    }
-    NoopCard {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            // A header row to collapse it back, an obvious "less" cue on the expanded card.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClickLabel = uiString(R.string.today_action_hide_sources), onClick = onToggle),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(uiString(R.string.l10n_today_screen_synced_from_2aa7258b), style = NoopType.overline, color = Palette.textTertiary, modifier = Modifier.weight(1f))
-                Icon(
-                    Icons.Filled.KeyboardArrowUp,
-                    contentDescription = null,
-                    tint = Palette.textTertiary,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Palette.hairline))
-            SourceRow(
-                badge = uiString(R.string.today_source_whoop),
-                tint = Palette.accent,
-                // A live battery reading means the strap IS connected, even before the first banked
-                // night, don't contradict it with "Not connected" (#159).
-                present = whoopPresent,
-                detail = countDetail(footer.whoopDays, footer.whoopWorkouts),
-                batteryPct = strapBatteryPct,
-                batteryEstimate = strapBatteryEstimate,
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Palette.hairline),
-            )
-            SourceRow(
-                badge = uiString(R.string.today_source_apple_health),
-                tint = Palette.metricCyan,
-                present = applePresent,
-                detail = countDetail(footer.appleDays, footer.appleWorkouts),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Palette.hairline),
-            )
-            SourceRow(
-                badge = uiString(R.string.today_source_health_connect),
-                tint = Palette.metricPurple,
-                present = hcPresent,
-                detail = countDetail(footer.hcDays, footer.hcWorkouts),
-            )
-        }
-    }
-}
-
-@Composable
-private fun SourceRow(
-    badge: String,
-    tint: Color,
-    present: Boolean,
-    detail: String,
-    batteryPct: Int? = null,
-    batteryEstimate: String? = null,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        SourceBadge(badge, tint = if (present) tint else Palette.textTertiary)
-        // Compact strap-battery readout beside the source badge, same pill + tone bands as the
-        // Settings Strap section; absent entirely when there's no live reading (#159).
-        batteryPct?.let { pct ->
-            Spacer(Modifier.width(8.dp))
-            StatePill(title = uiString(R.string.l10n_today_screen_pct_ee63e247, pct), tone = batteryPillTone(pct), showsDot = false)
-            // The "~X left" runtime estimate sits beside the %, dimmer, only when we have a trusted one (#713).
-            batteryEstimate?.let { est ->
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = est,
-                    style = NoopType.captionNumber,
-                    color = Palette.textTertiary,
-                    maxLines = 1,
-                )
-            }
-        }
-        Spacer(Modifier.weight(1f))
-        Text(
-            text = if (present) detail else uiString(R.string.today_not_connected),
-            style = NoopType.captionNumber,
-            color = if (present) Palette.textSecondary else Palette.textTertiary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
 // MARK: - Readiness card (ported from TodayView.swift readinessSection)
 //
 // On-device training-readiness synthesis. Calls the analytics ReadinessEngine over the
@@ -5771,12 +5335,16 @@ private fun ReadinessSection(days: List<DailyMetric>, carriedDay: DailyMetric? =
     val readiness = remember(days, anchorKey) { ReadinessEngine.evaluate(days, today = anchorKey) }
     if (readiness.level == ReadinessEngine.Level.INSUFFICIENT) return
 
-    val overline = carriedDay?.let { carriedCaption(it.day).localized() }
-        ?: uiString(R.string.today_should_you_push)
-    SectionHeader(uiString(R.string.today_readiness_title), overline = overline)
+    // The driver rows above already show the vitals, so only the training signals are listed here.
+    val signals = readiness.signals.filter { it.key == "acwr" || it.key == "monotony" }
+    SectionHeader(
+        uiString(R.string.today_readiness_title),
+        overline = carriedDay?.let { carriedCaption(it.day).localized() },
+        info = uiString(R.string.today_training_read_explanation),
+    )
     NoopCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            // Headline row: level dot + headline, then the ACWR load read-out.
+            // Headline row: level dot + headline.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
@@ -5791,23 +5359,7 @@ private fun ReadinessSection(days: List<DailyMetric>, carriedDay: DailyMetric? =
                     color = Palette.textPrimary,
                     modifier = Modifier.weight(1f),
                 )
-                readiness.acwr?.let { acwr ->
-                    Text(
-                        uiString(R.string.today_load_ratio, String.format(Locale.getDefault(), "%.2f", acwr)),
-                        style = NoopType.captionNumber,
-                        color = Palette.textTertiary,
-                    )
-                }
             }
-
-            // #1405: mark this card as a DIFFERENT axis from the home Synthesis word (which bands the
-            // Charge %). Stated at the point the two get compared, so "Primed" here vs "Steady" there
-            // doesn't read as one value contradicting itself. Raw string, matching this card's copy.
-            Text(
-                uiString(R.string.today_training_read_explanation),
-                style = NoopType.footnote,
-                color = Palette.textTertiary,
-            )
 
             // Plain-English summary.
             Text(
@@ -5817,14 +5369,14 @@ private fun ReadinessSection(days: List<DailyMetric>, carriedDay: DailyMetric? =
             )
 
             // Per-signal rows: flag dot + fixed-width label + detail.
-            if (readiness.signals.isNotEmpty()) {
+            if (signals.isNotEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(1.dp)
                         .background(Palette.hairline),
                 )
-                readiness.signals.forEach { signal ->
+                signals.forEach { signal ->
                     Row(verticalAlignment = Alignment.Top) {
                         Box(
                             modifier = Modifier
@@ -5953,23 +5505,6 @@ private val workoutTimeFmt: DateTimeFormatter =
     // where 24-hour is, instead of forcing 24-hour on everyone.
     DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
         .withLocale(Locale.getDefault()).withZone(ZoneId.systemDefault())
-
-@Composable
-private fun countDetail(days: Int?, workouts: Int?): String {
-    if (days == null || workouts == null) return uiString(R.string.today_source_counting)
-    return uiString(
-        R.string.today_source_count_joiner,
-        uiPlural(R.plurals.today_source_days, days, grouped(days)),
-        uiPlural(R.plurals.today_source_workouts, workouts, grouped(workouts)),
-    )
-}
-
-/** Same bands as the Settings Strap battery pill, so the % reads the same colour everywhere (#159). */
-private fun batteryPillTone(pct: Int): StrandTone = when {
-    pct <= 15 -> StrandTone.Critical
-    pct <= 30 -> StrandTone.Warning
-    else -> StrandTone.Positive
-}
 
 private fun workoutDuration(row: WorkoutRow): String {
     val seconds = row.durationS ?: (row.endTs - row.startTs).coerceAtLeast(0L).toDouble()

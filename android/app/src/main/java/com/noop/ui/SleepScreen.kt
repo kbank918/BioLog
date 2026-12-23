@@ -608,7 +608,7 @@ fun SleepScreen(
 
     LazyScreenScaffold(
         title = uiString(R.string.l10n_sleep_screen_sleep_3cac34e6),
-        subtitle = uiString(R.string.sleep_screen_subtitle),
+        subtitle = nightLabel.takeIf { night != null },
         listState = sleepListState,   // #sleep-layout: the hold-to-drag frame loop drives this list state
         // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the static time-of-day liquid sky
         // settles into the theme canvas behind the header + hero, bled full-width up behind the status bar
@@ -724,27 +724,10 @@ fun SleepScreen(
                             else tilesModel?.performance?.latest,
                     asleepMin = model?.stages?.asleep,
                     source = restHeroSource(imported, night?.dayKey ?: days.lastOrNull()?.day, activeIsOura),
-                    overline = nightLabel,
+                    onOpen = { detailMetricKey = "performance" },
                 )
             }
             item { SleepAlarmsEntry(onOpenAlarms) }
-            // #sleep-layout: a compact "Arrange" affordance (the same Tune entry Today uses) opens the
-            // reorder / show-hide sheet. Pinned just above the arrangeable cards.
-            item {
-                Row(Modifier.fillMaxWidth().padding(top = Metrics.selectorTopUp)) {
-                    Spacer(Modifier.weight(1f))
-                    TextButton(
-                        onClick = { showSleepArrange = true },
-                        colors = ButtonDefaults.textButtonColors(contentColor = Palette.textTertiary),
-                    ) {
-                        Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.sleep_customize_title), modifier = Modifier.size(Metrics.iconSmall))
-                        Spacer(Modifier.width(Metrics.space4))
-                        // Concise verb on the affordance (the full "Customize Sleep" title is the icon's a11y
-                        // label + the sheet header); reuses Today's generic "Customize" action string.
-                        Text(stringResource(R.string.today_customize_action), style = NoopType.footnote)
-                    }
-                }
-            }
             // Analytical cards render in the user's saved order (SleepLayoutPrefs), minus the hidden set.
             // Reordered via the Arrange sheet OR by long-press hold-to-drag on the card (#sleep-layout,
             // mirrors Today); each card's data guards (tilesModel/model) are preserved. Each section is ONE
@@ -1000,6 +983,22 @@ fun SleepScreen(
                 }
               }
             }
+            // #sleep-layout: a compact "Arrange" affordance (the same Tune entry Today uses) opens the
+            // reorder / show-hide sheet. Under the cards it arranges, so it never sits between the score and the night.
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    TextButton(
+                        onClick = { showSleepArrange = true },
+                        colors = ButtonDefaults.textButtonColors(contentColor = Palette.textTertiary),
+                    ) {
+                        Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.sleep_customize_title), modifier = Modifier.size(Metrics.iconSmall))
+                        Spacer(Modifier.width(Metrics.space4))
+                        // Concise verb on the affordance (the full "Customize Sleep" title is the icon's a11y
+                        // label + the sheet header); reuses Today's generic "Customize" action string.
+                        Text(stringResource(R.string.today_customize_action), style = NoopType.footnote)
+                    }
+                }
+            }
         }
     }
 }
@@ -1238,57 +1237,55 @@ private val LIQUID_HERO_RADIUS: Dp = 26.dp
 // figures, fraction math and Rest tint are UNCHANGED from the BevelGauge this replaced — presentation-only.
 
 @Composable
-private fun RestHero(score: Double?, asleepMin: Double?, source: String, overline: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader("Sleep performance", overline = overline, trailing = "Sleep")
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                // The liquid hero CARD: a translucent near-black that floats over the day-of-sky so the
-                // vessel + white count-up number stay crisp. Rounded 26 corner + a faint white hairline give
-                // the frosted-glass edge of the liquid Today heroCard (fill rgba(13,14,20,.80), stroke
-                // white@0.11). Replaces the per-hero night atmosphere (the sky now lives at screen level).
-                .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-                .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-                .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS)),
+private fun RestHero(score: Double?, asleepMin: Double?, source: String, onOpen: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            // The liquid hero CARD: a translucent near-black that floats over the day-of-sky so the
+            // vessel + white count-up number stay crisp. Rounded 26 corner + a faint white hairline give
+            // the frosted-glass edge of the liquid Today heroCard (fill rgba(13,14,20,.80), stroke
+            // white@0.11). Replaces the per-hero night atmosphere (the sky now lives at screen level).
+            .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
+            .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
+            .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
+            .clickable(onClickLabel = uiString(R.string.l10n_sleep_screen_sleep_3cac34e6), onClick = onOpen),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(Metrics.space24),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Metrics.space14),
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(Metrics.space24),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Metrics.space14),
-            ) {
-                if (score != null) {
-                    // The sleep-performance score as a liquid VESSEL, filled to score/100 in the Rest colour
-                    // (the SAME recovery-colour scale the BevelGauge tipColor used), with the number counting
-                    // up over it. The vessel runs live (slosh + tilt) since a real value is loaded. Mirrors
-                    // the Today HeroScoreVessel.
-                    SleepHeroVessel(
-                        fraction = (score / 100.0).coerceIn(0.0, 1.0),
-                        value = score,
-                        tint = sleepVerdict(score).fill,
-                        diameter = 184.dp,
+            if (score != null) {
+                // The sleep-performance score as a liquid VESSEL, filled to score/100 in the Rest colour
+                // (the SAME recovery-colour scale the BevelGauge tipColor used), with the number counting
+                // up over it. The vessel runs live (slosh + tilt) since a real value is loaded. Mirrors
+                // the Today HeroScoreVessel.
+                SleepHeroVessel(
+                    fraction = (score / 100.0).coerceIn(0.0, 1.0),
+                    value = score,
+                    tint = sleepVerdict(score).fill,
+                    diameter = 184.dp,
+                )
+                Text(sleepScoreWord(score), style = NoopType.subhead, color = Palette.textSecondary)
+            } else {
+                // No 0–100 score for the night — lead with hours slept as a big rounded headline
+                // whose minutes tick up on appear (the same count-up the scored hero rolls). Mirrors the
+                // macOS SleepView.restHero CountUpText fallback.
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Metrics.space4),
+                    modifier = Modifier.padding(vertical = Metrics.space16),
+                ) {
+                    CountUpText(
+                        value = asleepMin ?: 0.0,
+                        format = { durationText(it) },
+                        style = NoopType.number(46f),
+                        color = Palette.restBright,
                     )
-                    Text(sleepScoreWord(score), style = NoopType.subhead, color = Palette.textSecondary)
-                } else {
-                    // No 0–100 score for the night — lead with hours slept as a big rounded headline
-                    // whose minutes tick up on appear (the same count-up the scored hero rolls). Mirrors the
-                    // macOS SleepView.restHero CountUpText fallback.
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Metrics.space4),
-                        modifier = Modifier.padding(vertical = Metrics.space16),
-                    ) {
-                        CountUpText(
-                            value = asleepMin ?: 0.0,
-                            format = { durationText(it) },
-                            style = NoopType.number(46f),
-                            color = Palette.restBright,
-                        )
-                        Text(uiString(R.string.l10n_sleep_screen_asleep_last_night_b969b068), style = NoopType.subhead, color = Palette.textSecondary)
-                    }
+                    Text(uiString(R.string.l10n_sleep_screen_asleep_last_night_b969b068), style = NoopType.subhead, color = Palette.textSecondary)
                 }
-                ScoreSourceBadge(text = source, tint = Palette.restColor)
             }
+            ScoreSourceBadge(text = source, tint = Palette.restColor)
         }
     }
 }
@@ -1379,14 +1376,6 @@ private fun Hero(
         NightNavHeader(nightOffset, nightLabel, lastIndex, clock, onNavigate, session,
             heroGroup = heroGroup, onUpdateTimes = onUpdateTimes, onDeleteSession = onDeleteSession,
             onAddNap = onAddNap, onPickNightDate = onPickNightDate)
-        // The night's clock window — when you fell asleep and when you woke — as its own clearly
-        // labelled row. These were only ever in the nav-header's trailing caption, which truncates
-        // between the two chevrons on a phone, so in practice the two times people look for first
-        // were effectively hidden. Shown for every night that has a session (including the stage-less
-        // stub, where it's the only thing the hero can say). Mirrors iOS SleepView.sleepWindowRow.
-        // #345: the row shows the WHOLE night's window — on a split night the session (edit anchor)
-        // ends mid-night and its endTs contradicted the header pill two lines above.
-        session?.let { SleepWindowRow(windowOnsetTs ?: it.effectiveStartTs, windowWakeTs ?: it.endTs) }
         if (display == null) {
             // Honest fallback: this night recorded no usable stage data — never silently
             // substitute another night's hypnogram. (#160)
@@ -1408,11 +1397,9 @@ private fun Hero(
                 ?: session?.let { (it.endTs - it.effectiveStartTs) / 60.0 }
                 ?: s.total
             // An Oura night's stages are the ring's RAW on-device SleepNet classification (decoded off the
-            // 0x49 phase stream), NOT a NOOP approximation — so it gets its own honest caption instead of the
-            // "approx. stages (on-device)" one that describes NOOP's own sparse-motion staging.
-            val stageCaption = if (activeIsOura) " · raw on-device stages" else " · approx. stages (on-device)"
-            val subtitle = "${durationText(inBedMin)} in bed · ${display.efficiencyText} efficiency" +
-                (if (display.realSegments != null) stageCaption else "")
+            // 0x49 phase stream), not this app's own staging, so the caption says so.
+            val subtitle = "${durationText(inBedMin)} in bed" +
+                (if (activeIsOura && display.realSegments != null) " · raw on-device stages" else "")
             // iOS #988 port: true per-epoch segments (≥ 2 — a single run has no transitions to lay
             // out) get the per-stage timeline rows; the rows ARE the legend, so no footer. Anything
             // else keeps the honest proportional strip + StageBreakdownRows footer.
@@ -1548,8 +1535,8 @@ private fun Hero(
         if (nightHr.size >= 2 && !heartRateDrawn) SleepHeartRateCard(nightHr)
         // Naps card (#508/#518): the day's blocks OTHER than the main night, each editable / deletable
         // with the SAME mechanism main sleep uses, plus a Main / Nap(s) / Total split so what drives the
-        // day's Rest total is explainable. Mirrors iOS SleepView.napSection.
-        if (session != null) {
+        // day's Rest total is explainable. Nothing to list, no card. Mirrors iOS SleepView.napSection.
+        if (session != null && napBlocks.isNotEmpty()) {
             // Main = the WHOLE main-night's summed DECODED stage minutes (awake+light+deep+rem), NOT the
             // winning fragment's window — a biphasic/bridged night has sibling fragments that are part of
             // the main sleep, not naps, and the old single-block window undercounted the Main / Total
@@ -1578,7 +1565,7 @@ private fun Hero(
  * Naps card (#508/#518): the day's MAIN sleep is the hero above; this lists every OTHER block of the
  * day (afternoon naps, split-sleep) as its own editable / deletable row, and — once the day has at
  * least one nap — a Main / Nap(s) / Total split so the time driving the day's Rest total is explicit.
- * A single-night day shows just the "No naps" line, reading exactly as before. Reuses the main-sleep
+ * A day without naps draws no card. Reuses the main-sleep
  * edit/delete callbacks (they key off each row's immutable (deviceId, startTs)). Mirrors iOS
  * SleepView.napSection.
  */
@@ -1601,28 +1588,17 @@ private fun NapsCard(
     val napMin = naps.sumOf { (it.endTs - it.effectiveStartTs) / 60.0 }
     NoopCard(padding = Metrics.space14, tint = Palette.restColor) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
-            Text(uiString(R.string.l10n_sleep_screen_daytime_sleep_871c03ca), style = NoopType.overline, color = Palette.textTertiary)
             Text(uiString(R.string.l10n_sleep_screen_naps_2f83e350), style = NoopType.subhead, color = Palette.textPrimary)
-            if (naps.isNotEmpty()) {
-                // Main / Nap(s) / Total split — only meaningful once a nap exists. Total = main + naps.
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    NapSummaryCell("Main sleep", durationText(mainMin), Modifier.weight(1f))
-                    NapSummaryCell("Nap(s)", durationText(napMin), Modifier.weight(1f))
-                    NapSummaryCell("Total", durationText(mainMin + napMin), Modifier.weight(1f))
-                }
+            // Main / Nap(s) / Total split. Total = main + naps.
+            Row(modifier = Modifier.fillMaxWidth()) {
+                NapSummaryCell("Main sleep", durationText(mainMin), Modifier.weight(1f))
+                NapSummaryCell("Nap(s)", durationText(napMin), Modifier.weight(1f))
+                NapSummaryCell("Total", durationText(mainMin + napMin), Modifier.weight(1f))
             }
-            if (naps.isEmpty()) {
-                Text(
-                    uiString(R.string.l10n_sleep_screen_no_naps_recorded_for_this_day_b17c148f),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
-            } else {
-                naps.forEachIndexed { i, nap ->
-                    NapRow(nap, onEditNapTimes, onDeleteNap)
-                    if (i < naps.lastIndex) {
-                        Box(Modifier.fillMaxWidth().height(Metrics.divider).background(Palette.hairline))
-                    }
+            naps.forEachIndexed { i, nap ->
+                NapRow(nap, onEditNapTimes, onDeleteNap)
+                if (i < naps.lastIndex) {
+                    Box(Modifier.fillMaxWidth().height(Metrics.divider).background(Palette.hairline))
                 }
             }
             // Provenance (C4) + the "why this is your main sleep" explainer (C1). The badge names the REAL
@@ -2067,8 +2043,7 @@ private const val STAGE_ROW_SMOOTH_SEC = 90.0
  * iOS #988 port — the WHOOP-style per-stage timeline stack that replaces the flat hypnogram strip
  * for real-stage nights. Four tappable rows in chart-depth order (AWAKE · REM · LIGHT · DEEP), each a
  * hatched full-night track with solid segments on the shared onset→wake axis; MotionStrip and the
- * clock-label axis sit under the rows on the SAME timeline; a fixed-height insight slot closes the
- * stack. The night's heart rate [hr] sits above the rows, and a slide anywhere on the stack marks one
+ * clock-label axis sit under the rows on the SAME timeline. The night's heart rate [hr] sits above the rows, and a slide anywhere on the stack marks one
  * moment in all of them and reads its time, stage and heart rate. The rows ARE the legend — no dot row, no footer. Mirrors SleepView.stageTimeline.
  */
 @Composable
@@ -2151,7 +2126,6 @@ internal fun StageTimeline(
                 ClockLabelRow(onsetTs, wakeTs)
             }
         }
-        StageInsight(selectedStage, s, slidable)
     }
 }
 
@@ -2339,33 +2313,6 @@ private fun StageRowTrack(spans: List<Pair<Float, Float>>, color: Color, scrub: 
         scrubLine(scrub())
     }
 }
-
-/**
- * Fixed-height per-stage insight slot under the axis: with a stage selected, that stage tonight;
- * otherwise the quiet "tap a row" hint. Fixed height so selection never reflows the card. The
- * 30-day typical-range compare is a follow-up — no such repo call exists on Android yet (design
- * §Real-stage nights item 6).
- */
-@Composable
-private fun StageInsight(selectedStage: String?, s: Stages, slidable: Boolean) {
-    val text = when (selectedStage) {
-        "Awake" -> stageInsightLine("Awake", s.awake, stageSharePercent("Awake", s))
-        "Light" -> stageInsightLine("Light", s.light, stageSharePercent("Light", s))
-        "Deep" -> stageInsightLine("Deep", s.deep, stageSharePercent("Deep", s))
-        "REM" -> stageInsightLine("REM", s.rem, stageSharePercent("REM", s))
-        else -> if (slidable) "Slide across the night to read any time. Tap a stage to highlight it."
-        else "Tap a stage to highlight it across the night."
-    }
-    Box(
-        modifier = Modifier.fillMaxWidth().height(Metrics.stageInsightHeight),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Text(text, style = NoopType.footnote, color = Palette.textTertiary, maxLines = 2)
-    }
-}
-
-private fun stageInsightLine(label: String, minutes: Double, percent: Int): String =
-    "$label tonight: ${durationText(minutes)} — $percent% of the night."
 
 /**
  * The night's four stages as whole percentages that sum to exactly 100 (largest-remainder), keyed by

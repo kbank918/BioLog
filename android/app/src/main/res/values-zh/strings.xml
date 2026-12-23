@@ -68,7 +68,6 @@
     <string name="today_customize_move_down">下移%1$s</string>
     <string name="today_customize_hide">隐藏%1$s</string>
     <string name="today_customize_show">显示%1$s</string>
-    <string name="trends_subtitle">你的分数和身体读数在几天、几周和几个月里的变化。</string>
     <string name="trends_trend">趋势</string>
     <string name="trends_trend_a11y">趋势：%1$s</string>
     <plurals name="trends_n_days">
@@ -84,16 +83,8 @@
     <string name="trends_last_week">上周</string>
     <string name="trends_previous_week">上一周</string>
     <string name="trends_next_week">下一周</string>
-    <string name="trends_daily_signals">每日体征</string>
-    <string name="trends_week_in_review">本周回顾</string>
     <string name="trends_calendar">日历热力图</string>
     <string name="trends_avg">平均</string>
-    <string name="trends_peak">峰值</string>
-    <string name="trends_low">最低</string>
-    <string name="trends_days">天</string>
-    <string name="trends_mean">平均</string>
-    <string name="trends_min">最小</string>
-    <string name="trends_max">最大</string>
     <string name="trends_not_enough_data">该时间段数据不足。</string>
     <string name="trends_empty_title">趋势图需要历史数据</string>
     <string name="trends_empty_body">趋势图需要历史数据才能生成。在“数据源”中导入您的 WHOOP 导出数据，即可瞬间解锁以周、月、年为单位的宏观视图。</string>
@@ -436,16 +427,12 @@
     <string name="l10n_health_screen_a_wellness_estimate_from_your_habits_d00f36de">这是根据您生活习惯推演的健康评估值，并非临床意义上的生物学年龄。</string>
     <string name="l10n_health_screen_as_of_latest_first_726f20bb">数据截至 %1$s</string>
     <string name="l10n_health_screen_as_of_one_first_2b409612">数据截至 %1$s</string>
-    <string name="l10n_health_screen_baselines_learned_on_device_over_14_c107f375">这是设备在过去 14 天内学习总结出的健康基线。柱状图反映了每一项体征在个人标准中的位置... typical adult range (approximate, not medical advice).</string>
     <string name="l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4">生理周期、生物钟以及疾病预警等指标，均是设备根据您的生理数据在本地估算得出的。 your own nightly temperature, heart rate and HRV: observations about your own numbers, never a diagnosis. They never leave this phone.</string>
     <string name="l10n_health_screen_detail_format_latest_second_detail_unit_9664278b">%1$s %2$s</string>
     <string name="l10n_health_screen_detail_format_one_second_detail_unit_6fde90d3">%1$s %2$s</string>
-    <string name="l10n_health_screen_heart_rate_dde6e8f7">心率</string>
     <string name="l10n_health_screen_helping_most_best_label_edee8773">最有利因素：%1$s</string>
     <string name="l10n_health_screen_history_synced_8339779d">历史数据已同步</string>
     <string name="l10n_health_screen_holding_you_back_worst_label_863a1809">最大阻碍因素：%1$s</string>
-    <string name="l10n_health_screen_how_accurate_is_this_dae653a8">这有多准确？</string>
-    <string name="l10n_health_screen_how_accurate_is_this_fitness_age_935c9a6d">这个体能年龄有多准？</string>
     <string name="l10n_health_screen_item_label_item_detail_5985e927">%1$s: %2$s</string>
     <string name="l10n_health_screen_lab_book_f966c140">实验室</string>
     <string name="l10n_health_screen_loading_33ce4174">加载中…</string>
@@ -454,12 +441,8 @@
     <string name="l10n_health_screen_not_enough_history_in_this_range_2da72f80">该时间范围内历史数据不足</string>
     <string name="l10n_health_screen_not_enough_history_yet_0e2f93b6">历史数据不足</string>
     <string name="l10n_health_screen_one_reading_so_far_your_trend_eaad57f2">目前只有一条读数 — 当数据积累到一定程度时，您的趋势图将在此处按秒实时渲染。 reading lands.</string>
-    <string name="l10n_health_screen_out_of_100_da0953a8">/ 100</string>
-    <string name="l10n_health_screen_respiratory_1cd8c175">呼吸</string>
     <string name="l10n_health_screen_resting_hr_26677094">静息心率</string>
-    <string name="l10n_health_screen_sleep_3cac34e6">睡眠</string>
     <string name="l10n_health_screen_title_subtitle_8d9004e8">%1$s · %2$s</string>
-    <string name="l10n_health_screen_vo_max_vo2max_roundtoint_c32a04b3">最大摄氧量 (VO₂max) %1$s</string>
     <string name="l10n_how_noop_works_screen_close_bbfa773e">关闭</string>
     <string name="l10n_how_noop_works_screen_got_it_5b8027fa">明白了</string>
     <string name="l10n_how_noop_works_screen_how_noop_works_3396b27a">BioLog 是如何运作的</string>
@@ -747,7 +730,6 @@
     <string name="l10n_skin_temp_cards_screen_turn_on_cycle_awareness_7c2d328f">开启生理周期推断</string>
     <string name="l10n_sleep_screen_about_this_nap_e2719b9b">关于本次小睡</string>
     <string name="l10n_sleep_screen_about_your_main_sleep_1da8a640">关于您的主睡眠</string>
-    <string name="l10n_sleep_screen_as_of_latest_first_726f20bb">数据截至 %1$s</string>
     <string name="l10n_sleep_screen_asleep_b9692bbe">入睡时间</string>
     <string name="l10n_sleep_screen_asleep_duration_3638413f">睡眠时长</string>
     <string name="l10n_sleep_screen_asleep_last_night_b969b068">昨晚的睡眠情况</string>
@@ -755,7 +737,6 @@
     <string name="l10n_sleep_screen_consistency_0ea7b95e">规律性</string>
     <string name="l10n_sleep_screen_consistencypct_roundtoint_b23a9d40">%1$s%%</string>
     <string name="l10n_sleep_screen_delete_this_nap_1adf0a3f">删除这条小睡记录</string>
-    <string name="l10n_sleep_screen_fell_asleep_at_asleep_woke_at_80465b2d">%1$s 入睡，%2$s 醒来</string>
     <string name="l10n_sleep_screen_going_to_sleep_9c6c63fd">准备入睡</string>
     <string name="l10n_sleep_screen_hours_asleep_06f68993">睡眠时长</string>
     <string name="l10n_sleep_screen_hours_vs_needed_500a0aca">实际睡了 vs 需要睡多久</string>
@@ -800,7 +781,6 @@
     <string name="l10n_sleep_screen_why_this_is_logged_as_a_83ed7c06">为何这被记录为小睡</string>
     <string name="l10n_sleep_screen_why_this_is_your_main_sleep_71efd756">为何这是您的主睡眠</string>
     <string name="l10n_sleep_screen_why_this_sleep_ab42b016">为何选中这段睡眠？</string>
-    <string name="l10n_sleep_screen_woke_cfbb59a8">醒来时间</string>
     <string name="l10n_smart_alarm_screen_a_backup_alarm_is_set_for_cf8b94fb">备用闹钟已定于 %1$s。即使蓝牙断开、手环未佩戴或 BioLog 被杀后台，该闹钟依然会准时响起。</string>
     <string name="l10n_smart_alarm_screen_alarms_131dd3d6">智能闹钟</string>
     <string name="l10n_smart_alarm_screen_buzz_strapname_813772f4">震动提醒 %1$s</string>
@@ -904,8 +884,6 @@
     <string name="l10n_today_screen_driver_label_driver_valuetext_driver_baselinetext_067bc963">%1$s, 当前 %2$s, 基线 %3$s,</string>
     <string name="l10n_today_screen_hold_a_section_and_drag_it_1d6e2441">长按列表项并拖动即可调整顺序 — 在这里操作，或者直接在“今日”首页长按拖动也可。</string>
     <string name="l10n_today_screen_how_charge_is_calculated_142d5e8e">充能(Charge)是如何计算的？</string>
-    <string name="l10n_today_screen_how_charge_is_calculated_the_method_3ea7548b">“充能”计算原理。为您揭晓分数背后的科学机制。</string>
-    <string name="l10n_today_screen_label_readout_3f166607">%1$s %2$s</string>
     <string name="l10n_today_screen_label_value_b781d590">%1$s %2$s</string>
     <string name="l10n_today_screen_move_item_card_title_down_abd8549a">下移 %1$s</string>
     <string name="l10n_today_screen_move_item_card_title_up_61a1b306">上移 %1$s</string>
@@ -921,7 +899,6 @@
     <string name="l10n_today_screen_show_item_card_title_7844540d">显示 %1$s</string>
     <string name="l10n_today_screen_signed_pts_5ea85678">%1$s 分</string>
     <string name="l10n_today_screen_state_title_state_detail_f5380609">%1$s · %2$s</string>
-    <string name="l10n_today_screen_the_method_behind_the_score_not_5bc68508">这是分数背后的计算方法，而不是您今天的具体数值。</string>
     <string name="l10n_today_screen_title_beta_detail_6b39ae21">%1$s (测试版) · %2$s</string>
     <string name="l10n_today_screen_what_shaped_your_charge_9f53a2b3">什么影响了你的充能</string>
     <string name="l10n_today_screen_wordmark_dx_d428284f">wordmark-dx</string>
@@ -1327,7 +1304,6 @@
     <string name="l10n_health_screen_fitness_age_12383b4a">体能年龄</string>
     <string name="l10n_health_screen_heart_rate_variability_20f0069e">心率变异性(HRV)</string>
     <string name="l10n_health_screen_it_compares_your_resting_heart_rate_e83e00f5">它会将您的静息心率和近期活动水平与同龄人进行对比。 Wear your strap for a full week and it appears here.</string>
-    <string name="l10n_health_screen_label_readout_3f166607">%1$s %2$s</string>
     <string name="l10n_health_screen_raw_spo_ccfe80c1">原始 SpO₂ (血氧)</string>
     <string name="l10n_health_screen_recovery_ea924f72">恢复分数</string>
     <string name="l10n_health_screen_refresh_fitness_age_now_85fc516f">立即刷新体能年龄</string>
@@ -1545,7 +1521,6 @@
     <string name="l10n_sleep_screen_adjust_sleep_times_1e325561">调整睡眠时间</string>
     <string name="l10n_sleep_screen_cancel_77dfd213">取消</string>
     <string name="l10n_sleep_screen_save_efc007a3">保存</string>
-    <string name="l10n_sleep_screen_daytime_sleep_871c03ca">日间小睡</string>
     <string name="l10n_sleep_screen_delete_f6fdbe48">删除</string>
     <string name="l10n_sleep_screen_delete_this_sleep_session_6932e931">删除这条睡眠记录</string>
     <string name="l10n_sleep_screen_delete_this_sleep_session_c347b909">要删除这条睡眠记录吗？</string>
@@ -1564,7 +1539,6 @@
     <string name="l10n_sleep_screen_naps_2f83e350">小睡</string>
     <string name="l10n_sleep_screen_next_night_7deeb06b">下一晚</string>
     <string name="l10n_sleep_screen_no_earlier_night_stored_yet_earlier_ab637d4c">暂无更早的夜间数据。历史夜晚的数据会在清晨同步过来。</string>
-    <string name="l10n_sleep_screen_no_naps_recorded_for_this_day_b17c148f">这天没有记录到小睡。</string>
     <string name="l10n_sleep_screen_no_stage_breakdown_for_this_night_b74bf9c3">该晚缺少睡眠分期数据。</string>
     <string name="l10n_sleep_screen_no_stage_data_recorded_for_this_93a86806">该晚未记录到任何睡眠分期数据。</string>
     <string name="l10n_sleep_screen_open_journal_4bf0daee">打开日记</string>
@@ -1593,7 +1567,6 @@
     <string name="l10n_test_centre_screen_bug_report_5a7ee5ac">Bug 报告</string>
     <string name="l10n_today_screen_arrange_cfdd099c">整理</string>
     <string name="l10n_today_screen_arrange_today_sections_9675862b">自定义“今日”面板排版</string>
-    <string name="l10n_today_screen_baselines_learned_on_device_over_14_359f6812">本地学习超过 14 天生成的个人基准线。条形图是一个相对粗略的范围参考... signal against a typical adult range, not medical advice.</string>
     <string name="l10n_today_screen_breaths_per_minute_2b197c54">次呼吸/分钟</string>
     <string name="l10n_today_screen_daytitle_humandate_tap_to_pick_a_7e12ce96">%1$s, %2$s。点击选择日期，左右滑动切换前/后一天。</string>
     <string name="l10n_today_screen_detailed_tiles_0801721b">详情数据面板</string>
@@ -1609,7 +1582,6 @@
     <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">还没有心肺负荷。心率高于静息范围后，负荷就会累积：轻松散步增加一点，高强度训练增加很多。</string>
     <string name="l10n_today_screen_pct_ee63e247">%1$s%%</string>
     <string name="l10n_today_screen_profile_and_settings_9b3d12f2">个人资料与设置</string>
-    <string name="l10n_today_screen_recovery_ea924f72">恢复分数</string>
     <string name="l10n_today_screen_sync_chip_now_c9bc849a">刚刚</string>
     <string name="l10n_today_screen_sync_chip_live_98aadb37">实时</string>
     <string name="l10n_today_screen_sync_chip_syncing_desc_92daf60c">正在同步腕带历史记录，%1$s</string>
@@ -1623,14 +1595,10 @@
     <string name="l10n_today_screen_sync_chip_synced_desc_4d255944">手环历史记录已在 %1$s 前同步</string>
     <string name="l10n_today_screen_sync_chip_experimental_desc_3de06a70">已连接；此手环的历史同步功能为实验性功能。</string>
     <string name="l10n_today_screen_recovery_roundtoint_charge_92fbaa5e">%1$s%% 充能(Charge)</string>
-    <string name="l10n_today_screen_respiratory_1cd8c175">呼吸</string>
     <string name="l10n_today_screen_resting_heart_rate_348928d6">静息心率</string>
-    <string name="l10n_today_screen_resting_hr_26677094">静息心率</string>
     <string name="l10n_today_screen_show_item_metric_title_81803daf">显示 %1$s</string>
-    <string name="l10n_today_screen_sleep_3cac34e6">睡眠</string>
     <string name="l10n_today_screen_source_herosourcelabel_d3363687">来源: %1$s</string>
     <string name="l10n_today_screen_squarer_tiles_with_a_trend_graph_3c297dec">带有迷你趋势图表的方形卡片。</string>
-    <string name="l10n_today_screen_synced_from_2aa7258b">同步自</string>
     <string name="l10n_today_screen_synthesis_876bc749">今日总结</string>
     <string name="l10n_today_screen_unitformatter_effortdisplay_strain_effortscale_effort_53dbd951">%1$s 负荷(Effort)</string>
     <string name="l10n_today_screen_value_bpm_8f3a90c3">%1$s bpm</string>
@@ -1644,9 +1612,7 @@
     <string name="l10n_trends_explore_screen_resting_hr_26677094">静息心率</string>
     <string name="l10n_trends_explore_screen_sleep_3cac34e6">睡眠</string>
     <string name="l10n_trends_explore_screen_sleep_efficiency_b4b5c293">睡眠效率</string>
-    <string name="l10n_trends_report_a_clean_shareable_one_page_pdf_a3c4f889">生成一份简洁清爽且方便分享的一页纸 PDF 报告，包含您的恢复情况、睡眠、HRV 以及静息心率数据。 and strain over a date range. Built and saved on your phone - nothing leaves the device.</string>
     <string name="l10n_trends_report_export_pdf_3dd7d56a">导出 PDF</string>
-    <string name="l10n_trends_report_the_share_sheet_can_save_the_ecddbca7">通过分享面板，您可以将 PDF 保存到文件中，或直接发送给他人。</string>
     <string name="l10n_trends_report_trends_report_pdf_481e8a5f">趋势报告 (PDF)</string>
     <string name="l10n_weekly_digest_card_digest_dayswithdata_7_days_182e6a18">%1$s / 7 天</string>
     <string name="l10n_weekly_digest_card_digest_dayswithdata_of_7_days_had_8068f0ee">本周有 %1$s 天记录了数据</string>
@@ -1659,7 +1625,6 @@
     <string name="skin_temp_reason_summary">%1$s: %2$s</string>
     <string name="stress_score_accessibility">压力值 %1$s / 3，%2$s</string>
     <string name="stress_peak_summary">峰值 %1$s · %2$s</string>
-    <string name="today_load_ratio">心肺负荷量 %1$s</string>
     <string name="timeline_metric_heart_rate">心率</string>
     <string name="timeline_metric_rmssd">rMSSD (5分钟)</string>
     <string name="timeline_metric_spo2">血氧(SpO₂)</string>
@@ -2089,8 +2054,6 @@
     <string name="today_readiness_push">加大强度</string>
     <string name="today_readiness_maintain">保持</string>
     <string name="today_readiness_rest">休息</string>
-    <string name="today_no_sources_yet">暂无数据源</string>
-    <string name="today_synced_from">同步自：%1$s</string>
     <string name="today_calibration_restart_cause">已在 %1$s 重新校准后重启，无需再次点击。</string>
     <string name="today_how_score_named">%1$s 的计算方式</string>
     <string name="today_how_score_generic">此分数的计算方式</string>
@@ -2099,7 +2062,6 @@
     <string name="today_ring_battery_percent">戒指电量：%1$d%%</string>
     <string name="today_score_solid">可靠</string>
     <string name="today_charge_carried">充能 · %1$s</string>
-    <string name="today_recovery_carried">恢复 · %1$s</string>
     <string name="sleep_carried_metric_caption">携带 · %1$s</string>
     <string name="today_hr_empty_selected_day">当天没有心率数据。请返回到佩戴手环的日期。</string>
     <string name="today_hr_empty_window">过去 %1$s 内没有心率数据。请尝试更长的时间范围或选择“今天”。</string>
@@ -2108,7 +2070,6 @@
     <string name="today_hr_average_last_window">5 分钟平均值 | 过去 %1$s</string>
     <string name="today_hr_zoomed_hint">已放大 · 拖动平移</string>
     <string name="today_not_connected">未连接</string>
-    <string name="today_should_you_push">今天适合提高强度吗？</string>
     <string name="today_training_read_explanation">这是训练状态评估，与充能分数相互独立。</string>
     <string name="today_card_hrv">心率变异性</string>
     <string name="today_card_resting_hr">静息心率</string>
@@ -2162,14 +2123,10 @@
     <string name="today_action_collapse">收起</string>
     <string name="today_action_expand_full_read">展开完整解读</string>
     <string name="today_action_full_readiness">查看完整准备度</string>
-    <string name="today_action_hide_sources">隐藏数据源详情</string>
-    <string name="today_action_how_charge">了解能量的计算方式</string>
     <string name="today_action_reset_hr_zoom">重置心率缩放</string>
     <string name="today_action_see_what_shaped">查看影响 %1$s 的因素</string>
     <string name="today_action_open_detail">打开%1$s详情</string>
-    <string name="today_action_show_sources">查看 BioLog 同步的数据源</string>
     <string name="today_action_show_workout">查看锻炼详情</string>
-    <string name="today_contributors">影响因素</string>
     <string name="today_hr_beats_per_minute">每分钟心跳</string>
     <string name="today_no_data">暂无数据</string>
     <string name="today_readiness_evidence_load">7 天 %1$s / 28 天 %2$s</string>
@@ -2180,7 +2137,6 @@
     <string name="today_unit_ms">毫秒</string>
     <string name="today_unit_rpm">次呼吸/分</string>
     <string name="today_vs_your_baseline">与你的基线相比</string>
-    <string name="today_what_drove_charge">能量影响因素</string>
     <string name="today_what_shaped_it">影响因素</string>
     <string name="today_workouts_activity">活动</string>
     <string name="today_steps_headline_manual">手动校准</string>
@@ -2191,7 +2147,6 @@
     <string name="today_hr_min">最低</string>
     <string name="today_hr_avg">平均</string>
     <string name="today_hr_max">最高</string>
-    <string name="today_source_counting">正在统计…</string>
     <string name="today_source_counts">%1$s 天 · %2$s 次训练</string>
     <string name="today_day_with_date">今天 · %1$s</string>
     <string name="today_yesterday_with_date">昨天 · %1$s</string>
@@ -2225,7 +2180,6 @@
     <string name="today_greeting_afternoon">下午好</string>
     <string name="today_greeting_evening">晚上好</string>
     <string name="today_calibrating">校准中</string>
-    <string name="today_source_count_joiner">%1$s · %2$s</string>
     <plurals name="today_strap_hours_left">
         <item quantity="other">约剩 %1$d 小时</item>
     </plurals>
@@ -2237,12 +2191,6 @@
     </plurals>
     <plurals name="today_hr_a11y_workouts_marked">
         <item quantity="other">已标记 %1$d 次训练</item>
-    </plurals>
-    <plurals name="today_source_days">
-        <item quantity="other">%1$s 天</item>
-    </plurals>
-    <plurals name="today_source_workouts">
-        <item quantity="other">%1$s 次训练</item>
     </plurals>
     <string name="today_driver_hrv">心率变异性</string>
     <string name="today_driver_resting_hr">静息心率</string>
@@ -2559,7 +2507,6 @@
     <string name="hosted_card_stress_title">全天压力变化</string>
     <string name="widget_stress_description">以逐小时曲线显示今天的压力。</string>
     <string name="l10n_today_screen_see_the_charge_trend_9dcbcff7">查看充能趋势</string>
-    <string name="l10n_today_screen_every_day_s_score_over_time_a00ea7c7">每天的分数，随时间变化。</string>
     <string name="l10n_app_changelog_a_coach_that_keeps_the_thread_2ee52e0c">能接住话头的教练、主屏幕上的心率，以及不再过度断言的图表</string>
     <string name="charge_legacy_rr_gap_title">早期心跳无法评分</string>
     <string name="charge_legacy_rr_gap_detail">这一夜是在 BioLog 标记每次心跳来自哪条 WHOOP 5 传输通道之前记录的，因此其间隔混合了两种不同的单位，而且没有保存任何可以区分它们的信息。该夜仍保留在你的历史记录中，从现在起记录的夜晚会正常评分。</string>
@@ -2608,8 +2555,8 @@
     <string name="l10n_workouts_screen_hrr_last_90_days_516">最近 90 天</string>
     <string name="settings_streak_title">连续记录</string>
     <string name="trends_training_load">训练负荷</string>
-    <string name="trends_tl_legend_ctl">CTL · 体能</string>
-    <string name="trends_tl_legend_atl">ATL · 疲劳</string>
+    <string name="trends_tl_legend_ctl">体能</string>
+    <string name="trends_tl_legend_atl">疲劳</string>
     <string name="trends_tl_established">42 天体能与 7 天疲劳对比</string>
     <string name="trends_tl_building">正在建立：%1$d / %2$d 天</string>
     <string name="trends_tl_unavailable">长期负荷与急性负荷对比</string>
@@ -2684,7 +2631,6 @@
     <string name="compare_screen_subtitle">把两到四项读数放在同一张图上，看看它们是否同升同降。</string>
     <string name="insights_screen_subtitle">你记录的习惯（比如饮酒或吃得晚）是否伴随更好或更差的分数，以及哪些读数会一起变化。</string>
     <string name="live_screen_subtitle">你此刻的心率和其他读数、手环读取它们的准确程度，以及用于录制手环传来数据的控制。</string>
-    <string name="sleep_screen_subtitle">你每晚睡了多久、睡得怎么样。</string>
     <string name="workouts_screen_subtitle">你所有的训练都在这里，无论是手环记录的还是导入的。</string>
     <string name="intelligence_screen_subtitle">你每天的充能、负荷和恢复，由 BioLog 在本设备上自行计算。不会上传任何数据。</string>
     <string name="sleep_debt_from_whoop">来自 WHOOP</string>
@@ -2722,4 +2668,5 @@
     <string name="sleep_process_done_title">您睡了 %1$s</string>
     <string name="sleep_hr_range">最低 %1$d · 平均 %2$d · 最高 %3$d bpm</string>
     <string name="sleep_hr_hint">沿曲线滑动，查看夜间任意时刻。</string>
+    <string name="live_hr_trace">实时心率，最近 3 分钟</string>
 </resources>

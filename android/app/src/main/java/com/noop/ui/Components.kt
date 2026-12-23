@@ -254,22 +254,25 @@ fun SectionHeader(
     overline: String? = null,
     trailing: String? = null,
     modifier: Modifier = Modifier,
+    /** What the section means, behind an "i" beside the title. */
+    info: String? = null,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
     ) {
-        if (overline != null || trailing != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-            ) {
-                if (overline != null) Overline(overline, modifier = Modifier.weight(1f))
-                if (trailing != null) {
-                    Text(trailing, style = NoopType.footnote, color = Palette.textSecondary)
-                }
+        val trailingText: @Composable () -> Unit = {
+            if (trailing != null) Text(trailing, style = NoopType.footnote, color = Palette.textSecondary)
+        }
+        if (overline != null) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Overline(overline, modifier = Modifier.weight(1f))
+                trailingText()
             }
         }
-        Text(title, style = NoopType.title2, color = Palette.textPrimary)
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TitleWithInfo(title, info, modifier = Modifier.weight(1f), style = NoopType.title2)
+            if (overline == null) trailingText()
+        }
     }
 }
 
@@ -435,10 +438,11 @@ fun SourceBadge(text: String, tint: Color = Palette.accent, modifier: Modifier =
     }
 }
 
-/** Where a score came from. WHOOP is the normal source here, so only the exceptions get a badge. */
+/** Where a score came from. WHOOP history and this phone's own scoring are the normal sources, so only the
+ *  exceptions (Oura, Apple Health, a manual entry) get a badge. */
 @Composable
 fun ScoreSourceBadge(text: String, tint: Color, modifier: Modifier = Modifier) {
-    if (!text.equals("WHOOP", ignoreCase = true)) SourceBadge(text, tint, modifier)
+    if (text.lowercase() !in setOf("whoop", "on-device")) SourceBadge(text, tint, modifier)
 }
 
 // MARK: - TrendChip — a small tinted delta pill with a direction arrow.

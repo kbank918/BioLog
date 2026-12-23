@@ -173,7 +173,6 @@
     <!-- Trends / Explore / Deep Timeline (#448, completed by #453): these screens originally used
          hardcoded English throughout. Direct Compose copy and data-driven MetricSpec/TimelineMetric
          labels now live in resources; German wording follows the Apple catalogs where available. -->
-    <string name="trends_subtitle">How your scores and body readings have changed over days, weeks and months.</string>
     <string name="trends_trend">Trend</string>
     <string name="trends_trend_a11y">Trend: %1$s</string>
     <plurals name="trends_n_days">
@@ -190,16 +189,8 @@
     <string name="trends_last_week">Last week</string>
     <string name="trends_previous_week">Previous week</string>
     <string name="trends_next_week">Next week</string>
-    <string name="trends_daily_signals">Daily signals</string>
-    <string name="trends_week_in_review">Week in review</string>
     <string name="trends_calendar">Calendar</string>
     <string name="trends_avg">Avg</string>
-    <string name="trends_peak">Peak</string>
-    <string name="trends_low">Low</string>
-    <string name="trends_days">Days</string>
-    <string name="trends_mean">Mean</string>
-    <string name="trends_min">Min</string>
-    <string name="trends_max">Max</string>
     <string name="trends_not_enough_data">Not enough data for this window.</string>
     <string name="trends_empty_title">Trends need history to draw</string>
     <string name="trends_empty_body">Trends need history to draw. Import your WHOOP export in Data Sources to see weeks, months and years instantly.</string>
@@ -574,16 +565,12 @@
     <string name="l10n_health_screen_a_wellness_estimate_from_your_habits_d00f36de">A wellness estimate from your habits, not a clinical biological age.</string>
     <string name="l10n_health_screen_as_of_latest_first_726f20bb">as of %1$s</string>
     <string name="l10n_health_screen_as_of_one_first_2b409612">as of %1$s</string>
-    <string name="l10n_health_screen_baselines_learned_on_device_over_14_c107f375">Baselines learned on-device over 14 days. Bars read each signal against a typical adult range (approximate, not medical advice).</string>
     <string name="l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4">Cycle phase, body-clock and illness heads-up are approximations computed on your device from your own nightly temperature, heart rate and HRV: observations about your own numbers, never a diagnosis. They never leave this phone.</string>
     <string name="l10n_health_screen_detail_format_latest_second_detail_unit_9664278b">%1$s %2$s</string>
     <string name="l10n_health_screen_detail_format_one_second_detail_unit_6fde90d3">%1$s %2$s</string>
-    <string name="l10n_health_screen_heart_rate_dde6e8f7">Heart Rate</string>
     <string name="l10n_health_screen_helping_most_best_label_edee8773">Helping most: %1$s</string>
     <string name="l10n_health_screen_history_synced_8339779d">History synced</string>
     <string name="l10n_health_screen_holding_you_back_worst_label_863a1809">Holding you back: %1$s</string>
-    <string name="l10n_health_screen_how_accurate_is_this_dae653a8">How accurate is this?</string>
-    <string name="l10n_health_screen_how_accurate_is_this_fitness_age_935c9a6d">How accurate is this Fitness Age?</string>
     <string name="l10n_health_screen_item_label_item_detail_5985e927">%1$s: %2$s</string>
     <string name="l10n_health_screen_lab_book_f966c140">Lab Book</string>
     <string name="l10n_health_screen_loading_33ce4174">Loading…</string>
@@ -592,12 +579,8 @@
     <string name="l10n_health_screen_not_enough_history_in_this_range_2da72f80">Not enough history in this range</string>
     <string name="l10n_health_screen_not_enough_history_yet_0e2f93b6">Not enough history yet</string>
     <string name="l10n_health_screen_one_reading_so_far_your_trend_eaad57f2">One reading so far — your trend chart fills in here once a second reading lands.</string>
-    <string name="l10n_health_screen_out_of_100_da0953a8">out of 100</string>
-    <string name="l10n_health_screen_respiratory_1cd8c175">Respiratory</string>
     <string name="l10n_health_screen_resting_hr_26677094">Resting HR</string>
-    <string name="l10n_health_screen_sleep_3cac34e6">Sleep</string>
     <string name="l10n_health_screen_title_subtitle_8d9004e8">%1$s. %2$s</string>
-    <string name="l10n_health_screen_vo_max_vo2max_roundtoint_c32a04b3">VO₂max %1$s</string>
     <string name="l10n_how_noop_works_screen_close_bbfa773e">Close</string>
     <string name="l10n_how_noop_works_screen_got_it_5b8027fa">Got it</string>
     <string name="l10n_how_noop_works_screen_how_noop_works_3396b27a">How BioLog works</string>
@@ -891,7 +874,6 @@
     <string name="l10n_skin_temp_cards_screen_turn_on_cycle_awareness_7c2d328f">Turn on cycle awareness</string>
     <string name="l10n_sleep_screen_about_this_nap_e2719b9b">About this nap</string>
     <string name="l10n_sleep_screen_about_your_main_sleep_1da8a640">About your main sleep</string>
-    <string name="l10n_sleep_screen_as_of_latest_first_726f20bb">as of %1$s</string>
     <string name="l10n_sleep_screen_asleep_b9692bbe">Asleep</string>
     <string name="l10n_sleep_screen_asleep_duration_3638413f">Asleep duration</string>
     <string name="l10n_sleep_screen_asleep_last_night_b969b068">asleep last night</string>
@@ -899,7 +881,6 @@
     <string name="l10n_sleep_screen_consistency_0ea7b95e">Consistency</string>
     <string name="l10n_sleep_screen_consistencypct_roundtoint_b23a9d40">%1$s%%</string>
     <string name="l10n_sleep_screen_delete_this_nap_1adf0a3f">Delete this nap</string>
-    <string name="l10n_sleep_screen_fell_asleep_at_asleep_woke_at_80465b2d">Fell asleep at %1$s, woke at %2$s</string>
     <string name="l10n_sleep_screen_going_to_sleep_9c6c63fd">Going to sleep</string>
     <string name="l10n_sleep_screen_hours_asleep_06f68993">Hours asleep</string>
     <string name="l10n_sleep_screen_hours_vs_needed_500a0aca">Hours vs Needed</string>
@@ -944,7 +925,6 @@
     <string name="l10n_sleep_screen_why_this_is_logged_as_a_83ed7c06">Why this is logged as a nap</string>
     <string name="l10n_sleep_screen_why_this_is_your_main_sleep_71efd756">Why this is your main sleep</string>
     <string name="l10n_sleep_screen_why_this_sleep_ab42b016">Why this sleep?</string>
-    <string name="l10n_sleep_screen_woke_cfbb59a8">Woke</string>
     <string name="l10n_smart_alarm_screen_a_backup_alarm_is_set_for_cf8b94fb">A backup alarm is set for %1$s. It fires even if Bluetooth drops, the strap isn\'t worn, or BioLog is closed.</string>
     <string name="l10n_smart_alarm_screen_alarms_131dd3d6">Alarms</string>
     <string name="l10n_smart_alarm_screen_buzz_strapname_813772f4">Buzz %1$s</string>
@@ -1048,8 +1028,6 @@
     <string name="l10n_today_screen_driver_label_driver_valuetext_driver_baselinetext_067bc963">%1$s, %2$s, %3$s,</string>
     <string name="l10n_today_screen_hold_a_section_and_drag_it_1d6e2441">Hold a section and drag it to reorder — here, or directly on the Today cards.</string>
     <string name="l10n_today_screen_how_charge_is_calculated_142d5e8e">How Recovery is calculated</string>
-    <string name="l10n_today_screen_how_charge_is_calculated_the_method_3ea7548b">How Recovery is calculated. The method behind the score.</string>
-    <string name="l10n_today_screen_label_readout_3f166607">%1$s %2$s</string>
     <string name="l10n_today_screen_label_value_b781d590">%1$s %2$s</string>
     <string name="l10n_today_screen_move_item_card_title_down_abd8549a">Move %1$s down</string>
     <string name="l10n_today_screen_move_item_card_title_up_61a1b306">Move %1$s up</string>
@@ -1066,7 +1044,6 @@
     <string name="l10n_today_screen_show_item_card_title_7844540d">Show %1$s</string>
     <string name="l10n_today_screen_signed_pts_5ea85678">%1$s pts</string>
     <string name="l10n_today_screen_state_title_state_detail_f5380609">%1$s. %2$s</string>
-    <string name="l10n_today_screen_the_method_behind_the_score_not_5bc68508">The method behind the score, not today\'s values.</string>
     <string name="l10n_today_screen_title_beta_detail_6b39ae21">%1$s, beta. %2$s</string>
     <string name="l10n_today_screen_what_shaped_your_charge_9f53a2b3">What shaped your Recovery</string>
     <string name="l10n_today_screen_wordmark_dx_d428284f">wordmark-dx</string>
@@ -1483,7 +1460,6 @@
     <string name="l10n_health_screen_fitness_age_12383b4a">Fitness Age</string>
     <string name="l10n_health_screen_heart_rate_variability_20f0069e">Heart Rate Variability</string>
     <string name="l10n_health_screen_it_compares_your_resting_heart_rate_e83e00f5">It compares your resting heart rate and recent activity against people your age. Wear your strap for a full week and it appears here.</string>
-    <string name="l10n_health_screen_label_readout_3f166607">%1$s %2$s</string>
     <string name="l10n_health_screen_raw_spo_ccfe80c1">Raw SpO₂</string>
     <string name="l10n_health_screen_recovery_ea924f72">Recovery</string>
     <string name="l10n_health_screen_refresh_fitness_age_now_85fc516f">Refresh Fitness Age now</string>
@@ -1704,7 +1680,6 @@
     <string name="l10n_sleep_screen_adjust_sleep_times_1e325561">Adjust sleep times</string>
     <string name="l10n_sleep_screen_cancel_77dfd213">Cancel</string>
     <string name="l10n_sleep_screen_save_efc007a3">Save</string>
-    <string name="l10n_sleep_screen_daytime_sleep_871c03ca">DAYTIME SLEEP</string>
     <string name="l10n_sleep_screen_delete_f6fdbe48">Delete</string>
     <string name="l10n_sleep_screen_delete_this_sleep_session_6932e931">Delete this sleep session</string>
     <string name="l10n_sleep_screen_delete_this_sleep_session_c347b909">Delete this sleep session?</string>
@@ -1723,7 +1698,6 @@
     <string name="l10n_sleep_screen_naps_2f83e350">Naps</string>
     <string name="l10n_sleep_screen_next_night_7deeb06b">Next night</string>
     <string name="l10n_sleep_screen_no_earlier_night_stored_yet_earlier_ab637d4c">No earlier night stored yet. Earlier nights sync in the morning.</string>
-    <string name="l10n_sleep_screen_no_naps_recorded_for_this_day_b17c148f">No naps recorded for this day.</string>
     <string name="l10n_sleep_screen_no_stage_breakdown_for_this_night_b74bf9c3">No stage breakdown for this night.</string>
     <string name="l10n_sleep_screen_no_stage_data_recorded_for_this_93a86806">No stage data recorded for this night.</string>
     <string name="l10n_sleep_screen_open_journal_4bf0daee">Open Journal</string>
@@ -1752,7 +1726,6 @@
     <string name="l10n_test_centre_screen_bug_report_5a7ee5ac">Bug report</string>
     <string name="l10n_today_screen_arrange_cfdd099c">Arrange</string>
     <string name="l10n_today_screen_arrange_today_sections_9675862b">Arrange Today sections</string>
-    <string name="l10n_today_screen_baselines_learned_on_device_over_14_359f6812">Baselines learned on-device over 14 days. Bars are an approximate read of each signal against a typical adult range, not medical advice.</string>
     <string name="l10n_today_screen_breaths_per_minute_2b197c54">Breaths per minute</string>
     <string name="l10n_today_screen_daytitle_humandate_tap_to_pick_a_7e12ce96">%1$s, %2$s. Tap to pick a day, swipe to change day.</string>
     <string name="l10n_today_screen_detailed_tiles_0801721b">Detailed tiles</string>
@@ -1768,7 +1741,6 @@
     <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">No cardio load yet. Strain builds as your heart rate climbs above its resting range, so an easy walk adds a little and a hard workout adds a lot.</string>
     <string name="l10n_today_screen_pct_ee63e247">%1$s%%</string>
     <string name="l10n_today_screen_profile_and_settings_9b3d12f2">Profile and settings</string>
-    <string name="l10n_today_screen_recovery_ea924f72">Recovery</string>
     <string name="l10n_today_screen_sync_chip_now_c9bc849a">now</string>
     <string name="l10n_today_screen_sync_chip_live_98aadb37">live</string>
     <string name="l10n_today_screen_sync_chip_syncing_desc_92daf60c">Syncing strap history, %1$s</string>
@@ -1784,14 +1756,10 @@
     <string name="l10n_today_screen_sync_chip_synced_desc_4d255944">Strap history synced %1$s ago</string>
     <string name="l10n_today_screen_sync_chip_experimental_desc_3de06a70">Connected; strap history sync is experimental on this strap</string>
     <string name="l10n_today_screen_recovery_roundtoint_charge_92fbaa5e">%1$s%% Recovery</string>
-    <string name="l10n_today_screen_respiratory_1cd8c175">Respiratory</string>
     <string name="l10n_today_screen_resting_heart_rate_348928d6">Resting heart rate</string>
-    <string name="l10n_today_screen_resting_hr_26677094">Resting HR</string>
     <string name="l10n_today_screen_show_item_metric_title_81803daf">Show %1$s</string>
-    <string name="l10n_today_screen_sleep_3cac34e6">Sleep</string>
     <string name="l10n_today_screen_source_herosourcelabel_d3363687">Source: %1$s</string>
     <string name="l10n_today_screen_squarer_tiles_with_a_trend_graph_3c297dec">Squarer tiles with a trend graph under the bar.</string>
-    <string name="l10n_today_screen_synced_from_2aa7258b">Synced from</string>
     <string name="l10n_today_screen_synthesis_876bc749">SYNTHESIS</string>
     <string name="l10n_today_screen_unitformatter_effortdisplay_strain_effortscale_effort_53dbd951">%1$s Strain</string>
     <string name="l10n_today_screen_value_bpm_8f3a90c3">%1$s bpm</string>
@@ -1805,9 +1773,7 @@
     <string name="l10n_trends_explore_screen_resting_hr_26677094">Resting HR</string>
     <string name="l10n_trends_explore_screen_sleep_3cac34e6">Sleep</string>
     <string name="l10n_trends_explore_screen_sleep_efficiency_b4b5c293">Sleep Efficiency</string>
-    <string name="l10n_trends_report_a_clean_shareable_one_page_pdf_a3c4f889">A clean, shareable one-page PDF of your recovery, sleep, HRV, resting heart rate and strain over a date range. Built and saved on your phone - nothing leaves the device.</string>
     <string name="l10n_trends_report_export_pdf_3dd7d56a">Export PDF</string>
-    <string name="l10n_trends_report_the_share_sheet_can_save_the_ecddbca7">The share sheet can save the PDF to Files, or send it on.</string>
     <string name="l10n_trends_report_trends_report_pdf_481e8a5f">Trends report (PDF)</string>
     <string name="l10n_weekly_digest_card_digest_dayswithdata_7_days_182e6a18">%1$s/7 days</string>
     <string name="l10n_weekly_digest_card_digest_dayswithdata_of_7_days_had_8068f0ee">%1$s of 7 days had data this week</string>
@@ -1821,7 +1787,6 @@
     <string name="skin_temp_reason_summary">%1$s: %2$s</string>
     <string name="stress_score_accessibility">Stress %1$s of 3, %2$s</string>
     <string name="stress_peak_summary">peak %1$s · %2$s</string>
-    <string name="today_load_ratio">load %1$s</string>
     <!-- #453 data-driven metric labels that do not appear directly in Compose calls. -->
     <string name="timeline_metric_heart_rate">Heart Rate</string>
     <string name="timeline_metric_rmssd">rMSSD (5 min)</string>
@@ -2280,8 +2245,6 @@
     <string name="today_readiness_push">Push</string>
     <string name="today_readiness_maintain">Maintain</string>
     <string name="today_readiness_rest">Rest</string>
-    <string name="today_no_sources_yet">No sources yet</string>
-    <string name="today_synced_from">Synced from: %1$s</string>
     <string name="today_calibration_restart_cause">Restarted when you recalibrated on %1$s — no need to tap it again.</string>
     <string name="today_how_score_named">How %1$s is calculated</string>
     <string name="today_how_score_generic">How this score is calculated</string>
@@ -2290,7 +2253,6 @@
     <string name="today_ring_battery_percent">Ring battery %1$d percent</string>
     <string name="today_score_solid">SOLID</string>
     <string name="today_charge_carried">Recovery · %1$s</string>
-    <string name="today_recovery_carried">Recovery · %1$s</string>
     <string name="sleep_carried_metric_caption">Carried · %1$s</string>
     <string name="today_hr_empty_selected_day">No heart rate for this day. Step back to a day the strap was worn.</string>
     <string name="today_hr_empty_window">No heart rate in the last %1$s. Try a wider window or Today.</string>
@@ -2299,7 +2261,6 @@
     <string name="today_hr_average_last_window">5-minute average | last %1$s</string>
     <string name="today_hr_zoomed_hint">Zoomed in · drag to pan</string>
     <string name="today_not_connected">Not connected</string>
-    <string name="today_should_you_push">Should you push today?</string>
     <string name="today_training_read_explanation">A training read, separate from your Recovery score.</string>
     <string name="today_card_hrv">HRV</string>
     <string name="today_card_resting_hr">Resting HR</string>
@@ -2353,14 +2314,10 @@
     <string name="today_action_collapse">Collapse</string>
     <string name="today_action_expand_full_read">Expand for the full read</string>
     <string name="today_action_full_readiness">See your full readiness</string>
-    <string name="today_action_hide_sources">Hide data source details</string>
-    <string name="today_action_how_charge">How Recovery is calculated</string>
     <string name="today_action_reset_hr_zoom">Reset the heart rate zoom</string>
     <string name="today_action_see_what_shaped">See what shaped your %1$s</string>
     <string name="today_action_open_detail">Open your %1$s detail</string>
-    <string name="today_action_show_sources">Show what BioLog is synced from</string>
     <string name="today_action_show_workout">Show workout detail</string>
-    <string name="today_contributors">Contributors</string>
     <string name="today_hr_beats_per_minute">Beats per minute</string>
     <string name="today_no_data">No data</string>
     <string name="today_readiness_evidence_load">7d %1$s / 28d %2$s</string>
@@ -2371,7 +2328,6 @@
     <string name="today_unit_ms">ms</string>
     <string name="today_unit_rpm">rpm</string>
     <string name="today_vs_your_baseline">vs your baseline</string>
-    <string name="today_what_drove_charge">What drove Recovery</string>
     <string name="today_what_shaped_it">What shaped it</string>
     <string name="today_workouts_activity">Activity</string>
     <string name="today_steps_headline_manual">Calibrated by hand</string>
@@ -2382,7 +2338,6 @@
     <string name="today_hr_min">Min</string>
     <string name="today_hr_avg">Avg</string>
     <string name="today_hr_max">Max</string>
-    <string name="today_source_counting">Counting…</string>
     <string name="today_source_counts">%1$s days · %2$s workouts</string>
     <string name="today_day_with_date">Today · %1$s</string>
     <string name="today_yesterday_with_date">Yesterday · %1$s</string>
@@ -2420,7 +2375,6 @@
     <string name="today_greeting_afternoon">Good afternoon</string>
     <string name="today_greeting_evening">Good evening</string>
     <string name="today_calibrating">Calibrating</string>
-    <string name="today_source_count_joiner">%1$s · %2$s</string>
     <plurals name="today_strap_hours_left">
         <item quantity="one">~%1$d hour left</item>
         <item quantity="other">~%1$d hours left</item>
@@ -2436,14 +2390,6 @@
     <plurals name="today_hr_a11y_workouts_marked">
         <item quantity="one">%1$d workout marked</item>
         <item quantity="other">%1$d workouts marked</item>
-    </plurals>
-    <plurals name="today_source_days">
-        <item quantity="one">%1$s day</item>
-        <item quantity="other">%1$s days</item>
-    </plurals>
-    <plurals name="today_source_workouts">
-        <item quantity="one">%1$s workout</item>
-        <item quantity="other">%1$s workouts</item>
     </plurals>
     <string name="today_driver_hrv">Heart rate variability</string>
     <string name="today_driver_resting_hr">Resting heart rate</string>
@@ -2494,8 +2440,8 @@
     <string name="scoring_guide_building">Building</string>
     <string name="scoring_guide_confidence_body">Each score shows its reliability. Calibrating means BioLog is learning your baseline or needs more data. Building means enough data exists for a score, but it is still limited. Solid means all inputs are present. If BioLog cannot calculate a score reliably, it shows no score instead of guessing.</string>
     <string name="trends_training_load">Training Load</string>
-    <string name="trends_tl_legend_ctl">CTL · Fitness</string>
-    <string name="trends_tl_legend_atl">ATL · Fatigue</string>
+    <string name="trends_tl_legend_ctl">Fitness</string>
+    <string name="trends_tl_legend_atl">Fatigue</string>
     <string name="trends_tl_established">42-day fitness vs 7-day fatigue</string>
     <string name="trends_tl_building">Building — %1$d of %2$d days</string>
     <string name="trends_tl_unavailable">Chronic vs acute load</string>
@@ -2675,7 +2621,6 @@
     <string name="units_miles">Miles</string>
     <string name="units_follow_body">Follow body</string>
     <string name="l10n_today_screen_see_the_charge_trend_9dcbcff7">See the Recovery trend</string>
-    <string name="l10n_today_screen_every_day_s_score_over_time_a00ea7c7">Every day\'s score, over time.</string>
     <string name="l10n_app_changelog_a_coach_that_keeps_the_thread_2ee52e0c">A coach that keeps the thread, your heart rate on the home screen, and charts that claim less</string>
     <string name="charge_legacy_rr_gap_title">Earlier beats cannot be scored</string>
     <string name="charge_legacy_rr_gap_detail">This night was recorded before BioLog labelled which WHOOP 5 transport each heartbeat came from, so its intervals mix two different units with nothing stored to tell them apart. The night stays in your history, and nights recorded from now on score normally.</string>
@@ -2742,7 +2687,6 @@
     <string name="compare_screen_subtitle">Put two to four readings on one chart to see whether they rise and fall together.</string>
     <string name="insights_screen_subtitle">Whether the habits you log, like alcohol or late meals, go with better or worse scores, and which readings move together.</string>
     <string name="live_screen_subtitle">Your heart rate and other readings right now, how well the strap is reading them, and controls to record what it sends.</string>
-    <string name="sleep_screen_subtitle">How long and how well you slept, night by night.</string>
     <string name="workouts_screen_subtitle">All your workouts in one place, recorded by your strap or imported.</string>
     <string name="intelligence_screen_subtitle">Your Recovery, Strain and Sleep for each day, worked out by BioLog itself on this device. Nothing is sent online.</string>
     <string name="sleep_debt_from_whoop">From WHOOP</string>
@@ -2794,7 +2738,6 @@
     <string name="chart_range_month_long">Last 30 days</string>
     <string name="chart_range_year_long">Last 12 months, monthly average</string>
     <string name="chart_range_heart_rate_24h">Heart rate, last 24 hours</string>
-    <string name="chart_range_caption">%1$d readings · %2$s</string>
     <string name="chart_range_caption_old">%1$d readings · nothing recent, ends %2$s</string>
     <string name="chart_range_not_enough">Try another range to see this trend.</string>
     <string name="today_activities_today">Today\'s activities</string>
@@ -2847,4 +2790,5 @@
     <string name="sleep_process_done_title">You slept %1$s</string>
     <string name="sleep_hr_range">Low %1$d · Average %2$d · High %3$d bpm</string>
     <string name="sleep_hr_hint">Slide along the line to read any time of the night.</string>
+    <string name="live_hr_trace">Live heart rate, last 3 minutes</string>
 </resources>

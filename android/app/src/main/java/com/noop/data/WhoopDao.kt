@@ -661,7 +661,8 @@ interface WhoopDao : DeviceRegistryDao {
             "SELECT p.ts AS ts, p.bpm AS bpm FROM ppgHrSample p " +
             "WHERE p.deviceId = :deviceId AND p.ts >= :from AND p.ts <= :to " +
             "AND NOT EXISTS (SELECT 1 FROM hrSample h WHERE h.deviceId = p.deviceId AND h.ts = p.ts)" +
-            ") GROUP BY ts / :bucketSeconds ORDER BY bucket ASC"
+            // A 0 is "no pulse found", not a heart rate: counted, it became the day's minimum.
+            ") WHERE bpm > 0 GROUP BY ts / :bucketSeconds ORDER BY bucket ASC"
     )
     suspend fun hrBuckets(deviceId: String, from: Long, to: Long, bucketSeconds: Long): List<HrBucket>
 

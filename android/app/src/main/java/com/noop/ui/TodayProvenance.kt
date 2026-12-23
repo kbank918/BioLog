@@ -210,19 +210,3 @@ internal fun readinessWord(level: ReadinessEngine.Level): Int? = when (level) {
     ReadinessEngine.Level.INSUFFICIENT -> null
 }
 
-/**
- * S5: the collapsed Data Sources footer summary, "Synced from: WHOOP, Apple Watch", listing only sources
- * with data (Apple Health reads as "Apple Watch", the device the audience knows), or "No sources yet".
- * PURE + unit-tested. Twin of the Swift TodayView.syncedFromSummary, plus the Android-only
- * hasHealthConnect source - Health Connect is named for what it is, never folded under "Apple Watch"
- * (issue #176).
- */
-internal fun syncedFromSummary(hasWhoop: Boolean, hasApple: Boolean, hasHealthConnect: Boolean = false, hasXiaomi: Boolean): List<DisplayText> {
-    val names = buildList {
-        if (hasWhoop) add(DisplayText.Resource(R.string.today_source_whoop))
-        if (hasApple) add(DisplayText.Resource(R.string.today_source_apple_watch))
-        if (hasHealthConnect) add(DisplayText.Resource(R.string.today_source_health_connect))
-        if (hasXiaomi) add(DisplayText.Resource(R.string.today_source_mi_band))
-    }
-    return names
-}

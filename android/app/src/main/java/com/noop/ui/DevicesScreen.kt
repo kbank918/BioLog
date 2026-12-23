@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.ble.SourceCoordinator
 import com.noop.analytics.AgreementState
+import com.noop.analytics.BatteryEstimator
 import com.noop.analytics.MetricArbitrationPolicy
 import com.noop.analytics.StrapComparison
 import com.noop.data.DailyMetric
@@ -90,6 +91,7 @@ import com.noop.protocol.RebootProbeVariant
 import com.noop.testcentre.TestCentre
 import com.noop.testcentre.TestDomain
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 // MARK: - Devices
 //
@@ -123,6 +125,8 @@ fun DevicesScreen(
     val live by viewModel.live.collectAsStateWithLifecycle()
     // #2075: a ring reports its OWN charge and does not funnel into live.batteryPct.
     val ouraBatteryPct by viewModel.ouraBatteryPct.collectAsStateWithLifecycle()
+    val activeIsWhoop by viewModel.activeIsWhoop.collectAsStateWithLifecycle()
+    val batteryTimeLeft = rememberBatteryTimeLeft(viewModel, activeIsWhoop)
     // #592 extended-battery probe result — non-null (incl. the " waiting" sentinel) shows the result dialog.
     val batteryProbeResult by viewModel.extendedBatteryProbe.collectAsStateWithLifecycle()
     // #690 body-location probe result — same non-null-shows-the-dialog contract.
@@ -262,6 +266,7 @@ fun DevicesScreen(
                         whoopPct = live.batteryPct,
                         ringPct = ouraBatteryPct,
                     ) else null,
+                batteryTimeLeft = if (device.status == DeviceStatus.active.name) batteryTimeLeft else null,
                 liveBatteryMv = if (device.status == DeviceStatus.active.name && live.connected)
                     live.batteryMv else null,
                 livePackSocPct = if (device.status == DeviceStatus.active.name && live.connected)
@@ -737,6 +742,7 @@ private fun DeviceCard(
     /** The active+connected device's live battery percent (0–100) — surfaced the same way for WHOOP, a
      *  generic strap, or an FTMS machine. null when not active/connected or no battery was reported. */
     liveBatteryPct: Int? = null,
+    batteryTimeLeft: String? = null,
     liveBatteryMv: Int? = null,
     /** Battery-pack charge % (5/MG only), from the pushed pack event. Null when no pack is attached or
      *  none has been reported yet — the row is simply absent then, which is the "only show it when a
@@ -855,7 +861,7 @@ private fun DeviceCard(
             // progress bar, so a static (posed) LiquidTube is exactly right; it replaces the "· Battery x%"
             // that used to sit in the text line below. The SAME `liveBatteryPct` binding drives it.
             if (liveBatteryPct != null) {
-                BatteryTube(pct = liveBatteryPct)
+                BatteryTube(pct = liveBatteryPct, timeLeft = batteryTimeLeft)
             }
 
             // #592: strap pack voltage (mV → volts, 2dp) beside the percent, when the battery event has
@@ -929,12 +935,67 @@ private fun DeviceCard(
 }
 
 /**
+ * "~9 days left" for the active WHOOP, from its banked battery readings (#713). Null while charging or
+ * disconnected, and while the current discharge run is too short to judge.
+ */
+@Composable
+private fun rememberBatteryTimeLeft(vm: AppViewModel, isWhoop: Boolean): String? {
+    val context = LocalContext.current
+    val live by vm.live.collectAsStateWithLifecycle()
+    var text by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(isWhoop, live.connected, live.batteryPct, live.whoop5Detected, live.charging) {
+        text = if (!isWhoop || !live.connected || live.charging == true) {
+            null
+        } else {
+            runCatching {
+                val now = System.currentTimeMillis() / 1000
+                // A wide window: SoC readings are sparse (~8 min apart), so a few days back is plenty for the
+                // estimator to find the trailing discharge run and still cheap to load.
+                val from = now - 14L * 86_400
+                // #1304/#512: a 2nd active strap banks its SoC under "whoop-<uuid>", so a "my-whoop" read
+                // returned empty and the runtime estimate went blank. Read the active strap's own battery.
+                val samples = vm.repo.batterySamples(vm.activeStrapId, from, now, limit = 2_000)
+                    .mapNotNull { s -> s.soc?.let { s.ts to it } }
+                val rated = if (live.whoop5Detected) BatteryEstimator.ratedLifeHoursWhoop5
+                            else BatteryEstimator.ratedLifeHoursWhoop4
+                // Battery test mode (Test Centre #713): emit the discharge-run / fitted-slope / gate ANALYSIS
+                // trace, not only the per-reading "bank soc=" line. This LaunchedEffect re-runs on a natural
+                // throttle (battery% / connection / charging changes), never a tight loop, and reuses the
+                // samples + rated just loaded, so there is no extra Room read. estimateTrace returns the SAME
+                // Estimate the badge shows, so no displayed number changes. Gated zero-cost when the mode is off
+                // (one SharedPreferences bool read) and routed to the .battery-tagged strap log via externalLog.
+                if (com.noop.testcentre.TestCentre.from(context)
+                        .active(com.noop.testcentre.TestDomain.BATTERY)) {
+                    for (line in BatteryEstimator.estimateTrace(samples, rated).second) {
+                        vm.ble.externalLog(line, com.noop.testcentre.TestDomain.BATTERY)
+                    }
+                }
+                BatteryEstimator.estimate(samples, rated)?.let { est ->
+                    val hours = est.hoursRemaining
+                    if (!hours.isFinite() || hours <= 0.0) null
+                    else if (hours < 48) context.resources.getQuantityString(
+                        R.plurals.today_strap_hours_left, hours.roundToInt(), hours.roundToInt(),
+                    )
+                    else {
+                        val daysLeft = (hours / 24).roundToInt()
+                        context.resources.getQuantityString(
+                            R.plurals.today_strap_days_left, daysLeft, daysLeft,
+                        )
+                    }
+                }
+            }.getOrNull()
+        }
+    }
+    return text
+}
+
+/**
  * The active+connected device's live battery as a small liquid tube. A posed (static) [LiquidTube] fills to
  * the reported percent in the accent, with a leading "Battery" label + the trailing %, so the same figure
  * that used to read as "· Battery x%" in the meta line now reads as the liquid vessel the design calls for.
  */
 @Composable
-private fun BatteryTube(pct: Int) {
+private fun BatteryTube(pct: Int, timeLeft: String?) {
     val clamped = pct.coerceIn(0, 100)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -947,7 +1008,10 @@ private fun BatteryTube(pct: Int) {
             tint = Palette.accent,
             modifier = Modifier.weight(1f),
         )
-        Text(uiString(R.string.l10n_devices_screen_clamped_1f39cebb, clamped), style = NoopType.footnote, color = Palette.textSecondary)
+        Text(
+            listOfNotNull(uiString(R.string.l10n_devices_screen_clamped_1f39cebb, clamped), timeLeft).joinToString(" · "),
+            style = NoopType.footnote, color = Palette.textSecondary,
+        )
     }
 }
 

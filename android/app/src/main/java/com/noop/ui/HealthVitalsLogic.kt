@@ -232,6 +232,9 @@ internal fun spo2MissingCaptionRes(hasRawSpo2: Boolean): Int =
     if (hasRawSpo2) R.string.l10n_health_screen_raw_counts_only_needs_an_import_d0e33552
     else R.string.l10n_health_screen_no_spo_import_or_health_value_408f8c55
 
+/** The day of the most recent reading among [vitals]. */
+internal fun newestReadingDay(vitals: List<Vital>): String? = vitals.mapNotNull { it.readingDay }.maxOrNull()
+
 internal enum class VitalCaptionMode {
     AS_OF,
     RANGE,
@@ -535,12 +538,6 @@ private fun latestVital(
         ?: emptyByKey.getValue(key)
 }
 
-internal fun selectedDayLabel(offset: Int): String = when (offset) {
-    0 -> "Today"
-    1 -> "Yesterday"
-    else -> "2 days ago"
-}
-
 internal fun missingVitalsTitle(offset: Int): String = when (offset) {
     0 -> "We didn't get today's data"
     1 -> "We didn't get yesterday's data"
@@ -559,7 +556,7 @@ internal fun bloodPressureVital(rows: List<LabMarkerRow>): Vital {
         key = "bp", label = uiString(R.string.device_bp), unit = "",
         missingCaption = uiString(R.string.action_device_reading),
         value = systolic?.toDouble(), format = { "$systolic/${of(LabBookProjection.BP_DIASTOLIC_KEY)}" },
-        asOfLabel = mean?.let { "${asOfLabel(it.day)} · mean ${it.value?.roundToInt()}" },
+        asOfLabel = mean?.let { asOfLabel(it.day) },
         banding = VitalBands.band(systolic?.toDouble(), emptyList(), 0.0..400.0, null),
         metricColor = Palette.metricRose,
     )

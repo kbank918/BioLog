@@ -39,16 +39,6 @@ internal enum class HrWindow(@StringRes val labelRes: Int, val hours: Int) {
 internal fun hrWindowKeeps(bucketTs: Long, window: HrWindow, now: Long): Boolean =
     bucketTs >= window.cutoff(now)
 
-/** Today footer state cached by the ViewModel across remounts. */
-data class TodayFooterState(
-    val whoopDays: Int? = null,
-    val whoopWorkouts: Int? = null,
-    val appleDays: Int? = null,
-    val appleWorkouts: Int? = null,
-    val hcDays: Int? = null,
-    val hcWorkouts: Int? = null,
-)
-
 /** One row of the day's activities: a workout or a sleep. */
 internal sealed interface DayActivity {
     val startTs: Long

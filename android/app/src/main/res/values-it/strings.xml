@@ -155,7 +155,6 @@
     <string name="today_customize_move_down">Sposta giù %1$s</string>
     <string name="today_customize_hide">Nascondi %1$s</string>
     <string name="today_customize_show">Mostra %1$s</string>
-    <string name="trends_subtitle">Come sono cambiati i tuoi punteggi e le misurazioni del corpo nel corso di giorni, settimane e mesi.</string>
     <string name="trends_trend">Andamento</string>
     <string name="trends_trend_a11y">Andamento: %1$s</string>
     <plurals name="trends_n_days">
@@ -172,16 +171,8 @@
     <string name="trends_last_week">La settimana scorsa</string>
     <string name="trends_previous_week">Settimana precedente</string>
     <string name="trends_next_week">Settimana successiva</string>
-    <string name="trends_daily_signals">Segnali giornalieri</string>
-    <string name="trends_week_in_review">La settimana in sintesi</string>
     <string name="trends_calendar">Calendario</string>
     <string name="trends_avg">Media</string>
-    <string name="trends_peak">Picco</string>
-    <string name="trends_low">Bassa</string>
-    <string name="trends_days">Giorni</string>
-    <string name="trends_mean">Media</string>
-    <string name="trends_min">Min</string>
-    <string name="trends_max">Max</string>
     <string name="trends_not_enough_data">Dati insufficienti per questo intervallo.</string>
     <string name="trends_empty_title">Gli andamenti hanno bisogno di una cronologia</string>
     <string name="trends_empty_body">Gli andamenti hanno bisogno di una cronologia per essere tracciati. Importa la tua esportazione WHOOP in Sorgenti dati per vedere subito settimane, mesi e anni.</string>
@@ -550,16 +541,12 @@
     <string name="l10n_health_screen_a_wellness_estimate_from_your_habits_d00f36de">Una stima di benessere basata sulle tue abitudini, non un\'età biologica clinica.</string>
     <string name="l10n_health_screen_as_of_latest_first_726f20bb">al %1$s</string>
     <string name="l10n_health_screen_as_of_one_first_2b409612">al %1$s</string>
-    <string name="l10n_health_screen_baselines_learned_on_device_over_14_c107f375">Linee di base apprese sul dispositivo in 14 giorni. Le barre confrontano ogni segnale con una typical adult range (approximate, not medical advice).</string>
     <string name="l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4">Fase del ciclo, orologio biologico e avviso di malattia sono approssimazioni calcolate sul tuo dispositivo a partire da your own nightly temperature, heart rate and HRV: observations about your own numbers, never a diagnosis. They never leave this phone.</string>
     <string name="l10n_health_screen_detail_format_latest_second_detail_unit_9664278b">%1$s %2$s</string>
     <string name="l10n_health_screen_detail_format_one_second_detail_unit_6fde90d3">%1$s %2$s</string>
-    <string name="l10n_health_screen_heart_rate_dde6e8f7">Frequenza cardiaca</string>
     <string name="l10n_health_screen_helping_most_best_label_edee8773">Aiuta di più: %1$s</string>
     <string name="l10n_health_screen_history_synced_8339779d">Cronologia sincronizzata</string>
     <string name="l10n_health_screen_holding_you_back_worst_label_863a1809">Ti frena: %1$s</string>
-    <string name="l10n_health_screen_how_accurate_is_this_dae653a8">Quanto è accurato?</string>
-    <string name="l10n_health_screen_how_accurate_is_this_fitness_age_935c9a6d">Quanto è accurata questa Età fitness?</string>
     <string name="l10n_health_screen_item_label_item_detail_5985e927">%1$s: %2$s</string>
     <string name="l10n_health_screen_lab_book_f966c140">Quaderno di laboratorio</string>
     <string name="l10n_health_screen_loading_33ce4174">Caricamento…</string>
@@ -568,12 +555,8 @@
     <string name="l10n_health_screen_not_enough_history_in_this_range_2da72f80">Cronologia insufficiente in questo intervallo</string>
     <string name="l10n_health_screen_not_enough_history_yet_0e2f93b6">Cronologia ancora insufficiente</string>
     <string name="l10n_health_screen_one_reading_so_far_your_trend_eaad57f2">Finora una sola lettura — il grafico dell\'andamento si riempirà qui non appena una seconda reading lands.</string>
-    <string name="l10n_health_screen_out_of_100_da0953a8">su 100</string>
-    <string name="l10n_health_screen_respiratory_1cd8c175">Respiratorio</string>
     <string name="l10n_health_screen_resting_hr_26677094">FC a riposo</string>
-    <string name="l10n_health_screen_sleep_3cac34e6">Sonno</string>
     <string name="l10n_health_screen_title_subtitle_8d9004e8">%1$s. %2$s</string>
-    <string name="l10n_health_screen_vo_max_vo2max_roundtoint_c32a04b3">VO₂max %1$s</string>
     <string name="l10n_how_noop_works_screen_close_bbfa773e">Chiudi</string>
     <string name="l10n_how_noop_works_screen_got_it_5b8027fa">Capito</string>
     <string name="l10n_how_noop_works_screen_how_noop_works_3396b27a">Come funziona BioLog</string>
@@ -867,7 +850,6 @@
     <string name="l10n_skin_temp_cards_screen_turn_on_cycle_awareness_7c2d328f">Attiva la consapevolezza del ciclo</string>
     <string name="l10n_sleep_screen_about_this_nap_e2719b9b">Informazioni su questo sonnellino</string>
     <string name="l10n_sleep_screen_about_your_main_sleep_1da8a640">Informazioni sul tuo sonno principale</string>
-    <string name="l10n_sleep_screen_as_of_latest_first_726f20bb">al %1$s</string>
     <string name="l10n_sleep_screen_asleep_b9692bbe">Addormentato</string>
     <string name="l10n_sleep_screen_asleep_duration_3638413f">Durata del sonno</string>
     <string name="l10n_sleep_screen_asleep_last_night_b969b068">addormentato la scorsa notte</string>
@@ -875,7 +857,6 @@
     <string name="l10n_sleep_screen_consistency_0ea7b95e">Costanza</string>
     <string name="l10n_sleep_screen_consistencypct_roundtoint_b23a9d40">%1$s%%</string>
     <string name="l10n_sleep_screen_delete_this_nap_1adf0a3f">Elimina questo sonnellino</string>
-    <string name="l10n_sleep_screen_fell_asleep_at_asleep_woke_at_80465b2d">Addormentato alle %1$s, sveglio alle %2$s</string>
     <string name="l10n_sleep_screen_going_to_sleep_9c6c63fd">Vado a dormire</string>
     <string name="l10n_sleep_screen_hours_asleep_06f68993">Ore di sonno</string>
     <string name="l10n_sleep_screen_hours_vs_needed_500a0aca">Ore vs necessarie</string>
@@ -920,7 +901,6 @@
     <string name="l10n_sleep_screen_why_this_is_logged_as_a_83ed7c06">Perché questo è registrato come sonnellino</string>
     <string name="l10n_sleep_screen_why_this_is_your_main_sleep_71efd756">Perché questo è il tuo sonno principale</string>
     <string name="l10n_sleep_screen_why_this_sleep_ab42b016">Perché questo sonno?</string>
-    <string name="l10n_sleep_screen_woke_cfbb59a8">Sveglio</string>
     <string name="l10n_smart_alarm_screen_a_backup_alarm_is_set_for_cf8b94fb">È impostata una sveglia di riserva per le %1$s. Suona anche se il Bluetooth si disconnette, la fascia non è indossata o BioLog è chiuso.</string>
     <string name="l10n_smart_alarm_screen_alarms_131dd3d6">Sveglie</string>
     <string name="l10n_smart_alarm_screen_buzz_strapname_813772f4">Fai vibrare %1$s</string>
@@ -1024,8 +1004,6 @@
     <string name="l10n_today_screen_driver_label_driver_valuetext_driver_baselinetext_067bc963">%1$s, %2$s, %3$s,</string>
     <string name="l10n_today_screen_hold_a_section_and_drag_it_1d6e2441">Tieni premuta una sezione e trascinala per riordinarla — qui o direttamente sulle schede di Oggi.</string>
     <string name="l10n_today_screen_how_charge_is_calculated_142d5e8e">Come viene calcolata la carica</string>
-    <string name="l10n_today_screen_how_charge_is_calculated_the_method_3ea7548b">Come si calcola la carica. Il metodo dietro il punteggio.</string>
-    <string name="l10n_today_screen_label_readout_3f166607">%1$s %2$s</string>
     <string name="l10n_today_screen_label_value_b781d590">%1$s %2$s</string>
     <string name="l10n_today_screen_move_item_card_title_down_abd8549a">Sposta giù %1$s</string>
     <string name="l10n_today_screen_move_item_card_title_up_61a1b306">Sposta su %1$s</string>
@@ -1042,7 +1020,6 @@
     <string name="l10n_today_screen_show_item_card_title_7844540d">Mostra %1$s</string>
     <string name="l10n_today_screen_signed_pts_5ea85678">%1$s pt</string>
     <string name="l10n_today_screen_state_title_state_detail_f5380609">%1$s. %2$s</string>
-    <string name="l10n_today_screen_the_method_behind_the_score_not_5bc68508">Il metodo dietro il punteggio, non i valori di oggi.</string>
     <string name="l10n_today_screen_title_beta_detail_6b39ae21">%1$s, beta. %2$s</string>
     <string name="l10n_today_screen_what_shaped_your_charge_9f53a2b3">Cosa ha plasmato la tua carica</string>
     <string name="l10n_today_screen_wordmark_dx_d428284f">wordmark-dx</string>
@@ -1457,7 +1434,6 @@
     <string name="l10n_health_screen_fitness_age_12383b4a">Età fitness</string>
     <string name="l10n_health_screen_heart_rate_variability_20f0069e">Variabilità della frequenza cardiaca</string>
     <string name="l10n_health_screen_it_compares_your_resting_heart_rate_e83e00f5">Confronta la tua frequenza cardiaca a riposo e la tua attività recente con quelle delle persone della tua età. Wear your strap for a full week and it appears here.</string>
-    <string name="l10n_health_screen_label_readout_3f166607">%1$s %2$s</string>
     <string name="l10n_health_screen_raw_spo_ccfe80c1">SpO₂ grezza</string>
     <string name="l10n_health_screen_recovery_ea924f72">Recupero</string>
     <string name="l10n_health_screen_refresh_fitness_age_now_85fc516f">Aggiorna ora l\'Età fitness</string>
@@ -1678,7 +1654,6 @@
     <string name="l10n_sleep_screen_adjust_sleep_times_1e325561">Modifica gli orari del sonno</string>
     <string name="l10n_sleep_screen_cancel_77dfd213">Annulla</string>
     <string name="l10n_sleep_screen_save_efc007a3">Salva</string>
-    <string name="l10n_sleep_screen_daytime_sleep_871c03ca">SONNO DIURNO</string>
     <string name="l10n_sleep_screen_delete_f6fdbe48">Elimina</string>
     <string name="l10n_sleep_screen_delete_this_sleep_session_6932e931">Elimina questa sessione di sonno</string>
     <string name="l10n_sleep_screen_delete_this_sleep_session_c347b909">Eliminare questa sessione di sonno?</string>
@@ -1697,7 +1672,6 @@
     <string name="l10n_sleep_screen_naps_2f83e350">Sonnellini</string>
     <string name="l10n_sleep_screen_next_night_7deeb06b">Notte successiva</string>
     <string name="l10n_sleep_screen_no_earlier_night_stored_yet_earlier_ab637d4c">Ancora nessuna notte precedente salvata. Le notti precedenti si sincronizzano al mattino.</string>
-    <string name="l10n_sleep_screen_no_naps_recorded_for_this_day_b17c148f">Nessun sonnellino registrato per questo giorno.</string>
     <string name="l10n_sleep_screen_no_stage_breakdown_for_this_night_b74bf9c3">Nessun dettaglio delle fasi per questa notte.</string>
     <string name="l10n_sleep_screen_no_stage_data_recorded_for_this_93a86806">Nessun dato sulle fasi registrato per questa notte.</string>
     <string name="l10n_sleep_screen_open_journal_4bf0daee">Apri Diario</string>
@@ -1726,7 +1700,6 @@
     <string name="l10n_test_centre_screen_bug_report_5a7ee5ac">Segnalazione di bug</string>
     <string name="l10n_today_screen_arrange_cfdd099c">Disponi</string>
     <string name="l10n_today_screen_arrange_today_sections_9675862b">Disponi le sezioni di Oggi</string>
-    <string name="l10n_today_screen_baselines_learned_on_device_over_14_359f6812">Linee di base apprese sul dispositivo in 14 giorni. Le barre sono una lettura approssimativa di ogni signal against a typical adult range, not medical advice.</string>
     <string name="l10n_today_screen_breaths_per_minute_2b197c54">Respiri al minuto</string>
     <string name="l10n_today_screen_daytitle_humandate_tap_to_pick_a_7e12ce96">%1$s, %2$s. Tocca per scegliere un giorno, scorri per cambiare giorno.</string>
     <string name="l10n_today_screen_detailed_tiles_0801721b">Riquadri dettagliati</string>
@@ -1742,7 +1715,6 @@
     <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">Ancora nessun carico cardio. Lo Sforzo si accumula quando la frequenza cardiaca sale sopra il livello di riposo: una camminata leggera conta poco, un allenamento intenso molto.</string>
     <string name="l10n_today_screen_pct_ee63e247">%1$s%%</string>
     <string name="l10n_today_screen_profile_and_settings_9b3d12f2">Profilo e impostazioni</string>
-    <string name="l10n_today_screen_recovery_ea924f72">Recupero</string>
     <string name="l10n_today_screen_sync_chip_now_c9bc849a">adesso</string>
     <string name="l10n_today_screen_sync_chip_live_98aadb37">in diretta</string>
     <string name="l10n_today_screen_sync_chip_syncing_desc_92daf60c">Sincronizzazione della cronologia della fascia, %1$s</string>
@@ -1758,14 +1730,10 @@
     <string name="l10n_today_screen_sync_chip_synced_desc_4d255944">Cronologia della fascia sincronizzata %1$s fa</string>
     <string name="l10n_today_screen_sync_chip_experimental_desc_3de06a70">Collegata; la sincronizzazione della cronologia è sperimentale su questa fascia</string>
     <string name="l10n_today_screen_recovery_roundtoint_charge_92fbaa5e">%1$s%% Carica</string>
-    <string name="l10n_today_screen_respiratory_1cd8c175">Respiratorio</string>
     <string name="l10n_today_screen_resting_heart_rate_348928d6">Frequenza cardiaca a riposo</string>
-    <string name="l10n_today_screen_resting_hr_26677094">FC a riposo</string>
     <string name="l10n_today_screen_show_item_metric_title_81803daf">Mostra %1$s</string>
-    <string name="l10n_today_screen_sleep_3cac34e6">Sonno</string>
     <string name="l10n_today_screen_source_herosourcelabel_d3363687">Fonte: %1$s</string>
     <string name="l10n_today_screen_squarer_tiles_with_a_trend_graph_3c297dec">Riquadri più quadrati con un grafico dell\'andamento sotto la barra.</string>
-    <string name="l10n_today_screen_synced_from_2aa7258b">Sincronizzato da</string>
     <string name="l10n_today_screen_synthesis_876bc749">SINTESI</string>
     <string name="l10n_today_screen_unitformatter_effortdisplay_strain_effortscale_effort_53dbd951">%1$s Sforzo</string>
     <string name="l10n_today_screen_value_bpm_8f3a90c3">%1$s bpm</string>
@@ -1779,9 +1747,7 @@
     <string name="l10n_trends_explore_screen_resting_hr_26677094">FC a riposo</string>
     <string name="l10n_trends_explore_screen_sleep_3cac34e6">Sonno</string>
     <string name="l10n_trends_explore_screen_sleep_efficiency_b4b5c293">Efficienza del sonno</string>
-    <string name="l10n_trends_report_a_clean_shareable_one_page_pdf_a3c4f889">Un PDF di una pagina, pulito e condivisibile, con recupero, sonno, HRV, frequenza cardiaca a riposo and strain over a date range. Built and saved on your phone - nothing leaves the device.</string>
     <string name="l10n_trends_report_export_pdf_3dd7d56a">Esporta PDF</string>
-    <string name="l10n_trends_report_the_share_sheet_can_save_the_ecddbca7">Il menu di condivisione può salvare il PDF in File o inviarlo ad altri.</string>
     <string name="l10n_trends_report_trends_report_pdf_481e8a5f">Report degli andamenti (PDF)</string>
     <string name="l10n_weekly_digest_card_digest_dayswithdata_7_days_182e6a18">%1$s/7 giorni</string>
     <string name="l10n_weekly_digest_card_digest_dayswithdata_of_7_days_had_8068f0ee">%1$s giorni su 7 con dati questa settimana</string>
@@ -1794,7 +1760,6 @@
     <string name="skin_temp_reason_summary">%1$s: %2$s</string>
     <string name="stress_score_accessibility">Stress %1$s su 3, %2$s</string>
     <string name="stress_peak_summary">picco %1$s · %2$s</string>
-    <string name="today_load_ratio">carico %1$s</string>
     <string name="timeline_metric_heart_rate">Frequenza cardiaca</string>
     <string name="timeline_metric_rmssd">rMSSD (5 min)</string>
     <string name="timeline_metric_spo2">SpO₂</string>
@@ -2229,8 +2194,6 @@
     <string name="today_readiness_push">Spingi</string>
     <string name="today_readiness_maintain">Mantieni</string>
     <string name="today_readiness_rest">Riposo</string>
-    <string name="today_no_sources_yet">Ancora nessuna sorgente</string>
-    <string name="today_synced_from">Sincronizzato da: %1$s</string>
     <string name="today_calibration_restart_cause">Ripartita quando hai ricalibrato il %1$s: non serve toccarla di nuovo.</string>
     <string name="today_how_score_named">Come si calcola %1$s</string>
     <string name="today_how_score_generic">Come si calcola questo punteggio</string>
@@ -2239,7 +2202,6 @@
     <string name="today_ring_battery_percent">Batteria dell\'anello al %1$d percento</string>
     <string name="today_score_solid">SOLIDO</string>
     <string name="today_charge_carried">Carica · %1$s</string>
-    <string name="today_recovery_carried">Recupero · %1$s</string>
     <string name="sleep_carried_metric_caption">Riportato · %1$s</string>
     <string name="today_hr_empty_selected_day">Nessuna frequenza cardiaca per questo giorno. Torna a un giorno in cui la fascia era indossata.</string>
     <string name="today_hr_empty_window">Nessuna frequenza cardiaca nelle ultime %1$s. Prova una finestra più ampia o Oggi.</string>
@@ -2248,7 +2210,6 @@
     <string name="today_hr_average_last_window">Media su 5 minuti | ultime %1$s</string>
     <string name="today_hr_zoomed_hint">Zoom attivo · trascina per spostarti</string>
     <string name="today_not_connected">Non connesso</string>
-    <string name="today_should_you_push">Dovresti spingere oggi?</string>
     <string name="today_training_read_explanation">Una lettura per l\'allenamento, separata dal tuo punteggio di Carica.</string>
     <string name="today_card_hrv">HRV</string>
     <string name="today_card_resting_hr">FC a riposo</string>
@@ -2302,14 +2263,10 @@
     <string name="today_action_collapse">Comprimi</string>
     <string name="today_action_expand_full_read">Espandi per la lettura completa</string>
     <string name="today_action_full_readiness">Vedi la tua prontezza completa</string>
-    <string name="today_action_hide_sources">Nascondi i dettagli delle sorgenti dati</string>
-    <string name="today_action_how_charge">Come viene calcolata la carica</string>
     <string name="today_action_reset_hr_zoom">Reimposta lo zoom della frequenza cardiaca</string>
     <string name="today_action_see_what_shaped">Scopri cosa ha influenzato %1$s</string>
     <string name="today_action_open_detail">Apri il dettaglio di %1$s</string>
-    <string name="today_action_show_sources">Mostra da dove BioLog è sincronizzato</string>
     <string name="today_action_show_workout">Mostra il dettaglio dell\'allenamento</string>
-    <string name="today_contributors">Collaboratori</string>
     <string name="today_hr_beats_per_minute">Battiti al minuto</string>
     <string name="today_no_data">Nessun dato</string>
     <string name="today_readiness_evidence_load">7 g %1$s / 28 g %2$s</string>
@@ -2320,7 +2277,6 @@
     <string name="today_unit_ms">ms</string>
     <string name="today_unit_rpm">rpm</string>
     <string name="today_vs_your_baseline">rispetto alla tua linea di base</string>
-    <string name="today_what_drove_charge">Cosa ha determinato la carica</string>
     <string name="today_what_shaped_it">Cosa l\'ha plasmato</string>
     <string name="today_workouts_activity">Attività</string>
     <string name="today_steps_headline_manual">Calibrato a mano</string>
@@ -2331,7 +2287,6 @@
     <string name="today_hr_min">Min</string>
     <string name="today_hr_avg">Media</string>
     <string name="today_hr_max">Max</string>
-    <string name="today_source_counting">Conteggio…</string>
     <string name="today_source_counts">%1$s giorni · %2$s allenamenti</string>
     <string name="today_day_with_date">Oggi · %1$s</string>
     <string name="today_yesterday_with_date">Ieri · %1$s</string>
@@ -2365,7 +2320,6 @@
     <string name="today_greeting_afternoon">Buon pomeriggio</string>
     <string name="today_greeting_evening">Buonasera</string>
     <string name="today_calibrating">Calibrazione</string>
-    <string name="today_source_count_joiner">%1$s · %2$s</string>
     <plurals name="today_strap_hours_left">
         <item quantity="one">~%1$d ora rimanente</item>
         <item quantity="other">~%1$d ore rimanenti</item>
@@ -2381,14 +2335,6 @@
     <plurals name="today_hr_a11y_workouts_marked">
         <item quantity="one">%1$d allenamento segnato</item>
         <item quantity="other">%1$d allenamenti segnati</item>
-    </plurals>
-    <plurals name="today_source_days">
-        <item quantity="one">%1$s giorno</item>
-        <item quantity="other">%1$s giorni</item>
-    </plurals>
-    <plurals name="today_source_workouts">
-        <item quantity="one">%1$s allenamento</item>
-        <item quantity="other">%1$s allenamenti</item>
     </plurals>
     <string name="today_driver_hrv">Variabilità della frequenza cardiaca</string>
     <string name="today_driver_resting_hr">Frequenza cardiaca a riposo</string>
@@ -2439,8 +2385,8 @@
     <string name="scoring_guide_building">Creazione in corso</string>
     <string name="scoring_guide_confidence_body">Ogni punteggio mostra la sua affidabilità. Calibrazione significa che BioLog sta apprendendo la tua linea di base o ha bisogno di più dati. Creazione in corso significa che ci sono dati sufficienti per un punteggio, ma ancora limitati. Stabile significa che tutti gli input sono presenti. Se BioLog non può calcolare un punteggio in modo affidabile, non mostra alcun punteggio invece di tirare a indovinare.</string>
     <string name="trends_training_load">Carico di allenamento</string>
-    <string name="trends_tl_legend_ctl">CTL · Forma fisica</string>
-    <string name="trends_tl_legend_atl">ATL · Fatica</string>
+    <string name="trends_tl_legend_ctl">Forma fisica</string>
+    <string name="trends_tl_legend_atl">Fatica</string>
     <string name="trends_tl_established">Forma fisica a 42 giorni vs fatica a 7 giorni</string>
     <string name="trends_tl_building">In creazione — %1$d di %2$d giorni</string>
     <string name="trends_tl_unavailable">Carico cronico vs acuto</string>
@@ -2615,7 +2561,6 @@
     <string name="units_miles">Miglia</string>
     <string name="units_follow_body">Come misure corporee</string>
     <string name="l10n_today_screen_see_the_charge_trend_9dcbcff7">Vedi l\'andamento della carica</string>
-    <string name="l10n_today_screen_every_day_s_score_over_time_a00ea7c7">Il punteggio di ogni giorno, nel tempo.</string>
     <string name="l10n_app_changelog_a_coach_that_keeps_the_thread_2ee52e0c">Un coach che non perde il filo, la tua frequenza cardiaca nella schermata Home e grafici che affermano meno</string>
     <string name="charge_legacy_rr_gap_title">I battiti precedenti non sono valutabili</string>
     <string name="charge_legacy_rr_gap_detail">Questa notte è stata registrata prima che BioLog indicasse da quale trasporto WHOOP 5 provenisse ogni battito, quindi i suoi intervalli mescolano due unità diverse e non è memorizzato nulla che permetta di distinguerle. La notte resta nella tua cronologia e le notti registrate da ora in poi vengono valutate normalmente.</string>
@@ -2682,7 +2627,6 @@
     <string name="compare_screen_subtitle">Metti da due a quattro misurazioni su un unico grafico per vedere se salgono e scendono insieme.</string>
     <string name="insights_screen_subtitle">Se le abitudini che registri, come l\'alcol o i pasti tardi, vanno di pari passo con punteggi migliori o peggiori, e quali misurazioni si muovono insieme.</string>
     <string name="live_screen_subtitle">La tua frequenza cardiaca e le altre misurazioni in questo momento, quanto bene la fascia le sta leggendo e i comandi per registrare ciò che invia.</string>
-    <string name="sleep_screen_subtitle">Quanto e quanto bene hai dormito, notte per notte.</string>
     <string name="workouts_screen_subtitle">Tutti i tuoi allenamenti in un unico posto, registrati dalla fascia o importati.</string>
     <string name="intelligence_screen_subtitle">La tua Carica, Sforzo e Riposo di ogni giorno, calcolati da BioLog stesso su questo dispositivo. Non viene inviato nulla online.</string>
     <string name="sleep_debt_from_whoop">Da WHOOP</string>
@@ -2722,4 +2666,5 @@
     <string name="sleep_process_done_title">Hai dormito %1$s</string>
     <string name="sleep_hr_range">Min %1$d · Media %2$d · Max %3$d bpm</string>
     <string name="sleep_hr_hint">Scorri lungo la linea per leggere qualsiasi momento della notte.</string>
+    <string name="live_hr_trace">Frequenza cardiaca in diretta, ultimi 3 minuti</string>
 </resources>

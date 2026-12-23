@@ -701,22 +701,13 @@ fun TrendsReportExportSection(vm: AppViewModel, modifier: Modifier = Modifier) {
 
     NoopCard(modifier = modifier, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Overline("Export")
             Text(uiString(R.string.l10n_trends_report_trends_report_pdf_481e8a5f), style = NoopType.title2, color = Palette.textPrimary)
-            Text(
-                uiString(R.string.l10n_trends_report_a_clean_shareable_one_page_pdf_a3c4f889),
-                style = NoopType.subhead,
-                color = Palette.textSecondary,
-            )
-
-            Overline("Range", color = Palette.textTertiary)
             SegmentedPillControl(
                 items = ReportRange.entries.toList(),
                 selection = range,
                 label = { it.label },
                 onSelect = { range = it },
             )
-            Text(range.longName, style = NoopType.footnote, color = Palette.textTertiary)
 
             // Routed through the unified NoopButton (crisp filled accent, no gold) — the same button
             // system every other CTA uses, mirroring the iOS exportReportRow.
@@ -726,12 +717,6 @@ fun TrendsReportExportSection(vm: AppViewModel, modifier: Modifier = Modifier) {
                 kind = NoopButtonKind.Primary,
                 fullWidth = true,
                 onClick = { TrendsReportShare.export(context, days, range, stressByDay) },
-            )
-
-            Text(
-                uiString(R.string.l10n_trends_report_the_share_sheet_can_save_the_ecddbca7),
-                style = NoopType.footnote,
-                color = Palette.textTertiary,
             )
         }
     }

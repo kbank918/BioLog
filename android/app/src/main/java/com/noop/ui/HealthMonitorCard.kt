@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.noop.R
 import com.noop.analytics.VitalBands
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** One box: the number, its verdict dot, and at most one short [note]. A null [value] draws a dash. */
 internal data class HealthTile(
@@ -40,6 +42,16 @@ internal data class HealthTile(
     val verdict: Verdict? = null,
     val note: String? = null,
 )
+
+/** The nightly vitals, watched on Today even when they have no box there. */
+internal val WATCHED_VITALS = listOf(
+    DashboardCard.HRV, DashboardCard.RESTING_HR, DashboardCard.RESPIRATORY, DashboardCard.BLOOD_OXYGEN,
+    DashboardCard.SKIN_TEMP,
+)
+
+/** The boxes to draw: the [picked] ones, led by any [watched] vital that is off and not already picked. */
+internal fun healthBoxes(picked: List<HealthTile>, watched: List<HealthTile>): List<HealthTile> =
+    watched.filter { w -> w.verdict != null && w.verdict != Verdict.GOOD && picked.none { it.card == w.card } } + picked
 
 /** The boxes that hold one reading per day, so a past day can show its own. The rest are only ever "now". */
 internal val PAST_DAY_CARDS = setOf(
@@ -53,12 +65,14 @@ internal val PAST_DAY_CARDS = setOf(
  */
 internal fun vitalTile(card: DashboardCard, vital: Vital?, day: String): HealthTile {
     if (vital?.value == null) return HealthTile(card, null)
-    val notes = listOfNotNull(
-        vital.baseCaption.takeIf { vital.isEstimate || vital.banding.band == VitalBands.Band.OUT_OF_RANGE },
-        vital.asOfLabel.takeIf { vital.readingDay != day },
-    )
-    return HealthTile(card, vital.formattedValue, vital.verdict, notes.joinToString(" · ").ifEmpty { null })
+    return HealthTile(card, vital.formattedValue, vital.verdict, vitalNote(vital, day))
 }
+
+/** What the number alone would hide, or null for an ordinary reading of [day]. */
+internal fun vitalNote(vital: Vital, day: String?): String? = listOfNotNull(
+    vital.baseCaption.takeIf { vital.isEstimate || vital.banding.band == VitalBands.Band.OUT_OF_RANGE },
+    vital.asOfLabel.takeIf { vital.readingDay != day },
+).joinToString(" · ").ifEmpty { null }
 
 /** Stress names its band once it leaves Low, so the yellow or red dot is never the only sign. */
 internal fun stressTile(stress: Double?, calibrating: String): HealthTile = HealthTile(
@@ -71,6 +85,25 @@ internal fun stressTile(stress: Double?, calibrating: String): HealthTile = Heal
         else -> StressBand.forScore(stress).name
     },
 )
+
+/** Fitness Age with its verdict and the gap to the wearer's own age. */
+internal fun fitnessAgeTile(fitnessAge: Double?, chronoAge: Int): HealthTile = HealthTile(
+    DashboardCard.FITNESS_AGE,
+    fitnessAge?.let { "${fitnessAgeBoundSymbol(it)}${it.roundToInt()} ${DashboardCard.FITNESS_AGE.unit}" },
+    fitnessAgeVerdict(fitnessAge, chronoAge),
+    fitnessAge?.let { ageGapNote(it, chronoAge) },
+)
+
+/** "5 years younger" than [chronoAge]. On a bound of the scale the gap is only a minimum, and a gap pointing
+ *  the other way is not known at all (#2173). */
+internal fun ageGapNote(fitnessAge: Double, chronoAge: Int): String? {
+    val years = (chronoAge - fitnessAge).roundToInt()
+    val bound = fitnessAgeBoundSymbol(fitnessAge)
+    if ((bound == "≤" && years <= 0) || (bound == "≥" && years >= 0)) return null
+    if (years == 0) return "About your age"
+    val plus = if (bound.isEmpty()) "" else "+"
+    return "${abs(years)}$plus ${yearWord(years)} ${if (years > 0) "younger" else "older"}"
+}
 
 /** The `vital_detail/<key>` page a box opens, or null when it has a screen of its own, or none (Weight). */
 internal fun dashboardCardMetricKey(card: DashboardCard): String? = when (card) {
@@ -89,19 +122,19 @@ internal fun dashboardCardMetricKey(card: DashboardCard): String? = when (card) 
 }
 
 /**
- * Today's small numbers, three to a row (two with large text, so names are not cut). A box opens its own page and the title opens Vitals. "6/7 Normal"
- * counts the boxes that carry a verdict.
+ * Today's small numbers. A box opens its own page and the title opens Vitals. "5/6 Normal" counts every reading
+ * that carries a verdict: the [picked] boxes and the [watched] vitals, which get a box only when they are off.
  */
 @Composable
 internal fun HealthMonitorCard(
-    tiles: List<HealthTile>,
+    picked: List<HealthTile>,
+    watched: List<HealthTile>,
     showHrOnlyNote: Boolean,
     onOpenAll: () -> Unit,
     onEdit: () -> Unit,
     onOpen: (DashboardCard) -> Unit,
 ) {
-    val perRow = if (LocalDensity.current.fontScale > 1.1f) 2 else 3
-    val judged = tiles.mapNotNull { it.verdict }
+    val judged = (picked + watched).distinctBy { it.card }.mapNotNull { it.verdict }
     val normal = judged.count { it == Verdict.GOOD }
     NoopCard(padding = Metrics.space16) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
@@ -137,21 +170,30 @@ internal fun HealthMonitorCard(
                     )
                 }
             }
-            tiles.chunked(perRow).forEach { row ->
-                Row(
-                    modifier = Modifier.height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(Metrics.space8),
-                ) {
-                    row.forEach { HealthTileBox(it, onOpen, Modifier.weight(1f).fillMaxHeight()) }
-                    repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
+            HealthTileRows(healthBoxes(picked, watched), onOpen)
             if (showHrOnlyNote) {
                 Text(
                     uiString(R.string.l10n_today_screen_this_night_was_staged_from_heart_rate_4d0f1f9b),
                     style = NoopType.caption,
                     color = Palette.textTertiary,
                 )
+            }
+        }
+    }
+}
+
+/** Boxes three to a row, or two with large text, so names are not cut. */
+@Composable
+internal fun HealthTileRows(tiles: List<HealthTile>, onOpen: (DashboardCard) -> Unit) {
+    val perRow = if (LocalDensity.current.fontScale > 1.1f) 2 else 3
+    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+        tiles.chunked(perRow).forEach { row ->
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(Metrics.space8),
+            ) {
+                row.forEach { HealthTileBox(it, onOpen, Modifier.weight(1f).fillMaxHeight()) }
+                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

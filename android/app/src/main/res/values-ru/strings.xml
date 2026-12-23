@@ -153,7 +153,6 @@
     <string name="today_customize_move_down">Переместить %1$s вниз</string>
     <string name="today_customize_hide">Скрыть %1$s</string>
     <string name="today_customize_show">Показать %1$s</string>
-    <string name="trends_subtitle">Как ваши оценки и показатели тела менялись по дням, неделям и месяцам.</string>
     <string name="trends_trend">Тренд</string>
     <string name="trends_trend_a11y">Тренд: %1$s</string>
     <string name="trends_charge">Заряд</string>
@@ -166,16 +165,8 @@
     <string name="trends_last_week">Прошлая неделя</string>
     <string name="trends_previous_week">Предыдущая неделя</string>
     <string name="trends_next_week">Следующая неделя</string>
-    <string name="trends_daily_signals">Ежедневные показатели</string>
-    <string name="trends_week_in_review">Итоги недели</string>
     <string name="trends_calendar">Календарь</string>
     <string name="trends_avg">Сред.</string>
-    <string name="trends_peak">Пик</string>
-    <string name="trends_low">Низкий</string>
-    <string name="trends_days">Дни</string>
-    <string name="trends_mean">Среднее</string>
-    <string name="trends_min">Мин.</string>
-    <string name="trends_max">Макс.</string>
     <string name="trends_not_enough_data">Недостаточно данных за выбранный период.</string>
     <string name="trends_empty_title">Для трендов нужна история</string>
     <string name="trends_empty_body">Для построения трендов нужна история. Импортируйте данные WHOOP в разделе «Источники данных», чтобы сразу увидеть данные за недели, месяцы и годы.</string>
@@ -524,14 +515,10 @@
     <string name="l10n_health_screen_a_wellness_estimate_from_your_habits_d00f36de">Оценка самочувствия на основе ваших привычек, а не клинический биологический возраст.</string>
     <string name="l10n_health_screen_as_of_latest_first_726f20bb">по состоянию на %1$s</string>
     <string name="l10n_health_screen_as_of_one_first_2b409612">по состоянию на %1$s</string>
-    <string name="l10n_health_screen_baselines_learned_on_device_over_14_c107f375">Нормы выучены на устройстве за 14 дней. Полосы показывают каждый сигнал относительно typical adult range (approximate, not medical advice).</string>
     <string name="l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4">Фаза цикла, биологические часы и предупреждение о болезни — это приближения, вычисленные на вашем устройстве по your own nightly temperature, heart rate and HRV: observations about your own numbers, never a diagnosis. They never leave this phone.</string>
-    <string name="l10n_health_screen_heart_rate_dde6e8f7">Пульс</string>
     <string name="l10n_health_screen_helping_most_best_label_edee8773">Помогает больше всего: %1$s</string>
     <string name="l10n_health_screen_history_synced_8339779d">История синхронизирована</string>
     <string name="l10n_health_screen_holding_you_back_worst_label_863a1809">Сдерживает: %1$s</string>
-    <string name="l10n_health_screen_how_accurate_is_this_dae653a8">Насколько это точно?</string>
-    <string name="l10n_health_screen_how_accurate_is_this_fitness_age_935c9a6d">Насколько точен этот фитнес-возраст?</string>
     <string name="l10n_health_screen_lab_book_f966c140">Лабораторный журнал</string>
     <string name="l10n_health_screen_loading_33ce4174">Загрузка…</string>
     <string name="l10n_health_screen_no_biometrics_yet_7c594a6c">Биометрии пока нет</string>
@@ -539,10 +526,7 @@
     <string name="l10n_health_screen_not_enough_history_in_this_range_2da72f80">Недостаточно истории в этом диапазоне</string>
     <string name="l10n_health_screen_not_enough_history_yet_0e2f93b6">Пока недостаточно истории</string>
     <string name="l10n_health_screen_one_reading_so_far_your_trend_eaad57f2">Пока одно измерение — график тренда появится здесь, как только будет второе reading lands.</string>
-    <string name="l10n_health_screen_out_of_100_da0953a8">из 100</string>
-    <string name="l10n_health_screen_respiratory_1cd8c175">Дыхание</string>
     <string name="l10n_health_screen_resting_hr_26677094">Пульс в покое</string>
-    <string name="l10n_health_screen_sleep_3cac34e6">Сон</string>
     <string name="l10n_how_noop_works_screen_close_bbfa773e">Закрыть</string>
     <string name="l10n_how_noop_works_screen_got_it_5b8027fa">Понятно</string>
     <string name="l10n_how_noop_works_screen_how_noop_works_3396b27a">Как работает BioLog</string>
@@ -810,14 +794,12 @@
     <string name="l10n_skin_temp_cards_screen_turn_on_cycle_awareness_7c2d328f">Включить учёт цикла</string>
     <string name="l10n_sleep_screen_about_this_nap_e2719b9b">Об этом дневном сне</string>
     <string name="l10n_sleep_screen_about_your_main_sleep_1da8a640">О вашем основном сне</string>
-    <string name="l10n_sleep_screen_as_of_latest_first_726f20bb">по состоянию на %1$s</string>
     <string name="l10n_sleep_screen_asleep_b9692bbe">Сон</string>
     <string name="l10n_sleep_screen_asleep_duration_3638413f">Длительность сна</string>
     <string name="l10n_sleep_screen_asleep_last_night_b969b068">во сне прошлой ночью</string>
     <string name="l10n_sleep_screen_bedtime_wake_time_b2a22c32">Время отхода ко сну и подъёма</string>
     <string name="l10n_sleep_screen_consistency_0ea7b95e">Регулярность</string>
     <string name="l10n_sleep_screen_delete_this_nap_1adf0a3f">Удалить этот дневной сон</string>
-    <string name="l10n_sleep_screen_fell_asleep_at_asleep_woke_at_80465b2d">Уснули в %1$s, проснулись в %2$s</string>
     <string name="l10n_sleep_screen_going_to_sleep_9c6c63fd">Отход ко сну</string>
     <string name="l10n_sleep_screen_hours_asleep_06f68993">Часов сна</string>
     <string name="l10n_sleep_screen_hours_vs_needed_500a0aca">Часы сна и потребность</string>
@@ -855,7 +837,6 @@
     <string name="l10n_sleep_screen_why_this_is_logged_as_a_83ed7c06">Почему это записано как дневной сон</string>
     <string name="l10n_sleep_screen_why_this_is_your_main_sleep_71efd756">Почему это ваш основной сон</string>
     <string name="l10n_sleep_screen_why_this_sleep_ab42b016">Почему этот сон?</string>
-    <string name="l10n_sleep_screen_woke_cfbb59a8">Подъём</string>
     <string name="l10n_smart_alarm_screen_a_backup_alarm_is_set_for_cf8b94fb">Резервный будильник установлен на %1$s. Он сработает, даже если Bluetooth отключится, браслет не надет или BioLog закрыт.</string>
     <string name="l10n_smart_alarm_screen_alarms_131dd3d6">Будильники</string>
     <string name="l10n_smart_alarm_screen_buzz_strapname_813772f4">Вибрация %1$s</string>
@@ -956,7 +937,6 @@
     <string name="l10n_today_screen_done_e9b450d1">Готово</string>
     <string name="l10n_today_screen_hold_a_section_and_drag_it_1d6e2441">Удерживайте раздел и перетащите, чтобы изменить порядок — здесь или прямо на карточках «Сегодня».</string>
     <string name="l10n_today_screen_how_charge_is_calculated_142d5e8e">Как рассчитывается Заряд</string>
-    <string name="l10n_today_screen_how_charge_is_calculated_the_method_3ea7548b">Как рассчитывается Заряд. Метод, лежащий в основе показателя.</string>
     <string name="l10n_today_screen_move_item_card_title_down_abd8549a">Переместить %1$s вниз</string>
     <string name="l10n_today_screen_move_item_card_title_up_61a1b306">Переместить %1$s вверх</string>
     <string name="l10n_today_screen_needs_a_tracked_night_ccfd532a">нужна отслеженная ночь</string>
@@ -969,7 +949,6 @@
     <string name="l10n_today_screen_see_how_it_works_f7b38f07">Посмотреть, как это работает</string>
     <string name="l10n_today_screen_show_item_card_title_7844540d">Показать %1$s</string>
     <string name="l10n_today_screen_signed_pts_5ea85678">%1$s пт</string>
-    <string name="l10n_today_screen_the_method_behind_the_score_not_5bc68508">Метод, стоящий за оценкой, а не сегодняшние значения.</string>
     <string name="l10n_today_screen_title_beta_detail_6b39ae21">%1$s, бета. %2$s</string>
     <string name="l10n_today_screen_what_shaped_your_charge_9f53a2b3">Что повлияло на ваш Заряд</string>
     <string name="l10n_today_screen_workout_in_progress_af2322c9">ТРЕНИРОВКА ВЫПОЛНЯЕТСЯ</string>
@@ -1626,7 +1605,6 @@
     <string name="l10n_sleep_screen_adjust_sleep_times_1e325561">Скорректировать время сна</string>
     <string name="l10n_sleep_screen_cancel_77dfd213">Отмена</string>
     <string name="l10n_sleep_screen_save_efc007a3">Сохранить</string>
-    <string name="l10n_sleep_screen_daytime_sleep_871c03ca">Дневной сон</string>
     <string name="l10n_sleep_screen_delete_f6fdbe48">Удалить</string>
     <string name="l10n_sleep_screen_delete_this_sleep_session_6932e931">Удалить эту сессию сна</string>
     <string name="l10n_sleep_screen_delete_this_sleep_session_c347b909">Удалить эту сессию сна?</string>
@@ -1644,7 +1622,6 @@
     <string name="l10n_sleep_screen_naps_2f83e350">Дневные сны</string>
     <string name="l10n_sleep_screen_next_night_7deeb06b">Следующая ночь</string>
     <string name="l10n_sleep_screen_no_earlier_night_stored_yet_earlier_ab637d4c">Более ранняя ночь пока не сохранена. Предыдущие ночи синхронизируются утром.</string>
-    <string name="l10n_sleep_screen_no_naps_recorded_for_this_day_b17c148f">За этот день дневной сон не зафиксирован.</string>
     <string name="l10n_sleep_screen_no_stage_breakdown_for_this_night_b74bf9c3">Нет разбивки по стадиям за эту ночь.</string>
     <string name="l10n_sleep_screen_no_stage_data_recorded_for_this_93a86806">Данные о стадиях сна за эту ночь не записаны.</string>
     <string name="l10n_sleep_screen_open_journal_4bf0daee">Открыть Журнал</string>
@@ -1673,7 +1650,6 @@
     <string name="l10n_test_centre_screen_bug_report_5a7ee5ac">Отчёт об ошибке</string>
     <string name="l10n_today_screen_arrange_cfdd099c">Расположение</string>
     <string name="l10n_today_screen_arrange_today_sections_9675862b">Настроить разделы «Сегодня»</string>
-    <string name="l10n_today_screen_baselines_learned_on_device_over_14_359f6812">Нормы выучены на устройстве за 14 дней. Полосы дают приблизительное представление о каждом signal against a typical adult range, not medical advice.</string>
     <string name="l10n_today_screen_breaths_per_minute_2b197c54">Вдохов в минуту</string>
     <string name="l10n_today_screen_daytitle_humandate_tap_to_pick_a_7e12ce96">%1$s, %2$s. Нажмите, чтобы выбрать день, смахните, чтобы сменить день.</string>
     <string name="l10n_today_screen_detailed_tiles_0801721b">Подробные плитки</string>
@@ -1688,7 +1664,6 @@
     <string name="l10n_today_screen_new_data_added_e59345b4">Добавлены новые данные</string>
     <string name="l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c">Кардионагрузки пока нет. Усилие растёт, когда пульс поднимается выше уровня покоя: лёгкая прогулка добавляет немного, тяжёлая тренировка — много.</string>
     <string name="l10n_today_screen_profile_and_settings_9b3d12f2">Профиль и настройки</string>
-    <string name="l10n_today_screen_recovery_ea924f72">Восстановление</string>
     <string name="l10n_today_screen_sync_chip_now_c9bc849a">сейчас</string>
     <string name="l10n_today_screen_sync_chip_live_98aadb37">в реальном времени</string>
     <string name="l10n_today_screen_sync_chip_syncing_desc_92daf60c">Синхронизация истории браслета, %1$s</string>
@@ -1708,14 +1683,10 @@
     <string name="l10n_today_screen_sync_chip_synced_desc_4d255944">История браслета синхронизирована %1$s назад</string>
     <string name="l10n_today_screen_sync_chip_experimental_desc_3de06a70">Подключено; синхронизация истории экспериментальна для этого браслета.</string>
     <string name="l10n_today_screen_recovery_roundtoint_charge_92fbaa5e">%1$s%% Заряда</string>
-    <string name="l10n_today_screen_respiratory_1cd8c175">Дыхание</string>
     <string name="l10n_today_screen_resting_heart_rate_348928d6">Пульс в покое</string>
-    <string name="l10n_today_screen_resting_hr_26677094">Пульс в покое</string>
     <string name="l10n_today_screen_show_item_metric_title_81803daf">Показать %1$s</string>
-    <string name="l10n_today_screen_sleep_3cac34e6">Сон</string>
     <string name="l10n_today_screen_source_herosourcelabel_d3363687">Источник: %1$s</string>
     <string name="l10n_today_screen_squarer_tiles_with_a_trend_graph_3c297dec">Более квадратные плитки с графиком тренда под полосой.</string>
-    <string name="l10n_today_screen_synced_from_2aa7258b">Синхронизировано из</string>
     <string name="l10n_today_screen_synthesis_876bc749">СИНТЕЗ</string>
     <string name="l10n_today_screen_unitformatter_effortdisplay_strain_effortscale_effort_53dbd951">Усилие %1$s</string>
     <string name="l10n_today_screen_value_bpm_8f3a90c3">%1$s уд/мин</string>
@@ -1726,9 +1697,7 @@
     <string name="l10n_trends_explore_screen_resting_hr_26677094">Пульс в покое</string>
     <string name="l10n_trends_explore_screen_sleep_3cac34e6">Сон</string>
     <string name="l10n_trends_explore_screen_sleep_efficiency_b4b5c293">Эффективность сна</string>
-    <string name="l10n_trends_report_a_clean_shareable_one_page_pdf_a3c4f889">Аккуратный одностраничный PDF, которым можно поделиться: восстановление, сон, ВСР, пульс в покое and strain over a date range. Built and saved on your phone - nothing leaves the device.</string>
     <string name="l10n_trends_report_export_pdf_3dd7d56a">Экспортировать PDF</string>
-    <string name="l10n_trends_report_the_share_sheet_can_save_the_ecddbca7">Через меню «Поделиться» PDF можно сохранить в Файлы или отправить дальше.</string>
     <string name="l10n_trends_report_trends_report_pdf_481e8a5f">Отчёт по трендам (PDF)</string>
     <string name="l10n_weekly_digest_card_digest_dayswithdata_7_days_182e6a18">%1$s из 7 дней</string>
     <string name="l10n_weekly_digest_card_digest_dayswithdata_of_7_days_had_8068f0ee">Данные были в %1$s из 7 дней на этой неделе</string>
@@ -1739,7 +1708,6 @@
     <string name="live_workout_saved_summary">✓ %1$s сохранено · %2$s</string>
     <string name="stress_score_accessibility">Стресс %1$s из 3, %2$s</string>
     <string name="stress_peak_summary">пик %1$s · %2$s</string>
-    <string name="today_load_ratio">нагрузка %1$s</string>
     <string name="timeline_metric_heart_rate">Пульс</string>
     <string name="timeline_metric_rmssd">rMSSD (5 мин)</string>
     <string name="timeline_metric_skin_temp">Темп. кожи</string>
@@ -2129,8 +2097,6 @@
     <string name="today_readiness_push">Вперёд</string>
     <string name="today_readiness_maintain">Поддерживать</string>
     <string name="today_readiness_rest">Отдых</string>
-    <string name="today_no_sources_yet">Источников пока нет</string>
-    <string name="today_synced_from">Синхронизировано из: %1$s</string>
     <string name="today_calibration_restart_cause">Перезапущено, когда вы откалибровали заново %1$s — повторно нажимать не нужно.</string>
     <string name="today_how_score_named">Как вычисляется %1$s</string>
     <string name="today_how_score_generic">Как рассчитывается этот показатель</string>
@@ -2139,7 +2105,6 @@
     <string name="today_ring_battery_percent">Заряд кольца %1$d процентов</string>
     <string name="today_score_solid">Стабильный</string>
     <string name="today_charge_carried">Заряд · %1$s</string>
-    <string name="today_recovery_carried">Восстановление · %1$s</string>
     <string name="sleep_carried_metric_caption">Перенесено · %1$s</string>
     <string name="today_hr_empty_selected_day">Нет пульса за этот день. Вернитесь к дню, когда браслет был надет.</string>
     <string name="today_hr_empty_window">Нет пульса за последние %1$s. Попробуйте более широкое окно или «Сегодня».</string>
@@ -2148,7 +2113,6 @@
     <string name="today_hr_average_last_window">5-минутное среднее | последние %1$s</string>
     <string name="today_hr_zoomed_hint">Увеличено · перетащите для панорамирования</string>
     <string name="today_not_connected">Не подключено</string>
-    <string name="today_should_you_push">Стоит ли сегодня выкладываться?</string>
     <string name="today_training_read_explanation">Тренировочный показатель, отдельный от вашего показателя Charge.</string>
     <string name="today_card_hrv">ВСР</string>
     <string name="today_card_resting_hr">Пульс в покое</string>
@@ -2202,14 +2166,10 @@
     <string name="today_action_collapse">Свернуть</string>
     <string name="today_action_expand_full_read">Разверните для полной информации</string>
     <string name="today_action_full_readiness">Посмотреть полную готовность</string>
-    <string name="today_action_hide_sources">Скрыть подробности об источниках данных</string>
-    <string name="today_action_how_charge">Как рассчитывается Заряд</string>
     <string name="today_action_reset_hr_zoom">Сбросить масштаб пульса</string>
     <string name="today_action_see_what_shaped">Посмотреть, что сформировало ваш показатель %1$s</string>
     <string name="today_action_open_detail">Открыть подробности: %1$s</string>
-    <string name="today_action_show_sources">Показать, откуда синхронизируется BioLog</string>
     <string name="today_action_show_workout">Показать детали тренировки</string>
-    <string name="today_contributors">Участники</string>
     <string name="today_hr_beats_per_minute">Ударов в минуту</string>
     <string name="today_no_data">Нет данных</string>
     <string name="today_readiness_evidence_load">7 дн %1$s / 28 дн %2$s</string>
@@ -2220,7 +2180,6 @@
     <string name="today_unit_ms">мс</string>
     <string name="today_unit_rpm">об/мин</string>
     <string name="today_vs_your_baseline">относительно вашей нормы</string>
-    <string name="today_what_drove_charge">Что повлияло на Заряд</string>
     <string name="today_what_shaped_it">Что на это повлияло</string>
     <string name="today_workouts_activity">Активность</string>
     <string name="today_steps_headline_manual">Откалибровано вручную</string>
@@ -2231,7 +2190,6 @@
     <string name="today_hr_min">Мин.</string>
     <string name="today_hr_avg">Сред.</string>
     <string name="today_hr_max">Макс.</string>
-    <string name="today_source_counting">Подсчёт…</string>
     <string name="today_source_counts">%1$s дней · %2$s тренировок</string>
     <string name="today_day_with_date">Сегодня · %1$s</string>
     <string name="today_yesterday_with_date">Вчера · %1$s</string>
@@ -2312,8 +2270,8 @@
     <string name="scoring_guide_building">Накопление данных</string>
     <string name="scoring_guide_confidence_body">У каждой оценки показана её надёжность. «Калибровка» означает, что BioLog изучает вашу норму или ему нужно больше данных. «Формируется» означает, что данных хватает для оценки, но она пока ограничена. «Надёжно» означает, что все входные данные на месте. Если BioLog не может надёжно вычислить оценку, он не показывает её вместо того, чтобы гадать.</string>
     <string name="trends_training_load">Тренировочная нагрузка</string>
-    <string name="trends_tl_legend_ctl">CTL · Форма</string>
-    <string name="trends_tl_legend_atl">ATL · Усталость</string>
+    <string name="trends_tl_legend_ctl">Тренированность</string>
+    <string name="trends_tl_legend_atl">Усталость</string>
     <string name="trends_tl_established">42-дневная форма против 7-дневной усталости</string>
     <string name="trends_tl_building">Формируется — %1$d из %2$d дней</string>
     <string name="trends_tl_unavailable">Хроническая против острой нагрузки</string>
@@ -2497,18 +2455,6 @@
         <item quantity="many">отмечено %1$d тренировок</item>
         <item quantity="other">отмечены %1$d тренировки</item>
     </plurals>
-    <plurals name="today_source_days">
-        <item quantity="one">%1$s день</item>
-        <item quantity="few">%1$s дня</item>
-        <item quantity="many">%1$s дней</item>
-        <item quantity="other">%1$s дня</item>
-    </plurals>
-    <plurals name="today_source_workouts">
-        <item quantity="one">%1$s тренировка</item>
-        <item quantity="few">%1$s тренировки</item>
-        <item quantity="many">%1$s тренировок</item>
-        <item quantity="other">%1$s тренировки</item>
-    </plurals>
     <string name="l10n_today_screen_this_night_was_staged_from_heart_rate_4d0f1f9b">Эта ночь определена только по пульсу, без записанного движения, поэтому её время и фазы приблизительны. Пустое значение ВСР или пульса покоя означает, что за эту ночь не набралось достаточно пригодных данных о пульсе для измерения. Не полностью сопряжённый браслет — обычная причина того, что за ночь нет данных о движении.</string>
     <string name="settings_day_cycle_title">Суточный цикл</string>
     <string name="settings_day_cycle_description">Выберите, когда начинается новый отсчёт шагов и текущей нагрузки. Дневной сон не начинает новый день.</string>
@@ -2540,7 +2486,6 @@
     <string name="hosted_card_stress_title">Стресс в течение дня</string>
     <string name="widget_stress_description">Сегодняшний стресс в виде почасового графика.</string>
     <string name="l10n_today_screen_see_the_charge_trend_9dcbcff7">Посмотреть динамику Заряда</string>
-    <string name="l10n_today_screen_every_day_s_score_over_time_a00ea7c7">Оценка за каждый день во времени.</string>
     <string name="l10n_app_changelog_a_coach_that_keeps_the_thread_2ee52e0c">Тренер, который не теряет нить, ваш пульс на главном экране и графики, которые меньше домысливают</string>
     <string name="charge_legacy_rr_gap_title">Ранние удары невозможно оценить</string>
     <string name="charge_legacy_rr_gap_detail">Эта ночь была записана до того, как BioLog начал отмечать, по какому каналу WHOOP 5 пришёл каждый удар, поэтому её интервалы смешивают две разные единицы, и ничего не сохранено, что позволило бы их различить. Ночь остаётся в вашей истории, а ночи, записанные с этого момента, оцениваются как обычно.</string>
@@ -2613,7 +2558,6 @@
     <string name="compare_screen_subtitle">Выведите от двух до четырёх показателей на один график, чтобы увидеть, растут и падают ли они вместе.</string>
     <string name="insights_screen_subtitle">Связаны ли привычки, которые вы отмечаете, например алкоголь или поздний ужин, с лучшими или худшими оценками, и какие показатели меняются вместе.</string>
     <string name="live_screen_subtitle">Ваш пульс и другие показатели прямо сейчас, насколько хорошо браслет их считывает, и кнопки для записи того, что он передаёт.</string>
-    <string name="sleep_screen_subtitle">Сколько и насколько хорошо вы спали, ночь за ночью.</string>
     <string name="workouts_screen_subtitle">Все ваши тренировки в одном месте: записанные браслетом или импортированные.</string>
     <string name="intelligence_screen_subtitle">Ваши Заряд, Усилие и Отдых за каждый день, рассчитанные самим BioLog на этом устройстве. Ничего не отправляется в интернет.</string>
     <string name="sleep_debt_from_whoop">Данные WHOOP</string>
@@ -2657,4 +2601,5 @@
     <string name="sleep_process_done_title">Вы спали %1$s</string>
     <string name="sleep_hr_range">Мин. %1$d · Среднее %2$d · Макс. %3$d bpm</string>
     <string name="sleep_hr_hint">Проведите по линии, чтобы увидеть любой момент ночи.</string>
+    <string name="live_hr_trace">Пульс в реальном времени, последние 3 минуты</string>
 </resources>

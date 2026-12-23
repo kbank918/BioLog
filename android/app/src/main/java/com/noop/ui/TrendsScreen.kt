@@ -2,7 +2,6 @@ package com.noop.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +28,6 @@ import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -49,7 +47,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -62,35 +59,20 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.width
 
 // MARK: - Trends
 //
-// The longitudinal view, ported from Strand/Screens/TrendsView.swift onto the locked
-// Android component system so every surface, height and gap matches: one
-// SegmentedPillControl for the range (W / M / 3M / 6M / 1Y / ALL), a hero Recovery
-// ChartCard, and a uniform set of HRV / Resting HR / Day-strain ChartCards (all
-// Metrics.chartHeight tall), followed by a recovery history strip.
+// The longitudinal view: the week in review, one range picker, Recovery and Strain in one chart, a small
+// chart each for HRV and Resting HR, the long training load, and every scored day as a calendar.
 //
 // Windows are taken relative to the phone's actual local day, with the macOS auto-expand
 // rule: if the selected window holds zero points for a metric, the smallest larger range
-// that does is used and the card caption notes the widening.
+// that does is used and a caption under the range picker says so.
 //
 // Data: full history is loaded once via repo.days("my-whoop"); until it arrives the
 // reactive recentDays flow backs the charts, so the screen is never empty when data exists.
 //
-// Difference from macOS: the macOS Trends footer carries a YearHeatStrip calendar
-// (a bespoke 53-week heat grid) that has no Android foundation equivalent. Rather than
-// fake it, the "Recovery history" card renders the real per-day recovery series as a
-// bar strip over the same window, with a short note pointing at the macOS calendar view.
-
-// MARK: - Liquid hero tokens (the liquid Trends restyle)
-//
-// The Charge hero card floats over the day-of-sky, so it carries the liquid translucent near-black fill
-// (rgba(13,14,20,.80)) rather than the classic frosted surface — the card does the contrast work so the
-// crisp line chart + the count-up vessel accent read clean over the sky. Radius 26 + a white@0.11 hairline
-// give it the frosted-glass edge. Mirrors the liquid Today heroCard (LiquidTodayView / TodayScreen).
-private val LIQUID_HERO_RADIUS: Dp = 26.dp
-
 @Composable
 fun TrendsScreen(vm: AppViewModel) {
     // Reactive cache (oldest → newest) as the immediate backing.
@@ -138,14 +120,10 @@ fun TrendsScreen(vm: AppViewModel) {
     val recovery = remember(days, range) { resolveMetric(days, range) { it.recovery } }
     val hrv = remember(days, range) { resolveMetric(days, range) { it.avgHrv } }
     val rhr = remember(days, range) { resolveMetric(days, range) { it.restingHr?.toDouble() } }
-    val strain = remember(days, range) { resolveMetric(days, range) { it.strain } }
     val scores = remember(days, range) { scoreSlots(range, recovery.latest, days) }
-    val recAvg = recovery.values.averageOrNull()
-    val rangeSubtitle = stringResource(range.longRes)
 
     LazyScreenScaffold(
         title = stringResource(R.string.nav_trends),
-        subtitle = stringResource(R.string.trends_subtitle),
         // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
         // into the theme canvas behind the header + top rows, full-bleed via the scaffold's topBackground
         // plumbing. Static (LiquidSkyStatic, inside the helper) — never an animated sky behind a scrolling
@@ -189,11 +167,7 @@ fun TrendsScreen(vm: AppViewModel) {
                     onSelect = { range = it },
                     adaptsToAvailableWidth = true,
                 )
-                Text(
-                    recovery.caption,
-                    style = NoopType.footnote,
-                    color = if (recovery.widened) Palette.statusWarning else Palette.textTertiary,
-                )
+                recovery.oldCaption?.let { Text(it, style = NoopType.footnote, color = Palette.statusWarning) }
             }
         }
 
@@ -202,51 +176,12 @@ fun TrendsScreen(vm: AppViewModel) {
             ScoreLinesCard(scores, range, effortScale, modifier = Modifier.staggeredAppear(index = 2))
         }
 
-        // --- Hero , charge over time. Charge (green) world: domain card wash, a crisp flat line with a
-        // bright "now" end-cap, and a TrendChip for the window's move. ---
-        item {
-            ChartCard(
-                modifier = Modifier.staggeredAppear(index = 3),
-                title = stringResource(R.string.trends_charge),
-                // The range bar above already prints the authoritative reading-count caption;
-                // the hero only names its window so the count isn't doubled in one card height.
-                subtitle = rangeSubtitle,
-                trailing = recAvg?.let { "${it.roundToInt()}" },
-                // LIQUID hero: the translucent-black frosted wrapper + a small count-up Charge vessel accent
-                // in the header (the screen's one headline single value — the window-average Charge). The
-                // line chart below stays crisp. Small multiples pass liquidHero = false → untouched.
-                liquidHero = true,
-                headlineValue = recAvg,
-                color = Palette.chargeColor,
-                tipColor = Palette.chargeBright,
-                values = recovery.values,
-                dates = recovery.dates,
-                formatY = { "${it.roundToInt()}" },
-                change = periodChange(recovery.values),
-                higherIsBetter = true,
-                changeFmt = { "${it.roundToInt()}" },
-                // Lift the ceiling ~6% so a near-100 peak and the now-cap halo clear the top gridline ,
-                // mirrors the iOS hero's `valueRange: 0...106`.
-                chartHeadroom = 0.06f,
-                footer = listOf(
-                    stringResource(R.string.trends_avg) to (recAvg?.let { "${it.roundToInt()}" } ?: EM_DASH),
-                    stringResource(R.string.trends_peak) to (recovery.values.maxOrNull()?.let { "${it.roundToInt()}" } ?: EM_DASH),
-                    stringResource(R.string.trends_low) to (recovery.values.minOrNull()?.let { "${it.roundToInt()}" } ?: EM_DASH),
-                    stringResource(R.string.trends_days) to "${recovery.days}",
-                ),
-            )
-        }
-
-        // --- Small multiples , HRV / Resting HR / Effort. HRV/RHR are Charge sub-signals; the card
-        // surface is neutral (EXP-004) and each line keeps its metric hue; Effort is the WHOOP blue
-        // strain world. ---
-        // No trailing window label , the range bar's overline already states it.
+        // --- HRV and Resting HR. Recovery and Strain are the chart above. ---
         item {
             Column(
-                modifier = Modifier.staggeredAppear(index = 4),
+                modifier = Modifier.staggeredAppear(index = 3),
                 verticalArrangement = Arrangement.spacedBy(Metrics.gap),
             ) {
-                SectionHeader(stringResource(R.string.trends_daily_signals), overline = stringResource(R.string.nav_trends))
                 MetricTrendCard(
                     title = stringResource(R.string.trends_hrv_full), unit = "ms",
                     color = Palette.metricPurple,
@@ -261,18 +196,6 @@ fun TrendsScreen(vm: AppViewModel) {
                     resolved = rhr,
                     fmt = { "${it.roundToInt()}" },
                 )
-                MetricTrendCard(
-                    // Plotted values stay on the stored 0–100 scale (line shape unchanged); only the displayed
-                    // numbers + unit follow the Effort-scale toggle, converted inside `fmt`. (#268)
-                    title = stringResource(R.string.trends_effort), unit = "/ ${UnitFormatter.effortScaleMax(effortScale)}",
-                    // WHOOP: Effort/Strain is always BLUE , a deep→bright blue line, not the amber ramp.
-                    color = Palette.effortColor,
-                    tint = Palette.effortColor,
-                    tipColor = Palette.effortBright,
-                    higherIsBetter = null,
-                    resolved = strain,
-                    fmt = { UnitFormatter.effortDisplay(it, effortScale) },
-                )
             }
         }
 
@@ -280,13 +203,13 @@ fun TrendsScreen(vm: AppViewModel) {
         // load is inherently a 42-day horizon. Shows an honest "needs N more days" state until enough
         // contiguous Effort history exists. Twin of the Apple TrainingLoadCard. ---
         item {
-            TrainingLoadCard(days = days, modifier = Modifier.staggeredAppear(index = 5))
+            TrainingLoadCard(days = days, modifier = Modifier.staggeredAppear(index = 4))
         }
 
         // --- Every scored day, a month at a time ---
         item {
             Column(
-                modifier = Modifier.staggeredAppear(index = 6),
+                modifier = Modifier.staggeredAppear(index = 5),
                 verticalArrangement = Arrangement.spacedBy(Metrics.gap),
             ) {
                 SectionHeader(
@@ -301,7 +224,7 @@ fun TrendsScreen(vm: AppViewModel) {
         // TrendsView.exportReportRow footer; the same composable Settings hosts, so both surfaces
         // offer it. Routed through NoopButton like every other CTA (no gold). ---
         item {
-            Column(modifier = Modifier.staggeredAppear(index = 7)) {
+            Column(modifier = Modifier.staggeredAppear(index = 6)) {
                 TrendsReportExportSection(vm)
             }
         }
@@ -362,7 +285,17 @@ private fun WeeklyDigestNav(
     var cardBounds by remember { mutableStateOf<Rect?>(null) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        WeekNavBar(weekOffset = weekOffset, minWeekOffset = minWeekOffset, onStep = onStep)
+        WeekNavBar(
+            weekOffset = weekOffset,
+            minWeekOffset = minWeekOffset,
+            onStep = onStep,
+            onShare = if (digest.isEmpty) null else {
+                {
+                    val bmp = cardBounds?.let { RecapShare.captureCropped(hostView, it) }
+                    if (bmp != null) scope.launch { RecapShare.share(context, bmp, anchorDay) }
+                }
+            },
+        )
         if (digest.isEmpty) {
             DataPendingNote(
                 title = stringResource(R.string.trends_no_readings_this_week),
@@ -372,26 +305,17 @@ private fun WeeklyDigestNav(
             Box(modifier = Modifier.onGloballyPositioned { cardBounds = it.boundsInRoot() }) {
                 NoopCard { WeeklyDigestContent(digest = digest, compact = true) }
             }
-            NoopButton(
-                text = "Share recap",
-                leadingIcon = Icons.Filled.IosShare,
-                kind = NoopButtonKind.Secondary,
-                onClick = {
-                    val bounds = cardBounds
-                    val bmp = bounds?.let { RecapShare.captureCropped(hostView, it) }
-                    if (bmp != null) scope.launch { RecapShare.share(context, bmp, anchorDay) }
-                },
-            )
         }
     }
 }
 
 /**
  * Prev/next week stepper. Back is clamped at the earliest week we hold; forward at this week (no future
- * weeks). Flat accent chevrons, mirroring the iOS FullDayChart day stepper (#597).
+ * weeks). Flat accent chevrons, mirroring the iOS FullDayChart day stepper (#597). [onShare] sends the week's
+ * card as a picture; null when the week has nothing to share.
  */
 @Composable
-private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Unit) {
+private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Unit, onShare: (() -> Unit)?) {
     val atOldest = weekOffset <= minWeekOffset
     val atNewest = weekOffset >= 0
     val label = when {
@@ -404,9 +328,11 @@ private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Uni
     val prevInteraction = remember { MutableInteractionSource() }
     val nextInteraction = remember { MutableInteractionSource() }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Metrics.space4),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // As wide as the share button at the other end, so the week stays centred.
+        Spacer(Modifier.width(48.dp))
         IconButton(
             onClick = { onStep(-1) },
             enabled = !atOldest,
@@ -419,15 +345,13 @@ private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Uni
                 tint = if (atOldest) Palette.textTertiary else Palette.accent,
             )
         }
-        Spacer(Modifier.weight(1f))
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(label, style = NoopType.headline, color = Palette.textPrimary)
-            Overline(stringResource(R.string.trends_week_in_review), color = Palette.textSecondary)
-        }
-        Spacer(Modifier.weight(1f))
+        Text(
+            label,
+            style = NoopType.headline,
+            color = Palette.textPrimary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f),
+        )
         IconButton(
             onClick = { onStep(1) },
             enabled = !atNewest,
@@ -440,18 +364,20 @@ private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Uni
                 tint = if (atNewest) Palette.textTertiary else Palette.accent,
             )
         }
+        if (onShare == null) Spacer(Modifier.width(48.dp))
+        else IconButton(onClick = onShare) {
+            Icon(Icons.Filled.IosShare, contentDescription = "Share recap", tint = Palette.accent, modifier = Modifier.size(20.dp))
+        }
     }
 }
 
-/** One metric's window: its chart points with their axis labels, and how many [days] of readings they hold.
- *  [widened] is true when nothing is recent and the window ends on the newest reading instead of today. */
+/** One metric's window: its chart points with their axis labels. [oldCaption] is set when nothing is recent
+ *  and the window ends on the newest reading instead of today. */
 private data class ResolvedMetric(
     val values: List<Double>,
     val dates: List<String>,
-    val days: Int,
     val latest: LocalDate,
-    val widened: Boolean,
-    val caption: String,
+    val oldCaption: String?,
 )
 
 /** Window on the phone's date, so an old import cannot pass for this month (#23). When that window is empty
@@ -471,142 +397,11 @@ private fun resolveMetric(
     return ResolvedMetric(
         values = points.map { it.second },
         dates = points.map { range.axisLabel(it.first) },
-        days = shown.size,
         latest = if (widened) newest!! else LocalDate.now(),
-        widened = widened,
-        caption = if (widened) {
+        oldCaption = if (widened) {
             uiString(R.string.chart_range_caption_old, shown.size, ChartRange.DAY.axisLabel(newest.toString()))
-        } else {
-            uiString(R.string.chart_range_caption, shown.size, uiString(range.longRes))
-        },
+        } else null,
     )
-}
-
-// MARK: - ChartCard , the uniform fixed-height trend card
-//
-// A NoopCard holding a header (overline-styled title + caption + trailing read-out), a
-// fixed-height LineChart, and a divided footer of labelled stats. Mirrors the macOS
-// ChartCard used across Trends so every card is Metrics.chartHeight-class and identical.
-
-@Composable
-private fun ChartCard(
-    title: String,
-    subtitle: String?,
-    trailing: String?,
-    color: Color,
-    values: List<Double>,
-    footer: List<Pair<String, String>>,
-    modifier: Modifier = Modifier,
-    dates: List<String> = emptyList(),
-    formatY: (Double) -> String = { "${it.roundToInt()}" },
-    // Bevel: a domain card wash, a bright end-cap "now" colour, and an optional window-change TrendChip.
-    tint: Color? = null,
-    tipColor: Color = color,
-    change: Double? = null,
-    higherIsBetter: Boolean? = null,
-    changeFmt: (Double) -> String = { "${it.roundToInt()}" },
-    // Fraction of the plot height left empty above the peak , the Android stand-in for the iOS
-    // hero's `valueRange: 0...106` padded ceiling, so the peak + now-cap halo clear the top
-    // gridline. 0 keeps the curve filling the full height (the small multiples). (#458/parity)
-    chartHeadroom: Float = 0f,
-    // LIQUID: the hero card only. When true the card carries the liquid translucent-black frosted wrapper
-    // (rgba(13,14,20,.80), radius 26, white@0.11 hairline) instead of the classic NoopCard surface, and the
-    // trailing readout becomes a small count-up Charge vessel filled to [headlineValue] (0..100). Every
-    // small-multiple card leaves this false → identical classic NoopCard + plain text readout as before.
-    liquidHero: Boolean = false,
-    headlineValue: Double? = null,
-) {
-    // The card body — one composable reused by both the classic and the liquid-hero container so the
-    // header / chart / footer layout is byte-identical between them; only the surface + the header readout
-    // treatment differ.
-    val body: @Composable () -> Unit = {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            // Header.
-            Row(verticalAlignment = Alignment.Top) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Overline(title)
-                    if (subtitle != null) {
-                        Text(subtitle, style = NoopType.footnote, color = Palette.textTertiary)
-                    }
-                }
-                if (liquidHero && headlineValue != null) {
-                    // The one liquid accent on this screen: a small Charge vessel filled to the window
-                    // average, the value counting up over it (white, tabular, soft shadow, hit-transparent).
-                    // Same value + charge tint as the plain readout it replaces — the chart stays crisp.
-                    HeadlineVessel(value = headlineValue, tint = Palette.recoveryColor(headlineValue))
-                } else if (trailing != null) {
-                    // Neutral 15pt readout (matches iOS TrendsView) , not the 22sp tinted figure.
-                    Text(trailing, style = NoopType.bodyNumber, color = Palette.textPrimary)
-                }
-            }
-
-            // Chart (fixed height) or sparse placeholder. The chart is flanked by a max/avg/min
-            // Y-axis column on the left and a first/mid/last date X-axis row underneath, so the
-            // line reads against real numbers and dates instead of a bare unlabelled curve.
-            if (values.size >= 2) {
-                ChartWithAxes(
-                    values = values,
-                    dates = dates,
-                    color = color,
-                    tipColor = tipColor,
-                    formatY = formatY,
-                    headroom = chartHeadroom,
-                )
-            } else {
-                SparsePlaceholder()
-            }
-
-            // Footer stats + a window-change chip aligned to the trailing edge.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.weight(1f)) { ChartFooter(footer) }
-                ChangeChip(change, higherIsBetter, changeFmt)
-            }
-        }
-    }
-
-    if (liquidHero) {
-        // The liquid hero surface: a translucent near-black that floats over the day-of-sky so the crisp
-        // chart + the vessel accent read clean — the card does the contrast work, not a muted sky. Radius 26
-        // + a faint white hairline give the frosted-glass edge of the iOS liquid heroCard. Mirrors Today.
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-                .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-                .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
-                .padding(Metrics.cardPadding),
-        ) {
-            body()
-        }
-    } else {
-        NoopCard(modifier = modifier, padding = Metrics.cardPadding, tint = tint) { body() }
-    }
-}
-
-/**
- * The screen's single liquid accent: a small [LiquidVessel] filled to [value] (0..100 → 0..1) in the
- * charge [tint], the number rolling up over it via [CountUpText] (white, tabular, a soft shadow so it reads
- * on the vessel, hit-transparent so a tap falls through to the vessel's own splash). The Trends echo of the
- * liquid Today `HeroScoreVessel`, sized down to a header readout so it accents the headline value without
- * competing with the crisp chart below.
- */
-@Composable
-private fun HeadlineVessel(value: Double, tint: Color) {
-    val diameter = 44.dp
-    Box(modifier = Modifier.size(diameter), contentAlignment = Alignment.Center) {
-        RingGauge(
-            value = (value / 100.0).coerceIn(0.0, 1.0),
-            tint = tint,
-            modifier = Modifier.size(diameter),
-        )
-        CountUpText(
-            value = value,
-            format = { "${it.roundToInt()}" },
-            style = NoopType.number(17f, weight = FontWeight.Bold),
-            color = Palette.textPrimary,
-            modifier = Modifier.clearAndSetSemantics {},
-        )
-    }
 }
 
 /** A TrendChip for a window's period change , green/red by whether the move is good for THIS metric. */
@@ -641,7 +436,6 @@ private fun ChangeChip(change: Double?, higherIsBetter: Boolean?, fmt: (Double) 
 
 /**
  * A [LineChart] with a max/avg/min Y-axis label column and a first/mid/last date X-axis row.
- * Shared by the hero + small-multiple trend cards so every chart gets the same axis treatment.
  * Date strings (ISO yyyy-MM-dd) are reformatted to "d MMM"; an unparseable string falls back to
  * its raw value so a non-ISO key never blanks a label.
  */
@@ -652,8 +446,6 @@ private fun ChartWithAxes(
     color: Color,
     formatY: (Double) -> String,
     tipColor: Color = color,
-    // See ChartCard.chartHeadroom , fraction of the plot left empty above the peak.
-    headroom: Float = 0f,
 ) {
     val maxV = values.max()
     val avgV = values.average()
@@ -664,7 +456,7 @@ private fun ChartWithAxes(
     val chartStyle = UnitPrefs.trendChartStyle(LocalContext.current)
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Column(
-            modifier = Modifier.height(Metrics.chartHeight),
+            modifier = Modifier.height(Metrics.compactChartHeight),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(formatY(maxV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
@@ -678,44 +470,31 @@ private fun ChartWithAxes(
             // The shared LineChart with a glowing "now" end-cap drawn on top , the Bevel idiom from
             // Today's OverviewHRChart. The cap reproduces LineChart's own point geometry (same
             // strokePx/topPad/bottomPad) so the dot lands exactly on the line's final sample.
-            //
-            // headroom leaves the top fraction of the card empty and pins the plotting Box to the
-            // bottom , the Android stand-in for the iOS hero's `valueRange: 0...106` (LineChart has
-            // no value-domain hook, so we shrink its drawing box instead). Both LineChart and the
-            // GlowEndCap fill this same Box, so the cap stays on the line.
-            val plotHeight = Metrics.chartHeight * (1f - headroom.coerceIn(0f, 0.5f))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(Metrics.chartHeight),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                Box(modifier = Modifier.fillMaxWidth().height(plotHeight)) {
-                    if (chartStyle == TrendChartStyle.BAR) {
-                        // Bar mode: value-ramp bars from the baseline. No GlowEndCap (the "now" halo is a
-                        // line idiom). selectionEnabled is OFF so BarChart mean-bins a dense window (the
-                        // multi-year "ALL" span) down to the pixel width — a clean silhouette instead of a
-                        // 1000-bar sub-pixel smear. The max/avg/min axis column + footer carry the numbers.
-                        BarChart(
-                            values = values,
-                            modifier = Modifier.fillMaxSize(),
-                            color = color,
-                            selectionEnabled = false,
-                        )
-                    } else {
-                        LineChart(
-                            values = values,
-                            modifier = Modifier.fillMaxSize(),
-                            color = color,
-                            fill = true,
-                            selectionEnabled = true,
-                            // #463: the pinpoint label goes through the SAME formatter as the axis column,
-                            // so a tapped Effort day can't print the stored 0-100 value beside a 0-21 axis.
-                            formatValue = formatY,
-                            selectionLabels = dates.map(::prettyAxisDate),
-                        )
-                        GlowEndCap(values = values, tipColor = tipColor)
-                    }
+            Box(modifier = Modifier.fillMaxWidth().height(Metrics.compactChartHeight)) {
+                if (chartStyle == TrendChartStyle.BAR) {
+                    // Bar mode: value-ramp bars from the baseline. No GlowEndCap (the "now" halo is a
+                    // line idiom). selectionEnabled is OFF so BarChart mean-bins a dense window (the
+                    // multi-year "ALL" span) down to the pixel width — a clean silhouette instead of a
+                    // 1000-bar sub-pixel smear. The max/avg/min axis column + footer carry the numbers.
+                    BarChart(
+                        values = values,
+                        modifier = Modifier.fillMaxSize(),
+                        color = color,
+                        selectionEnabled = false,
+                    )
+                } else {
+                    LineChart(
+                        values = values,
+                        modifier = Modifier.fillMaxSize(),
+                        color = color,
+                        fill = true,
+                        selectionEnabled = true,
+                        // #463: the pinpoint label goes through the SAME formatter as the axis column,
+                        // so a tapped Effort day can't print the stored 0-100 value beside a 0-21 axis.
+                        formatValue = formatY,
+                        selectionLabels = dates.map(::prettyAxisDate),
+                    )
+                    GlowEndCap(values = values, tipColor = tipColor)
                 }
             }
             val axisLabels = trendAxisLabels(dates)
@@ -814,7 +593,7 @@ internal fun TrendHostCard(card: HostedCard, days: List<DailyMetric>, effortScal
     }
 }
 
-/** A labelled metric-trend card built from a [ResolvedMetric] with mean / min / max. */
+/** One metric over the window: its average, which way it moved, and the line. The high and low are on the axis. */
 @Composable
 private fun MetricTrendCard(
     title: String,
@@ -826,28 +605,28 @@ private fun MetricTrendCard(
     tipColor: Color = color,
     higherIsBetter: Boolean? = null,
 ) {
-    val avg = resolved.values.averageOrNull()
-    ChartCard(
-        title = title,
-        subtitle = null,
-        trailing = avg?.let { fmt(it) },
-        color = color,
-        tint = tint,
-        tipColor = tipColor,
-        values = resolved.values,
-        dates = resolved.dates,
-        formatY = fmt,
-        change = periodChange(resolved.values),
-        higherIsBetter = higherIsBetter,
-        changeFmt = fmt,
-        footer = listOf(
-            // Plain "Mean" to match the bare Min/Max columns; the unit moves into the value
-            // (e.g. "58 ms") so uppercasing can't render a shouty "MEAN MS".
-            stringResource(R.string.trends_mean) to (avg?.let { "${fmt(it)} $unit" } ?: EM_DASH),
-            stringResource(R.string.trends_min) to (resolved.values.minOrNull()?.let { fmt(it) } ?: EM_DASH),
-            stringResource(R.string.trends_max) to (resolved.values.maxOrNull()?.let { fmt(it) } ?: EM_DASH),
-        ),
-    )
+    NoopCard(padding = Metrics.cardPadding, tint = tint) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Overline(title)
+                    resolved.values.averageOrNull()?.let {
+                        Text(
+                            "${stringResource(R.string.trends_avg)} ${fmt(it)} $unit",
+                            style = NoopType.bodyNumber,
+                            color = Palette.textPrimary,
+                        )
+                    }
+                }
+                ChangeChip(periodChange(resolved.values), higherIsBetter, fmt)
+            }
+            if (resolved.values.size >= 2) {
+                ChartWithAxes(resolved.values, resolved.dates, color, fmt, tipColor)
+            } else {
+                SparsePlaceholder(Metrics.compactChartHeight)
+            }
+        }
+    }
 }
 
 /**
@@ -861,22 +640,6 @@ private fun periodChange(values: List<Double>): Double? {
     val recent = values.drop(mid)
     if (earlier.isEmpty() || recent.isEmpty()) return null
     return recent.average() - earlier.average()
-}
-
-/** Evenly-spaced labelled stats under a chart, separated by a hairline rule. */
-@Composable
-private fun ChartFooter(items: List<Pair<String, String>>) {
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space10)) {
-        HorizontalDivider(color = Palette.hairline)
-        Row(modifier = Modifier.fillMaxWidth()) {
-            items.forEach { (label, value) ->
-                Column(modifier = Modifier.weight(1f)) {
-                    Overline(label, color = Palette.textTertiary)
-                    Text(value, style = NoopType.bodyNumber, color = Palette.textPrimary)
-                }
-            }
-        }
-    }
 }
 
 // MARK: - Shared bits
@@ -911,7 +674,7 @@ private fun GlowEndCap(values: List<Double>, tipColor: Color) {
 
 /** Inset well shown when a window has too few points to plot, mirroring sparsePlaceholder. */
 @Composable
-private fun SparsePlaceholder(height: Dp = Metrics.chartHeight) {
+private fun SparsePlaceholder(height: Dp) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -938,8 +701,6 @@ private fun EmptyTrends() {
 }
 
 // MARK: - Small numeric helpers
-
-private const val EM_DASH = ","
 
 private fun List<Double>.averageOrNull(): Double? =
     if (isEmpty()) null else sum() / size

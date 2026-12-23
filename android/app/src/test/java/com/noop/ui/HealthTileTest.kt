@@ -43,8 +43,23 @@ class HealthTileTest {
         assertEquals(HealthTile(DashboardCard.STRESS, null, null, "Calibrating"), stressTile(null, "Calibrating"))
     }
 
-    @Test fun `the default is three full rows with nothing twice`() {
-        assertEquals(9, DashboardCard.defaultSelection.distinct().size)
+    @Test fun `a vital that is off gets a box, an ordinary one does not`() {
+        val steps = HealthTile(DashboardCard.STEPS, "8,000")
+        val hrv = tile(vital(40.0, VitalBands.Band.OUT_OF_RANGE))
+        val ok = HealthTile(DashboardCard.RESTING_HR, "52 bpm", Verdict.GOOD)
+        assertEquals(listOf(hrv, steps), healthBoxes(listOf(steps), listOf(hrv, ok, HealthTile(DashboardCard.SKIN_TEMP, null))))
+        assertEquals("picked already, so not twice", listOf(steps, hrv), healthBoxes(listOf(steps, hrv), listOf(hrv, ok)))
+    }
+
+    @Test fun `fitness age says how far it is from the wearer's own age`() {
+        assertEquals("5 years younger", ageGapNote(25.0, 30))
+        assertEquals("1 year older", ageGapNote(31.0, 30))
+        assertEquals("About your age", ageGapNote(30.2, 30))
+    }
+
+    @Test fun `the default is one row of what Vitals does not show`() {
+        assertEquals(3, DashboardCard.defaultSelection.distinct().size)
+        assertEquals(emptyList<DashboardCard>(), DashboardCard.defaultSelection.filter { it in WATCHED_VITALS })
         assertEquals(DashboardCard.defaultSelection, DashboardCardPrefs.decodeEnabled("[\"gone\"]"))
         assertEquals(listOf(DashboardCard.HRV), DashboardCardPrefs.decodeEnabled("[\"hrv\",\"gone\",\"hrv\"]"))
     }

@@ -33,7 +33,7 @@ import java.time.temporal.ChronoUnit
  * Training Load card (CTL / ATL / TSB) — the first UI surface for [TrainingLoadEngine], twin of the
  * Apple `TrainingLoadCard`. Overlays chronic load (CTL, 42-day fitness proxy) and acute load (ATL,
  * 7-day fatigue proxy) on ONE shared y-scale, so the vertical gap between the lines reads as the TSB /
- * "form" (CTL − ATL), surfaced as the headline number + a footer stat.
+ * "form" (CTL − ATL). The numbers above the chart double as its legend.
  *
  * Descriptive only: CTL/ATL/TSB never feed the Charge/Readiness score, and the load is NOOP's daily
  * Effort/strain — not TRIMP. Long-horizon by nature, so it models the full history (not the range
@@ -48,8 +48,12 @@ fun TrainingLoadCard(days: List<DailyMetric>, modifier: Modifier = Modifier) {
     val estimated = estimatedDays.count { it >= (result.startDay ?: "9999-12-31") }
     val latest = result.points.lastOrNull()
 
+    val info = listOfNotNull(
+        stringResource(R.string.trends_tl_established),
+        if (estimated > 0) stringResource(R.string.trends_tl_estimated, estimated) else null,
+    ).joinToString("\n\n")
     val subtitle = when (result.state) {
-        TrainingLoadEngine.State.ESTABLISHED -> stringResource(R.string.trends_tl_established)
+        TrainingLoadEngine.State.ESTABLISHED -> null
         TrainingLoadEngine.State.BUILDING ->
             stringResource(R.string.trends_tl_building, result.contiguousDays, TrainingLoadEngine.standard.establishedDays)
         TrainingLoadEngine.State.UNAVAILABLE -> stringResource(R.string.trends_tl_unavailable)
@@ -57,14 +61,9 @@ fun TrainingLoadCard(days: List<DailyMetric>, modifier: Modifier = Modifier) {
 
     NoopCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f)) {
-                    Overline(text = stringResource(R.string.trends_training_load))
-                    Text(subtitle, style = NoopType.footnote, color = Palette.textTertiary)
-                }
-                if (latest != null) {
-                    Text(signed(latest.balance), style = NoopType.bodyNumber, color = Palette.textPrimary)
-                }
+            Column {
+                TitleWithInfo(stringResource(R.string.trends_training_load), info, style = NoopType.headline)
+                subtitle?.let { Text(it, style = NoopType.footnote, color = Palette.textTertiary) }
             }
 
             if (!result.isAvailable) {
@@ -80,35 +79,23 @@ fun TrainingLoadCard(days: List<DailyMetric>, modifier: Modifier = Modifier) {
                     modifier = Modifier.fillMaxWidth().padding(vertical = Metrics.space12),
                 )
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
-                    LegendDot(Palette.gold, stringResource(R.string.trends_tl_legend_ctl))
-                    LegendDot(Palette.titaniumLow, stringResource(R.string.trends_tl_legend_atl))
+                // The numbers are the legend.
+                Row(Modifier.fillMaxWidth()) {
+                    Stat(stringResource(R.string.trends_tl_legend_ctl), latest?.let { fmt(it.chronicLoad) } ?: "—", Palette.gold)
+                    Stat(stringResource(R.string.trends_tl_legend_atl), latest?.let { fmt(it.acuteLoad) } ?: "—", Palette.titaniumLow)
+                    Stat(stringResource(R.string.trends_tl_form), latest?.let { signed(it.balance) } ?: "—")
                 }
                 // One y-scale over BOTH series, so the gap between the lines is a faithful Form. It runs from
                 // the lowest to the highest load: from zero, both lines squeeze into a strip at the top.
                 val loads = result.points.flatMap { listOf(it.chronicLoad, it.acuteLoad) }
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space4)) {
-                    Column(Modifier.height(Metrics.chartHeight), verticalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.height(Metrics.compactChartHeight), verticalArrangement = Arrangement.SpaceBetween) {
                         Text(fmt(loads.max()), style = NoopType.footnote, color = Palette.textTertiary)
                         Text(fmt(loads.min()), style = NoopType.footnote, color = Palette.textTertiary)
                     }
                     TwoLineChart(
                         result.points, loads.min(), loads.max(),
-                        Modifier.weight(1f).height(Metrics.chartHeight),
-                    )
-                }
-                Row(Modifier.fillMaxWidth()) {
-                    // CTL/ATL are universal training-science acronyms (like HRV/SpO2) — same in every language.
-                    Stat("CTL", latest?.let { fmt(it.chronicLoad) } ?: "—")
-                    Stat("ATL", latest?.let { fmt(it.acuteLoad) } ?: "—")
-                    Stat(stringResource(R.string.trends_tl_form), latest?.let { signed(it.balance) } ?: "—")
-                    Stat(stringResource(R.string.trends_days), "${result.contiguousDays}")
-                }
-                if (estimated > 0) {
-                    Text(
-                        stringResource(R.string.trends_tl_estimated, estimated),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                        Modifier.weight(1f).height(Metrics.compactChartHeight),
                     )
                 }
             }
@@ -169,18 +156,13 @@ private fun TwoLineChart(points: List<TrainingLoadEngine.Point>, minY: Double, m
 }
 
 @Composable
-private fun LegendDot(color: Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space4)) {
-        Spacer(Modifier.size(8.dp).clip(CircleShape).background(color))
-        Text(label, style = NoopType.footnote, color = Palette.textTertiary)
-    }
-}
-
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.Stat(label: String, value: String) {
+private fun androidx.compose.foundation.layout.RowScope.Stat(label: String, value: String, dot: Color? = null) {
     Column(Modifier.weight(1f)) {
-        Text(label, style = NoopType.footnote, color = Palette.textTertiary)
-        Text(value, style = NoopType.captionNumber, color = Palette.textSecondary)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space4)) {
+            if (dot != null) Spacer(Modifier.size(8.dp).clip(CircleShape).background(dot))
+            Text(label, style = NoopType.footnote, color = Palette.textSecondary)
+        }
+        Text(value, style = NoopType.bodyNumber, color = Palette.textPrimary)
     }
 }
 

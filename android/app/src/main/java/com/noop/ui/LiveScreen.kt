@@ -353,6 +353,10 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
             activeIsOura = activeIsOura, ringPhase = ringPhase)
         }
 
+        displayHr(bpm, live).takeIf { live.connected }?.let { hr ->
+            item { LiveHrTraceCard(bpm = hr, color = Palette.hrZoneColor(liveZone.coerceAtLeast(1))) }
+        }
+
         // Signal Trust rail — one tile per signal that has to be current for the console to be trusted.
         item {
         SignalTrustRail(live = live, bpm = bpm, activeConnection = activeConnection,
