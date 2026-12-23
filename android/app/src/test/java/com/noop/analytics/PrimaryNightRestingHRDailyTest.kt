@@ -3,12 +3,11 @@ package com.noop.analytics
 import com.noop.data.HrSample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** #2522 daily-RHR parity twin of Swift PrimaryNightRestingHRDailyTests. */
+/** The daily resting HR is the main night's mean, the figure that lines up with imported WHOOP nights. */
 class PrimaryNightRestingHRDailyTest {
     private val day = "2026-07-27"
     private val dayStart = LocalDate.parse(day).atStartOfDay(ZoneOffset.UTC).toEpochSecond()
@@ -35,13 +34,12 @@ class PrimaryNightRestingHRDailyTest {
         return night + nap
     }
 
-    @Test fun mainNightFloorWinsOverItsMeanAndALowerNap() {
+    @Test fun mainNightMeanWinsOverItsFloorAndALowerNap() {
         val hr = heartRate()
         assertEquals(55, SleepStager.sessionRestingHR(nightStart, nightStart + 600 * 60, hr))
-        assertTrue((AnalyticsEngine.primarySessionRestingHR(sessions(), hr) ?: 0.0) > 69.0)
         val result = AnalyticsEngine.analyzeDay(day = day, hr = hr, rr = emptyList(),
             profile = profile, providedSleep = sessions())
-        assertEquals(55, result.daily.restingHr)
+        assertEquals(70, result.daily.restingHr)
     }
 
     @Test fun providedPrimaryValueStillWins() {

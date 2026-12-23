@@ -625,13 +625,16 @@ object AnalyticsEngine {
         // only way to scope them is through the session set itself — which is precisely the "one forgotten
         // call site" a scattered filter invites.
         val physiologySessions = matched.filter { !it.hrOnly }.ifEmpty { matched }
-        // #2522: use the gated lowest five-minute bin from the primary session, not its whole-session
-        // mean. Choosing the session first preserves #2358's nap protection; a shorter nap must not
-        // supply the daily RHR when the main night has no HR. #804's device-provided value still wins.
+        // BioLog: the primary session's MEAN, because the baseline is seeded from imported WHOOP nights and
+        // WHOOP's own RHR sits about 1 bpm under that mean but 7 above the lowest five-minute bin (#1169,
+        // 7 paired nights). The bin is only the fallback for a night with too few samples. Choosing the
+        // session first keeps a nap from supplying the RHR. #804's device-provided value still wins.
         val primarySession = physiologySessions.maxByOrNull { it.end - it.start }
         val providedPrimaryRHR = primarySession
             ?.let { p -> providedSleep.firstOrNull { it.start == p.start && it.end == p.end }?.restingHR }
-        val restingHRDaily: Int? = providedPrimaryRHR ?: primarySession?.restingHR
+        val restingHRDaily: Int? = providedPrimaryRHR
+            ?: primarySessionRestingHR(listOfNotNull(primarySession), hr)?.roundToInt()
+            ?: primarySession?.restingHR
         // Daily avg HRV = in-bed-weighted mean of per-session avg HRV.
         val avgHRVDaily: Double? = if (deepHrvWindow) {
             // #141: WHOOP-style HRV — pool RMSSD over DEEP-stage 5-min windows only (slow-wave sleep),
@@ -1286,12 +1289,9 @@ object AnalyticsEngine {
     }
 
     /**
-     * #1169 SHADOW METRIC: the primary-session MEAN resting HR — window each detected sleep session's HR
+     * #1169: the primary-session MEAN resting HR, which BioLog shows and scores as the daily RHR — window each detected sleep session's HR
      * samples to `[start, end)` and delegate to the #1174-defined [PrimarySessionRestingHR.meanHR] (that
-     * definition is UNCHANGED). IntelligenceEngine stores the result beside the shipped nightly HR FLOOR
-     * (`daily.restingHr`) as "rhr_primary_session" — instrumentation only, never shown, never scored — so
-     * the mean-vs-floor comparison #1169 asks for can be evaluated from exports without a headline switch.
-     * Byte-parity twin of the Swift `primarySessionRestingHR`.
+     * definition is UNCHANGED). IntelligenceEngine also stores it unrounded as "rhr_primary_session".
      */
     internal fun primarySessionRestingHR(
         sessions: List<DetectedSleep>,

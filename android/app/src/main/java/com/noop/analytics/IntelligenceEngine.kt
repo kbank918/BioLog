@@ -1428,17 +1428,8 @@ object IntelligenceEngine {
             // stopped. Logging only; no scoring change. The Swift twin exists and emits the same line.
             dayDiag(respRateLogLine(day, res.daily.respRateBpm, respGateAcc, respGateIntegrity))
             // ── RHR floor-vs-mean diagnostic (#691) ────────────────────────────────────────────────
-            // Make the recurring "NOOP's resting HR reads LOWER than my sleeping-HR app" reports
-            // explainable from the strap log instead of a guess. The two numbers measure different
-            // things BY DESIGN, not a bug: NOOP's restingHr is the WHOOP-style FLOOR (the lowest
-            // sustained 5-min in-bed level , SleepStager picks the min 5-min rolling-mean HR per session,
-            // and the day takes the min across them), whereas a "sleeping HR" app reports the night MEAN
-            // over the whole asleep span. The mean always sits above the floor, so NOOP looking lower is
-            // correct. Log BOTH so a report ships proof of the gap. Mean is computed over the SAME matched
-            // in-bed span the floor came from (so they're directly comparable); a night with no banked
-            // floor (no matched sleep) logs nil and the line is skipped. Logging only , no scoring change.
-            // Counts/bpm only; no timestamps or PII (the diag sink also scrubs). Byte-identical to Swift.
-            for (l in rhrDiagLines(day, res.daily.restingHr, hr, res.sleepSessions)) dayDiag(l)
+            // The night mean BioLog reports, beside the lowest sustained five minutes. Logging only.
+            for (l in rhrDiagLines(day, hr, res.sleepSessions)) dayDiag(l)
             // #103/queue-11a: SpO₂ candidate nightly mean. Only computed when the display toggle is ON,
             // and the transform is device-conditional (com.noop.data.DeviceBrandCatalog.isOura, same
             // idiom OuraRespScale.isRingRateStream uses): a WHOOP owner averages the in-band (70–100)
@@ -1457,11 +1448,7 @@ object IntelligenceEngine {
                     spo2CandidateByDay[res.daily.day] = it
                 }
             }
-            // #1169 SHADOW METRIC (instrumentation only): the primary-session MEAN resting HR, recorded
-            // beside the shipped nightly HR FLOOR (daily.restingHr = min per session) so the mean-vs-floor
-            // comparison the issue asks for accrues on real devices. NEVER shown and NEVER fed to any score;
-            // #1174's definition is unchanged. The windowing + delegation lives in the byte-identical,
-            // tested AnalyticsEngine.
+            // #1169: the same primary-session mean as daily.restingHr, unrounded, with its coverage.
             val (primaryRhr, primaryRhrCoverage) = AnalyticsEngine.primarySessionRestingHRWithCoverage(res.sleepSessions, hr)
             primaryRhr?.let { primarySessionRHRByDay[res.daily.day] = it }
             primaryRhrCoverage?.let { primarySessionRHRCoverageByDay[res.daily.day] = it }
@@ -3359,11 +3346,10 @@ object IntelligenceEngine {
      */
     private fun rhrDiagLines(
         day: String,
-        rhrFloor: Int?,
         hr: List<com.noop.data.HrSample>,
         sessions: List<DetectedSleep>,
     ): List<String> {
-        if (rhrFloor == null) return emptyList()
+        val rhrFloor = sessions.maxByOrNull { it.end - it.start }?.restingHR ?: return emptyList()
         val inBedBpms = hr.filter { s -> sessions.any { s.ts >= it.start && s.ts < it.end } }.map { it.bpm }
         val out = ArrayList<String>(2)
         out.add(rhrFloorMeanLogLine(day, rhrFloor, inBedBpms))
@@ -3373,21 +3359,15 @@ object IntelligenceEngine {
     }
 
     /**
-     * The per-day RHR floor-vs-mean diagnostic line (#691). NOOP's [floor] is the WHOOP-style resting
-     * HR , the lowest SUSTAINED 5-min in-bed level (SleepStager picks the min 5-min rolling-mean HR per
-     * session, the day takes the min across them) , whereas a "sleeping HR" app reports the night MEAN
-     * over the whole asleep span. The mean always sits at-or-above the floor, so NOOP reading lower is
-     * BY DESIGN, not a bug; logging both makes a "NOOP RHR is lower than my other app" report explainable
-     * from the strap log. [inBedBpms] is the bpm of every HR sample inside a matched in-bed session (the
-     * SAME span the floor came from, so the two numbers are directly comparable). Empty in-bed → nightMean
-     * is "nil". Counts/bpm only , no timestamps or PII. Pure so it's unit-tested directly and is the SAME
-     * line analyzeRecent ships. Byte-identical to the Swift `rhrFloorMeanLogLine`.
+     * The per-day RHR floor-vs-mean diagnostic line (#691): the night MEAN BioLog reports as resting HR,
+     * beside the lowest sustained five minutes ([floor]). [inBedBpms] is every sample inside a matched
+     * session; empty reads "nil". Counts and bpm only, no timestamps.
      */
     internal fun rhrFloorMeanLogLine(day: String, floor: Int, inBedBpms: List<Int>): String {
         val meanLog = if (inBedBpms.isEmpty()) "nil"
             else Math.round(inBedBpms.sum().toDouble() / inBedBpms.size).toString()
         return "rhr day=$day floor=$floor nightMean=$meanLog inBedSamples=${inBedBpms.size} " +
-            "(floor = WHOOP-style lowest-sustained = BioLog RHR; mean = sleeping-HR-app number)"
+            "(mean = BioLog RHR; floor = lowest sustained 5 minutes)"
     }
 
     /**

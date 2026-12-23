@@ -1,8 +1,8 @@
 package com.noop.analytics
 
 /**
- * #1169: a shadow resting-HR definition — the arithmetic MEAN of valid HR samples in the longest
- * (primary) sleep session, rather than the five-minute floor `AnalyticsEngine` ships today.
+ * #1169: BioLog's daily resting HR — the arithmetic MEAN of valid HR samples in the longest
+ * (primary) sleep session, rather than NOOP's five-minute floor.
  *
  * ## Why (issue #1169, artemc)
  * The original daily RHR took the minimum floor across sessions, letting a short low-HR nap replace
@@ -11,10 +11,9 @@ package com.noop.analytics
  * split, no fitted offset) found the primary-session sample mean tracked both far better: rounded MAE vs the
  * official target 6.0->2.0 (dev) / 7.5->0.8 (holdout).
  *
- * ## Shadow metric after #2522
- * #2358 temporarily wired this mean into the daily headline while selecting the primary session to
- * avoid the nap problem. #2522 keeps that session selection but takes its existing five-minute floor.
- * This mean remains in `rhr_primary_session` for comparison and does not feed scoring.
+ * ## Differs from NOOP
+ * NOOP went back to the floor in #2522. BioLog continues an imported WHOOP history, and the floor reads
+ * several bpm under WHOOP's RHR, so every own night looked unusually rested against that baseline.
  *
  * What that means for the evidence below: the MAE figures are from ONE participant over five nights
  * against a pre-declared split, which is the holdout the issue says is not yet large enough. #2284
