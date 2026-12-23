@@ -7,18 +7,15 @@ import kotlin.math.sqrt
 /*
  * AutoWorkoutDetector.kt — MVP retroactive "did you just work out?" detector.
  *
- * Faithful Kotlin port of StrandAnalytics/AutoWorkoutDetector.swift — the two MUST stay
- * BYTE-PARITY on the detection logic (same thresholds, same span/merge/overlap rules,
- * same outputs), verified by the mirrored unit tests on each platform.
+ * The Swift twin (StrandAnalytics/AutoWorkoutDetector.swift) still has the older rule: raw samples, 90 s dips and
+ * windows less than 5 minutes apart merged.
  *
  * [WorkoutDetector] separately computes daily analytics and missing-field enrichment. This lightweight path
  * finds the workouts that `autoSaveWorkouts` saves after a strap sync.
  *
- * The thresholds here are intentionally CONSERVATIVE (low sensitivity): a sustained ≥12-min
- * elevation of HR ≥ resting+30 bpm, brief (≤90 s) dips tolerated, near windows merged. This
- * is tuned to avoid false positives from stress / caffeine / a brief flight of stairs, at the
- * cost of missing the odd short or gentle session. An OPTIONAL continuous motion signal, when one is readily available, is required as
- * confirmation; with no motion series it runs HR-only.
+ * The rule: the one-minute average stays at or above a floor for 12 minutes or longer, and a drop below it of up to
+ * 3 minutes does not end the activity. An OPTIONAL continuous motion signal, when one is readily available, is
+ * required as confirmation; with no motion series it runs HR-only.
  *
  * Pure / headless: no Android, no I/O, no clock. Inputs are the Room entities
  * com.noop.data.HrSample (ts:Long seconds, bpm:Int) and com.noop.data.GravitySample
@@ -26,7 +23,7 @@ import kotlin.math.sqrt
  */
 object AutoWorkoutDetector {
 
-    // ---- Constants (keep byte-identical with the Swift twin) ----
+    // ---- Constants ----
 
     /** Elevated gate: bpm must be at least restingHR + this margin to count as "working". */
     const val elevatedMarginBPM: Int = 30
@@ -34,11 +31,11 @@ object AutoWorkoutDetector {
     /** A candidate must hold the elevated gate for a contiguous span of at least this long. */
     const val minSustainedMin: Double = 12.0
 
-    /** A dip below the gate no longer than this does NOT break the span (a red light, a sip of water). */
-    const val maxDipS: Long = 90L
+    /** A drop below the gate no longer than this does NOT end the activity (a red light, a drink). */
+    const val maxDipS: Long = 180L
 
-    /** Two detected windows whose gap is strictly less than this are merged into one. */
-    const val mergeGapS: Long = 5L * 60L // 5 min
+    /** Heart rate is averaged over this long, so one quick beat above the gate cannot keep an activity open. */
+    private const val SMOOTH_S: Long = 60L
 
     /**
      * When an OPTIONAL continuous motion series is supplied, a window must ALSO show elevated motion
@@ -93,16 +90,37 @@ object AutoWorkoutDetector {
     }
 
     /**
+     * Stretches of at least [minimumMin] minutes where the one-minute average of [sorted] holds [floor], from its
+     * first to its last sample at the floor. A drop, or a hole in the data, longer than [maxDipS] ends a stretch.
+     */
+    internal fun sustainedSpans(sorted: List<HrSample>, floor: Int, minimumMin: Double): List<Pair<Long, Long>> {
+        val spans = ArrayList<Pair<Long, Long>>()
+        var start: Long? = null
+        var end = 0L
+        fun close() {
+            start?.let { if (end - it >= minimumMin * 60.0) spans.add(it to end) }
+            start = null
+        }
+        var from = 0
+        var until = 0
+        var sum = 0L
+        for (sample in sorted) {
+            while (until < sorted.size && sorted[until].ts <= sample.ts + SMOOTH_S / 2) sum += sorted[until++].bpm
+            while (sorted[from].ts < sample.ts - SMOOTH_S / 2) sum -= sorted[from++].bpm
+            if (sample.ts - end > maxDipS) close()
+            if (sum >= floor.toLong() * (until - from)) {
+                if (start == null) start = sample.ts
+                end = sample.ts
+            }
+        }
+        close()
+        return spans
+    }
+
+    /**
      * Detect candidate sustained-elevated-HR workout windows.
      *
-     * Algorithm (kept byte-identical with the Swift twin):
-     *  1. Sort HR ascending. Floor = restingHR + [elevatedMarginBPM]. Walk the samples; a sample is
-     *     "elevated" when bpm >= floor.
-     *  2. Grow a contiguous span across elevated samples. A run of NON-elevated samples is tolerated
-     *     (does not end the span) ONLY while the dip's wall-clock duration stays <= [maxDipS]; a longer
-     *     dip closes the span. The span's [start, end] are the first/last ELEVATED sample timestamps.
-     *  3. Keep a span only when it lasts >= [minimumSustainedMinutes].
-     *  4. Merge two kept spans when the gap between them is strictly < [mergeGapS].
+     *  1-4. [sustainedSpans] over the sorted HR, with floor = restingHR + [elevatedMarginBPM].
      *  5. If a motion series is supplied, drop a window unless its mean motion intensity over the window
      *     is >= [motionConfirmMean] (confirmation). With no motion series, HR-only — keep it.
      *  6. Drop a window that OVERLAPS any [savedWorkouts] [start, end] span (never re-suggest a logged one).
@@ -129,59 +147,12 @@ object AutoWorkoutDetector {
 
         val floor = (restingHR ?: defaultRestingHR) + elevatedMargin
 
-        // --- 1+2+3: grow sustained spans tolerating brief dips ---
-        // A span is [spanStart, spanEnd] over ELEVATED-sample timestamps. `dipStart` marks where the
-        // current sub-threshold run began (0 = not in a dip); a dip longer than maxDipS closes the span.
-        val spans = ArrayList<Pair<Long, Long>>()
-        var spanStart: Long? = null
-        var spanEnd = 0L
-        var dipStart: Long? = null
-
-        fun closeSpan() {
-            val s = spanStart
-            if (s != null && (spanEnd - s) >= minimumSustainedMinutes * 60.0) {
-                spans.add(s to spanEnd)
-            }
-            spanStart = null
-            dipStart = null
-        }
-
-        for (sample in seg) {
-            val elevated = sample.bpm >= floor
-            if (elevated) {
-                if (spanStart == null) spanStart = sample.ts
-                spanEnd = sample.ts
-                dipStart = null // the dip (if any) is bridged
-            } else if (spanStart != null) {
-                // In a span: tolerate the dip until it runs longer than maxDipS.
-                val d = dipStart ?: sample.ts.also { dipStart = it }
-                if ((sample.ts - d) > maxDipS) closeSpan()
-            }
-        }
-        closeSpan()
-
-        if (spans.isEmpty()) return emptyList()
-
-        // --- 4: merge spans whose gap is strictly < mergeGapS (spans are start-ascending by build) ---
-        val merged = ArrayList<Pair<Long, Long>>()
-        var curStart = spans[0].first
-        var curEnd = spans[0].second
-        for (k in 1 until spans.size) {
-            val next = spans[k]
-            if ((next.first - curEnd) < mergeGapS) {
-                curEnd = maxOf(curEnd, next.second)
-            } else {
-                merged.add(curStart to curEnd)
-                curStart = next.first
-                curEnd = next.second
-            }
-        }
-        merged.add(curStart to curEnd)
+        val spans = sustainedSpans(seg, floor, minimumSustainedMinutes)
 
         // --- 5+6+7 ---
         val motion = if (gravity.isEmpty()) emptyMap() else motionIntensityByTs(gravity)
         val results = ArrayList<DetectedWorkout>()
-        for ((start, end) in merged) {
+        for ((start, end) in spans) {
             // 6: never re-suggest a window overlapping an already-saved workout.
             if (savedWorkouts.any { overlaps(start, end, it.first, it.second) }) continue
 

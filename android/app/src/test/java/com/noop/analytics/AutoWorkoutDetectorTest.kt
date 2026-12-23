@@ -39,11 +39,11 @@ class AutoWorkoutDetectorTest {
         assertEquals(120, w.avgBpm)
         assertEquals(120, w.peakBpm)
         assertTrue("duration ${w.durationMin} min", w.durationMin >= 19)
-        assertEquals(start, w.startSec)
+        assertEquals("averaging moves an edge by seconds", start.toDouble(), w.startSec.toDouble(), 30.0)
     }
 
     @Test fun briefDipIsTolerated() {
-        // 10 min at 120, a 60 s dip to 70 (below floor, but <= 90 s), then 10 min at 120.
+        // 10 min at 120, a 60 s dip to 70 (below floor, but <= 3 min), then 10 min at 120.
         // The dip must NOT split the span → one ~21 min workout.
         val rest = 60
         val start = 2_000_000L
@@ -72,31 +72,31 @@ class AutoWorkoutDetectorTest {
         assertTrue(AutoWorkoutDetector.detect(hr, restingHR = rest).isEmpty())
     }
 
-    @Test fun nearWindowsAreMerged() {
-        // Two 15 min bouts at 120 separated by a 3 min true rest at 65 (< 5 min merge gap, but the rest
-        // is > 90 s so it CLOSES each span). The two closed spans are then MERGED into one (gap < 5 min).
-        val rest = 60
+    /** Two 15 min bouts at 120 with [restS] at 65 between them. */
+    private fun twoBouts(restS: Int): List<AutoWorkoutDetector.DetectedWorkout> {
         val start = 5_000_000L
-        val a = block(start, 15 * 60, 120)
-        val gap = block(start + 900, 3 * 60, 65) // 180 s rest > maxDipS → span closes
-        val b = block(start + 1080, 15 * 60, 120)
-        val hr = block(start - 300, 300, 65) + a + gap + b + block(start + 1980, 300, 65)
-        val out = AutoWorkoutDetector.detect(hr, restingHR = rest)
-        assertEquals("near windows not merged: ${out.size}", 1, out.size)
-        // Merged span runs from the first bout's start to the second bout's end (~33 min).
-        assertTrue("merged span too short: ${out[0].durationMin} min", out[0].durationMin >= 30)
+        val second = start + 900 + restS
+        val hr = block(start - 300, 300, 65) + block(start, 900, 120) + block(start + 900, restS, 65) +
+            block(second, 900, 120) + block(second + 900, 600, 65)
+        return AutoWorkoutDetector.detect(hr, restingHR = 60)
     }
 
-    @Test fun farWindowsStaySeparate() {
-        // Two 15 min bouts at 120 separated by a 10 min rest (>= 5 min merge gap) → two workouts.
-        val rest = 60
+    @Test fun aDropOfUpToThreeMinutesDoesNotEndIt() {
+        assertEquals(listOf(33), twoBouts(restS = 180).map { it.durationMin })
+        assertEquals(listOf(15, 15), twoBouts(restS = 240).map { it.durationMin })
+    }
+
+    @Test fun aHoleInTheDataEndsIt() {
         val start = 6_000_000L
-        val a = block(start, 15 * 60, 120)
-        val gap = block(start + 900, 10 * 60, 65)
-        val b = block(start + 1500, 15 * 60, 120)
-        val hr = block(start - 300, 300, 65) + a + gap + b + block(start + 2400, 300, 65)
-        val out = AutoWorkoutDetector.detect(hr, restingHR = rest)
-        assertEquals(2, out.size)
+        val hr = block(start, 900, 120) + block(start + 4500, 900, 120)
+        assertEquals(2, AutoWorkoutDetector.detect(hr, restingHR = 60).size)
+    }
+
+    @Test fun quickSpikesDoNotKeepItOpen() {
+        // A 15 min walk, then an hour at 85 bpm where every other minute has two seconds at 110.
+        val start = 6_500_000L
+        val after = block(start + 900, 3600, 85).map { if ((it.ts - start) % 120 < 2) it.copy(bpm = 110) else it }
+        assertEquals(listOf(15), AutoWorkoutDetector.detect(block(start, 900, 120) + after, restingHR = 60).map { it.durationMin })
     }
 
     @Test fun windowOverlappingSavedWorkoutIsExcluded() {

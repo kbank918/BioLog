@@ -5,8 +5,10 @@ import com.noop.analytics.AutoWorkoutDetector
 import com.noop.analytics.AutoWorkoutDetector.DetectedWorkout
 import com.noop.analytics.AutoWorkoutDetectorTrace
 import com.noop.analytics.ManualWorkoutRescore
+import com.noop.analytics.StepsCounter
 import com.noop.analytics.StrainScorer
 import com.noop.analytics.WorkoutLabelSuggester
+import com.noop.analytics.WorkoutSport
 import com.noop.data.DismissedWorkout
 import com.noop.data.SleepSession
 import com.noop.data.WhoopRepository
@@ -18,20 +20,23 @@ import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** Until this long after a workout, a stretch that is still building could turn out to be part of it. */
-private const val SETTLE_S = AutoWorkoutDetector.mergeGapS + (AutoWorkoutDetector.minSustainedMin * 60).toLong()
+/** Until this long after a workout, what looks like its end could still be a short drop. */
+private const val SETTLE_S = AutoWorkoutDetector.maxDipS + 60
 
 /** WHOOP's unnamed "Activity" rows start at strain 4 on the 0-21 scale. */
 private val MIN_STRAIN = StrainScorer.effortValueFromWhoopStrain(4.0)
 
-/** Share of heart-rate reserve that counts as working: most of the user's WHOOP activities average more. */
-private const val MIN_RESERVE = 0.30
+/**
+ * Share of heart-rate reserve that counts as working. An ordinary evening at home stays below it, and four in
+ * five of the user's WHOOP activities average more.
+ */
+private const val MIN_RESERVE = 0.35
 
-/** Above a busy evening's heart rate. Four in five of the user's WHOOP activities average more. */
-private const val HARD_RESERVE = 0.35
+/** Under this many steps a minute nobody was out on foot: kitchen work counts about 40, a walk about 100. */
+private const val MIN_STEPS_ON_FOOT = 60
 
 /** Raise this when the saving rule changes: what the old rule saved in the last days is then judged again. */
-private const val RULE = 3
+private const val RULE = 4
 
 /** Why a found workout is not saved, or null to save it. [motion] is null when the strap sent none. */
 internal fun autoWorkoutSkipReason(strain: Double?, motion: Double?): String? = when {
@@ -41,9 +46,10 @@ internal fun autoWorkoutSkipReason(strain: Double?, motion: Double?): String? = 
     else -> null
 }
 
-/** The [hard] stretches, and the [light] ones without any: an easy hour after a walk is not part of the walk. */
-internal fun trimmedToHard(light: List<DetectedWorkout>, hard: List<DetectedWorkout>): List<DetectedWorkout> =
-    hard + light.filter { l -> hard.none { it.startSec < l.endSec && l.startSec < it.endSec } }
+/** The [suggested] sport, or no name when the strap's [stepsPerMin] says a walk or a run cannot be right. */
+internal fun autoWorkoutLabel(suggested: String?, stepsPerMin: Double?): String =
+    suggested?.takeUnless { stepsPerMin != null && stepsPerMin < MIN_STEPS_ON_FOOT && WorkoutSport.isOnFoot(it) }
+        ?: "detected"
 
 /**
  * Which of the [found] workouts to save now, each with the auto-saved rows it replaces.
@@ -86,34 +92,23 @@ internal suspend fun autoSaveWorkouts(context: Context, repo: WhoopRepository, d
     val newestHr = hr.maxOfOrNull { it.ts } ?: return
     val restingHr = repo.daysMerged(deviceId).lastOrNull { it.restingHr != null }?.restingHr
     val profile = ProfileStore.from(context)
-    fun detect(reserve: Double): List<DetectedWorkout> {
-        val margin = (reserve * (profile.hrMax - (restingHr ?: AutoWorkoutDetector.defaultRestingHR))).roundToInt()
-            .coerceAtLeast(AutoWorkoutDetector.elevatedMarginBPM)
-        if (!TestCentre.from(context).active(TestDomain.WORKOUTS)) {
-            return AutoWorkoutDetector.detect(hr, restingHr, elevatedMargin = margin)
-        }
+    val margin = (MIN_RESERVE * (profile.hrMax - (restingHr ?: AutoWorkoutDetector.defaultRestingHR))).roundToInt()
+        .coerceAtLeast(AutoWorkoutDetector.elevatedMarginBPM)
+    val found = if (TestCentre.from(context).active(TestDomain.WORKOUTS)) {
         val (results, trace) = AutoWorkoutDetectorTrace.detectTrace(hr, restingHr, elevatedMargin = margin)
         trace.forEach { log(it, TestDomain.WORKOUTS) }
-        return results
+        results
+    } else {
+        AutoWorkoutDetector.detect(hr, restingHr, elevatedMargin = margin)
     }
-    fun score(w: DetectedWorkout) = ManualWorkoutRescore.scored(
-        hr.filter { it.ts in w.startSec..w.endSec }, profile.toUserProfile(), profile.hrMax.toDouble(),
-        restingHr?.toDouble(), NoopPrefs.effortMethod,
-    )
-    // A hard stretch too short to be saved by itself must not cost the longer activity around it.
-    val found = trimmedToHard(
-        light = detect(MIN_RESERVE),
-        hard = detect(HARD_RESERVE).filter { autoWorkoutSkipReason(score(it)?.strain, motion = null) == null },
-    )
     val dayBefore = from - 86_400L
-    var stored = repo.workoutsAllSources(deviceId, dayBefore, now)
     if (NoopPrefs.autoWorkoutRule(context) < RULE) {
         // Renamed or logged ones have another source, so these are only rows nobody touched.
-        val old = stored.filter { it.startTs >= from && WorkoutEditing.classify(it.source) == WorkoutSource.DETECTED }
+        val old = repo.detectedWorkoutsUnion(deviceId, from, now)
         repo.forgetDetectedWorkouts(old)
-        stored = stored - old.toSet()
         log("Auto workout: new rule, judging ${old.size} saved activities again", null)
     }
+    val stored = repo.workoutsAllSources(deviceId, dayBefore, now)
     val toSave = autoWorkoutsToSave(
         found = found,
         newestHr = newestHr,
@@ -126,7 +121,10 @@ internal suspend fun autoSaveWorkouts(context: Context, repo: WhoopRepository, d
         val motion = AutoWorkoutDetector.motionIntensityByTs(
             repo.gravitySamplesUnion(deviceId, w.startSec, w.endSec),
         ).values.takeIf { it.isNotEmpty() }?.average()
-        val scored = score(w)
+        val scored = ManualWorkoutRescore.scored(
+            hr.filter { it.ts in w.startSec..w.endSec }, profile.toUserProfile(), profile.hrMax.toDouble(),
+            restingHr?.toDouble(), NoopPrefs.effortMethod,
+        )
         val skip = autoWorkoutSkipReason(scored?.strain, motion)
         log(
             "Auto workout: ${w.durationMin} min, avg ${w.avgBpm} bpm, " +
@@ -139,12 +137,17 @@ internal suspend fun autoSaveWorkouts(context: Context, repo: WhoopRepository, d
         val history = repo.workoutsUnion(
             deviceId, w.startSec - WorkoutLabelSuggester.lookbackDays * 86_400L, w.startSec,
         )
+        val steps = repo.stepSamples(deviceId, w.startSec, w.endSec).takeIf { it.size > 1 }
+            ?.let { (StepsCounter.stepsInWindow(it) ?: 0) / profile.stepTicksPerStep }
         repo.saveDetectedWorkout(
             WorkoutRow(
                 deviceId = id,
                 startTs = w.startSec,
                 endTs = w.endSec,
-                sport = WorkoutLabelSuggester.suggest(w.startSec, w.avgBpm, w.durationMin, history) ?: "detected",
+                sport = autoWorkoutLabel(
+                    WorkoutLabelSuggester.suggest(w.startSec, w.avgBpm, w.durationMin, history),
+                    steps?.div(w.durationMin),
+                ),
                 source = id,
                 durationS = (w.endSec - w.startSec).toDouble(),
                 energyKcal = scored?.kcal,

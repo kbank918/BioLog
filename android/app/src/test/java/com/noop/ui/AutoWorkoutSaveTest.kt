@@ -29,8 +29,8 @@ class AutoWorkoutSaveTest {
 
     @Test
     fun aWorkoutThatMayStillBeGoingWaits() {
-        assertEquals(emptyList<Any>(), save(newestHr = end + 16 * 60))
-        assertEquals(1, save(newestHr = end + 17 * 60).size)
+        assertEquals(emptyList<Any>(), save(newestHr = end + 3 * 60))
+        assertEquals(1, save(newestHr = end + 4 * 60).size)
     }
 
     @Test
@@ -55,11 +55,11 @@ class AutoWorkoutSaveTest {
     }
 
     @Test
-    fun anActivityEndsWhenItsHardPartDoes() {
-        val withEasyHour = run.copy(endSec = end + 3600, durationMin = 100)
-        val stroll = DetectedWorkout(end + 7200, end + 9000, avgBpm = 97, peakBpm = 105, durationMin = 30)
-        assertEquals(listOf(run, stroll), trimmedToHard(light = listOf(withEasyHour, stroll), hard = listOf(run)))
-        assertEquals(listOf(withEasyHour), trimmedToHard(light = listOf(withEasyHour), hard = emptyList()))
+    fun aWalkNeedsSteps() {
+        assertEquals("Walking", autoWorkoutLabel("Walking", stepsPerMin = 95.0))
+        assertEquals("detected", autoWorkoutLabel("Walking", stepsPerMin = 40.0))
+        assertEquals("no step counter", "Walking", autoWorkoutLabel("Walking", stepsPerMin = null))
+        assertEquals("Yoga", autoWorkoutLabel("Yoga", stepsPerMin = 0.0))
     }
 
     @Test
