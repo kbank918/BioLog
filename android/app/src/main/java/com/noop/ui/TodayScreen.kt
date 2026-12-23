@@ -869,8 +869,8 @@ fun TodayScreen(
                 // install resolves to "my-whoop" ⇒ one id ⇒ byte-identical read.
                 val todayHr = runCatching { viewModel.repo.hrSamplesUnion(viewModel.activeStrapId, start, now) }
                     .getOrDefault(emptyList())
-                // effMaxHR resolution matches AnalyticsEngine: manual HR-max override first, else Tanaka from age.
-                val effMaxHR = profileStore.hrMaxOverride.takeIf { it > 0 }?.toDouble()
+                // effMaxHR resolution matches AnalyticsEngine: the known HR-max first, else Tanaka from age.
+                val effMaxHR = profileStore.hrMaxKnown?.toDouble()
                     ?: if (profileStore.age > 0) StrainScorer.tanakaHRmax(profileStore.age.toDouble()) else null
                 val restingHr = displayMetric?.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR
                 liveTodayStrain = withContext(Dispatchers.Default) {

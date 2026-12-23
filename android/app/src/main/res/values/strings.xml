@@ -2075,7 +2075,7 @@
     <string name="l10n_health_screen_add_your_waist_for_a_more_accurate_vo_max_829f5e1e">Add your waist for a more accurate VO₂max</string>
     <string name="health_fix_in_lab_book">Fix in Lab Book</string>
     <string name="settings_hr_steps_title">Heart rate and steps</string>
-    <string name="settings_hr_steps_blurb">These set your heart-rate zones, calorie estimates and step count.</string>
+    <string name="settings_hr_steps_blurb">These set your heart-rate zones, calorie estimates and step count. Max heart rate is checked on the 1st of each month. It goes up when activities on two different days come within 5 bpm of the same peak, so one wrong reading cannot change it. Use − and + to set your own, and step back to the automatic number to make it automatic again.</string>
     <string name="l10n_app_changelog_personalized_heart_rate_zones_compare_and_8d89ee2a">Personalized heart-rate zones, compare and switch between straps, and more honest HRV, sleep and Oura reads</string>
     <string name="l10n_breathe_screen_elapsed_target_b1c2d3e4">%1$s / %2$s</string>
     <!-- breath protocol catalog (generated) -->

@@ -3268,7 +3268,7 @@ class WhoopBleClient(
                         // silently correct it — so the stored value depended on which pass wrote last.
                         ownerSource = (context.applicationContext as? NoopApplication)
                             ?.deviceRegistry?.let { RegistryDayOwnerSource(it) },
-                        maxHROverride = profileStore.hrMaxOverride.takeIf { it > 0 }?.toDouble(),
+                        maxHROverride = profileStore.hrMaxKnown?.toDouble(),
                         // Steps-estimate calibration: honor the user's manual override and persist the fit
                         // after a backfill too, so the Settings/Steps screen reflects the latest data.
                         manualStepCoefficient = profileStore.stepsManualOverride,

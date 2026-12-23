@@ -177,7 +177,7 @@ import com.noop.analytics.ClockFormatPreference
  * and other screens (HealthScreen, Coach zones) can read the same source of truth.
  *
  * Mirrors the macOS `ProfileStore` fields and ranges exactly. `hrMaxOverride == 0`
- * means "auto" — fall back to the Tanaka estimate from [age].
+ * means "auto": the estimate from [age], or [hrMaxSeen] once activities went higher.
  */
 class ProfileStore(private val prefs: SharedPreferences) {
 
@@ -248,10 +248,15 @@ class ProfileStore(private val prefs: SharedPreferences) {
         get() = prefs.getFloat(KEY_WAIST, 0f).toDouble().coerceIn(0.0, WAIST_MAX)
         set(v) = prefs.edit().putFloat(KEY_WAIST, v.coerceIn(0.0, WAIST_MAX).toFloat()).apply()
 
-    /** Manual max-heart-rate override in bpm; 0 = automatic (Tanaka). */
+    /** Manual max-heart-rate override in bpm; 0 = automatic ([hrMaxAuto]). */
     var hrMaxOverride: Int
         get() = prefs.getInt(KEY_HRMAX, 0).coerceIn(0, 230)
         set(v) = prefs.edit().putInt(KEY_HRMAX, v.coerceIn(0, 230)).apply()
+
+    /** The highest heart rate activities have confirmed, kept by [refreshMaxHr]; 0 = none yet. */
+    var hrMaxSeen: Int
+        get() = prefs.getInt(KEY_HRMAX_SEEN, 0)
+        set(v) = prefs.edit().putInt(KEY_HRMAX_SEEN, v).apply()
 
     /**
      * Step-calibration divisor (#139/#132): counter ticks per real step for the @57 motion
@@ -282,7 +287,7 @@ class ProfileStore(private val prefs: SharedPreferences) {
         sex = sex,
         stepTicksPerStep = stepTicksPerStep,
         waistCm = waistCm,
-        hrMaxOverride = hrMaxOverride.toDouble(),
+        hrMaxOverride = (hrMaxKnown ?: 0).toDouble(),
     )
 
     /** [recordings] (what has been recorded) plus the profile the scores are computed with, so changing either
@@ -336,11 +341,21 @@ class ProfileStore(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean(KEY_STEPS_HAS_MOTION, false)
         set(v) = prefs.edit().putBoolean(KEY_STEPS_HAS_MOTION, v).apply()
 
-    /** The auto (Tanaka) HR-max for the current age. */
-    val hrMaxAuto: Int get() = Zones.hrMaxTanaka(age)
+    /** The auto HR-max: the Tanaka estimate for the current age, or [hrMaxSeen] when that is higher. */
+    val hrMaxAuto: Int get() = maxOf(Zones.hrMaxTanaka(age), hrMaxSeen)
 
-    /** Effective HR-max: the manual override if set, else the Tanaka estimate. */
+    /** The HR-max scoring should use in place of its own age formula: the manual one, or one really reached. */
+    val hrMaxKnown: Int?
+        get() = hrMaxOverride.takeIf { it > 0 } ?: hrMaxSeen.takeIf { it > Zones.hrMaxTanaka(age) }
+
+    /** Effective HR-max: the manual override if set, else the automatic one. */
     val hrMax: Int get() = if (hrMaxOverride > 0) hrMaxOverride else hrMaxAuto
+
+    /** One step from the HR-max in use. Stepping back onto the automatic value makes it automatic again. */
+    fun stepHrMax(by: Int) {
+        val next = hrMax + by
+        hrMaxOverride = if (next == hrMaxAuto) 0 else next
+    }
 
     /**
      * Five personalized inclusive zone starts in BPM, or null for the conventional %HRmax zones.
@@ -448,6 +463,7 @@ class ProfileStore(private val prefs: SharedPreferences) {
         private const val KEY_EYE_PRESCRIPTION = "eye_prescription"
         private const val KEY_WAIST = "waist_cm"
         private const val KEY_HRMAX = "hr_max_override"
+        private const val KEY_HRMAX_SEEN = "hr_max_seen"
         private const val KEY_HR_ZONE_THRESHOLDS = "hr_zone_thresholds"
 
         /** The shared five-boundary invariant (parity with `HRZones.validCustomLowerBounds`). */
@@ -984,23 +1000,18 @@ fun SettingsScreen(
                 SettingsFormRow(label = uiString(R.string.l10n_settings_screen_max_heart_rate_3d4ed858)) {
                     Column(horizontalAlignment = Alignment.End) {
                         StepperField(
-                            value = if (profile.hrMaxOverride > 0) profile.hrMaxOverride.toString() else "Auto",
+                            value = profile.hrMax.toString(),
                             unit = "bpm",
-                            accessibility = if (profile.hrMaxOverride == 0) {
-                                "Max heart rate override, automatic"
-                            } else {
-                                "Max heart rate override, ${profile.hrMaxOverride} bpm"
-                            },
-                            valueColor = if (profile.hrMaxOverride > 0) Palette.textPrimary else Palette.textTertiary,
-                            onMinus = { mutate { profile.hrMaxOverride -= 1 } },
-                            onPlus = { mutate { profile.hrMaxOverride += 1 } },
+                            accessibility = "Max heart rate, ${profile.hrMax} bpm",
+                            onMinus = { mutate { profile.stepHrMax(-1) } },
+                            onPlus = { mutate { profile.stepHrMax(1) } },
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = if (profile.hrMaxOverride > 0) {
-                                "Manual override"
-                            } else {
-                                "Auto · ${profile.hrMaxAuto} bpm (Tanaka)"
+                            text = when {
+                                profile.hrMaxOverride > 0 -> "Set by you"
+                                profile.hrMaxKnown != null -> "Auto, from your activities"
+                                else -> "Auto, from your age"
                             },
                             style = NoopType.footnote,
                             color = if (profile.hrMaxOverride > 0) Palette.accent else Palette.textTertiary,

@@ -1218,7 +1218,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     repo = repository,
                     profile = currentProfile(),
                     importedDeviceId = deviceId,
-                    maxHROverride = profileStore.hrMaxOverride.takeIf { it > 0 }?.toDouble(),
+                    maxHROverride = profileStore.hrMaxKnown?.toDouble(),
                     flagGet = {
                         !IntelligencePersistence.historyRepairIsPending(
                             effortDone = NoopPrefs.effortRescoreDone(appContext),
@@ -1256,6 +1256,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // moves the complete raw-input fingerprint, so skip the heavy 21-day rescore when every scoring stream is unchanged
                 // since the last COMPLETED run. Mirrors the Swift analyzeRecent(force:false) gate; the watermark
                 // advances only on success (below), so an interrupted run can never hide unscored data.
+                runCatching {
+                    val before = profileStore.hrMax
+                    refreshMaxHr(repository, profileStore, deviceId)
+                    if (profileStore.hrMax != before) ble.externalLog("Max heart rate: $before to ${profileStore.hrMax} bpm")
+                }.onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
                 val analyzeFp = profileStore.scoringFingerprint(repository.analysisFingerprint())
                 // #1538: attribute the tick that is about to run. An idle-tick pass previously emitted NO
                 // trigger line at all — a "re-score: done" with nothing before it — so a strap log could not
@@ -1277,8 +1282,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         repo = repository,
                         profile = currentProfile(),
                         importedDeviceId = deviceId,
-                        maxHROverride = profileStore.hrMaxOverride
-                            .takeIf { it > 0 }?.toDouble(),
+                        maxHROverride = profileStore.hrMaxKnown?.toDouble(),
                         // I2 read-through (Phase 1B-4): resolve the single owning device per day from the
                         // registry. A single-WHOOP install resolves to [deviceId] for every day, so the
                         // reads stay byte-identical; multi-source installs score each day from one source.
@@ -2049,8 +2053,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 repo = repository,
                 profile = currentProfile(),
                 importedDeviceId = deviceId,
-                maxHROverride = profileStore.hrMaxOverride
-                    .takeIf { it > 0 }?.toDouble(),
+                maxHROverride = profileStore.hrMaxKnown?.toDouble(),
                 ownerSource = RegistryDayOwnerSource(noopApp.deviceRegistry),
                 manualStepCoefficient = profileStore.stepsManualOverride,
                 persistStepsCalibration = { cal ->

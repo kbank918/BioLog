@@ -52,7 +52,7 @@ data class UserProfile(
      * (the body term cancels out of the age formula). Default param so existing call-sites compile.
      */
     val waistCm: Double = 0.0,
-    /** The user's own max heart rate (bpm). 0 = not set, estimate it from age. */
+    /** The user's own max heart rate (bpm), typed or reached in activities. 0 = unknown, estimate it from age. */
     val hrMaxOverride: Double = 0.0,
 ) {
     /**
