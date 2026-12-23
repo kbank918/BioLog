@@ -1600,7 +1600,6 @@
     </plurals>
     <string name="trends_charge">Carga</string>
     <string name="trends_effort">Esfuerzo</string>
-    <string name="trends_rest">Descanso</string>
     <string name="trends_hrv_full">Variabilidad de la frecuencia cardíaca</string>
     <string name="trends_resting_hr_full">Frecuencia cardíaca en reposo</string>
     <string name="trends_no_readings_this_week">Sin lecturas esta semana</string>
@@ -1611,7 +1610,6 @@
     <string name="trends_next_week">Próxima semana</string>
     <string name="trends_daily_signals">Señales diarias</string>
     <string name="trends_week_in_review">Resumen de la semana</string>
-    <string name="trends_charge_effort_rest">Carga · Esfuerzo · Descanso</string>
     <string name="trends_calendar">Calendario</string>
     <string name="trends_avg">Prom</string>
     <string name="trends_peak">Pico</string>

@@ -17,21 +17,20 @@ class ScoreSlotsTest {
         val slots = scoreSlots(
             ChartRange.DAY, latest,
             listOf(day("2026-12-10", 10.0), day("2026-12-19", 84.0, 29.0), day("2026-12-21", 88.0), day("2026-12-22", 91.0, 52.0), day("2026-12-23")),
-            mapOf("2026-12-22" to 92.0, "2026-12-10" to 50.0),
         )
         assertEquals(listOf("2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22"), slots.map { it.day })
-        assertEquals(ScoreSlot("2026-12-20", null, null, null), slots[1])
-        assertEquals(ScoreSlot("2026-12-21", 88.0, null, null), slots[2])
-        assertEquals(ScoreSlot("2026-12-22", 91.0, 92.0, 52.0), slots[3])
+        assertEquals(ScoreSlot("2026-12-20", null, null), slots[1])
+        assertEquals(ScoreSlot("2026-12-21", 88.0, null), slots[2])
+        assertEquals(ScoreSlot("2026-12-22", 91.0, 52.0), slots[3])
     }
 
     @Test fun weeksAndMonthsAreAveraged() {
         val days = listOf(day("2026-12-07", 40.0), day("2026-12-13", 60.0), day("2026-12-22", 91.0))
         assertEquals(
             listOf("2026-12-07" to 50.0, "2026-12-14" to null, "2026-12-21" to 91.0),
-            scoreSlots(ChartRange.WEEK, latest, days, emptyMap()).map { it.day to it.recovery },
+            scoreSlots(ChartRange.WEEK, latest, days).map { it.day to it.recovery },
         )
-        assertEquals(listOf("2026-12-01"), scoreSlots(ChartRange.YEAR, latest, days, emptyMap()).map { it.day })
+        assertEquals(listOf("2026-12-01"), scoreSlots(ChartRange.YEAR, latest, days).map { it.day })
     }
 
     @Test fun aMinuteTheStrapMissedHasNoHeartRate() {

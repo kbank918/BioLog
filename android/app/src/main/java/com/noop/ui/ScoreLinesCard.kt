@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -37,22 +36,16 @@ import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /** One date on [ScoreLinesCard]: a day, or the average of the week or month that starts on [day]. All 0-100. */
-internal data class ScoreSlot(val day: String, val recovery: Double?, val sleep: Double?, val strain: Double?)
+internal data class ScoreSlot(val day: String, val recovery: Double?, val strain: Double?)
 
-/** Every date of the [range] that ends on [latest], so the three lines share one time axis even where one of
+/** Every date of the [range] that ends on [latest], so both lines share one time axis even where one of
  *  them has no reading. Empty dates at either end are left off. */
-internal fun scoreSlots(
-    range: ChartRange,
-    latest: LocalDate,
-    days: List<DailyMetric>,
-    sleepByDay: Map<String, Double>,
-): List<ScoreSlot> {
+internal fun scoreSlots(range: ChartRange, latest: LocalDate, days: List<DailyMetric>): List<ScoreSlot> {
     val from = range.start(latest)
     val shown = days.filter { it.day >= from.toString() && it.day <= latest.toString() }
     fun line(value: (DailyMetric) -> Double?) =
         range.points(shown.mapNotNull { d -> value(d)?.let { d.day to it } }).toMap()
     val recovery = line { it.recovery }
-    val sleep = line { sleepByDay[it.day] }
     val strain = line { it.strain }
     return generateSequence(from) {
         when (range) {
@@ -62,17 +55,16 @@ internal fun scoreSlots(
         }
     }.takeWhile { !it.isAfter(latest) }
         .map { it.toString() }
-        .map { ScoreSlot(it, recovery[it], sleep[it], strain[it]) }
+        .map { ScoreSlot(it, recovery[it], strain[it]) }
         .toList()
         .dropWhile { it.isEmpty }.dropLastWhile { it.isEmpty }
 }
 
-private val ScoreSlot.isEmpty get() = recovery == null && sleep == null && strain == null
+private val ScoreSlot.isEmpty get() = recovery == null && strain == null
 
 /**
- * Recovery, Strain and Sleep on one 0-100 axis, to see how they move together. The numbers above the chart are
- * the averages until a date is touched, then that date's. The lines differ by dash and dots as well as colour;
- * only Recovery's dots are green, yellow or red.
+ * Recovery and Strain on one 0-100 axis, to see how they move together. The numbers above the chart are the
+ * averages until a date is touched, then that date's. Only Recovery's dots are green, yellow or red.
  */
 @Composable
 internal fun ScoreLinesCard(
@@ -88,8 +80,7 @@ internal fun ScoreLinesCard(
         if (at != null) value(at) else slots.mapNotNull(value).takeIf { it.isNotEmpty() }?.average()
     val recovery = shown { it.recovery }
     val strain = shown { it.strain }
-    val sleep = shown { it.sleep }
-    val title = stringResource(R.string.trends_charge_effort_rest)
+    val title = "${stringResource(R.string.trends_charge)} · ${stringResource(R.string.trends_effort)}"
     val period = at?.let { range.axisLabel(it.day) }
         ?: "${stringResource(R.string.explore_average)} · ${stringResource(range.longRes)}"
 
@@ -107,7 +98,6 @@ internal fun ScoreLinesCard(
                     else whole(strain),
                     strain, Modifier.weight(1f),
                 )
-                ScoreKey(Score.SLEEP, stringResource(R.string.trends_rest), whole(sleep), sleep, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
                 Column(Modifier.height(PLOT_HEIGHT), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
@@ -118,7 +108,7 @@ internal fun ScoreLinesCard(
                         .weight(1f)
                         .height(PLOT_HEIGHT)
                         .semantics {
-                            contentDescription = "$title, $period: ${whole(recovery)}, ${whole(strain)}, ${whole(sleep)}"
+                            contentDescription = "$title, $period: ${whole(recovery)}, ${whole(strain)}"
                         }
                         .pointerInput(slots) {
                             // Tapping the marked date again goes back to the averages.
@@ -145,7 +135,6 @@ internal fun ScoreLinesCard(
                     }
                     fun points(value: (ScoreSlot) -> Double?) =
                         slots.mapIndexedNotNull { i, s -> value(s)?.let { Offset(x(i), y(it)) to it } }
-                    scoreLine(Score.SLEEP, points { it.sleep }, everyDot = slots.size <= 12)
                     scoreLine(Score.STRAIN, points { it.strain }, everyDot = slots.size <= 12)
                     scoreLine(Score.RECOVERY, points { it.recovery }, everyDot = true)
                 }
@@ -161,14 +150,10 @@ internal fun ScoreLinesCard(
 
 private val PLOT_HEIGHT = 180.dp
 
-private enum class Score { RECOVERY, STRAIN, SLEEP }
+private enum class Score { RECOVERY, STRAIN }
 
 private val Score.color: Color
-    get() = when (this) {
-        Score.RECOVERY -> Palette.textPrimary
-        Score.STRAIN -> Palette.effortColor
-        Score.SLEEP -> Palette.textTertiary
-    }
+    get() = if (this == Score.RECOVERY) Palette.textPrimary else Palette.effortColor
 
 private fun whole(v: Double?): String = v?.let { "${it.roundToInt()}" } ?: "—"
 
@@ -194,8 +179,7 @@ private fun ScoreKey(score: Score, label: String, text: String, value: Double?, 
 private fun DrawScope.scoreLine(score: Score, points: List<Pair<Offset, Double?>>, everyDot: Boolean) {
     val path = Path()
     points.forEachIndexed { i, (p, _) -> if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y) }
-    val dash = if (score == Score.SLEEP) PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())) else null
-    drawPath(path, score.color, style = Stroke(2.dp.toPx(), cap = if (dash == null) StrokeCap.Round else StrokeCap.Butt, join = StrokeJoin.Round, pathEffect = dash))
+    drawPath(path, score.color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     for ((p, value) in points) {
         if (value == null || (!everyDot && points.size > 1)) continue
         if (score == Score.RECOVERY) drawCircle(recoveryVerdict(value).fill, 4.dp.toPx(), p)

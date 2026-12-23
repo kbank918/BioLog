@@ -79,7 +79,6 @@
     </plurals>
     <string name="trends_charge">Energia</string>
     <string name="trends_effort">Wysiłek</string>
-    <string name="trends_rest">Odpoczynek</string>
     <string name="trends_hrv_full">Zmienność tętna</string>
     <string name="trends_resting_hr_full">Tętno spoczynkowe</string>
     <string name="trends_no_readings_this_week">Brak odczytów w tym tygodniu</string>
@@ -90,7 +89,6 @@
     <string name="trends_next_week">Przyszły tydzień</string>
     <string name="trends_daily_signals">Codzienne sygnały</string>
     <string name="trends_week_in_review">Tydzień w recenzji</string>
-    <string name="trends_charge_effort_rest">Energia · Wysiłek · Odpoczynek</string>
     <string name="trends_calendar">Kalendarz</string>
     <string name="trends_avg">Śr</string>
     <string name="trends_peak">Szczyt</string>

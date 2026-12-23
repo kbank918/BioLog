@@ -158,7 +158,6 @@
     <string name="trends_trend_a11y">Тренд: %1$s</string>
     <string name="trends_charge">Заряд</string>
     <string name="trends_effort">Усилие</string>
-    <string name="trends_rest">Отдых</string>
     <string name="trends_hrv_full">Вариабельность сердечного ритма</string>
     <string name="trends_resting_hr_full">Пульс в покое</string>
     <string name="trends_no_readings_this_week">На этой неделе показаний нет</string>
@@ -169,7 +168,6 @@
     <string name="trends_next_week">Следующая неделя</string>
     <string name="trends_daily_signals">Ежедневные показатели</string>
     <string name="trends_week_in_review">Итоги недели</string>
-    <string name="trends_charge_effort_rest">Заряд · Усилие · Отдых</string>
     <string name="trends_calendar">Календарь</string>
     <string name="trends_avg">Сред.</string>
     <string name="trends_peak">Пик</string>

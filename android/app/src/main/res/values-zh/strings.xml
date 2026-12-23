@@ -76,7 +76,6 @@
     </plurals>
     <string name="trends_charge">充能</string>
     <string name="trends_effort">负荷</string>
-    <string name="trends_rest">恢复</string>
     <string name="trends_hrv_full">心率变异性 (HRV)</string>
     <string name="trends_resting_hr_full">静息心率 (RHR)</string>
     <string name="trends_no_readings_this_week">本周暂无数据</string>
@@ -87,7 +86,6 @@
     <string name="trends_next_week">下一周</string>
     <string name="trends_daily_signals">每日体征</string>
     <string name="trends_week_in_review">本周回顾</string>
-    <string name="trends_charge_effort_rest">充能 · 负荷 · 恢复</string>
     <string name="trends_calendar">日历热力图</string>
     <string name="trends_avg">平均</string>
     <string name="trends_peak">峰值</string>

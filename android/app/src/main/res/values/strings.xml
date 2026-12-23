@@ -182,7 +182,6 @@
     </plurals>
     <string name="trends_charge">Recovery</string>
     <string name="trends_effort">Strain</string>
-    <string name="trends_rest">Sleep</string>
     <string name="trends_hrv_full">Heart rate variability</string>
     <string name="trends_resting_hr_full">Resting heart rate</string>
     <string name="trends_no_readings_this_week">No readings this week</string>
@@ -193,7 +192,6 @@
     <string name="trends_next_week">Next week</string>
     <string name="trends_daily_signals">Daily signals</string>
     <string name="trends_week_in_review">Week in review</string>
-    <string name="trends_charge_effort_rest">Recovery · Strain · Sleep</string>
     <string name="trends_calendar">Calendar</string>
     <string name="trends_avg">Avg</string>
     <string name="trends_peak">Peak</string>
