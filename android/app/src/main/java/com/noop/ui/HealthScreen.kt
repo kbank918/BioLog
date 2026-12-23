@@ -97,7 +97,6 @@ fun HealthScreen(
     vm: AppViewModel,
     onVitalClick: (String) -> Unit = {},
     onOpenLabBook: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val profile = remember { ProfileStore.from(context.applicationContext) }
@@ -168,7 +167,7 @@ fun HealthScreen(
                 }
             }
             item {
-                WeeklyScoresSection(vm, days, profile, onOpen = onVitalClick, onOpenSettings = onOpenSettings)
+                WeeklyScoresSection(vm, days, profile, onOpen = onVitalClick, onOpenLabBook = onOpenLabBook)
             }
             // Skin temperature (v5 pillar): each card only when it has something to say, and no empty slot when none has.
             if (hasSkinTempNews(v5Signals, cycleEnabled, cycleAwarenessVisible(profile.sex, cycleHidden))) {
@@ -501,7 +500,7 @@ private fun rememberFitnessReadiness(days: List<DailyMetric>, profile: ProfileSt
 @Composable
 private fun WeeklyScoresSection(
     vm: AppViewModel, days: List<DailyMetric>, profile: ProfileStore,
-    onOpen: (String) -> Unit, onOpenSettings: () -> Unit,
+    onOpen: (String) -> Unit, onOpenLabBook: () -> Unit,
 ) {
     val context = LocalContext.current
     // metricSeries has no Flow, so these are read again whenever the history or a weekly recompute changes.
@@ -557,7 +556,7 @@ private fun WeeklyScoresSection(
                 readiness = readiness,
                 lead = fitnessReadyLead(rhrDays, profile.age > 0, profile.sex.isNotBlank()),
                 refreshing = refreshing,
-                onOpenSettings = onOpenSettings,
+                onOpenLabBook = onOpenLabBook,
                 onRefresh = {
                     refreshing = true
                     vm.refreshFitnessAgeNow { wrote ->
@@ -646,7 +645,7 @@ private fun FitnessReadinessCard(
     // immediate Fitness Age recompute; [refreshing] swaps it for a spinner while that runs.
     onRefresh: (() -> Unit)? = null,
     refreshing: Boolean = false,
-    onOpenSettings: (() -> Unit)? = null,
+    onOpenLabBook: (() -> Unit)? = null,
 ) {
     val drivesAge = readiness.items
         .filter { it.role == FitnessReadinessRole.DRIVES_AGE }
@@ -692,8 +691,8 @@ private fun FitnessReadinessCard(
                 )
             }
 
-            ReadinessGroup(title = uiString(R.string.l10n_health_screen_drives_your_fitness_age_9d0d1219), items = drivesAge, onOpenSettings = onOpenSettings)
-            ReadinessGroup(title = uiString(R.string.l10n_health_screen_sharpens_your_vo_max_c9d52991), items = unlocksVo2, onOpenSettings = onOpenSettings)
+            ReadinessGroup(title = uiString(R.string.l10n_health_screen_drives_your_fitness_age_9d0d1219), items = drivesAge, onOpenLabBook = onOpenLabBook)
+            ReadinessGroup(title = uiString(R.string.l10n_health_screen_sharpens_your_vo_max_c9d52991), items = unlocksVo2, onOpenLabBook = onOpenLabBook)
 
             Text(
                 uiString(R.string.l10n_health_screen_weight_height_and_waist_add_a_fd2699f5),
@@ -713,19 +712,19 @@ private fun readinessSortKey(item: FitnessReadinessItem): Int = when {
 }
 
 @Composable
-private fun ReadinessGroup(title: String, items: List<FitnessReadinessItem>, onOpenSettings: (() -> Unit)? = null) {
+private fun ReadinessGroup(title: String, items: List<FitnessReadinessItem>, onOpenLabBook: (() -> Unit)? = null) {
     if (items.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
         Overline(title)
-        items.forEach { ReadinessRow(it, onOpenSettings) }
+        items.forEach { ReadinessRow(it, onOpenLabBook) }
     }
 }
 
 @Composable
-private fun ReadinessRow(item: FitnessReadinessItem, onOpenSettings: (() -> Unit)? = null) {
-    // #2: a still-unsatisfied input that CAN be filled in Settings (age/sex/body metrics/waist) gets a
-    // "Fix in Settings" tap; strap-driven inputs (resting-HR/activity coverage) don't. Mirrors iOS.
-    val fixable = onOpenSettings != null && item.status != FitnessReadinessStatus.SATISFIED &&
+private fun ReadinessRow(item: FitnessReadinessItem, onOpenLabBook: (() -> Unit)? = null) {
+    // #2: a still-unsatisfied input that CAN be filled in the Lab Book (age/sex/body metrics/waist) gets a
+    // "Fix in Lab Book" tap; strap-driven inputs (resting-HR/activity coverage) don't. Mirrors iOS.
+    val fixable = onOpenLabBook != null && item.status != FitnessReadinessStatus.SATISFIED &&
         item.key in setOf("age", "sex", "bodyMetrics", "waist")
     val glyph = when (item.status) {
         FitnessReadinessStatus.SATISFIED -> "✓"
@@ -758,10 +757,10 @@ private fun ReadinessRow(item: FitnessReadinessItem, onOpenSettings: (() -> Unit
         )
         if (fixable) {
             Text(
-                uiString(R.string.l10n_health_screen_fix_in_settings_d7472915),
+                uiString(R.string.health_fix_in_lab_book),
                 style = NoopType.footnote,
                 color = Palette.accent,
-                modifier = Modifier.clickable { onOpenSettings?.invoke() },
+                modifier = Modifier.clickable { onOpenLabBook?.invoke() },
             )
         } else {
             Text(

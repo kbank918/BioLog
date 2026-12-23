@@ -33,6 +33,13 @@ class HealthConnectDerivedBmiTest {
         assertNull(HealthConnectImporter.derivedBmi(80.0, -1.0))
     }
 
+    @Test fun bodyWaterIsAShareOfThatDaysWeight() {
+        assertEquals(55.0, HealthConnectImporter.bodyWaterPct(44.0, 80.0)!!, 1e-9)
+        assertNull(HealthConnectImporter.bodyWaterPct(44.0, null))
+        assertNull(HealthConnectImporter.bodyWaterPct(null, 80.0))
+        assertNull(HealthConnectImporter.bodyWaterPct(90.0, 80.0)) // more water than body
+    }
+
     @Test fun bothMissingSkipsBmi() {
         assertNull(HealthConnectImporter.derivedBmi(null, 0.0))
     }

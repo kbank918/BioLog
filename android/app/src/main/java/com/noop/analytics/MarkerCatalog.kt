@@ -99,19 +99,22 @@ object MarkerCatalog {
         MarkerDefinition("sodium", "Sodium", LabMarkerCategory.BLOOD_PANEL, "mmol/L", 0, FROM_REPORT),
         MarkerDefinition("potassium", "Potassium", LabMarkerCategory.BLOOD_PANEL, "mmol/L", 1, FROM_REPORT),
         // Blood pressure (the paired marker — see LabBookProjection.BP_SYSTOLIC_KEY / BP_DIASTOLIC_KEY)
-        MarkerDefinition("bp_systolic", "Blood pressure (systolic)", LabMarkerCategory.BLOOD_PRESSURE, "mmHg", 0, FROM_REPORT),
-        MarkerDefinition("bp_diastolic", "Blood pressure (diastolic)", LabMarkerCategory.BLOOD_PRESSURE, "mmHg", 0, FROM_REPORT),
+        MarkerDefinition("bp_systolic", "Systolic", LabMarkerCategory.BLOOD_PRESSURE, "mmHg", 0, FROM_REPORT),
+        MarkerDefinition("bp_diastolic", "Diastolic", LabMarkerCategory.BLOOD_PRESSURE, "mmHg", 0, FROM_REPORT),
         MarkerDefinition("resting_pulse", "Resting pulse", LabMarkerCategory.BLOOD_PRESSURE, "bpm", 0, FROM_REPORT),
         // Body measurements
         MarkerDefinition("weight", "Weight", LabMarkerCategory.BODY_MEASUREMENT, "kg", 1),
         MarkerDefinition("body_fat", "Body fat", LabMarkerCategory.BODY_MEASUREMENT, "%", 1),
-        MarkerDefinition("waist", "Waist circumference", LabMarkerCategory.BODY_MEASUREMENT, "cm", 1),
         MarkerDefinition("height", "Height", LabMarkerCategory.BODY_MEASUREMENT, "cm", 1),
         // Smart scale
         MarkerDefinition("muscle_mass", "Muscle mass", LabMarkerCategory.BODY_MEASUREMENT, "kg", 1),
         MarkerDefinition("body_water", "Body water", LabMarkerCategory.BODY_MEASUREMENT, "%", 1),
         MarkerDefinition("visceral_fat", "Visceral fat", LabMarkerCategory.BODY_MEASUREMENT, "index", 1),
         MarkerDefinition("bone_mass", "Bone mass", LabMarkerCategory.BODY_MEASUREMENT, "kg", 1),
+        // Tape measure
+        MarkerDefinition("bicep", "Bicep", LabMarkerCategory.BODY_MEASUREMENT, "cm", 1),
+        MarkerDefinition("chest", "Chest", LabMarkerCategory.BODY_MEASUREMENT, "cm", 1),
+        MarkerDefinition("waist", "Waist", LabMarkerCategory.BODY_MEASUREMENT, "cm", 1),
         MarkerDefinition("ecg_heart_rate", "ECG heart rate", LabMarkerCategory.DEVICE_CHECK, "bpm", 0),
         MarkerDefinition(ECG_RESULT_KEY, "ECG result", LabMarkerCategory.DEVICE_CHECK, "", 0),
         MarkerDefinition("nerve_score", "Nerve score", LabMarkerCategory.DEVICE_CHECK, "/100", 0),

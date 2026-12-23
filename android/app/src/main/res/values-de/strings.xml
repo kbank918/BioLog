@@ -393,7 +393,7 @@
     <string name="health_connect_category_activity">Aktivität</string>
     <string name="health_connect_category_activity_detail">Schritte, Kalorien, Trainingseinheiten, Distanz und VO₂max</string>
     <string name="health_connect_category_body_composition">Körperzusammensetzung</string>
-    <string name="health_connect_category_body_composition_detail">Gewicht, Körperfett, fettfreie Masse und Blutdruck</string>
+    <string name="health_connect_category_body_composition_detail">Gewicht, Körperfett, fettfreie Masse, Knochenmasse, Körperwasser und Blutdruck</string>
     <string name="l10n_data_sources_screen_import_apple_health_export_533fca27">Importiere Apple Health Export ...</string>
     <string name="l10n_data_sources_screen_import_from_health_connect_35d55e21">Import von Health Connect</string>
     <string name="l10n_data_sources_screen_import_lifting_log_8fac7b68">Lifting Log ...</string>
@@ -597,27 +597,17 @@
     <string name="l10n_journal_log_save_efc007a3">Sichern</string>
     <string name="l10n_lab_book_screen_a_private_notebook_not_a_medical_f63242cb">Ein privates Notizbuch, kein medizinischer Dienst.</string>
     <string name="l10n_lab_book_screen_about_lab_book_37bf2691">Über das Laborbuch</string>
-    <string name="l10n_lab_book_screen_all_stays_on_this_phone_nothing_9a966c1c">Alles bleibt auf diesem Telefon. Nichts wird irgendwohin geschickt.</string>
-    <string name="l10n_lab_book_screen_bring_in_a_markers_csv_date_1090bec2">Gib einen Marker CSV (Datum, Marker, Wert, Einheit). Namen, die zum Katalog passen fold onto your existing markers; anything else comes in as a custom marker. Rows that can\'t be read are skipped and counted, never guessed. Everything you import stays on this phone.</string>
     <string name="l10n_lab_book_screen_choose_a_wearable_signal_to_compare_05a4b2bc">Wearable-Signal zum Vergleich auswählen</string>
     <string name="l10n_lab_book_screen_clear_719ea396">Löschen</string>
     <string name="l10n_lab_book_screen_delete_this_reading_b5c92bda">Diesen Messwert löschen</string>
     <string name="l10n_lab_book_screen_import_readings_7ad0d28f">Messwerte importieren</string>
-    <string name="l10n_lab_book_screen_it_s_a_notebook_not_a_45835e98">Es ist ein Notizbuch, kein Labor. BioLog stellt die Zahlen, die du eingibst, nebeneinander. Es testet, liest oder beurteilt sie nicht. Kein medizinischer Rat.</string>
-    <string name="l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed">Bewahre deine eigenen Werte hier auf</string>
     <string name="l10n_lab_book_screen_lab_book_f966c140">Laborbuch</string>
-    <string name="l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca">Lab Book ist ein privates Notizbuch, kein medizinischer Dienst. BioLog speichert und ordnet die Zahlen you enter. It doesn\'t test, read, diagnose, or advise. Your records never leave this phone; there\'s no account or cloud, so it isn\'t \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results.</string>
     <string name="l10n_lab_book_screen_lining_them_up_c59ee297">Werden ausgerichtet…</string>
     <string name="l10n_lab_book_screen_markername_signal_title_e9c07909">%1$s ↔ %2$s</string>
     <string name="l10n_lab_book_screen_n_readings_line_up_but_there_27bfb506">%1$s-Messwerte stimmen überein, aber es gibt nicht genug Variation, um eine Beziehung zu berechnen.</string>
     <string name="l10n_lab_book_screen_n_readings_used_strengthword_r_directionword_298baf9e">Verwendete %1$s-Messwerte · %2$s %3$s-Assoziation. Dies sind deine eigenen Daten sitting side by side. It\'s not a medical finding, and it shows association, not cause.</string>
     <string name="l10n_lab_book_screen_pick_a_wearable_signal_resting_hr_8d8b01a2">Wähle ein tragbares Signal (Ruhe HR, HRV, Schlaf, Ladung, Gewicht ...), um es gegen dieses auszurichten marker. BioLog averages the signal over the %1$s before each reading.</string>
     <string name="l10n_lab_book_screen_r_signedr_r_fb21be90">r = %1$s</string>
-    <string name="l10n_lab_book_screen_read_the_full_lab_book_note_3a250750">Den vollständigen Laborbuch-Hinweis lesen</string>
-    <string name="l10n_lab_book_screen_read_the_full_note_3fd0e4d1">Den vollständigen Hinweis lesen</string>
-    <string name="l10n_lab_book_screen_reading_your_logbook_e31992b0">Dein Logbuch wird gelesen…</string>
-    <string name="l10n_lab_book_screen_these_are_your_own_numbers_shown_7667508d">Das sind deine eigenen Zahlen, dir zurückgespiegelt. BioLog entscheidet nicht, ob ein Wert normal, hoch oder niedrig ist.</string>
-    <string name="l10n_lab_book_screen_type_in_a_blood_pressure_reading_c276d418">Gib eine Blutdruckmessung oder einen Cholesterinwert von deinem letzten Termin ein. It stays on this phone, and over time you\'ll see how it lines up with your sleep, heart rate and recovery.</string>
     <string name="l10n_lab_book_screen_what_lab_book_is_and_isn_f28686df">Was das Laborbuch ist (und was nicht)</string>
     <string name="l10n_live_screen_manage_devices_e5c277ff">Geräte verwalten</string>
     <string name="l10n_live_screen_max_hr_6acd9e07">Max. HF</string>
@@ -1551,12 +1541,7 @@
     <string name="l10n_settings_screen_unlock_whoop_5_mg_deep_data_2f2bd226">WHOOP-5/MG-Tiefendaten freischalten (R22)</string>
     <string name="l10n_settings_screen_unlock_whoop_5_mg_deep_data_70036ca8">Entsperre WHOOP 5/MG Deep Data</string>
     <string name="l10n_settings_screen_version_avail_version_is_available_5b401bd4">Version %1$s verfügbar</string>
-    <string name="l10n_settings_screen_waist_optional_d5356703">Taille (optional)</string>
     <string name="l10n_settings_screen_weight_69c0b815">Gewicht</string>
-    <string name="l10n_settings_screen_use_weight_from_health_connect_c1fe3e2a">Gewicht aus Health Connect verwenden</string>
-    <string name="l10n_settings_screen_use_weight_from_health_connect_detail_40238f8a">Nach jeder Synchronisierung übernimmt dein Profilgewicht die neueste Messung aus Health Connect. Ausschalten, um es selbst einzustellen.</string>
-    <string name="l10n_settings_screen_weight_from_health_connect_caption_5ca6ea7d">Aus Health Connect · %1$s</string>
-    <string name="l10n_settings_screen_weight_from_health_connect_none_dd3f4884">Aus Health Connect · noch kein Gewicht</string>
     <string name="l10n_settings_screen_what_each_strap_can_read_and_51e7d3fc">Was jedes Band lesen kann und warum sich einige Merkmale unterscheiden.</string>
     <string name="l10n_settings_screen_what_s_new_4d8dc5fe">Was ist neu</string>
     <string name="l10n_settings_screen_what_s_new_in_noop_appchangelog_d26fb453">Was ist neu in BioLog %1$s</string>
@@ -1729,10 +1714,6 @@
     <string name="l10n_workouts_screen_hrr_last_7_days_516">letzte 7 Tage</string>
     <string name="l10n_workouts_screen_hrr_last_30_days_516">letzte 30 Tage</string>
     <string name="l10n_workouts_screen_hrr_last_90_days_516">letzte 90 Tage</string>
-    <plurals name="lab_book_readings_count">
-        <item quantity="one">%1$d Messwert · dein eigener Eintrag</item>
-        <item quantity="other">%1$d Messwerte · deine eigenen Einträge</item>
-    </plurals>
     <plurals name="trends_weeks_ago">
         <item quantity="one">vor %1$d Woche</item>
         <item quantity="other">vor %1$d Wochen</item>
@@ -1988,7 +1969,9 @@
     <string name="l10n_settings_screen_custom_hr_zones_hint_f7fa3bae">Lege die Herzfrequenz fest, bei der jede Zone beginnt. Ausschalten, um die Standardzonen in Prozent der maximalen Herzfrequenz wiederherzustellen.</string>
     <string name="l10n_settings_screen_zone_starts_a0a60d45">Beginn Zone %1$d</string>
     <string name="l10n_health_screen_add_your_waist_for_a_more_accurate_vo_max_829f5e1e">Taille eintragen für eine genauere VO₂max</string>
-    <string name="l10n_health_screen_fix_in_settings_d7472915">In Einstellungen beheben</string>
+    <string name="health_fix_in_lab_book">Im Laborbuch beheben</string>
+    <string name="settings_hr_steps_title">Herzfrequenz und Schritte</string>
+    <string name="settings_hr_steps_blurb">Diese Werte bestimmen deine Herzfrequenzzonen, Kalorienschätzungen und Schrittzahl.</string>
     <string name="l10n_app_changelog_personalized_heart_rate_zones_compare_and_8d89ee2a">Personalisierte Herzfrequenzzonen, Gurte vergleichen und wechseln, und ehrlichere HRV-, Schlaf- und Oura-Werte</string>
     <string name="l10n_breathe_screen_elapsed_target_b1c2d3e4">%1$s / %2$s</string>
     <!-- breath protocol catalog (generated) -->
@@ -2346,8 +2329,6 @@
     <string name="trends_tl_estimated">Fehlende Tage, aus der Vorwoche geschätzt: %1$d</string>
     <string name="sleep_delete_user_edited_body">Entfernt diesen Schlaf und berechnet den Tag ohne ihn neu. Du kannst dies für ein paar Sekunden rückgängig machen.</string>
     <string name="sleep_delete_recorded_body">Entfernt diesen aufgezeichneten Schlaf und berechnet den Tag ohne ihn neu. BioLog erkennt in diesem Zeitfenster keinen Schlaf mehr. Du kannst dies für ein paar Sekunden rückgängig machen.</string>
-    <string name="settings_waist_footnote_unset">Optional · VO₂max entsteht aus ~4 Nächten Herzfrequenz; ein Taillenumfang macht ihn genauer. Das Fitness-Alter selbst braucht ihn nicht. Miss um deine Körpermitte, auf Höhe des Bauchnabels.</string>
-    <string name="settings_waist_footnote_set">Dein VO₂max nutzt deinen Taillenumfang für eine genauere Schätzung</string>
     <string name="power_saving_low_refresh">Seltener aktualisieren</string>
     <string name="power_saving_low_refresh_desc">Synchronisiert im Hintergrund stündlich statt alle 15 Minuten, unabhängig vom Ladestand — weniger Verbindungsaufbauten sind die größte Ersparnis bei einer WHOOP 4.0. Es geht nichts verloren: Das Band speichert alles und übergibt es in größeren Paketen. Manuelles Synchronisieren läuft weiterhin sofort, die Live-Herzfrequenz bleibt unberührt.</string>
     <string name="l10n_app_changelog_training_load_a_vo_max_without_f9205a67">Trainingsbelastung, VO₂max ohne Maßband und deutlich weniger Akku fürs Neuberechnen</string>
@@ -2741,19 +2722,23 @@
     <string name="profile_eye_blurb">Übertrage die Werte aus deinem Brillenrezept. Sie dienen nur als Notiz.</string>
     <string name="profile_eye_right">Rechtes Auge</string>
     <string name="profile_eye_left">Linkes Auge</string>
+    <string name="profile_eye_ipd">IPD</string>
+    <string name="profile_eye_ipd_info">Der Abstand zwischen deinen Pupillen in Millimetern.</string>
     <string name="profile_eye_not_set">Nicht gesetzt</string>
     <string name="action_device_reading">Messwert hinzufügen</string>
-    <string name="device_card_title">Meine Geräte</string>
-    <string name="device_card_detail">Gib ein, was dein Gerät anzeigt.</string>
     <string name="device_bp">Blutdruck</string>
     <string name="device_bp_detail">Systolisch, diastolisch, Puls</string>
     <string name="device_scale">Körperwaage</string>
     <string name="device_scale_detail">Gewicht, Fett, Muskeln, Wasser, Knochen</string>
+    <string name="device_tape">Maßband</string>
+    <string name="device_tape_detail">Bizeps, Brust, Taille</string>
+    <string name="device_other">Etwas anderes</string>
+    <string name="device_other_detail">Blutwerte oder ein eigener Marker</string>
     <string name="device_ecg">EKG</string>
     <string name="device_ecg_detail">Herzfrequenz und angezeigtes Ergebnis</string>
     <string name="device_nerve">Nervencheck</string>
     <string name="device_nerve_detail">Dein Nervenwert</string>
-    <string name="device_sheet_hint">Lass ein Feld leer, wenn dein Gerät den Wert nicht zeigt.</string>
+    <string name="device_sheet_hint">Leeres Feld = wird übersprungen.</string>
     <string name="device_ecg_result_hint">z. B. Normaler Sinusrhythmus</string>
     <string name="device_date">Datum</string>
     <string name="device_note">Notiz (optional)</string>

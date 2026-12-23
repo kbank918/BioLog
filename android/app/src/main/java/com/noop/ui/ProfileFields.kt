@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -23,8 +21,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 
-/** The birthday, tappable to change, over the age it gives today. Shared by Settings and onboarding. */
+/** The birthday, tappable to change, over the age it gives today. Shared by the Lab Book and onboarding. */
 @Composable
 internal fun BirthdayField(profile: ProfileStore, onPick: (LocalDate) -> Unit) {
     val context = LocalContext.current
@@ -56,27 +55,61 @@ internal fun BirthdayField(profile: ProfileStore, onPick: (LocalDate) -> Unit) {
     }
 }
 
+/** The profile's own weight, used until there is a weighing. Stored in kg; [units] only labels it. */
+@Composable
+internal fun WeightField(profile: ProfileStore, units: UnitSystem, onPick: (Double) -> Unit) {
+    val steps = remember { generateSequence(30.0) { it + 0.5 }.takeWhile { it <= 250.0001 }.toList() }
+    val label = uiString(R.string.l10n_onboarding_screen_weight_69c0b815)
+    WheelPickerField(
+        value = UnitFormatter.massFromKilograms(profile.weightKg, units),
+        accessibility = label,
+        options = remember(units) { steps.map { UnitFormatter.massFromKilograms(it, units) } },
+        selectedIndex = steps.indices.minBy { abs(steps[it] - profile.weightKg) },
+        dialogTitle = label,
+        onSelected = { onPick(steps[it]) },
+    )
+}
+
+@Composable
+internal fun HeightField(profile: ProfileStore, units: UnitSystem, onPick: (Double) -> Unit) {
+    val steps = remember { (120..230).map(Int::toDouble) }
+    val label = uiString(R.string.l10n_onboarding_screen_height_3f608b49)
+    WheelPickerField(
+        value = UnitFormatter.heightFromCentimeters(profile.heightCm, units),
+        accessibility = label,
+        options = remember(units) { steps.map { UnitFormatter.heightFromCentimeters(it, units) } },
+        selectedIndex = steps.indices.minBy { abs(steps[it] - profile.heightCm) },
+        dialogTitle = label,
+        onSelected = { onPick(steps[it]) },
+    )
+}
+
 /** One eye's lens as written on a prescription; null is a blank box. */
 internal data class EyeLens(val sph: Double? = null, val cyl: Double? = null, val axis: Int? = null)
 
-internal data class EyePrescription(val right: EyeLens = EyeLens(), val left: EyeLens = EyeLens()) {
+/** [ipd] is the distance between the pupils, in mm. */
+internal data class EyePrescription(
+    val right: EyeLens = EyeLens(), val left: EyeLens = EyeLens(), val ipd: Double? = null,
+) {
 
-    /** "sph,cyl,axis;sph,cyl,axis", right eye first, blanks left empty. */
+    /** "sph,cyl,axis;sph,cyl,axis;ipd", right eye first, blanks left empty. */
     fun encode(): String = listOf(right, left).joinToString(";") { eye ->
         listOf(eye.sph, eye.cyl, eye.axis).joinToString(",") { it?.toString().orEmpty() }
-    }
+    } + ";" + ipd?.toString().orEmpty()
 
     companion object {
         val SPH = quarterSteps(20.0)
         val CYL = quarterSteps(10.0)
         val AXIS = (1..180).toList()
+        val IPD = (80..160).map { it / 2.0 }
 
         private fun quarterSteps(limit: Double): List<Double> =
             (-(limit * 4).toInt()..(limit * 4).toInt()).map { it / 4.0 }
 
         /** Anything the pickers could not have produced reads as blank. */
         fun decode(raw: String?): EyePrescription {
-            val eyes = raw.orEmpty().split(";").map { part ->
+            val parts = raw.orEmpty().split(";")
+            val eyes = parts.take(2).map { part ->
                 val v = part.split(",")
                 EyeLens(
                     sph = v.getOrNull(0)?.toDoubleOrNull()?.takeIf { it in SPH },
@@ -84,7 +117,10 @@ internal data class EyePrescription(val right: EyeLens = EyeLens(), val left: Ey
                     axis = v.getOrNull(2)?.toIntOrNull()?.takeIf { it in AXIS },
                 )
             }
-            return EyePrescription(eyes.getOrElse(0) { EyeLens() }, eyes.getOrElse(1) { EyeLens() })
+            return EyePrescription(
+                eyes.getOrElse(0) { EyeLens() }, eyes.getOrElse(1) { EyeLens() },
+                ipd = parts.getOrNull(2)?.toDoubleOrNull()?.takeIf { it in IPD },
+            )
         }
     }
 }
@@ -94,15 +130,16 @@ internal fun dioptres(value: Double): String =
 
 @Composable
 internal fun EyePrescriptionCard(value: EyePrescription, onChange: (EyePrescription) -> Unit) {
-    SettingsCard(
-        icon = Icons.Outlined.Visibility,
-        title = uiString(R.string.profile_eye_title),
-        blurb = uiString(R.string.profile_eye_blurb),
-    ) {
+    NoopCard(padding = Metrics.space16) {
         Column {
             EyeRow(uiString(R.string.profile_eye_right), value.right) { onChange(value.copy(right = it)) }
             SettingsRowDivider()
             EyeRow(uiString(R.string.profile_eye_left), value.left) { onChange(value.copy(left = it)) }
+            SettingsRowDivider()
+            val ipd = uiString(R.string.profile_eye_ipd)
+            SettingsFormRow(ipd, info = uiString(R.string.profile_eye_ipd_info)) {
+                OptionalWheel(ipd, ipd, EyePrescription.IPD, value.ipd, 63.0, { "$it mm" }) { onChange(value.copy(ipd = it)) }
+            }
         }
     }
 }
@@ -119,7 +156,6 @@ private fun EyeRow(eye: String, lens: EyeLens, onChange: (EyeLens) -> Unit) {
     }
 }
 
-/** One box of the prescription. The wheel's first option clears it; a blank box opens at [start]. */
 @Composable
 private fun <T : Any> LensField(
     eye: String,
@@ -130,17 +166,31 @@ private fun <T : Any> LensField(
     format: (T) -> String,
     onChange: (T?) -> Unit,
 ) {
-    val blank = uiString(R.string.profile_eye_not_set)
-    val options = remember(blank) { listOf(blank) + steps.map(format) }
     Column {
         Text(name, style = NoopType.caption, color = Palette.textSecondary)
-        WheelPickerField(
-            value = value?.let(format) ?: "–",
-            accessibility = "$eye $name, ${value?.let(format) ?: blank}",
-            options = options,
-            selectedIndex = steps.indexOf(value ?: start) + 1,
-            dialogTitle = "$eye · $name",
-            onSelected = { onChange(steps.getOrNull(it - 1)) },
-        )
+        OptionalWheel("$eye $name", "$eye · $name", steps, value, start, format, onChange)
     }
+}
+
+/** One box of the prescription. The wheel's first option clears it; a blank box opens at [start]. */
+@Composable
+private fun <T : Any> OptionalWheel(
+    spokenName: String,
+    title: String,
+    steps: List<T>,
+    value: T?,
+    start: T,
+    format: (T) -> String,
+    onChange: (T?) -> Unit,
+) {
+    val blank = uiString(R.string.profile_eye_not_set)
+    val options = remember(blank) { listOf(blank) + steps.map(format) }
+    WheelPickerField(
+        value = value?.let(format) ?: "–",
+        accessibility = "$spokenName, ${value?.let(format) ?: blank}",
+        options = options,
+        selectedIndex = steps.indexOf(value ?: start) + 1,
+        dialogTitle = title,
+        onSelected = { onChange(steps.getOrNull(it - 1)) },
+    )
 }

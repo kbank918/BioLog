@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,9 +22,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -62,7 +58,6 @@ import com.noop.analytics.MarkerCatalog
 import com.noop.analytics.WindowedPair
 import com.noop.data.ImportSummary
 import com.noop.data.LabMarkerRow
-import com.noop.data.WhoopDao
 import com.noop.ingest.LabMarkerCsvImport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -73,6 +68,15 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sqrt
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import com.noop.ingest.HealthConnectImporter
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.DisposableEffect
+import com.noop.data.WhoopRepository
 
 // MARK: - Lab Book (Health Records pillar — v5) — Compose twin of LabBookView.swift
 //
@@ -95,6 +99,12 @@ import kotlin.math.sqrt
 /** The strap device id the markers are stored under (matches the rest of the app + Swift test). */
 internal const val LAB_STRAP_DEVICE_ID = "my-whoop"
 
+/** Where pulled numbers come from, by name. In the order that lets the last one win a shared day. */
+private val PULLED_SOURCES = mapOf(
+    HealthConnectImporter.HC_DEVICE to "Health Connect",
+    WhoopRepository.APPLE_HEALTH_SOURCE to "Apple Health",
+)
+
 /** Reading-count floor below which NO conclusion sentence renders (spec default 4). */
 private const val LAB_FLOOR = 4
 
@@ -108,6 +118,7 @@ fun LabBookScreen(vm: AppViewModel) {
     var reloadSeq by remember { mutableStateOf(0) }
 
     // Sheets.
+    var showAdd by remember { mutableStateOf(false) }
     var showEditor by remember { mutableStateOf(false) }
     var deviceForm by remember { mutableStateOf<DeviceForm?>(null) }
     var showDisclaimer by remember { mutableStateOf(false) }
@@ -118,12 +129,22 @@ fun LabBookScreen(vm: AppViewModel) {
     var csvSummary by remember { mutableStateOf<String?>(null) }
     var csvFailed by remember { mutableStateOf(false) }
 
+    val profile = remember { ProfileStore.from(context) }
+    DisposableEffect(Unit) {
+        val before = vm.currentProfile()
+        onDispose { vm.rescoreIfProfileChanged(before) }
+    }
+
     suspend fun reload() {
+        MeasuredProfile.sync(context, vm.repo)
         val all = mutableListOf<LabMarkerRow>()
         for (category in LabMarkerCategory.entries) {
             all += vm.repo.labMarkersByCategory(LAB_STRAP_DEVICE_ID, category.raw)
         }
-        markers = (all + LabBookProjection.meanArterialRows(all)).sortedBy { it.takenAt }
+        val pulled = PULLED_SOURCES.keys.flatMap { source ->
+            LabBookProjection.PULLED_KEYS.flatMap { vm.repo.metricSeries(source, it, "0000-01-01", "9999-12-31") }
+        }
+        markers = (all + LabBookProjection.meanArterialRows(all) + LabBookProjection.pulledRows(pulled)).sortedBy { it.takenAt }
         loaded = true
     }
 
@@ -157,154 +178,72 @@ fun LabBookScreen(vm: AppViewModel) {
         }
     }
 
-    // PERF (#707): lazy scaffold — each top-level section is one `item { }` so only on-screen cards
-    // compose + are accessibility-walked on scroll. Order/spacing unchanged (no standalone Spacers; the
-    // LazyColumn reproduces the eager `spacedBy(20.dp)`). The category/marker list stays inside the single
-    // `when {}` item (it's a user-entered, bounded set, not unbounded history), so its appearance is
-    // byte-identical; the sheets below the scaffold are untouched.
     LazyScreenScaffold(
         title = uiString(R.string.l10n_lab_book_screen_lab_book_f966c140),
-        subtitle = "Your bloods, BP and body numbers. Kept private, on this phone.",
+        trailing = {
+            IconButton(onClick = { showDisclaimer = true }) {
+                Icon(
+                    Icons.Outlined.Info,
+                    contentDescription = uiString(R.string.l10n_lab_book_screen_what_lab_book_is_and_isn_f28686df),
+                    tint = Palette.textTertiary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        },
     ) {
-        item { DeviceReadingsCard { deviceForm = it } }
-
-        // Header card: count + scope + add action.
         item {
-        NoopCard(padding = 18.dp, tint = Palette.metricCyan) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(Palette.metricCyan.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = Palette.metricCyan, modifier = Modifier.size(16.dp))
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(countLine(markers.filter { it.markerKey != LabBookProjection.BP_MEAN_KEY }), style = NoopType.headline, color = Palette.textPrimary)
-                        Text(
-                            uiString(R.string.l10n_lab_book_screen_all_stays_on_this_phone_nothing_9a966c1c),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { showDisclaimer = true }
-                            .semantics { contentDescription = uiString(R.string.l10n_lab_book_screen_what_lab_book_is_and_isn_f28686df) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Filled.Info, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.size(18.dp))
-                    }
-                }
-                Text(
-                    uiString(R.string.l10n_lab_book_screen_it_s_a_notebook_not_a_45835e98),
-                    style = NoopType.subhead,
-                    color = Palette.textSecondary,
-                )
-                PrimaryActionButton("Add a reading", Icons.Filled.Add) { showEditor = true }
-            }
-        }
-        }
-
-        item {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        when {
-            !loaded -> {
-                Text(uiString(R.string.l10n_lab_book_screen_reading_your_logbook_e31992b0), style = NoopType.subhead, color = Palette.textTertiary)
-            }
-            markers.isEmpty() -> {
-                NoopCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(uiString(R.string.l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed), style = NoopType.headline, color = Palette.textPrimary)
-                        Text(
-                            uiString(R.string.l10n_lab_book_screen_type_in_a_blood_pressure_reading_c276d418),
-                            style = NoopType.subhead,
-                            color = Palette.textSecondary,
-                        )
-                    }
-                }
-            }
-            else -> {
-                for (category in orderedCategories(markers)) {
-                    val keys = markerKeys(markers, category)
-                    SectionHeader(
-                        title = category.displayName,
-                        overline = if (keys.size == 1) "1 marker" else "${keys.size} markers",
-                    )
-                    for (key in keys) {
-                        MarkerRow(key = key, readings = readingsFor(markers, key)) { detailKey = key }
-                    }
-                }
-            }
-        }
-        }
-        }
-
-        // Import entry — the Phase-2 markers CSV importer (LabMarkerCsvImport): (date, marker,
-        // value, unit) rows with tolerant headers, catalog + custom marker mapping, and
-        // skip-and-count on anything unreadable. Twin of LabBookView's importCard.
-        item {
-        NoopCard(padding = 18.dp, tint = Palette.metricAmber) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(Palette.metricAmber.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Filled.FileUpload, contentDescription = null, tint = Palette.metricAmber, modifier = Modifier.size(16.dp))
-                    }
-                    Text(uiString(R.string.l10n_lab_book_screen_import_readings_7ad0d28f), style = NoopType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
-                }
-                Text(
-                    uiString(R.string.l10n_lab_book_screen_bring_in_a_markers_csv_date_1090bec2),
-                    style = NoopType.subhead,
-                    color = Palette.textSecondary,
-                )
                 PrimaryActionButton(
-                    if (csvImporting) "Importing…" else "Choose CSV…",
-                    Icons.Filled.FileUpload,
+                    if (csvImporting) "Importing…" else uiString(R.string.l10n_marker_editor_screen_add_a_reading_ed7708ee),
+                    Icons.Filled.Add,
                     enabled = !csvImporting,
-                ) { csvImportLauncher.launch(arrayOf("*/*")) }
+                ) { showAdd = true }
                 csvSummary?.let { s ->
-                    Text(
-                        s,
-                        style = NoopType.subhead,
-                        color = if (csvFailed) Palette.statusWarning else Palette.statusPositive,
-                    )
+                    Text(s, style = NoopType.subhead, color = if (csvFailed) Palette.statusWarning else Palette.statusPositive)
                 }
             }
         }
+        if (loaded) {
+            item {
+                LabSection(uiString(R.string.l10n_settings_screen_profile_ff4fc027)) {
+                    ProfileCard(profile, readingsFor(markers, "weight")) { detailKey = "weight" }
+                }
+            }
         }
-
-        // Always-visible disclaimer footnote + link.
-        item {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                uiString(R.string.l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca),
-                style = NoopType.footnote,
-                color = Palette.textTertiary,
-            )
-            Text(
-                uiString(R.string.l10n_lab_book_screen_read_the_full_note_3fd0e4d1),
-                style = NoopType.footnote,
-                color = Palette.accent,
-                modifier = Modifier
-                    .clickable { showDisclaimer = true }
-                    .semantics { contentDescription = uiString(R.string.l10n_lab_book_screen_read_the_full_lab_book_note_3a250750) },
-            )
+        // The weight is in the profile card above.
+        val listed = markers.filter { it.markerKey != "weight" }
+        items(orderedCategories(listed), key = { it.raw }) { category ->
+            LabSection(category.displayName) {
+                NoopCard(padding = Metrics.space16) {
+                    Column {
+                        markerKeys(listed, category).forEachIndexed { i, key ->
+                            if (i > 0) HorizontalDivider(color = Palette.hairline)
+                            MarkerRow(key = key, readings = readingsFor(markers, key)) { detailKey = key }
+                        }
+                    }
+                }
+            }
         }
+        if (loaded) {
+            item {
+                LabSection(uiString(R.string.profile_eye_title), info = uiString(R.string.profile_eye_blurb)) {
+                    var eyes by remember { mutableStateOf(profile.eyePrescription) }
+                    EyePrescriptionCard(eyes) { eyes = it; profile.eyePrescription = it }
+                }
+            }
         }
     }
 
     // --- Sheets ---
+    if (showAdd) {
+        AddReadingSheet(
+            onDismiss = { showAdd = false },
+            onDevice = { showAdd = false; deviceForm = it },
+            onOther = { showAdd = false; showEditor = true },
+            onImport = { showAdd = false; csvImportLauncher.launch(arrayOf("*/*")) },
+        )
+    }
+
     deviceForm?.let { form ->
         DeviceReadingSheet(
             form = form,
@@ -344,11 +283,59 @@ fun LabBookScreen(vm: AppViewModel) {
             onDelete = { id ->
                 scope.launch {
                     vm.repo.deleteLabMarker(id)
+                    // Blank until the reload puts back the newest one left, if any.
+                    if (key == "waist") profile.waistCm = 0.0
                     reloadSeq++
                 }
             },
             onDismiss = { detailKey = null },
         )
+    }
+}
+
+@Composable
+private fun LabSection(title: String, info: String? = null, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionHeader(title, info = info)
+        content()
+    }
+}
+
+/** Birthday, sex, height and weight: what the calorie, zone and Fitness Age estimates start from. */
+@Composable
+private fun ProfileCard(profile: ProfileStore, weights: List<LabMarkerRow>, onOpenWeight: () -> Unit) {
+    val units = UnitPrefs.system(LocalContext.current)
+    // SharedPreferences is not observable, so each write bumps this.
+    var rev by remember { mutableStateOf(0) }
+    fun mutate(block: () -> Unit) { block(); rev++ }
+    @Suppress("UNUSED_VARIABLE") val tick = rev
+    NoopCard(padding = Metrics.space16) {
+        Column {
+            SettingsFormRow(uiString(R.string.profile_birthday)) {
+                BirthdayField(profile) { mutate { profile.birthday = it } }
+            }
+            SettingsRowDivider()
+            SettingsFormRow(uiString(R.string.l10n_settings_screen_sex_e301dd60)) {
+                SegmentedPillControl(
+                    items = SEX_OPTIONS,
+                    selection = SEX_OPTIONS.firstOrNull { it.tag == profile.sex } ?: SEX_OPTIONS[0],
+                    label = { it.label },
+                    onSelect = { mutate { profile.sex = it.tag } },
+                )
+            }
+            SettingsRowDivider()
+            SettingsFormRow(uiString(R.string.l10n_settings_screen_height_3f608b49)) {
+                HeightField(profile, units) { mutate { profile.heightCm = it } }
+            }
+            SettingsRowDivider()
+            if (weights.isEmpty()) {
+                SettingsFormRow(uiString(R.string.l10n_settings_screen_weight_69c0b815)) {
+                    WeightField(profile, units) { mutate { profile.weightKg = it } }
+                }
+            } else {
+                MarkerRow("weight", weights, onOpenWeight)
+            }
+        }
     }
 }
 
@@ -358,18 +345,20 @@ fun LabBookScreen(vm: AppViewModel) {
 private fun MarkerRow(key: String, readings: List<LabMarkerRow>, onClick: () -> Unit) {
     val numeric = readings.mapNotNull { it.value }
     val latest = readings.lastOrNull()
-    NoopCard(modifier = Modifier.clickable(onClick = onClick)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(displayName(key), style = NoopType.headline, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(lastTakenCaption(latest), style = NoopType.footnote, color = Palette.textTertiary)
-            }
-            if (numeric.size > 1) {
-                MiniSpark(values = numeric, color = Palette.metricCyan, modifier = Modifier.width(64.dp).height(28.dp))
-            }
-            Text(latestLabel(latest, key), style = NoopType.number(18f), color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.size(16.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 60.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(displayName(key), style = NoopType.headline, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(lastTakenCaption(latest), style = NoopType.footnote, color = Palette.textTertiary)
         }
+        if (numeric.size > 1) {
+            MiniSpark(values = numeric, color = Palette.metricCyan, modifier = Modifier.width(40.dp).height(28.dp))
+        }
+        Text(latestLabel(latest, key), style = NoopType.number(18f), color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -393,7 +382,7 @@ private fun MarkerDetailSheet(
     var correlation by remember { mutableStateOf<LabCorrelation?>(null) }
     var computing by remember { mutableStateOf(false) }
 
-    LaunchedEffect(signal, window) {
+    LaunchedEffect(signal, window, readings) {
         val s = signal
         if (s == null) {
             pairs = emptyList(); correlation = null
@@ -402,7 +391,8 @@ private fun MarkerDetailSheet(
         computing = true
         val to = labDay(1)
         val from = labDay(-4000)
-        val markerSeries = vm.repo.metricSeries(WhoopDao.LAB_BOOK_SOURCE_ID, markerKey, from, to).map { it.day to it.value }
+        // In time order, and the pairing keeps the last one of a day.
+        val markerSeries = numeric.mapNotNull { row -> row.value?.let { row.day to it } }
         val wearable = vm.repo.resolvedSeries(s.key, s.source, from, to, strapDeviceId = vm.activeStrapId).values
         val built = LabBookProjection.pairMarkerToWearable(markerSeries, wearable, window.days)
         pairs = built
@@ -417,14 +407,9 @@ private fun MarkerDetailSheet(
     NoopBottomSheet(onDismiss = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.sectionGap)) {
             Text(name, style = NoopType.title2, color = Palette.textPrimary)
-            Text(
-                uiPlural(R.plurals.lab_book_readings_count, readings.size, readings.size),
-                style = NoopType.subhead,
-                color = Palette.textSecondary,
-            )
 
             // Trend (descriptive arithmetic, never interpretation).
-            SectionHeader("Trend", overline = "your readings over time")
+            SectionHeader("Trend")
             NoopCard(tint = Palette.metricCyan) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val nums = numeric.mapNotNull { it.value }
@@ -443,7 +428,10 @@ private fun MarkerDetailSheet(
 
             // Compare with a signal (reuses the Pearson idiom + restrained copy).
             if (numeric.isNotEmpty() && markerKey != LabBookProjection.BP_MEAN_KEY) {
-                SectionHeader("Compare with a signal", overline = "side by side · ${window.phrase} before each reading")
+                SectionHeader(
+                    "Compare with a signal",
+                    info = uiString(R.string.l10n_lab_book_screen_pick_a_wearable_signal_resting_hr_8d8b01a2, window.phrase),
+                )
                 NoopCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -456,20 +444,21 @@ private fun MarkerDetailSheet(
                                 onSelect = { window = it },
                             )
                         }
-                        CorrelationResult(
-                            markerName = name,
-                            signal = signal,
-                            window = window,
-                            pairs = pairs,
-                            correlation = correlation,
-                            computing = computing,
-                        )
+                        signal?.let {
+                            CorrelationResult(
+                                markerName = name,
+                                signal = it,
+                                pairs = pairs,
+                                correlation = correlation,
+                                computing = computing,
+                            )
+                        }
                     }
                 }
             }
 
             // History table.
-            SectionHeader("History", overline = "every reading you've entered")
+            SectionHeader("History")
             val byDay = remember(readings) { readings.groupBy { it.day } }
             val marks = byDay.mapValues { (_, rows) ->
                 // A written result ("Normal") is wider than a cell, so it is a dot until the day is opened.
@@ -488,12 +477,6 @@ private fun MarkerDetailSheet(
                     }
                 }
             }
-
-            Text(
-                uiString(R.string.l10n_lab_book_screen_these_are_your_own_numbers_shown_7667508d),
-                style = NoopType.footnote,
-                color = Palette.textTertiary,
-            )
         }
     }
 }
@@ -501,19 +484,13 @@ private fun MarkerDetailSheet(
 @Composable
 private fun CorrelationResult(
     markerName: String,
-    signal: LabSignal?,
-    window: LabWindow,
+    signal: LabSignal,
     pairs: List<WindowedPair>,
     correlation: LabCorrelation?,
     computing: Boolean,
 ) {
     val n = pairs.size
     when {
-        signal == null -> Text(
-            uiString(R.string.l10n_lab_book_screen_pick_a_wearable_signal_resting_hr_8d8b01a2, window.phrase),
-            style = NoopType.subhead,
-            color = Palette.textTertiary,
-        )
         computing -> Text(uiString(R.string.l10n_lab_book_screen_lining_them_up_c59ee297), style = NoopType.subhead, color = Palette.textTertiary)
         n < LAB_FLOOR -> Text(
             if (n == 0) {
@@ -600,8 +577,8 @@ private fun HistoryRow(markerKey: String, row: LabMarkerRow, onDelete: (String) 
                 Text(it, style = NoopType.footnote, color = Palette.textSecondary)
             }
         }
-        // A worked-out mean goes away with its cuff reading, so it has no delete of its own.
-        if (markerKey != LabBookProjection.BP_MEAN_KEY) Box(
+        // A worked-out mean goes away with its cuff reading, and a pulled number lives in Health Connect.
+        if (markerKey != LabBookProjection.BP_MEAN_KEY && !row.id.startsWith(LabBookProjection.PULLED_ID)) Box(
             modifier = Modifier
                 .size(28.dp)
                 .clip(RoundedCornerShape(8.dp))
@@ -622,7 +599,7 @@ private fun LabBookDisclaimerSheet(onDismiss: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(uiString(R.string.l10n_lab_book_screen_about_lab_book_37bf2691), style = NoopType.title2, color = Palette.textPrimary)
             Text(uiString(R.string.l10n_lab_book_screen_a_private_notebook_not_a_medical_f63242cb), style = NoopType.subhead, color = Palette.textSecondary)
-            DisclaimerBullet("BioLog stores and lines up the numbers you enter yourself. It does not test you, read your results, give medical advice, or diagnose anything.")
+            DisclaimerBullet("BioLog stores and lines up your own numbers: the ones you type in and the ones Health Connect holds. It does not test you, read your results, give medical advice, or diagnose anything.")
             DisclaimerBullet("Anything you see here (including any side-by-side trend) is your own information shown back to you. It's an association, never a cause, and never a medical finding.")
             DisclaimerBullet("BioLog never decides whether a value is \"normal,\" \"high,\" or \"low.\" Any reference range shown is exactly what you typed from your own report.")
             DisclaimerBullet("Your records never leave this phone. There's no account, no cloud, no BioLog server. Because BioLog is an independent app you run yourself (not a healthcare provider), it isn't \"HIPAA-covered,\" and that protection doesn't apply here; the safety comes from the data being local-only and yours.")
@@ -673,15 +650,10 @@ private val LAB_SIGNALS = listOf(
 
 // MARK: - Helpers (display, formatting, trend, correlation)
 
-private fun countLine(markers: List<LabMarkerRow>): String {
-    val keys = markers.map { it.markerKey }.toSet().size
-    val markerWord = if (keys == 1) "marker" else "markers"
-    val readingWord = if (markers.size == 1) "reading" else "readings"
-    return "$keys $markerWord tracked · ${markers.size} $readingWord"
-}
-
 private fun displayName(key: String): String =
-    MarkerCatalog.definition(key)?.displayName ?: key.replace("_", " ").replaceFirstChar { it.uppercase() }
+    MarkerCatalog.definition(key)?.displayName
+        ?: "Mean pressure".takeIf { key == LabBookProjection.BP_MEAN_KEY }
+        ?: key.replace("_", " ").replaceFirstChar { it.uppercase() }
 
 private fun readingsFor(markers: List<LabMarkerRow>, key: String): List<LabMarkerRow> =
     markers.filter { it.markerKey == key }
@@ -689,7 +661,7 @@ private fun readingsFor(markers: List<LabMarkerRow>, key: String): List<LabMarke
 private fun orderedCategories(markers: List<LabMarkerRow>): List<LabMarkerCategory> {
     val present = markers.map { LabMarkerCategory.fromRaw(it.category) }.toSet()
     val order = listOf(
-        LabMarkerCategory.BLOOD_PANEL, LabMarkerCategory.BLOOD_PRESSURE, LabMarkerCategory.BODY_MEASUREMENT,
+        LabMarkerCategory.BODY_MEASUREMENT, LabMarkerCategory.BLOOD_PRESSURE, LabMarkerCategory.BLOOD_PANEL,
         LabMarkerCategory.DEVICE_CHECK, LabMarkerCategory.IMAGING, LabMarkerCategory.APPOINTMENT_NOTE,
         LabMarkerCategory.OTHER,
     )
@@ -710,7 +682,8 @@ private fun latestLabel(row: LabMarkerRow?, key: String): String {
 }
 
 private fun lastTakenCaption(row: LabMarkerRow?): String =
-    if (row == null) "no readings yet" else "last taken ${labDayLabel(row.takenAt)}"
+    if (row == null) "no readings yet"
+        else listOfNotNull(labDayLabel(row.takenAt), PULLED_SOURCES[row.source]).joinToString(" · ")
 
 private fun formatValue(v: Double, key: String): String = LabValueFormat.value(v, key)
 
@@ -757,8 +730,8 @@ private fun insightSentence(markerName: String, signalName: String, r: Double): 
 
 @Composable
 private fun correlationColor(r: Double): Color {
-    val base = if (r >= 0) Palette.statusPositive else Palette.statusCritical
-    return base.copy(alpha = (0.55f + 0.45f * min(abs(r), 1.0)).toFloat())
+    // Not a verdict: a link either way is neither good nor bad, so it takes no status colour.
+    return Palette.accent.copy(alpha = (0.55f + 0.45f * min(abs(r), 1.0)).toFloat())
 }
 
 /** Pearson r over the pairs — value-for-value with CompareScreen's engine (null when <3 or zero variance). */

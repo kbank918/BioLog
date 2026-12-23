@@ -1,6 +1,7 @@
 package com.noop.analytics
 
 import com.noop.data.LabMarkerRow
+import com.noop.data.MetricSeriesRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,6 +16,22 @@ class LabBookProjectionTest {
 
     private fun r(key: String, day: String, value: Double, takenAt: Double) =
         LabReading(markerKey = key, day = day, value = value, takenAtEpoch = takenAt)
+
+    @Test
+    fun pulledRows_areLabelledAndDatedButNotDeletable() {
+        val zone = java.time.ZoneId.of("Europe/London")
+        val rows = LabBookProjection.pulledRows(
+            listOf(
+                MetricSeriesRow("health-connect", "2026-12-11", "bone_mass", 3.2),
+                MetricSeriesRow("health-connect", "2026-12-11", "not_a_marker", 1.0),
+            ),
+            zone,
+        )
+        val row = rows.single()
+        assertEquals("bone_mass" to "kg", row.markerKey to row.unit)
+        assertEquals("2026-12-11", java.time.Instant.ofEpochSecond(row.takenAt).atZone(zone).toLocalDate().toString())
+        assertTrue(row.id.startsWith(LabBookProjection.PULLED_ID))
+    }
 
     // MARK: - daily fold: latest-per-day
 

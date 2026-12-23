@@ -1,7 +1,9 @@
 package com.noop.analytics
 
 import com.noop.data.LabMarkerRow
+import com.noop.data.MetricSeriesRow
 import java.time.LocalDate
+import java.time.ZoneId
 
 /*
  * LabBookProjection.kt — value-for-value Kotlin twin of
@@ -86,6 +88,25 @@ object LabBookProjection {
             )
         }
     }
+
+    /** The body numbers Health Connect fills in, shown beside the typed ones. */
+    val PULLED_KEYS = listOf("weight", "body_fat", "body_water", "bone_mass")
+
+    /** Marks a row made for showing only: it has no stored reading behind it to delete. */
+    const val PULLED_ID = "pulled-"
+
+    /** Pulled daily [points] as Lab Book rows. They carry a day but no
+     *  time, so they sit at its start and a reading typed that day comes after. */
+    fun pulledRows(points: List<MetricSeriesRow>, zone: ZoneId = ZoneId.systemDefault()): List<LabMarkerRow> =
+        points.mapNotNull { p ->
+            val marker = MarkerCatalog.definition(p.key) ?: return@mapNotNull null
+            LabMarkerRow(
+                id = "$PULLED_ID${p.key}-${p.day}", deviceId = p.deviceId, markerKey = p.key,
+                category = marker.category.raw, day = p.day,
+                takenAt = LocalDate.parse(p.day).atStartOfDay(zone).toEpochSecond(),
+                value = p.value, unit = marker.canonicalUnit, source = p.deviceId,
+            )
+        }
 
     /** Default trailing window (days, inclusive of the reading day). */
     const val DEFAULT_WINDOW_DAYS = 14

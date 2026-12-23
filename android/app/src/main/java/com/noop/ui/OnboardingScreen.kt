@@ -662,14 +662,6 @@ private fun ProfileStep() {
     }
     @Suppress("UNUSED_VARIABLE") val tick = rev
 
-    // Wheel-picker option lists — replace the +/- stepper tap-spamming with a tap-to-scroll selector. The
-    // stored profile stays SI; Weight/Height option labels re-format per the live unit system, and the
-    // picker maps the chosen index back to SI on select.
-    val weightSteps = remember { generateSequence(30.0) { it + 0.5 }.takeWhile { it <= 250.0001 }.toList() }
-    val heightSteps = remember { (120..230).toList() }
-    val weightOptions = remember(unitSystem) { weightSteps.map { UnitFormatter.massFromKilograms(it, unitSystem) } }
-    val heightOptions = remember(unitSystem) { heightSteps.map { UnitFormatter.heightFromCentimeters(it.toDouble(), unitSystem) } }
-
     StepShell(
         title = uiString(R.string.l10n_onboarding_screen_about_you_5c4698b6),
         subtitle = uiString(R.string.onboarding_profile_subtitle),
@@ -726,26 +718,11 @@ private fun ProfileStep() {
                 }
                 ThinDivider()
                 ProfileFieldRow(label = uiString(R.string.l10n_onboarding_screen_weight_69c0b815)) {
-                    WheelPickerField(
-                        // Full re-labelled string (e.g. "74.5 kg" / "164.2 lb"); unit folded into value.
-                        value = UnitFormatter.massFromKilograms(profile.weightKg, unitSystem),
-                        accessibility = uiString(R.string.l10n_onboarding_screen_weight_69c0b815),
-                        options = weightOptions,
-                        selectedIndex = weightSteps.indices.minByOrNull { kotlin.math.abs(weightSteps[it] - profile.weightKg) } ?: 0,
-                        dialogTitle = uiString(R.string.l10n_onboarding_screen_weight_69c0b815),
-                        onSelected = { mutate { profile.weightKg = weightSteps[it] } },
-                    )
+                    WeightField(profile, unitSystem) { mutate { profile.weightKg = it } }
                 }
                 ThinDivider()
                 ProfileFieldRow(label = uiString(R.string.l10n_onboarding_screen_height_3f608b49)) {
-                    WheelPickerField(
-                        value = UnitFormatter.heightFromCentimeters(profile.heightCm, unitSystem),
-                        accessibility = uiString(R.string.l10n_onboarding_screen_height_3f608b49),
-                        options = heightOptions,
-                        selectedIndex = heightSteps.indices.minByOrNull { kotlin.math.abs(heightSteps[it] - profile.heightCm) } ?: 0,
-                        dialogTitle = uiString(R.string.l10n_onboarding_screen_height_3f608b49),
-                        onSelected = { mutate { profile.heightCm = heightSteps[it].toDouble() } },
-                    )
+                    HeightField(profile, unitSystem) { mutate { profile.heightCm = it } }
                 }
             }
         }

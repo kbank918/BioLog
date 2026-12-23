@@ -12,7 +12,6 @@ import org.junit.Test
  * Unit tests for the Today Weight + Steps tile fallback logic (issues #107, #150). The Calories tile
  * reads straight off DailyMetric, so the pure logic worth pinning is the two tiles with an imported
  * fallback source:
- *   - [latestWeightKg] picks the most-recent non-null body weight across the two Apple-side sources.
  *   - [weightTile] prefers that weight, else falls back to the SI profile weight with an honest
  *     "from profile" caption, always formatted through the unit toggle.
  *   - [stepsForDay] resolves the selected day's imported Apple Health / Health Connect step total —
@@ -20,61 +19,8 @@ import org.junit.Test
  */
 class TodayMetricTilesTest {
 
-    private fun appleDay(day: String, weightKg: Double?) =
-        AppleDaily(deviceId = "apple-health", day = day, weightKg = weightKg)
-
     private fun stepsDay(deviceId: String, day: String, steps: Int?) =
         AppleDaily(deviceId = deviceId, day = day, steps = steps)
-
-    // MARK: latestWeightKg
-
-    @Test
-    fun latestWeight_nullWhenNoSourceHasWeight() {
-        val apple = listOf(appleDay("2026-01-01", null), appleDay("2026-01-02", null))
-        assertNull(latestWeightKg(apple, emptyList()))
-    }
-
-    @Test
-    fun latestWeight_picksTheMostRecentDay() {
-        val apple = listOf(
-            appleDay("2026-01-01", 80.0),
-            appleDay("2026-01-05", 78.5),
-            appleDay("2026-01-03", 79.0),
-        )
-        assertEquals(78.5, latestWeightKg(apple, emptyList())!!, 1e-9)
-    }
-
-    @Test
-    fun latestWeight_skipsNullWeightDaysEvenWhenNewer() {
-        // A newer day with no weight must not blank out an older real reading.
-        val apple = listOf(appleDay("2026-01-02", 81.0), appleDay("2026-01-09", null))
-        assertEquals(81.0, latestWeightKg(apple, emptyList())!!, 1e-9)
-    }
-
-    @Test
-    fun latestWeight_unionsBothSources_mostRecentWins() {
-        val apple = listOf(appleDay("2026-01-04", 80.0))
-        val healthConnect = listOf(
-            AppleDaily(deviceId = "health-connect", day = "2026-01-06", weightKg = 77.0),
-        )
-        assertEquals(77.0, latestWeightKg(apple, healthConnect)!!, 1e-9)
-    }
-
-    @Test
-    fun latestWeight_healthConnectOnly_ignoresANewerAppleHealthReading() {
-        // "Use weight from Health Connect" ON: the profile holds the newest HC weight, so a newer Apple
-        // Health file must not make the tile name a different weight than the analytics use.
-        val apple = listOf(appleDay("2026-01-09", 90.0))
-        val healthConnect = listOf(AppleDaily(deviceId = "health-connect", day = "2026-01-06", weightKg = 77.0))
-        assertEquals(77.0, latestWeightKg(apple, healthConnect, healthConnectOnly = true)!!, 1e-9)
-        assertEquals(90.0, latestWeightKg(apple, healthConnect)!!, 1e-9)
-    }
-
-    @Test
-    fun latestWeight_healthConnectOnly_nullWithoutAHealthConnectWeight() {
-        val apple = listOf(appleDay("2026-01-09", 90.0))
-        assertNull(latestWeightKg(apple, emptyList(), healthConnectOnly = true))
-    }
 
     // MARK: weightTile
 

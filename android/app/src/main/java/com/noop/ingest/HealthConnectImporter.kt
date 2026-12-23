@@ -6,6 +6,8 @@ import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.BloodPressureRecord
 import androidx.health.connect.client.records.BodyFatRecord
+import androidx.health.connect.client.records.BodyWaterMassRecord
+import androidx.health.connect.client.records.BoneMassRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseRouteResult
 import androidx.health.connect.client.records.ExerciseSessionRecord
@@ -37,7 +39,7 @@ import com.noop.data.MetricSeriesRow
 import com.noop.data.SleepSession
 import com.noop.data.WhoopRepository
 import com.noop.data.WorkoutRow
-import com.noop.ui.HealthConnectWeightSync
+import com.noop.ui.MeasuredProfile
 import com.noop.ui.NoopPrefs
 import java.time.Instant
 import java.time.LocalDate
@@ -138,6 +140,8 @@ object HealthConnectImporter {
                 WeightRecord::class,
                 BodyFatRecord::class,
                 LeanBodyMassRecord::class,
+                BoneMassRecord::class,
+                BodyWaterMassRecord::class,
                 BloodPressureRecord::class,
             ),
         ),
@@ -545,6 +549,21 @@ object HealthConnectImporter {
                     b.leanMassTs = r.time.epochSecond
                 }
             }
+            // --- Bone mass and body water (kg) -> latest value of the day wins. ---
+            readSelected(BoneMassRecord::class) { r ->
+                val b = bucket(dayOf(r.time, r.zoneOffset))
+                if (r.time.epochSecond >= b.boneMassTs) {
+                    b.boneMassKg = r.mass.inKilograms
+                    b.boneMassTs = r.time.epochSecond
+                }
+            }
+            readSelected(BodyWaterMassRecord::class) { r ->
+                val b = bucket(dayOf(r.time, r.zoneOffset))
+                if (r.time.epochSecond >= b.bodyWaterTs) {
+                    b.bodyWaterKg = r.mass.inKilograms
+                    b.bodyWaterTs = r.time.epochSecond
+                }
+            }
             // --- Blood pressure -> the Lab Book's paired markers, one pair per reading ---
             readSelected(BloodPressureRecord::class) { r ->
                 bloodPressure += bloodPressureRows(
@@ -842,6 +861,10 @@ object HealthConnectImporter {
             // import: body_fat as a 0-100 percent, lean_mass in kg.
             a.bodyFatPct?.let { metricSeriesRows += MetricSeriesRow(HC_DEVICE, day, "body_fat", round2(it)) }
             a.leanMassKg?.let { metricSeriesRows += MetricSeriesRow(HC_DEVICE, day, "lean_mass", round2(it)) }
+            a.boneMassKg?.let { metricSeriesRows += MetricSeriesRow(HC_DEVICE, day, "bone_mass", round2(it)) }
+            bodyWaterPct(a.bodyWaterKg, a.weightKg)?.let {
+                metricSeriesRows += MetricSeriesRow(HC_DEVICE, day, "body_water", it)
+            }
 
             // DailyMetric (my-whoop): resting-HR / HRV / sleep-minutes / SpO2 / respiration,
             // ONLY for days the strap does not already cover (raw OR computed).
@@ -904,11 +927,11 @@ object HealthConnectImporter {
             return ImportSummary.failure(SOURCE, "Saving Health Connect data failed: ${e.message}")
         }
 
-        // Opt-in profile weight sync. Hooked here rather than at the callers so every entry point
+        // Profile weight follows the newest weighing. Hooked here rather than at the callers so every entry point
         // (periodic auto-sync, Data Sources, onboarding) keeps the profile current. Best-effort like the
         // import stamp below: a profile write must not sink an otherwise good import.
         try {
-            HealthConnectWeightSync.syncFromRepository(context, repo)
+            MeasuredProfile.sync(context, repo)
         } catch (e: Exception) {
             // Best-effort, but a cancelled import must still stop here rather than carry on.
             if (e is kotlin.coroutines.cancellation.CancellationException) throw e
@@ -1241,6 +1264,13 @@ object HealthConnectImporter {
         return round2(FitnessAgeEngine.bmi(w, heightCm))
     }
 
+    /** Body water as the % a scale shows; Health Connect stores it in kg.
+     *  shortcut: a day with water but no weight is dropped, store kg too if a source ever sends water alone. */
+    internal fun bodyWaterPct(waterKg: Double?, weightKg: Double?): Double? {
+        if (waterKg == null || weightKg == null || weightKg <= 0.0) return null
+        return round2(waterKg / weightKg * 100).takeIf { it > 0.0 && it <= 100.0 }
+    }
+
     /**
      * Derive basal kcal = total - active when both are present and positive; else null.
      * Takes the already de-overlapped per-day totals (#589 max-across-sources), not the raw [DayAcc],
@@ -1569,6 +1599,10 @@ object HealthConnectImporter {
         var bodyFatTs: Long = Long.MIN_VALUE
         var leanMassKg: Double? = null
         var leanMassTs: Long = Long.MIN_VALUE
+        var boneMassKg: Double? = null
+        var boneMassTs: Long = Long.MIN_VALUE
+        var bodyWaterKg: Double? = null
+        var bodyWaterTs: Long = Long.MIN_VALUE
 
         var exerciseCount: Int = 0
     }

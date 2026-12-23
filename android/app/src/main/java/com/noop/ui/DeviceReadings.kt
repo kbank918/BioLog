@@ -7,14 +7,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -48,6 +52,10 @@ internal enum class DeviceForm(
     SCALE(
         R.string.device_scale, R.string.device_scale_detail, Icons.Filled.MonitorWeight,
         listOf("weight", "body_fat", "muscle_mass", "body_water", "visceral_fat", "bone_mass"),
+    ),
+    TAPE(
+        R.string.device_tape, R.string.device_tape_detail, Icons.Filled.Straighten,
+        listOf("bicep", "chest", "waist"),
     ),
     ECG(
         R.string.device_ecg, R.string.device_ecg_detail, Icons.Filled.MonitorHeart,
@@ -97,29 +105,47 @@ internal fun deviceReadingRows(
     return if (halfPressure) emptyList() else rows
 }
 
-/** The Lab Book's way in: one row per device. */
+/** What to add: one row per device, any other marker, or a file. */
 @Composable
-internal fun DeviceReadingsCard(onOpen: (DeviceForm) -> Unit) {
-    NoopCard(padding = Metrics.space16) {
+internal fun AddReadingSheet(
+    onDismiss: () -> Unit,
+    onDevice: (DeviceForm) -> Unit,
+    onOther: () -> Unit,
+    onImport: () -> Unit,
+) {
+    NoopBottomSheet(onDismiss = onDismiss) {
         Column {
-            Text(uiString(R.string.device_card_title), style = NoopType.title2, color = Palette.textPrimary)
-            Text(uiString(R.string.device_card_detail), style = NoopType.caption, color = Palette.textSecondary)
-            DeviceForm.entries.forEachIndexed { i, form ->
-                if (i > 0) HorizontalDivider(color = Palette.hairline)
-                Row(
-                    modifier = Modifier.fillMaxWidth().clickable { onOpen(form) }.heightIn(min = 60.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Metrics.space12),
-                ) {
-                    Icon(form.icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(22.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(uiString(form.titleRes), style = NoopType.headline, color = Palette.textPrimary)
-                        Text(uiString(form.detailRes), style = NoopType.caption, color = Palette.textSecondary)
-                    }
-                    Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.size(16.dp))
-                }
+            Text(
+                uiString(R.string.l10n_marker_editor_screen_add_a_reading_ed7708ee),
+                style = NoopType.title2, color = Palette.textPrimary, modifier = Modifier.padding(bottom = Metrics.space8),
+            )
+            DeviceForm.entries.forEach { form ->
+                AddRow(form.icon, uiString(form.titleRes), uiString(form.detailRes)) { onDevice(form) }
+                HorizontalDivider(color = Palette.hairline)
             }
+            AddRow(Icons.Filled.Add, uiString(R.string.device_other), uiString(R.string.device_other_detail), onOther)
+            HorizontalDivider(color = Palette.hairline)
+            AddRow(
+                Icons.Filled.FileUpload, uiString(R.string.l10n_lab_book_screen_import_readings_7ad0d28f),
+                "CSV: date, marker, value, unit", onImport,
+            )
         }
+    }
+}
+
+@Composable
+private fun AddRow(icon: ImageVector, title: String, detail: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 60.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Metrics.space12),
+    ) {
+        Icon(icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(22.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = NoopType.headline, color = Palette.textPrimary)
+            Text(detail, style = NoopType.caption, color = Palette.textSecondary)
+        }
+        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.size(16.dp))
     }
 }
 

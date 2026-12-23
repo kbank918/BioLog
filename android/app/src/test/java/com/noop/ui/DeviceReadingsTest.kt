@@ -31,6 +31,13 @@ class DeviceReadingsTest {
     }
 
     @Test
+    fun aTapeMeasureSavesOnlyWhatWasMeasured() {
+        val saved = rows(DeviceForm.TAPE, "bicep" to "35.5", "waist" to "84")
+        assertEquals(listOf("bicep" to 35.5, "waist" to 84.0), saved.map { it.markerKey to it.value })
+        assertTrue(saved.all { it.unit == "cm" })
+    }
+
+    @Test
     fun theEcgResultIsKeptAsWords() {
         val row = rows(DeviceForm.ECG, "ecg_result" to "Normal sinus rhythm").single()
         assertEquals("Normal sinus rhythm", row.valueText)

@@ -94,14 +94,16 @@ class ProfileStoreAgeMigrationTest {
     @Test
     fun birthdayAndEyePrescription_surviveABackup() {
         val birthday = java.time.LocalDate.now().minusYears(28).minusDays(40)
-        val glasses = EyePrescription(right = EyeLens(-3.25, -0.5, 170), left = EyeLens(sph = 1.0))
+        val glasses = EyePrescription(right = EyeLens(-3.25, -0.5, 170), left = EyeLens(sph = 1.0), ipd = 63.5)
         val from = ProfileStore(FakeSharedPreferences()).apply { this.birthday = birthday; eyePrescription = glasses }
         val json = com.noop.data.BackupSettingsCodec.encode(from.backupSnapshot())!!
         val to = ProfileStore(FakeSharedPreferences()).apply { applyBackup(com.noop.data.BackupSettingsCodec.decode(json)) }
         assertEquals(birthday, to.birthday)
         assertEquals(28, to.age)
         assertEquals(glasses, to.eyePrescription)
-        assertEquals(EyePrescription(), EyePrescription.decode("-3.1,x,200"))
+        assertEquals(EyePrescription(), EyePrescription.decode("-3.1,x,200;;12"))
+        // Saved before the pupil distance existed.
+        assertEquals(glasses.copy(ipd = null), EyePrescription.decode("-3.25,-0.5,170;1.0,,"))
     }
 
     @Test

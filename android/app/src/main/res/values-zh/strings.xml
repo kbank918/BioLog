@@ -357,7 +357,7 @@
     <string name="health_connect_category_activity">活动</string>
     <string name="health_connect_category_activity_detail">步数、卡路里、锻炼、距离和最大摄氧量</string>
     <string name="health_connect_category_body_composition">身体成分</string>
-    <string name="health_connect_category_body_composition_detail">体重、体脂和瘦体重</string>
+    <string name="health_connect_category_body_composition_detail">体重、体脂、瘦体重、骨量和体内水分</string>
     <string name="l10n_data_sources_screen_import_apple_health_export_533fca27">导入 Apple Health 数据包…</string>
     <string name="l10n_data_sources_screen_import_from_health_connect_35d55e21">从 Health Connect 导入</string>
     <string name="l10n_data_sources_screen_import_lifting_log_8fac7b68">导入举重记录…</string>
@@ -546,27 +546,17 @@
     <string name="l10n_journal_log_save_efc007a3">保存</string>
     <string name="l10n_lab_book_screen_a_private_notebook_not_a_medical_f63242cb">这只是一本私人健康记事本，不构成任何医疗服务。</string>
     <string name="l10n_lab_book_screen_about_lab_book_37bf2691">关于实验室记录</string>
-    <string name="l10n_lab_book_screen_all_stays_on_this_phone_nothing_9a966c1c">所有数据仅保存在本手机内，绝不会上传至任何地方。</string>
-    <string name="l10n_lab_book_screen_bring_in_a_markers_csv_date_1090bec2">导入医学检测指标的 CSV 文件（格式：日期, 指标名, 数值, 单位）。与内置词典匹配的指标名称将被自动识别。 fold onto your existing markers; anything else comes in as a custom marker. Rows that can\'t be read are skipped and counted, never guessed. Everything you import stays on this phone.</string>
     <string name="l10n_lab_book_screen_choose_a_wearable_signal_to_compare_05a4b2bc">选择一个穿戴设备指标进行比对</string>
     <string name="l10n_lab_book_screen_clear_719ea396">清空</string>
     <string name="l10n_lab_book_screen_delete_this_reading_b5c92bda">删除这条记录</string>
     <string name="l10n_lab_book_screen_import_readings_7ad0d28f">导入记录</string>
-    <string name="l10n_lab_book_screen_it_s_a_notebook_not_a_45835e98">它是一个笔记本，而非实验室。BioLog 只是把你录入的数字排列对齐，它不检测、不解读、也不评判它们。并非医疗建议。</string>
-    <string name="l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed">在此记录您个人的各项医学数值</string>
     <string name="l10n_lab_book_screen_lab_book_f966c140">实验室</string>
-    <string name="l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca">实验室是一本私人记事本，非医疗服务。BioLog 会存储并对齐您输入的数值，帮您发现体征的潜在关联。 you enter. It doesn\'t test, read, diagnose, or advise. Your records never leave this phone; there\'s no account or cloud, so it isn\'t \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results.</string>
     <string name="l10n_lab_book_screen_lining_them_up_c59ee297">正在对齐数据…</string>
     <string name="l10n_lab_book_screen_markername_signal_title_e9c07909">%1$s ↔ %2$s</string>
     <string name="l10n_lab_book_screen_n_readings_line_up_but_there_27bfb506">有 %1$s 条记录成功对齐，但数值差异太小，不足以计算出相关性。</string>
     <string name="l10n_lab_book_screen_n_readings_used_strengthword_r_directionword_298baf9e">采纳了 %1$s 条记录 · 呈现%2$s%3$s相关性。这完全基于您个人的数据。 sitting side by side. It\'s not a medical finding, and it shows association, not cause.</string>
     <string name="l10n_lab_book_screen_pick_a_wearable_signal_resting_hr_8d8b01a2">挑选一项穿戴设备记录的生理指标（如静息心率、HRV、睡眠、充能得分或体重等），看看它与该医学指标的关联。 marker. BioLog averages the signal over the %1$s before each reading.</string>
     <string name="l10n_lab_book_screen_r_signedr_r_fb21be90">r = %1$s</string>
-    <string name="l10n_lab_book_screen_read_the_full_lab_book_note_3a250750">阅读完整的《实验室免责声明》</string>
-    <string name="l10n_lab_book_screen_read_the_full_note_3fd0e4d1">阅读完整声明</string>
-    <string name="l10n_lab_book_screen_reading_your_logbook_e31992b0">正在读取您的实验日志…</string>
-    <string name="l10n_lab_book_screen_these_are_your_own_numbers_shown_7667508d">这些是原样呈现给你的、你自己的数字。BioLog 不会判定任何数值是正常、偏高还是偏低。</string>
-    <string name="l10n_lab_book_screen_type_in_a_blood_pressure_reading_c276d418">手动输入您上次体检的血压记录、或者胆固醇指标数值。 It stays on this phone, and over time you\'ll see how it lines up with your sleep, heart rate and recovery.</string>
     <string name="l10n_lab_book_screen_what_lab_book_is_and_isn_f28686df">实验室是什么（以及不是什么）</string>
     <string name="l10n_live_screen_manage_devices_e5c277ff">管理设备</string>
     <string name="l10n_live_screen_max_hr_6acd9e07">最大心率</string>
@@ -1493,12 +1483,7 @@
     <string name="l10n_settings_screen_unlock_whoop_5_mg_deep_data_2f2bd226">解锁 WHOOP 5.0/MG 的深层数据 (R22协议)</string>
     <string name="l10n_settings_screen_unlock_whoop_5_mg_deep_data_70036ca8">解锁 WHOOP 5.0/MG 深层数据</string>
     <string name="l10n_settings_screen_version_avail_version_is_available_5b401bd4">发现新版本：%1$s 已发布</string>
-    <string name="l10n_settings_screen_waist_optional_d5356703">腰围 (可选填)</string>
     <string name="l10n_settings_screen_weight_69c0b815">体重</string>
-    <string name="l10n_settings_screen_use_weight_from_health_connect_c1fe3e2a">使用 Health Connect 中的体重</string>
-    <string name="l10n_settings_screen_use_weight_from_health_connect_detail_40238f8a">每次同步后，个人资料中的体重会采用 Health Connect 的最新读数。关闭后可手动设置。</string>
-    <string name="l10n_settings_screen_weight_from_health_connect_caption_5ca6ea7d">来自 Health Connect · %1$s</string>
-    <string name="l10n_settings_screen_weight_from_health_connect_none_dd3f4884">来自 Health Connect · 暂无体重</string>
     <string name="l10n_settings_screen_what_each_strap_can_read_and_51e7d3fc">各个型号手环能读取哪些数据，以及为什么有些功能会因设备而异。</string>
     <string name="l10n_settings_screen_what_s_new_4d8dc5fe">新版特性</string>
     <string name="l10n_settings_screen_what_s_new_in_noop_appchangelog_d26fb453">BioLog %1$s 更新日志</string>
@@ -1883,7 +1868,9 @@
     <string name="l10n_settings_screen_custom_hr_zones_hint_f7fa3bae">设置每个区间开始时的心率。关闭可恢复按最大心率百分比划分的默认区间。</string>
     <string name="l10n_settings_screen_zone_starts_a0a60d45">区间 %1$d 起点</string>
     <string name="l10n_health_screen_add_your_waist_for_a_more_accurate_vo_max_829f5e1e">添加腰围以获得更准确的最大摄氧量</string>
-    <string name="l10n_health_screen_fix_in_settings_d7472915">在设置中修复</string>
+    <string name="health_fix_in_lab_book">在实验室中修复</string>
+    <string name="settings_hr_steps_title">心率与步数</string>
+    <string name="settings_hr_steps_blurb">用于设定心率区间、估算热量和步数。</string>
     <string name="l10n_app_changelog_personalized_heart_rate_zones_compare_and_8d89ee2a">自定义心率区间、比较并切换设备，以及更真实的 HRV、睡眠与 Oura 读数</string>
     <string name="l10n_breathe_screen_about_pace_o3p4q5r6">关于此节奏</string>
     <string name="l10n_breathe_screen_breathe_in_a5b6c7d8">吸气…</string>
@@ -2242,8 +2229,6 @@
     <string name="scoring_guide_confidence_body">每项评分都会显示可靠性。“校准中”表示 BioLog 正在学习基线或需要更多数据；“建立中”表示数据足以评分但仍有限；“可靠”表示输入齐全。如果无法可靠计算，BioLog 会留空而不是猜测。</string>
     <string name="sleep_delete_user_edited_body">移除此次睡眠并重新计算当天数据。之后几秒内可以撤销。</string>
     <string name="sleep_delete_recorded_body">移除此次已记录的睡眠并重新计算当天数据。BioLog 不会在此时间段内重新检测睡眠。之后几秒内可以撤销。</string>
-    <string name="settings_waist_footnote_unset">可选 · VO₂max 由约 4 晚的心率数据构建；腰围可让它更准确。健康年龄本身并不需要它。请在肚脐高度绕腰一周测量。</string>
-    <string name="settings_waist_footnote_set">你的 VO₂max 使用腰围来获得更准确的估算</string>
     <string name="power_saving_low_refresh">低频刷新</string>
     <string name="power_saving_low_refresh_desc">无论手环电量如何，后台同步改为每小时一次而非每 15 分钟一次——减少重新连接是 WHOOP 4.0 上最大的省电项。不会丢失任何数据：手环会记录全部内容，并以更大的批次交付。手动同步仍会立即运行，实时心率不受影响。</string>
     <string name="l10n_app_changelog_training_load_a_vo_max_without_f9205a67">训练负荷、无需量腰围的 VO₂max，以及大幅降低的重算耗电</string>
@@ -2563,9 +2548,6 @@
     <string name="trends_tl_needs">需要连续 %1$d 天以上的负荷记录才能开始。目前 %2$d 天。</string>
     <string name="trends_tl_form">竞技状态</string>
     <string name="trends_tl_estimated">按前一周估算的缺失天数：%1$d</string>
-    <plurals name="lab_book_readings_count">
-        <item quantity="other">%1$d 条记录 · 你自己的条目</item>
-    </plurals>
     <plurals name="trends_weeks_ago">
         <item quantity="other">%1$d 周前</item>
     </plurals>

@@ -283,9 +283,10 @@ fun MarkerEditorScreen(
 private fun CatalogList(search: String, onPick: (MarkerDefinition) -> Unit) {
     val q = search.trim().lowercase()
     val filtered = remember(q) {
-        // This form takes a number; the ECG result is words and has its own form.
+        // This form takes a number; the ECG result is words and has its own form. Height is in the profile.
         MarkerCatalog.builtIn.filter {
-            it.key != MarkerCatalog.ECG_RESULT_KEY && (it.displayName.lowercase().contains(q) || it.key.contains(q))
+            it.key != MarkerCatalog.ECG_RESULT_KEY && it.key != "height" && 
+                (it.displayName.lowercase().contains(q) || it.key.contains(q) || it.category.displayName.lowercase().contains(q))
         }
     }
     // No inner verticalScroll — the enclosing bottom sheet already scrolls (a nested same-axis

@@ -65,9 +65,9 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -126,7 +126,6 @@ import com.noop.analytics.Baselines
 import com.noop.analytics.DayCycleMode
 import com.noop.analytics.HrZoneSet
 import com.noop.analytics.HrZones
-import com.noop.analytics.ProfileWeightSync
 import com.noop.analytics.UserProfile
 import com.noop.analytics.Zones
 import com.noop.R
@@ -234,27 +233,6 @@ class ProfileStore(private val prefs: SharedPreferences) {
     var weightKg: Double
         get() = prefs.getFloat(KEY_WEIGHT, 75f).toDouble().coerceIn(WEIGHT_MIN, WEIGHT_MAX)
         set(v) = prefs.edit().putFloat(KEY_WEIGHT, v.coerceIn(WEIGHT_MIN, WEIGHT_MAX).toFloat()).apply()
-
-    /**
-     * Opt-in "Use weight from Health Connect", OFF by default. When ON, every Health Connect import
-     * copies the newest Health Connect weight into [weightKg] ([HealthConnectWeightSync]) and Settings
-     * locks the weight stepper. Android only: Apple platforms have no Health Connect. Deliberately NOT
-     * in the `.noopbak` whitelist, like the other install-specific toggles: a restored device needs its
-     * own Health Connect grant before this means anything, and there is no Swift twin to keep equal.
-     */
-    var useHealthConnectWeight: Boolean
-        get() = prefs.getBoolean(KEY_USE_HC_WEIGHT, false)
-        set(v) = prefs.edit().putBoolean(KEY_USE_HC_WEIGHT, v).apply()
-
-    /**
-     * ISO day of the Health Connect reading last copied into [weightKg]; null before the first sync.
-     * Provenance for the Settings caption only, never a value input. Not backed up, as above.
-     */
-    var healthConnectWeightDay: String?
-        get() = prefs.getString(KEY_HC_WEIGHT_DAY, null)
-        set(v) = prefs.edit().apply {
-            if (v == null) remove(KEY_HC_WEIGHT_DAY) else putString(KEY_HC_WEIGHT_DAY, v)
-        }.apply()
 
     var heightCm: Double
         get() = prefs.getFloat(KEY_HEIGHT, 178f).toDouble().coerceIn(HEIGHT_MIN, HEIGHT_MAX)
@@ -466,10 +444,6 @@ class ProfileStore(private val prefs: SharedPreferences) {
         private const val KEY_AGE = "age"
         private const val KEY_SEX = "sex"
         private const val KEY_WEIGHT = "weight_kg"
-        private const val KEY_USE_HC_WEIGHT = "use_health_connect_weight"
-        private const val KEY_HC_WEIGHT_DAY = "health_connect_weight_day"
-        /** Keys a background Health Connect import may rewrite while Settings is open. */
-        internal val HEALTH_CONNECT_WEIGHT_KEYS = setOf(KEY_WEIGHT, KEY_USE_HC_WEIGHT, KEY_HC_WEIGHT_DAY)
         private const val KEY_HEIGHT = "height_cm"
         private const val KEY_EYE_PRESCRIPTION = "eye_prescription"
         private const val KEY_WAIST = "waist_cm"
@@ -592,19 +566,6 @@ fun SettingsScreen(
         }
         expPrefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { expPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }
-
-    // "Use weight from Health Connect": the importer rewrites the profile weight after every sync, and
-    // the periodic auto-sync can land while this screen is open. Same mechanism as above, so the weight
-    // row and its "From Health Connect" caption follow the write instead of waiting for a re-entry.
-    DisposableEffect(Unit) {
-        val profilePrefs = context.getSharedPreferences(ProfileStore.PREFS, Context.MODE_PRIVATE)
-        // Held strongly for the effect's lifetime, for the same weak-listener reason as above.
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key in ProfileStore.HEALTH_CONNECT_WEIGHT_KEYS) rev++
-        }
-        profilePrefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { profilePrefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
     var backupBusy by remember { mutableStateOf(false) }
@@ -936,7 +897,7 @@ fun SettingsScreen(
 
     ScreenScaffold(
         title = uiString(R.string.l10n_settings_screen_settings_c7f73bb5),
-        subtitle = "Your numbers, your strap, and how BioLog works. All on this phone.",
+        subtitle = "Your strap, and how BioLog works. All on this phone.",
         // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the static time-of-day sky settles
         // into the theme canvas behind the top of the list, exactly like the liquid Today. This is a long,
         // scroll-heavy list with NO hero gauge, so the liquid finish here is just the sky + liquidPress on
@@ -1013,158 +974,13 @@ fun SettingsScreen(
             }
         }
 
-        // --- Profile ---
+        // --- Heart rate and steps --- (birthday, sex, height, weight and waist are in the Lab Book)
         SettingsCard(
-            icon = Icons.Outlined.Person,
-            title = uiString(R.string.l10n_settings_screen_profile_ff4fc027),
-            blurb = "These power your heart-rate zones, calorie estimates and recovery baselines. Keep them accurate.",
+            icon = Icons.Outlined.FavoriteBorder,
+            title = uiString(R.string.settings_hr_steps_title),
+            blurb = uiString(R.string.settings_hr_steps_blurb),
         ) {
             Column {
-                SettingsFormRow(label = uiString(R.string.profile_birthday)) {
-                    BirthdayField(profile) { mutate { profile.birthday = it } }
-                }
-                SettingsRowDivider()
-                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_sex_e301dd60)) {
-                    SegmentedPillControl(
-                        items = SEX_OPTIONS,
-                        selection = SEX_OPTIONS.firstOrNull { it.tag == profile.sex } ?: SEX_OPTIONS[0],
-                        label = { it.label },
-                        onSelect = { mutate { profile.sex = it.tag } },
-                    )
-                }
-                SettingsRowDivider()
-                // With "Use weight from Health Connect" ON the synced reading owns the value, so the
-                // stepper is locked rather than letting a manual edit be overwritten on the next sync.
-                val weightFromHc = profile.useHealthConnectWeight
-                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_weight_69c0b815)) {
-                    // Imperial mode steps in whole pounds and stores the kg equivalent; metric steps in
-                    // 0.5 kg. The profile is always SI — only the entry unit changes.
-                    if (unitSystem == UnitSystem.IMPERIAL) {
-                        val lb = UnitFormatter.kgToPounds(profile.weightKg)
-                        StepperField(
-                            value = "%.0f".format(lb),
-                            unit = "lb",
-                            accessibility = "Weight, ${lb.roundToInt()} pounds",
-                            enabled = !weightFromHc,
-                            onMinus = { mutate { profile.weightKg = (lb - 1) / UnitFormatter.POUNDS_PER_KILOGRAM } },
-                            onPlus = { mutate { profile.weightKg = (lb + 1) / UnitFormatter.POUNDS_PER_KILOGRAM } },
-                        )
-                    } else {
-                        StepperField(
-                            value = "%.1f".format(profile.weightKg),
-                            unit = "kg",
-                            accessibility = "Weight in kilograms",
-                            enabled = !weightFromHc,
-                            onMinus = { mutate { profile.weightKg -= 0.5 } },
-                            onPlus = { mutate { profile.weightKg += 0.5 } },
-                        )
-                    }
-                }
-                if (weightFromHc) {
-                    val syncedDay = profile.healthConnectWeightDay
-                    Text(
-                        text = if (syncedDay != null) {
-                            uiString(
-                                R.string.l10n_settings_screen_weight_from_health_connect_caption_5ca6ea7d,
-                                ProfileWeightSync.captionDate(syncedDay),
-                            )
-                        } else {
-                            uiString(R.string.l10n_settings_screen_weight_from_health_connect_none_dd3f4884)
-                        },
-                        style = NoopType.caption,
-                        color = Palette.textTertiary,
-                    )
-                }
-                SettingsRowDivider()
-                SettingsToggleRow(
-                    title = uiString(R.string.l10n_settings_screen_use_weight_from_health_connect_c1fe3e2a),
-                    detail = uiString(R.string.l10n_settings_screen_use_weight_from_health_connect_detail_40238f8a),
-                    checked = weightFromHc,
-                    onCheckedChange = { on ->
-                        mutate { profile.useHealthConnectWeight = on }
-                        // Apply the stored Health Connect weight now instead of waiting for the next
-                        // import; the same write the post-import hook does.
-                        if (on) scope.launch { HealthConnectWeightSync.syncFromRepository(context, vm.repo); mutate {} }
-                    },
-                )
-                SettingsRowDivider()
-                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_height_3f608b49)) {
-                    // Imperial mode steps in whole inches and stores the cm equivalent; metric steps in cm.
-                    if (unitSystem == UnitSystem.IMPERIAL) {
-                        val (ft, inch) = UnitFormatter.cmToFeetInches(profile.heightCm)
-                        val totalInches = UnitFormatter.cmToInches(profile.heightCm).roundToInt()
-                        StepperField(
-                            value = "$ft′ $inch″",
-                            accessibility = "Height, $ft feet $inch inches",
-                            onMinus = { mutate { profile.heightCm = (totalInches - 1) * UnitFormatter.CENTIMETERS_PER_INCH } },
-                            onPlus = { mutate { profile.heightCm = (totalInches + 1) * UnitFormatter.CENTIMETERS_PER_INCH } },
-                        )
-                    } else {
-                        StepperField(
-                            value = "%.0f".format(profile.heightCm),
-                            unit = "cm",
-                            accessibility = "Height in centimetres",
-                            onMinus = { mutate { profile.heightCm -= 1 } },
-                            onPlus = { mutate { profile.heightCm += 1 } },
-                        )
-                    }
-                }
-                SettingsRowDivider()
-                // Waist (optional): the one extra body measure that unlocks the Fitness Age VO₂max
-                // estimate. Unset (0) by design — the headline Fitness Age never needs it — so it shows
-                // "Add" until entered, then steps like Height (inches in imperial, cm in metric).
-                // First tap from unset seeds a typical adult waist rather than 1 cm.
-                val hasWaist = profile.waistCm > 0.0
-                // #1391: VO₂max is offered from heart rate, height and weight (Jurca) even without a
-                // waist; a waist switches it to the more accurate body-composition estimate. So the
-                // sub-text says what's used + how a waist helps, not "adds/unlocks". The unset copy
-                // now also carries the Apple twin's two missing beats: the Fitness Age doesn't need a
-                // waist, and WHERE to measure.
-                SettingsFormRow(
-                    label = uiString(R.string.l10n_settings_screen_waist_optional_d5356703),
-                    info = if (hasWaist) {
-                        uiString(R.string.settings_waist_footnote_set)
-                    } else {
-                        uiString(R.string.settings_waist_footnote_unset)
-                    },
-                ) {
-                    Column(horizontalAlignment = Alignment.End) {
-                        if (unitSystem == UnitSystem.IMPERIAL) {
-                            val totalInches = UnitFormatter.cmToInches(profile.waistCm).roundToInt()
-                            StepperField(
-                                value = if (hasWaist) "%d″".format(totalInches) else "Add",
-                                accessibility = if (hasWaist) {
-                                    "Waist, $totalInches inches"
-                                } else {
-                                    // #1391: a waist does NOT unlock VO₂max (the Uth HR-ratio fallback
-                                    // needs none) — it upgrades it. The visible footnote was corrected
-                                    // for this; this screen-reader copy had been left behind.
-                                    "Waist, not set. Optional: your VO₂max is more accurate with it"
-                                },
-                                valueColor = if (hasWaist) Palette.textPrimary else Palette.textTertiary,
-                                onMinus = { mutate { profile.waistCm = waistInchesStep(profile.waistCm, up = false) } },
-                                onPlus = { mutate { profile.waistCm = waistInchesStep(profile.waistCm, up = true) } },
-                            )
-                        } else {
-                            StepperField(
-                                value = if (hasWaist) "%.0f".format(profile.waistCm) else "Add",
-                                unit = if (hasWaist) "cm" else null,
-                                accessibility = if (hasWaist) {
-                                    "Waist in centimetres"
-                                } else {
-                                    // #1391: a waist does NOT unlock VO₂max (the Uth HR-ratio fallback
-                                    // needs none) — it upgrades it. The visible footnote was corrected
-                                    // for this; this screen-reader copy had been left behind.
-                                    "Waist, not set. Optional: your VO₂max is more accurate with it"
-                                },
-                                valueColor = if (hasWaist) Palette.textPrimary else Palette.textTertiary,
-                                onMinus = { mutate { profile.waistCm = waistCmStep(profile.waistCm, up = false) } },
-                                onPlus = { mutate { profile.waistCm = waistCmStep(profile.waistCm, up = true) } },
-                            )
-                        }
-                    }
-                }
-                SettingsRowDivider()
                 SettingsFormRow(label = uiString(R.string.l10n_settings_screen_max_heart_rate_3d4ed858)) {
                     Column(horizontalAlignment = Alignment.End) {
                         StepperField(
@@ -1291,8 +1107,6 @@ fun SettingsScreen(
                 }
             }
         }
-
-        EyePrescriptionCard(profile.eyePrescription) { mutate { profile.eyePrescription = it } }
 
         // --- Daily cycle ---
         SettingsCard(

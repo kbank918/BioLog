@@ -169,11 +169,11 @@ object FitnessAgeEngine {
             FitnessReadinessItem("age", "Your age",
                 if (hasAge) FitnessReadinessStatus.SATISFIED else FitnessReadinessStatus.MISSING,
                 required = true, role = FitnessReadinessRole.DRIVES_AGE,
-                detail = if (hasAge) "Set" else "Add it in Settings"),
+                detail = if (hasAge) "Set" else "Add it in Lab Book"),
             FitnessReadinessItem("sex", "Biological sex",
                 if (hasSex) FitnessReadinessStatus.SATISFIED else FitnessReadinessStatus.MISSING,
                 required = true, role = FitnessReadinessRole.DRIVES_AGE,
-                detail = if (hasSex) "Set" else "Add it in Settings"),
+                detail = if (hasSex) "Set" else "Add it in Lab Book"),
             FitnessReadinessItem("rhr", "Resting heart rate",
                 coverageStatus(rhrDays, minCoverageDays), required = true,
                 role = FitnessReadinessRole.DRIVES_AGE, detail = "$rhrDays of last 7 nights"),
@@ -185,7 +185,7 @@ object FitnessAgeEngine {
                 required = false, role = FitnessReadinessRole.UNLOCKS_VO2MAX,
                 // Height/weight feed calories/BMI, not the VO₂max estimate (Nes uses waist; the Uth
                 // fallback uses HR only). So neutral "Set" — never implying they gate or sharpen VO₂max.
-                detail = if (hasHeightWeight) "Set" else "Add it in Settings"),
+                detail = if (hasHeightWeight) "Set" else "Add it in Lab Book"),
             FitnessReadinessItem("waist", "Waist (optional)",
                 if (hasWaist) FitnessReadinessStatus.SATISFIED else FitnessReadinessStatus.MISSING,
                 required = false, role = FitnessReadinessRole.UNLOCKS_VO2MAX,

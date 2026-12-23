@@ -1,70 +1,54 @@
 package com.noop.ui
 
 import android.content.SharedPreferences
-import com.noop.analytics.WeightReading
 import com.noop.data.AppleDaily
+import com.noop.data.LabMarkerRow
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * "Use weight from Health Connect": the profile write behind it. No Robolectric (junit only), the real
- * [ProfileStore] over an in-memory [FakeSharedPreferences].
- */
-class HealthConnectWeightSyncTest {
+/** The profile follows the newest measurement. The real [ProfileStore] over an in-memory [FakeSharedPreferences]. */
+class MeasuredProfileTest {
 
     private fun hcDay(day: String, kg: Double?) = AppleDaily(deviceId = "health-connect", day = day, weightKg = kg)
 
+    private fun typed(key: String, day: String, value: Double, at: Long = 0) = LabMarkerRow(
+        id = "$key-$day-$at", deviceId = "my-whoop", markerKey = key, category = "bodyMeasurement",
+        day = day, takenAt = at, value = value, unit = "", source = "manual",
+    )
+
+    private fun weightAfter(typed: List<LabMarkerRow>, imported: List<AppleDaily>): Double {
+        val profile = ProfileStore(FakeSharedPreferences()).apply { weightKg = 80.0 }
+        MeasuredProfile.apply(profile, MeasuredProfile.weights(typed, imported), emptyList())
+        return profile.weightKg
+    }
+
     @Test
-    fun toggleDefaultsOff_andTheSyncIsANoOp() {
-        val profile = ProfileStore(FakeSharedPreferences())
-        profile.weightKg = 80.0
-        assertFalse(profile.useHealthConnectWeight)
-        assertNull(HealthConnectWeightSync.apply(profile, listOf(hcDay("2026-09-25", 72.4))))
+    fun weightTakesTheNewestDay_typedOrImported() {
+        val imported = listOf(hcDay("2026-09-20", 73.0), hcDay("2026-09-25", 72.4), hcDay("2026-09-26", null))
+        assertEquals(72.4, weightAfter(emptyList(), imported), 1e-4)
+        assertEquals(71.5, weightAfter(listOf(typed("weight", "2026-09-27", 71.5)), imported), 1e-4)
+        assertEquals(72.4, weightAfter(listOf(typed("weight", "2026-09-21", 71.5)), imported), 1e-4)
+    }
+
+    @Test
+    fun onTheSameDay_theLastTypedWeightWins() {
+        val twice = listOf(typed("weight", "2026-09-25", 71.0, at = 1), typed("weight", "2026-09-25", 71.5, at = 2))
+        assertEquals(71.5, weightAfter(twice, listOf(hcDay("2026-09-25", 72.4))), 1e-4)
+    }
+
+    @Test
+    fun withoutAMeasurement_theProfileKeepsItsOwnNumbers() {
+        val profile = ProfileStore(FakeSharedPreferences()).apply { weightKg = 80.0; waistCm = 90.0 }
+        MeasuredProfile.apply(profile, MeasuredProfile.weights(emptyList(), listOf(hcDay("2026-09-25", null))), emptyList())
         assertEquals(80.0, profile.weightKg, 1e-4)
-        assertNull(profile.healthConnectWeightDay)
+        assertEquals(90.0, profile.waistCm, 1e-4)
     }
 
     @Test
-    fun toggleOn_writesTheNewestHealthConnectWeightAndItsDay() {
+    fun waistTakesTheLastTypedOne() {
         val profile = ProfileStore(FakeSharedPreferences())
-        profile.weightKg = 80.0
-        profile.useHealthConnectWeight = true
-        val rows = listOf(hcDay("2026-09-20", 73.0), hcDay("2026-09-25", 72.4), hcDay("2026-09-26", null))
-        assertEquals(WeightReading("2026-09-25", 72.4), HealthConnectWeightSync.apply(profile, rows))
-        assertEquals(72.4, profile.weightKg, 1e-4)
-        assertEquals("2026-09-25", profile.healthConnectWeightDay)
-    }
-
-    @Test
-    fun toggleOn_withoutAnyHealthConnectWeight_leavesTheProfileUntouched() {
-        val profile = ProfileStore(FakeSharedPreferences())
-        profile.weightKg = 80.0
-        profile.useHealthConnectWeight = true
-        assertNull(HealthConnectWeightSync.apply(profile, listOf(hcDay("2026-09-25", null))))
-        assertEquals(80.0, profile.weightKg, 1e-4)
-        assertNull(profile.healthConnectWeightDay)
-    }
-
-    @Test
-    fun toggleOff_keepsTheLastSyncedWeightForManualEditing() {
-        val profile = ProfileStore(FakeSharedPreferences())
-        profile.useHealthConnectWeight = true
-        HealthConnectWeightSync.apply(profile, listOf(hcDay("2026-09-25", 72.4)))
-        profile.useHealthConnectWeight = false
-        assertNull(HealthConnectWeightSync.apply(profile, listOf(hcDay("2026-09-27", 71.0))))
-        assertEquals(72.4, profile.weightKg, 1e-4)
-    }
-
-    @Test
-    fun theNewKeysStayOutOfTheBackup() {
-        val profile = ProfileStore(FakeSharedPreferences())
-        profile.useHealthConnectWeight = true
-        HealthConnectWeightSync.apply(profile, listOf(hcDay("2026-09-25", 72.4)))
-        val snapshot = profile.backupSnapshot()
-        assertEquals(72.4, snapshot["profile.weightKg"] as Double, 1e-4)
-        assertFalse(snapshot.keys.any { it.contains("health", ignoreCase = true) })
+        MeasuredProfile.apply(profile, emptyList(), listOf(typed("waist", "2026-09-20", 86.0), typed("waist", "2026-09-25", 84.5)))
+        assertEquals(84.5, profile.waistCm, 1e-4)
     }
 
     // In-memory SharedPreferences reproducing the read/write contract ProfileStore relies on.
