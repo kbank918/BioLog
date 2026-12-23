@@ -16,6 +16,34 @@ contributors, whose names are kept in the commit history. The projects NOOP itse
 - Activities are saved by themselves, and charts show heart rate through the night and Recovery with Strain.
 - Only the Android app is worked on here. The iPhone and Mac code comes with the fork and is not tested.
 
+**Use it or build on it**
+
+You are welcome to copy, change and share these changes for any non-commercial purpose, under the same
+[license](LICENSE) as NOOP. Keep the `LICENSE` file and the "Copyright 2026 NoopApp" notice.
+
+To build the Android app you need JDK 17 and the Android SDK (API 35):
+
+```bash
+git clone https://github.com/kbank918/BioLog.git
+cd BioLog/android
+./gradlew assembleFullDebug   # the app: app/build/outputs/apk/full/debug/
+./gradlew assembleDemoDebug   # the same app with made-up data, no strap needed
+```
+
+Where the main changes are, under [`android/app/src/main/java/com/noop`](android/app/src/main/java/com/noop):
+
+| Change | File |
+|---|---|
+| Sleep need, sleep debt, consistency | `analytics/WhoopSleepModel.kt` |
+| Strain curve | `analytics/StrainScorer.kt` |
+| Recovery curve | `analytics/RecoveryScorer.kt` |
+| Saving activities by themselves | `ui/AutoWorkoutSave.kt` |
+| Recovery and Strain on one chart | `ui/ScoreLinesCard.kt` |
+| Green, yellow and red rules | `ui/Verdict.kt` |
+
+The scoring numbers were fitted to WHOOP exports from a handful of people, so your scores may differ from your own
+WHOOP. Each file says how its numbers were found.
+
 **Good to know**
 
 - None of my own health data is in this repository.
