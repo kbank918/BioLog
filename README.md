@@ -18,7 +18,7 @@ contributors, whose names are kept in the commit history. The projects NOOP itse
 
 **Good to know**
 
-- No health data is in this repository.
+- None of my own health data is in this repository.
 - License: [PolyForm Noncommercial 1.0.0](LICENSE), the same as NOOP. Personal and other non-commercial use only.
 - Not affiliated with, endorsed by or connected to WHOOP, Inc., or to the NOOP project. Not a medical device. See
   [`DISCLAIMER.md`](DISCLAIMER.md).
