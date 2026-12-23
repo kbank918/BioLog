@@ -1,3 +1,32 @@
+# BioLog
+
+A personal Android app for reading a WHOOP strap on your own phone. **BioLog is a fork of
+[NOOP](https://github.com/ryanbr/noop)**, and almost everything that makes it work is NOOP's: the Bluetooth
+connection, the decoding, the on-device storage and most of the scoring.
+
+**Credit and thanks** to [NOOP](https://github.com/ryanbr/noop) (Copyright 2026 NoopApp), its maintainers and its
+contributors, whose names are kept in the commit history. The projects NOOP itself builds on are listed in
+[`ATTRIBUTION.md`](ATTRIBUTION.md) and [`NOTICE`](NOTICE). If you want an app to use, start with
+[NOOP](https://github.com/ryanbr/noop), which is maintained for everyone.
+
+**What BioLog changes**
+
+- Recovery, Sleep and Strain are tuned to read closer to WHOOP's own scores.
+- A new look, shorter pages, and fewer features in the menus.
+- Activities are saved by themselves, and charts show heart rate through the night and Recovery with Strain.
+- Only the Android app is worked on here. The iPhone and Mac code comes with the fork and is not tested.
+
+**Good to know**
+
+- No health data is in this repository.
+- License: [PolyForm Noncommercial 1.0.0](LICENSE), the same as NOOP. Personal and other non-commercial use only.
+- Not affiliated with, endorsed by or connected to WHOOP, Inc., or to the NOOP project. Not a medical device. See
+  [`DISCLAIMER.md`](DISCLAIMER.md).
+
+---
+
+*NOOP's original README follows.*
+
 <p align="center">
   <img src="docs/assets/logo-v3.png" alt="NOOP" width="72">
 </p>
