@@ -792,14 +792,8 @@ object IntelligenceEngine {
             nowLocalMidnight - maxDays * SECONDS_PER_DAY - StreamReadCap.LOOKBACK_SECONDS, nowSeconds,
             finishedBefore = nowLocalMidnight, offsetSec = tzOffsetSeconds,
         )
-        // Wave 0 (SL1/T1): personal sleep REGULARITY + population-anchored NEED, computed ONCE from the
-        // trailing per-night durations and threaded to every analyzeDay below (mirrors the midsleep
-        // learner just above — one personal trait per run, applied to the whole re-scored history so
-        // Rest stops running on a flat neutral-0.5 consistency and a fixed 8 h need). Recent 28-night
-        // window for regularity (a recent-behaviour signal); full history for the need's upper-quartile
-        // "unrestricted nights" estimate. Both degrade honestly on thin history (consistency → null →
-        // neutral term; need → population default), so cold-start is unchanged. Mirrors Swift.
-        val sleepConsistency = VitalityEngine.sleepConsistency(nightlyHours.takeLast(28))
+        // Wave 0 (SL1/T1): population-anchored NEED from the trailing per-night durations, computed ONCE and
+        // threaded to every analyzeDay below. Consistency is this fork's own, per night: see [restNeed].
         // Two spelling differences from Swift, neither of which changes a number: Swift's
         // `AnalyticsEngine.Rest` is Kotlin's top-level `RestScorer` object, and Kotlin's
         // `UserProfile.age` is a Double where Swift's `ProfileStore.age` is already floored whole
@@ -847,12 +841,12 @@ object IntelligenceEngine {
         // via its data-class toString (any field change ⇒ a different string).
         //
         // These are NOT all "stable across an offload storm", as this comment claimed until #1538 went
-        // looking. #1402 already had to fix baselines1 for exactly that wrong assumption, and three more
-        // fields have the same shape: sleepNeedHours, sleepConsistency and habitualMidsleepSec all come out
+        // looking. #1402 already had to fix baselines1 for exactly that wrong assumption, and two more
+        // fields have the same shape: sleepNeedHours and habitualMidsleepSec come out
         // of computeHabitualSleep(windowEnd = now), which reads the computed "-biolog" sleep sessions THE
         // PREVIOUS PASS BANKED — a feedback loop from this pass's own output. Any night whose banked session
-        // moves changes them: sleepConsistency is 1−CV over 28 nights and habitualMidsleepSec a circular
-        // mean, so both shift with ANY night, while sleepNeedHours is a 75th percentile and usually does not.
+        // moves changes them: habitualMidsleepSec is a circular mean, so it shifts with ANY night, while
+        // sleepNeedHours is a 75th percentile and usually does not.
         //
         // But that is CORRECT invalidation, not churn to be quantized away — a night going from half-loaded
         // to complete really does change what every day should be scored against, and the swings are large
@@ -872,7 +866,7 @@ object IntelligenceEngine {
             profile.weightKg.toString(), profile.heightCm.toString(),
             maxHROverride?.toString() ?: "nil",
             tzOffsetSeconds.toString(), restNeed.toString(),
-            sleepConsistency?.toString() ?: "nil", habitualMidsleepSec?.toString() ?: "nil",
+            habitualMidsleepSec?.toString() ?: "nil",
             useExperimentalSleepV2.toString(), useMotionAwareWake.toString(),
             deepHrvWindow.toString(), spo2CandidateDisplay.toString(),
             // #1545: MUST be here. The Effort recipe changes every day's strain, so a cached scan
@@ -1208,7 +1202,7 @@ object IntelligenceEngine {
                 tzOffsetSeconds = tzOffsetSeconds,
                 wristOff = wristOff,
                 sleepNeedHours = restNeed.at(day),
-                sleepConsistency = sleepConsistency,
+                sleepConsistency = restNeed.consistency[day],
                 habitualMidsleepSec = habitualMidsleepSec,
                 bandSleepState = bandSleepState,
                 // 7.0.0: thread the V2 toggle into the NORMAL staging path so it affects detected nights,
@@ -2399,7 +2393,7 @@ object IntelligenceEngine {
 
     /** A day's Rest against its own night's need (this fork's WHOOP-style need); null [need] = the 8 h default. */
     private fun restScore(daily: DailyMetric, need: WhoopSleepModel.NeedHours?): Double? =
-        RestScorer.restFromDaily(daily, sleepNeedHours = need?.at(daily.day))
+        RestScorer.restFromDaily(daily, need?.consistency?.get(daily.day), need?.at(daily.day))
 
     /**
      * Pass 1 has no seeded skin baseline. Attach the deviation before scoring so the score,
@@ -2623,7 +2617,8 @@ object IntelligenceEngine {
         // need. Read here rather than in analyzeRecentOnCpu, whose coroutine bytecode is at its JaCoCo budget.
         val days = repo.daysMerged(importedId)
         val naps = WhoopSleepModel.napMinutesByDay(merged, offsetSec, midsleep)
-        return Triple(midsleep, nightlyHours) { fallback -> WhoopSleepModel.NeedHours(days, naps, fallback) }
+        val consistency = repo.sleepConsistencyByDay(importedId)
+        return Triple(midsleep, nightlyHours) { fallback -> WhoopSleepModel.NeedHours(days, naps, fallback, consistency) }
     }
 
     /**
@@ -3042,7 +3037,7 @@ object IntelligenceEngine {
      *  which [changedConfigField] refuses to guess about when they are not. */
     internal val DAY_CACHE_CONFIG_FIELDS: List<String> = listOf(
         "hrvBaseline", "rhrBaseline", "age", "sex", "stepTicksPerStep", "weightKg", "heightCm",
-        "maxHROverride", "tzOffset", "sleepNeedHours", "sleepConsistency", "habitualMidsleep",
+        "maxHROverride", "tzOffset", "sleepNeedHours", "habitualMidsleep",
         "experimentalSleepV2", "motionAwareWake", "deepHrvWindow", "spo2CandidateDisplay",
         "effortMethod", "dayCycleMode",
     )

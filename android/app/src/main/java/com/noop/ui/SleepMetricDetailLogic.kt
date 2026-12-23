@@ -51,18 +51,11 @@ internal fun buildSleepMetricPoints(
             // source of truth the Today Rest score uses (RestScorer.restFromDaily, the composite the
             // sleep_performance series carries) — not a local hours-vs-need approximation. Keeps the
             // graph and the score in agreement. (#614 follow-up)
-            "performance" -> RestScorer.restFromDaily(d, sleepNeedHours = whoopNights[d.day]?.needMin?.div(60.0))?.takeIf { it in 0.0..100.0 }
+            "performance" -> (imported.performance[d.day]
+                ?: RestScorer.restFromDaily(d, imported.consistency[d.day]?.div(100.0), whoopNights[d.day]?.needMin?.div(60.0)))
+                ?.takeIf { it in 0.0..100.0 }
             "efficiency"  -> d.efficiency?.let { if (it <= 1.0) it * 100.0 else it }
-            "consistency" -> {
-                val idx = days.indexOf(d)
-                val lo = max(0, idx - 13)
-                val window = days.subList(lo, idx + 1).mapNotNull { it.totalSleepMin?.takeIf { m -> m > 0.0 } }
-                if (window.size < 3) null else {
-                    val m = window.average()
-                    val sd = kotlin.math.sqrt(window.sumOf { (it - m) * (it - m) } / window.size)
-                    (100.0 * (1.0 - sd / 90.0)).coerceIn(0.0, 100.0)
-                }
-            }
+            "consistency" -> imported.consistency[d.day]
             // The need the "hours vs needed" tile divides by: imported wins, else that night's own.
             "hours_vs_needed" -> (imported.needMin[d.day] ?: whoopNights[d.day]?.needMin)?.takeIf { it > 0.0 }
                 ?.let { need -> d.totalSleepMin?.takeIf { it > 0.0 }?.let { minOf(100.0, it / need * 100.0) } }

@@ -555,7 +555,6 @@ fun SettingsScreen(
     vm: AppViewModel,
     onOpenTestCentre: () -> Unit = {},
     onOpenBackupSync: () -> Unit = {},
-    onOpenSelfHostedPush: () -> Unit = {},
     onOpenStepsCalibration: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -2587,24 +2586,11 @@ fun SettingsScreen(
         // away. Mirrors the iOS SettingsView "Advanced" disclosure and the Test Centre Advanced group.
         SettingsDisclosureGroup(
             title = uiString(R.string.l10n_settings_screen_advanced_4d064726),
-            subtitle = "Self-hosted push, diagnostics, sleep-staging options, raw-sensor export, and the Trends report. Tucked away to keep the everyday screen tidy. The WHOOP 5/MG protocol probes are in Test Centre → 5/MG protocol diagnostics.",
+            subtitle = "Diagnostics, sleep-staging options, raw-sensor export, and the Trends report. Tucked away to keep the everyday screen tidy.",
             expanded = advancedOpen,
             onToggle = { advancedOpen = !advancedOpen; SettingsDisclosurePrefs.write(NoopPrefs.of(context), advancedOpen) },
         ) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.screenRowSpacing)) {
-        SettingsCard(
-            icon = Icons.Filled.CloudSync,
-            title = uiString(R.string.nav_self_hosted_push),
-            blurb = uiString(R.string.push_settings_row_detail),
-        ) {
-            NoopButton(
-                text = uiString(R.string.nav_self_hosted_push),
-                leadingIcon = Icons.Filled.CloudSync,
-                kind = NoopButtonKind.Secondary,
-                fullWidth = true,
-                onClick = onOpenSelfHostedPush,
-            )
-        }
         // --- Experimental · WHOOP 5 / MG --- (hidden when the user is confidently on a 4.0, #22)
         // Developer-only 5/MG controls now live in Test Centre. Keep the implementation below during
         // the compatibility transition, but never render a second copy in everyday Settings.

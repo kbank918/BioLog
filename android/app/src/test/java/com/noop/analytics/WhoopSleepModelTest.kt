@@ -57,6 +57,21 @@ class WhoopSleepModelTest {
         assertEquals(8.0, need(35.0).at("2026-01-01"), 1e-9)
     }
 
+    @Test fun consistencyComparesTheNightWithTheFourBeforeIt_andIgnoresNaps() {
+        val day0 = 1780272000L // 2026-06-01 00:00 UTC
+        fun s(day: Int, fromMin: Int, toMin: Int) =
+            SleepSession(deviceId = "w", startTs = day0 + day * 86_400L + fromMin * 60L, endTs = day0 + day * 86_400L + toMin * 60L)
+        fun score(sleeps: List<SleepSession>) = WhoopSleepModel.consistencyByDay(sleeps, 0L, null)
+        val same = (0..4).map { s(it, 60, 540) }
+        assertEquals(-1.113 + 2.011, score(same).getValue("2026-06-05"), 1e-9)
+        // Two hours later than the other four: 240 of 1440 minutes differ from each of them.
+        val late = same.dropLast(1) + s(4, 180, 660)
+        assertEquals(-1.113 + 2.011 * (1 - 240.0 / 1440), score(late).getValue("2026-06-05"), 1e-9)
+        // The 0% bug: an afternoon nap is not a bedtime.
+        assertEquals(score(same), score(same + s(3, 17 * 60, 18 * 60)))
+        assertEquals(setOf("2026-06-03", "2026-06-04", "2026-06-05"), score(same).keys)
+    }
+
     @Test fun napMinutesMatchTheSleepTab() {
         val tz = java.util.TimeZone.getDefault().getOffset(1780387200000L) / 1000L
         fun s(start: Long, min: Int, kind: String) = SleepSession(

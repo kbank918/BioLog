@@ -41,13 +41,13 @@ class DayCacheConfigFieldTest {
         assertEquals("rhrBaseline",
             IntelligenceEngine.changedConfigField(fullSig(), fullSig { it[1] = "moved" }))
         assertEquals("dayCycleMode",
-            IntelligenceEngine.changedConfigField(fullSig(), fullSig { it[17] = "moved" }))
+            IntelligenceEngine.changedConfigField(fullSig(), fullSig { it[16] = "moved" }))
     }
 
     /** Several at once happens on a settings change that touches more than one knob. */
     @Test
     fun `several movers are all named`() {
-        val after = fullSig { it[0] = "a"; it[16] = "b" }
+        val after = fullSig { it[0] = "a"; it[15] = "b" }
         assertEquals("hrvBaseline+effortMethod",
             IntelligenceEngine.changedConfigField(fullSig(), after))
     }
@@ -70,15 +70,14 @@ class DayCacheConfigFieldTest {
         assertEquals("unknown", IntelligenceEngine.changedConfigField(fullSig(), sig("a")))
     }
 
-    /** The two platforms must describe the same fields in the same order, or the same drop is reported
-     *  as two different causes depending on which phone the reporter happens to hold. Pinned on BOTH
-     *  sides, because a list pinned on one is free to drift on the other. */
+    /** Pinned beside the construction site's order. This fork dropped the Swift twin's "sleepConsistency":
+     *  consistency enters only the Rest score, which is never cached. */
     @Test
-    fun `the field list matches the Swift twin`() {
+    fun `the field list matches the signature`() {
         assertEquals(
             listOf(
                 "hrvBaseline", "rhrBaseline", "age", "sex", "stepTicksPerStep", "weightKg", "heightCm",
-                "maxHROverride", "tzOffset", "sleepNeedHours", "sleepConsistency", "habitualMidsleep",
+                "maxHROverride", "tzOffset", "sleepNeedHours", "habitualMidsleep",
                 "experimentalSleepV2", "motionAwareWake", "deepHrvWindow", "spo2CandidateDisplay",
                 "effortMethod", "dayCycleMode",
             ),

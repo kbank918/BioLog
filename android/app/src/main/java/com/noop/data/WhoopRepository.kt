@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onEach
 import kotlin.math.roundToInt
 
 /**
@@ -2220,7 +2221,17 @@ class WhoopRepository(
                 mergeDaily(imported = imported, computed = computed, userEditedDays = userEditedDays(edited)),
                 activityFile,
             )
-        }
+        }.onEach { com.noop.analytics.WhoopSleepModel.storedConsistency = sleepConsistencyByDay(deviceId) }
+
+    /** WHOOP-style sleep consistency (0-1) per wake day, from every stored night. */
+    suspend fun sleepConsistencyByDay(deviceId: String): Map<String, Double> {
+        val offsetSec = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000L
+        val nights = com.noop.analytics.SleepSessionDedup.dedupe(
+            dao.sleepSpans(importedSourceIds(deviceId) + computedSourceIds(deviceId)),
+        ).kept
+        // shortcut: no learned midsleep, only a day-sleeper's nap could be taken for the night, pass it if that is reported.
+        return com.noop.analytics.WhoopSleepModel.consistencyByDay(nights, offsetSec, null)
+    }
 
     /** Pooled user-edited sleep sessions across every computed source in the active∪canonical union, so a
      *  re-add doesn't drop an earlier-id night's edit precedence (#509 + HIGH-2). Single-source ⇒ the plain

@@ -61,7 +61,7 @@ internal data class Metric(
 /** Export-verbatim per-day sleep figures (metricSeries keys mirroring macOS WhoopImporter). */
 internal data class ImportedSleepSeries(
     val performance: Map<String, Double> = emptyMap(), // sleep_performance, 0–100
-    val consistency: Map<String, Double> = emptyMap(), // sleep_consistency, 0–100
+    val consistency: Map<String, Double> = emptyMap(), // 0–100: WHOOP's sleep_consistency, else the app's own
     val needMin: Map<String, Double> = emptyMap(),     // sleep_need_min, minutes
     val debtMin: Map<String, Double> = emptyMap(),     // sleep_debt_min, minutes
 )

@@ -337,7 +337,7 @@ fun SleepScreen(
         }.getOrDefault(emptyList()).associate { it.day to it.value }
         imported = ImportedSleepSeries(
             performance = load("sleep_performance"),
-            consistency = load("sleep_consistency"),
+            consistency = vm.repo.sleepConsistencyPct(vm.activeStrapId) + load("sleep_consistency"),
             needMin = load("sleep_need_min"),
             debtMin = load("sleep_debt_min"),
         )
@@ -537,7 +537,7 @@ fun SleepScreen(
     val model = remember(days, night, imported, napSleepMinByDay, sleeps, is24h) {
         buildSleepModel(days, night?.session, imported, selectedDay = night?.dayKey,
             heroStages = night?.groupStages, heroSegments = night?.groupSegments,
-            napSleepMinByDay = napSleepMinByDay, sessions = sleeps, is24h = is24h)
+            napSleepMinByDay = napSleepMinByDay, is24h = is24h)
     }
     val dayEfficiency = remember(night, days) { wakeDayEfficiency(night, days) }
     val display = remember(model, night, dayEfficiency) { heroDisplay(model, night, dayEfficiency) }
@@ -591,7 +591,7 @@ fun SleepScreen(
     // honest no-stage-data fallback for the bad day, edit pencil reachable). Null only when NO day
     // has stage data: the true first-run empty state.
     val tilesModel = remember(model, days, imported, napSleepMinByDay, sleeps) {
-        model ?: fallbackSleepModel(days, imported, napSleepMinByDay, sessions = sleeps)
+        model ?: fallbackSleepModel(days, imported, napSleepMinByDay)
     }
 
     // Jump straight to a night by its (local) wake-day — the center date block opens a picker.

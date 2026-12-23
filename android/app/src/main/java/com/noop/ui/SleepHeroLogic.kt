@@ -110,7 +110,7 @@ internal fun heroPerformanceScore(
     val wakeDay = night?.dayKey ?: return null
     imported.performance[wakeDay]?.let { return it }
     val daily = days.lastOrNull { it.day == wakeDay } ?: return null
-    return com.noop.analytics.WhoopSleepModel.rest(daily, days, napSleepMinByDay)
+    return com.noop.analytics.WhoopSleepModel.rest(daily, days, napSleepMinByDay, imported.consistency[wakeDay]?.div(100.0))
 }
 
 /**

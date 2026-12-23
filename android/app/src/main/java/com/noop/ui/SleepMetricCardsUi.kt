@@ -1051,8 +1051,9 @@ internal fun SleepConsistencyCard(
     val typicalWake = timings.map { it.wakeHour }.average().toFloat()
     // #sleep-consistency-parity: the headline is the shared onset-spread score (iOS-canonical), not the
     // old "share of nights within 45 min of typical" count. The bed/wake scatter + SD labels below are
-    // unchanged (they visualise the same onsets). Falls back to 0 only when the score is unavailable.
-    val consistencyPct = consistencyScore?.toFloat()?.coerceIn(0f, 100f) ?: 0f
+    // unchanged (they visualise the same onsets). A dash when there is no score: 0% would read as a bad one.
+    val consistencyLabel = consistencyScore
+        ?.let { uiString(R.string.l10n_sleep_screen_consistencypct_roundtoint_b23a9d40, it.coerceIn(0.0, 100.0).roundToInt()) } ?: "–"
     val typicalBedLabel = run {
         val h = ((typicalBed + 24f) % 24f).toInt()
         String.format(Locale.US, "%02d:00", h)
@@ -1076,7 +1077,7 @@ internal fun SleepConsistencyCard(
                     Text(uiString(R.string.l10n_sleep_screen_bedtime_wake_time_b2a22c32), style = NoopType.headline, color = Palette.textPrimary)
                     Text(uiString(R.string.l10n_sleep_screen_sleep_window_over_recent_nights_cc5fd9b8), style = NoopType.footnote, color = Palette.textSecondary)
                 }
-                Text(uiString(R.string.l10n_sleep_screen_consistencypct_roundtoint_b23a9d40, consistencyPct.roundToInt()), style = NoopType.chartValue, color = Palette.restColor)
+                Text(consistencyLabel, style = NoopType.chartValue, color = Palette.restColor)
             }
 
             // Canvas chart — clipped so bars never bleed outside the 160dp box. The nightly
@@ -1171,7 +1172,7 @@ internal fun SleepConsistencyCard(
             SleepHairline()
             Row(modifier = Modifier.fillMaxWidth()) {
                 listOf(
-                    "Score" to "${consistencyPct.roundToInt()}%",
+                    "Score" to consistencyLabel,
                     "Typical" to "${((bedSdH + wakeSdH) / 2f * 60f).roundToInt()} min SD",
                     "Nights" to "${timings.size}",
                 ).forEach { (lbl, v) ->

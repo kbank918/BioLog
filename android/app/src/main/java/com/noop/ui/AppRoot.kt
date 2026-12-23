@@ -241,13 +241,13 @@ internal data class DrawerGroup(
 internal val drawerGroups: List<DrawerGroup> = listOf(
     DrawerGroup("Insights", R.string.more_group_insights, listOf(
         // Hidden by [drawerItemsFor] while the Coach switch is off.
-        Destination.Coach, Destination.InsightsHub, Destination.Insights, Destination.Explore,
+        Destination.Coach, Destination.Insights, Destination.Explore,
     ), defaultExpanded = true),
     DrawerGroup("Body", R.string.more_group_body, listOf(
-        Destination.Live, Destination.Workouts, Destination.LabBook, Destination.Stress,
+        Destination.Workouts, Destination.LabBook, Destination.Stress,
     ), defaultExpanded = true),
     DrawerGroup("Data", R.string.more_group_data, listOf(
-        Destination.AppleHealth, Destination.DataSources, Destination.BackupSync, Destination.Devices,
+        Destination.DataSources, Destination.BackupSync, Destination.Devices,
     ), defaultExpanded = false),
     DrawerGroup("App", R.string.more_group_app, listOf(
         Destination.Automations, Destination.SmartAlarm, Destination.Notifications,
@@ -765,7 +765,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         viewModel,
                         onOpenTestCentre = { nav.navigate(Destination.TestCentre.route) },
                         onOpenBackupSync = { nav.navigate(Destination.BackupSync.route) },
-                        onOpenSelfHostedPush = { nav.navigate(Destination.SelfHostedPush.route) },
                         onOpenStepsCalibration = { nav.navigate(Destination.StepsCalibration.route) },
                     )
                 }

@@ -368,12 +368,13 @@ class WorkoutEditingTest {
         // distance (the sheet pre-fills from old, so an untouched field still round-trips it), while
         // maxHr/route stay carried. A cleared field clears, not resurrects.
         val old = row("my-whoop", 100, 3700, "Running", "manual", maxHr = 175)
-            .copy(distanceM = 10_000.0, routePolyline = "abc")
+            .copy(distanceM = 10_000.0, routePolyline = "abc", routeSplits = "v1;")
         val edited = row("my-whoop", 100, 3700, "Running", "manual").copy(distanceM = 12_500.0)
         val merged = WorkoutEditing.preservingCaptured(edited, old)
         assertEquals(12_500.0, merged.distanceM)   // edited distance wins
         assertEquals(175, merged.maxHr)            // maxHr still carried
         assertEquals("abc", merged.routePolyline)  // route still carried
+        assertEquals("v1;", merged.routeSplits)    // and its km splits
         val cleared = row("my-whoop", 100, 3700, "Running", "manual").copy(distanceM = null)
         assertNull(WorkoutEditing.preservingCaptured(cleared, old).distanceM)
     }

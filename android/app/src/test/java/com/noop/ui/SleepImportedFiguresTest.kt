@@ -119,19 +119,18 @@ class SleepImportedFiguresTest {
     }
 
     @Test
-    fun importedConsistencyUsedOnlyWhenItCoversTheLatestNight() {
+    fun consistencyFromAnEarlierNightIsStampedWithItsDay() {
         val days = listOf(day("2026-06-01", 420.0), day("2026-06-02", 410.0))
         // Covers the latest night → verbatim series wins.
         val covered = buildSleepModel(days, null,
             ImportedSleepSeries(consistency = mapOf("2026-06-01" to 70.0, "2026-06-02" to 74.0)),
             todayKey = pinnedToday)!!
         assertEquals(74.0, covered.consistency.latest!!, 1e-9)
-        // Ends before the latest night → the APPROXIMATE duration-spread proxy, never a
-        // months-old import-era value presented as "latest".
+        // Ends before the latest night → carried like every other tile, and stamped with its own day.
         val stale = buildSleepModel(days, null,
             ImportedSleepSeries(consistency = mapOf("2026-06-01" to 70.0)),
             todayKey = pinnedToday)!!
-        assertNotEquals(70.0, stale.consistency.latest)
+        assertEquals("2026-06-01", stale.consistency.latestDay)
     }
 
     @Test

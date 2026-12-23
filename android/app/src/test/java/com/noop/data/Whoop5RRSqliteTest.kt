@@ -69,6 +69,7 @@ class Whoop5RRSqliteTest {
                 "gravitySamples" -> gravity.filter {
                     it.deviceId == args[0] && it.ts in (args[1] as Long)..(args[2] as Long)
                 }
+                "sleepSpans" -> sleeps.values.filter { it.deviceId in (args!![0] as List<*>) }
                 "sleepSessions" -> sleeps.values.filter {
                     it.deviceId == args[0] && it.startTs in (args[1] as Long)..(args[2] as Long)
                 }

@@ -378,7 +378,6 @@ fun DevicesScreen(
             }
         }
 
-        item { WhoopFirstFooter() }
     }
 
     // --- Add a device (guided, branching wizard: WHOOP family · HR strap · coming-soon rows) ---
@@ -1151,27 +1150,6 @@ private fun AddDeviceButton(onClick: () -> Unit) {
             .semantics { contentDescription = uiString(R.string.l10n_devices_screen_add_a_device_f90866b8) },
         onClick = onClick,
     )
-}
-
-@Composable
-private fun WhoopFirstFooter() {
-    Row(
-        modifier = Modifier.padding(top = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Icon(
-            Icons.Filled.FavoriteBorder,
-            contentDescription = null,
-            tint = Palette.textTertiary,
-            modifier = Modifier.size(16.dp),
-        )
-        Text(
-            uiString(R.string.l10n_devices_screen_whoop_is_noop_s_primary_fully_1c9e67fd),
-            style = NoopType.footnote,
-            color = Palette.textTertiary,
-        )
-    }
 }
 
 // MARK: - Shared dialogs
