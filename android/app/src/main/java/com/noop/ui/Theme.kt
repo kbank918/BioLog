@@ -144,8 +144,8 @@ object Palette {
         get() = if (isLight) listOf(Color(0xFF2563EB), Color(0xFF22A7B8), Color(0xFF7E22CE), Color(0xFFE879C9))
                 else listOf(Color(0xFF3B82F6), Color(0xFF22A7B8), Color(0xFF9333EA), Color(0xFFD86BB8))
 
-    /** HR zones indexed 1..5; index 0 mirrors zone1 for convenience. */
-    val hrZones: List<Color> get() = listOf(zone1, zone1, zone2, zone3, zone4, zone5)
+    /** HR zones indexed 0..5. */
+    val hrZones: List<Color> get() = listOf(sleepAwake, zone1, zone2, zone3, zone4, zone5)
 
     // Status (Classic = green/amber/red).
     val statusPositive get() = if (isClassic) classic.statusPositive else active.statusPositive
@@ -281,8 +281,8 @@ object Palette {
         else -> "PEAK READINESS"
     }
 
-    /** HR-zone color for a 1..5 zone index (clamped). */
-    fun hrZoneColor(zone: Int): Color = hrZones[zone.coerceIn(1, 5)]
+    /** HR-zone color for a 0..5 zone index (clamped). */
+    fun hrZoneColor(zone: Int): Color = hrZones[zone.coerceIn(0, 5)]
 
     /** The signature recovery gradient as a horizontal sweep brush (for bars). */
     fun recoveryBrush(): Brush =

@@ -1883,7 +1883,7 @@ private fun LiveHeartRateCard(viewModel: AppViewModel, title: String, isToday: B
     val bpm = if (isToday) todayLiveBpm(smoothed, live) else null
     val context = LocalContext.current
     val profile = remember { ProfileStore.from(context.applicationContext) }
-    val zones = remember(profile.hrMax, profile.hrZoneThresholds) { profile.hrZoneSet }
+    val zones = profile.hrZoneSet
     val zone = bpm?.let { zones.zoneNumber(it.toDouble()) } ?: 0
     val tint = when {
         bpm == null -> Palette.textTertiary
@@ -1895,8 +1895,7 @@ private fun LiveHeartRateCard(viewModel: AppViewModel, title: String, isToday: B
         !live.connected -> uiString(R.string.today_not_connected)
         !live.worn -> uiString(R.string.today_live_hr_off_wrist)
         bpm == null -> uiString(R.string.today_live_hr_waiting)
-        zone >= 1 -> uiString(R.string.today_live_hr_zone, zone)
-        else -> uiString(R.string.today_live_hr_below_zones)
+        else -> uiString(R.string.today_live_hr_zone, zone)
     }
     val unit = uiString(R.string.today_unit_bpm)
     val interaction = remember { MutableInteractionSource() }

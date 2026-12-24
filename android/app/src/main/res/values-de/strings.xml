@@ -2230,7 +2230,6 @@
     <string name="today_live_hr_waiting">Warten auf Messwert</string>
     <string name="today_live_hr_off_wrist">Band ist nicht am Handgelenk</string>
     <string name="today_live_hr_zone">Zone %1$d</string>
-    <string name="today_live_hr_below_zones">Unter Zone 1</string>
     <string name="today_live_session_running">Sitzung läuft</string>
     <string name="today_live_session_ended">Sitzung beendet</string>
     <string name="today_live_session_start">Sitzung starten</string>

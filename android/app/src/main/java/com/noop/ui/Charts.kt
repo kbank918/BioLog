@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -1156,14 +1157,8 @@ private fun DrawScope.drawRoundedTrack(color: Color) {
 }
 
 private fun DrawScope.drawSegment(color: Color, left: Float, width: Float, height: Float) {
-    val cap = (height / 2f).coerceAtMost(width / 2f)
-    drawLine(
-        color = color,
-        start = Offset(left + cap, height / 2f),
-        end = Offset((left + width - cap).coerceAtLeast(left + cap), height / 2f),
-        strokeWidth = height,
-        cap = StrokeCap.Round,
-    )
+    // As above: a round cap would draw a 1% segment as a full circle, over its neighbour or past the end.
+    drawRoundRect(color, Offset(left, 0f), Size(width, height), CornerRadius(minOf(width, height) / 2f))
 }
 
 /** Map a stage name to its design-system sleep tone (case-insensitive). */

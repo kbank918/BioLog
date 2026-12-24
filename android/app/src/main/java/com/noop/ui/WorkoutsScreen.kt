@@ -1051,7 +1051,7 @@ private fun SportCard(g: SportGroup, zones: ZoneSummary?) {
             if (zones != null) {
                 SegmentBar(
                     segments = zones.minutes.mapIndexed { i, m ->
-                        Palette.hrZoneColor(i + 1) to (m / zones.totalMinutes).toFloat()
+                        Palette.hrZoneColor(i) to (m / zones.totalMinutes).toFloat()
                     },
                     modifier = Modifier.fillMaxWidth(),
                     height = 8.dp,
@@ -1099,16 +1099,16 @@ private fun ZonesSection(rows: List<WorkoutRow>) {
                 // Proportional stacked bar — the Hypnogram geometry with zone colors.
                 SegmentBar(
                     segments = z.minutes.mapIndexed { i, m ->
-                        Palette.hrZoneColor(i + 1) to (m / z.totalMinutes).toFloat()
+                        Palette.hrZoneColor(i) to (m / z.totalMinutes).toFloat()
                     },
                     modifier = Modifier.fillMaxWidth(),
                     height = 24.dp,
                 )
                 CardDivider()
-                // 5-up stat strip, identical rhythm to the sport cards' MiniStat row.
+                // 6-up stat strip, identical rhythm to the sport cards' MiniStat row.
                 Row(modifier = Modifier.fillMaxWidth()) {
                     z.minutes.forEachIndexed { i, m ->
-                        ZoneStat(i + 1, m, z.totalMinutes, Modifier.weight(1f))
+                        ZoneStat(i, m, z.totalMinutes, Modifier.weight(1f))
                     }
                 }
                 Text(
@@ -1523,7 +1523,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                 val hrTimes = remember(hrCurve) { hrCurve.map { it.bucket } }
                 val context = LocalContext.current
                 val profile = remember { ProfileStore.from(context.applicationContext) }
-                val zoneSet = remember(profile.hrMax, profile.hrZoneThresholds) { profile.hrZoneSet }
+                val zoneSet = profile.hrZoneSet
                 val zoneColors = remember(hrCurve, zoneSet) {
                     hrCurve.map { bucket ->
                         val zone = zoneSet.zoneNumber(bucket.avgBpm)
@@ -1611,16 +1611,16 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                         )
                     }
                     SegmentBar(
-                        segments = z.mapIndexed { i, m -> Palette.hrZoneColor(i + 1) to (m / total).toFloat() },
+                        segments = z.mapIndexed { i, m -> Palette.hrZoneColor(i) to (m / total).toFloat() },
                         modifier = Modifier.fillMaxWidth(),
                         height = 24.dp,
                     )
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        z.forEachIndexed { i, m -> ZoneStat(i + 1, m, total, Modifier.weight(1f)) }
+                        z.forEachIndexed { i, m -> ZoneStat(i, m, total, Modifier.weight(1f)) }
                     }
                     Text(
                         if (zonesFromImport) "WHOOP's imported per-zone split for this session."
-                        else "Time in each %HRmax zone, derived from the strap's heart rate over this window (approximate).",
+                        else "Time in each zone, from the strap's heart rate.",
                         style = NoopType.footnote,
                         color = Palette.textTertiary,
                     )
@@ -2527,7 +2527,8 @@ internal fun workoutSourceLabel(deviceId: String, source: String): String {
 
 private val ZONE_KEY = Regex("\"z(?:one)?([1-5])\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)")
 
-/** Zone percentages (0–100) indexed Z1..Z5, or null when the row has no usable zone data. */
+/** Zone percentages (0–100) indexed Z0..Z5, or null when the row has no usable zone data. WHOOP exports zones 1 to 5
+ *  only; what is left of the 100% was below them, Zone 0. */
 internal fun parseZonePercents(zonesJSON: String?): List<Double>? {
     if (zonesJSON.isNullOrBlank()) return null
     val out = MutableList(5) { 0.0 }
@@ -2537,7 +2538,7 @@ internal fun parseZonePercents(zonesJSON: String?): List<Double>? {
         out[m.groupValues[1].toInt() - 1] = v.coerceIn(0.0, 100.0)
         any = true
     }
-    return if (any && out.sum() > 0.0) out else null
+    return if (any && out.sum() > 0.0) listOf((100.0 - out.sum()).coerceAtLeast(0.0)) + out else null
 }
 
 internal data class ZoneSummary(val minutes: List<Double>, val sessionsWithZones: Int) {
@@ -2548,13 +2549,13 @@ internal data class ZoneSummary(val minutes: List<Double>, val sessionsWithZones
  *  (duration-minutes × pct ÷ 100). APPROXIMATE: an on-device aggregate of imported
  *  per-workout percentages, not a WHOOP-computed figure. */
 internal fun zoneSummary(rows: List<WorkoutRow>): ZoneSummary? {
-    val mins = MutableList(5) { 0.0 }
+    val mins = MutableList(6) { 0.0 }
     var n = 0
     for (r in rows) {
         val p = parseZonePercents(r.zonesJSON) ?: continue
         val durMin = (r.durationS ?: (r.endTs - r.startTs).toDouble()) / 60.0
         if (durMin <= 0.0) continue
-        for (i in 0 until 5) mins[i] += durMin * p[i] / 100.0
+        for (i in p.indices) mins[i] += durMin * p[i] / 100.0
         n++
     }
     return if (n > 0 && mins.sum() > 0.0) ZoneSummary(mins, n) else null

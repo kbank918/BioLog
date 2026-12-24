@@ -17,14 +17,14 @@ class WorkoutZonesTest {
     @Test
     fun parsesAndroidKeyShape() {
         assertEquals(
-            listOf(10.0, 20.0, 30.0, 25.0, 15.0),
+            listOf(0.0, 10.0, 20.0, 30.0, 25.0, 15.0),
             parseZonePercents("""{"zone1":10.0,"zone2":20.0,"zone3":30.0,"zone4":25.0,"zone5":15.0}"""),
         )
     }
 
     @Test
-    fun parsesMacKeyShape_missingZonesAreZero() {
-        assertEquals(listOf(12.5, 0.0, 0.0, 0.0, 4.5), parseZonePercents("""{"z1":12.5,"z5":4.5}"""))
+    fun parsesMacKeyShape_theRestIsZoneZero() {
+        assertEquals(listOf(83.0, 12.5, 0.0, 0.0, 0.0, 4.5), parseZonePercents("""{"z1":12.5,"z5":4.5}"""))
     }
 
     @Test
@@ -49,8 +49,8 @@ class WorkoutZonesTest {
             ),
         )!!
         assertEquals(2, s.sessionsWithZones)
-        assertEquals(60.0, s.minutes[0], 1e-9)
-        assertEquals(30.0, s.minutes[4], 1e-9)
+        assertEquals(60.0, s.minutes[1], 1e-9)
+        assertEquals(30.0, s.minutes[5], 1e-9)
         assertEquals(90.0, s.totalMinutes, 1e-9)
     }
 }

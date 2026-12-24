@@ -85,10 +85,8 @@ fun AutomationsScreen(viewModel: AppViewModel) {
     val profile = remember { ProfileStore.from(ctx.applicationContext) }
     val zoneCoaching by viewModel.zoneCoaching.collectAsStateWithLifecycle()
     val zoneCoachRecovery by viewModel.zoneCoachRecovery.collectAsStateWithLifecycle()
-    // The Zone 5 entry threshold (≥ 90% of HR-max), from the same HrZones model used everywhere.
-    val zone5Bpm = remember(profile.hrMax) {
-        profile.hrZoneSet.zones.firstOrNull { it.number == 5 }?.lower?.roundToInt() ?: 0
-    }
+    // The Zone 5 entry threshold, from the same HrZones model used everywhere.
+    val zone5Bpm = profile.hrZoneSet.zones.last().lower.roundToInt()
 
     // Inactivity reminder (#419) — real + persisted via InactivityPrefs (opt-in, default OFF). Seeded
     // once, written through on change (SharedPreferences isn't reactive). The buzz itself fires from the

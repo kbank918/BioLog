@@ -111,6 +111,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -253,10 +254,15 @@ class ProfileStore(private val prefs: SharedPreferences) {
         get() = prefs.getInt(KEY_HRMAX, 0).coerceIn(0, 230)
         set(v) = prefs.edit().putInt(KEY_HRMAX, v.coerceIn(0, 230)).apply()
 
-    /** The highest heart rate activities have confirmed, kept by [refreshMaxHr]; 0 = none yet. */
+    /** The highest heart rate activities have confirmed, kept by [refreshHeartRange]; 0 = none yet. */
     var hrMaxSeen: Int
         get() = prefs.getInt(KEY_HRMAX_SEEN, 0)
         set(v) = prefs.edit().putInt(KEY_HRMAX_SEEN, v).apply()
+
+    /** The average resting heart rate of the last finished month, kept by [refreshHeartRange]; 0 = none yet. */
+    var hrRestMonth: Int
+        get() = prefs.getInt(KEY_HRREST_MONTH, 0)
+        set(v) = prefs.edit().putInt(KEY_HRREST_MONTH, v).apply()
 
     /**
      * Step-calibration divisor (#139/#132): counter ticks per real step for the @57 motion
@@ -376,15 +382,21 @@ class ProfileStore(private val prefs: SharedPreferences) {
             }
         }
 
+    /** Where zones 1 to 5 start: the user's own numbers, else from the max and resting heart rate. Null until a
+     *  month of resting heart rate is known, which leaves the plain shares of the max. */
+    val zoneStarts: List<Double>?
+        get() = hrZoneThresholds?.map(Int::toDouble)
+            ?: hrRestMonth.takeIf { it > 0 }?.let { HrZones.reserveLowerBounds(hrMax, it) }
+
     /** The single display-zone model used by live HR, workout splits, and haptic coaching. */
     val hrZoneSet: HrZoneSet
-        get() = HrZones.zones(maxHR = hrMax.toDouble(), customLowerBounds = hrZoneThresholds?.map(Int::toDouble))
+        get() = HrZones.zones(maxHR = hrMax.toDouble(), customLowerBounds = zoneStarts)
 
     val hasCustomHrZones: Boolean get() = hrZoneThresholds != null
 
-    /** Enable by seeding the editor with conventional boundaries; disabling restores the defaults. */
+    /** Enable by seeding the editor with the zones in use; disabling lets the app set them again. */
     fun setCustomHrZonesEnabled(enabled: Boolean) {
-        hrZoneThresholds = if (enabled) HrZones.defaultLowerBounds(hrMax.toDouble()) else null
+        hrZoneThresholds = if (enabled) hrZoneSet.zones.map { kotlin.math.ceil(it.lower).toInt() } else null
     }
 
     /** Move one boundary while preserving strict ordering, with neighbour-aware clamps. */
@@ -464,6 +476,7 @@ class ProfileStore(private val prefs: SharedPreferences) {
         private const val KEY_WAIST = "waist_cm"
         private const val KEY_HRMAX = "hr_max_override"
         private const val KEY_HRMAX_SEEN = "hr_max_seen"
+        private const val KEY_HRREST_MONTH = "hr_rest_month"
         private const val KEY_HR_ZONE_THRESHOLDS = "hr_zone_thresholds"
 
         /** The shared five-boundary invariant (parity with `HRZones.validCustomLowerBounds`). */
@@ -1019,8 +1032,12 @@ fun SettingsScreen(
                     }
                 }
                 SettingsRowDivider()
+                if (!profile.hasCustomHrZones) {
+                    HrZoneStrip(profile.hrZoneSet, profile.hrRestMonth)
+                    SettingsRowDivider()
+                }
                 // Custom HR zones (#531, @kavemang): five personalized inclusive BPM lower bounds that
-                // replace the conventional %HRmax bands. Off -> the effective set stays conventional.
+                // replace the automatic zones.
                 SettingsFormRow(
                     label = uiString(R.string.l10n_settings_screen_custom_hr_zones_84736ca5),
                     info = uiString(R.string.l10n_settings_screen_custom_hr_zones_hint_f7fa3bae),
@@ -3858,6 +3875,32 @@ private fun BackgroundRecentThumb(
             },
             style = NoopType.caption,
             color = if (active) Palette.accent else Palette.textTertiary,
+        )
+    }
+}
+
+/** Zones 0 to 5 at a glance: each colour with the heart rate it starts at. */
+@Composable
+private fun HrZoneStrip(zoneSet: HrZoneSet, resting: Int) {
+    val starts = zoneSet.zones.map { kotlin.math.ceil(it.lower).toInt() }
+    val spoken = "Zone 0 below ${starts[0]} bpm, " + starts.withIndex().joinToString { (i, bpm) -> "zone ${i + 1} from $bpm" }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).clearAndSetSemantics { contentDescription = spoken },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("Heart rate zones", style = NoopType.body, color = Palette.textPrimary)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            (0..5).forEach { zone ->
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.fillMaxWidth().height(6.dp).background(Palette.hrZoneColor(zone), RoundedCornerShape(3.dp)))
+                    Overline("Z$zone")
+                    Text(if (zone == 0) "<${starts[0]}" else "${starts[zone - 1]}", style = NoopType.number(15f), color = Palette.textPrimary)
+                }
+            }
+        }
+        Text(
+            if (resting > 0) "Auto, from your max and your resting heart rate ($resting bpm)" else "Auto, from your max",
+            style = NoopType.footnote, color = Palette.textTertiary,
         )
     }
 }

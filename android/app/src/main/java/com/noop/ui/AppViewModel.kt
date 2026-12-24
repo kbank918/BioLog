@@ -1257,9 +1257,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // since the last COMPLETED run. Mirrors the Swift analyzeRecent(force:false) gate; the watermark
                 // advances only on success (below), so an interrupted run can never hide unscored data.
                 runCatching {
-                    val before = profileStore.hrMax
-                    refreshMaxHr(repository, profileStore, deviceId)
-                    if (profileStore.hrMax != before) ble.externalLog("Max heart rate: $before to ${profileStore.hrMax} bpm")
+                    val range = { "max ${profileStore.hrMax}, resting ${profileStore.hrRestMonth} bpm" }
+                    val before = range()
+                    refreshHeartRange(repository, profileStore, deviceId)
+                    if (range() != before) ble.externalLog("Heart rate range: $before -> ${range()}")
                 }.onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
                 val analyzeFp = profileStore.scoringFingerprint(repository.analysisFingerprint())
                 // #1538: attribute the tick that is about to run. An idle-tick pass previously emitted NO
@@ -2214,8 +2215,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return runCatching { repository.hrBucketsFor(ids, from, to, bucket) }.getOrDefault(emptyList())
     }
 
-    /** Per-zone MINUTES for a workout window, binning the strap's raw HR samples into the age-derived
-     *  (Tanaka) %HRmax zones — the same display zone model the Workouts screen uses for imported zone
+    /** MINUTES in zones 0 to 5 for a workout window, binning the strap's raw HR samples into the wearer's
+     *  zones — the same display zone model the Workouts screen uses for imported zone
      *  percentages, but from the strap's own samples so a session WITHOUT imported zones still gets a
      *  real time-in-zone split. null when the window carries no HR. age <= 0 falls back to 30 y.
      *  Mirrors macOS Repository.workoutZoneMinutes. */
@@ -2233,7 +2234,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (samples.isEmpty()) return null
         val zoneSet = profileStore.hrZoneSet
         val tiz = com.noop.analytics.HrZones.timeInZone(samples, zoneSet)
-        val minutes = tiz.seconds.map { it / 60.0 }
+        val minutes = (listOf(tiz.belowZone1) + tiz.seconds).map { it / 60.0 }
         return if (minutes.any { it > 0.0 }) minutes else null
     }
 
@@ -3236,7 +3237,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Memoized on maxHR + personalized bounds: this runs every ~1 Hz live-HR sample while zone
         // coaching is active, but the zone set only changes when the user edits their max HR or custom
         // zones — so don't rebuild it per tick.
-        val zone = zoneSetCache.zones(maxHR, profileStore.hrZoneThresholds?.map(Int::toDouble))
+        val zone = zoneSetCache.zones(maxHR, profileStore.zoneStarts)
             .zoneNumber(hr.toDouble())
         val previous = lastZone
         lastZone = zone

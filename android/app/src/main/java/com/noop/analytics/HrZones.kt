@@ -2,6 +2,7 @@ package com.noop.analytics
 
 import com.noop.data.HrSample
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /*
  * HrZones.kt — HR-max + 5 heart-rate zones and time-in-zone from an HR stream.
@@ -17,6 +18,8 @@ import kotlin.math.min
  *   Zone 3 (70–80% HRmax) — moderate / aerobic
  *   Zone 4 (80–90% HRmax) — hard / threshold
  *   Zone 5 (90–100% HRmax) — maximum
+ *
+ * Once a month of resting heart rate is known, the app passes [HrZones.reserveLowerBounds] instead.
  *
  * This is the "display" zone model (zones from age, time-in-zone from HrSample);
  * it is independent of the HRR-based strain math in StrainScorer.
@@ -72,7 +75,7 @@ data class HrZoneSet(
 data class TimeInZone(
     /** Seconds in each of the five zones, indexed z1..z5 (seconds[0] == Zone 1). */
     val seconds: List<Double>,
-    /** Seconds spent below Zone 1 (HR under 50% HRmax). */
+    /** Seconds spent below Zone 1 (Zone 0). */
     val belowZone1: Double,
 ) {
     /** Total counted seconds (Zone 1..5 plus below-Zone-1). */
@@ -144,11 +147,17 @@ object HrZones {
         return HrZoneSet(zones = built, maxHR = maxHR, source = if (custom == null) source else "custom")
     }
 
+    /** Where WHOOP starts zones 1 to 5, as shares of the way from resting to max heart rate. */
+    private val reserveEdges = listOf(0.40, 0.60, 0.70, 0.80, 0.90)
+
     /**
-     * The conventional five inclusive lower bounds, rounded up to whole BPM for an editor. Rounding
-     * up preserves the existing integer-sample classification (e.g. a 93.5 edge starts at 94 bpm).
+     * Zone starts (bpm) that follow both the max and the resting heart rate.
+     *
+     * Read back from one member's 369 WHOOP workouts: these agree with WHOOP on which zones a workout reached
+     * 96% of the time, the plain shares of max in [zoneEdges] 82%.
      */
-    fun defaultLowerBounds(maxHR: Double): List<Int> = zoneEdges.take(5).map { kotlin.math.ceil(it * maxHR).toInt() }
+    fun reserveLowerBounds(maxHR: Int, restingHR: Int): List<Double> =
+        reserveEdges.map { (restingHR + it * (maxHR - restingHR)).roundToInt().toDouble() }
 
     /**
      * Return a valid five-boundary custom model, or null unless values are positive, finite, and

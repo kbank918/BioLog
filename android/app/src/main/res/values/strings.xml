@@ -2070,12 +2070,12 @@
     <string name="skin_temp_vs_baseline">vs baseline</string>
     <string name="l10n_app_changelog_make_noop_yours_theme_colours_and_6bdef2a7">Make BioLog yours — theme colours and custom backgrounds, forty more sports with GPS routes, and a calorie heatmap</string>
     <string name="l10n_settings_screen_custom_hr_zones_84736ca5">Custom HR zones</string>
-    <string name="l10n_settings_screen_custom_hr_zones_hint_f7fa3bae">Set the BPM where each zone begins. Turn off to restore the default percentage-of-max zones.</string>
+    <string name="l10n_settings_screen_custom_hr_zones_hint_f7fa3bae">Set the BPM where each zone begins. Turn off to let the app set them again.</string>
     <string name="l10n_settings_screen_zone_starts_a0a60d45">Zone %1$d starts</string>
     <string name="l10n_health_screen_add_your_waist_for_a_more_accurate_vo_max_829f5e1e">Add your waist for a more accurate VO₂max</string>
     <string name="health_fix_in_lab_book">Fix in Lab Book</string>
     <string name="settings_hr_steps_title">Heart rate and steps</string>
-    <string name="settings_hr_steps_blurb">These set your heart-rate zones, calorie estimates and step count. Max heart rate is checked on the 1st of each month. It goes up when activities on two different days come within 5 bpm of the same peak, so one wrong reading cannot change it. Use − and + to set your own, and step back to the automatic number to make it automatic again.</string>
+    <string name="settings_hr_steps_blurb">These set your heart-rate zones, calorie estimates and step count. On the 1st of each month the app checks your max heart rate and your average resting heart rate, and moves the zones with them. The max goes up when activities on two different days come within 5 bpm of the same peak, so one wrong reading cannot change it, and an old peak slowly counts for less, about 1 bpm a year. Use − and + to set your own, and step back to the automatic number to make it automatic again.</string>
     <string name="l10n_app_changelog_personalized_heart_rate_zones_compare_and_8d89ee2a">Personalized heart-rate zones, compare and switch between straps, and more honest HRV, sleep and Oura reads</string>
     <string name="l10n_breathe_screen_elapsed_target_b1c2d3e4">%1$s / %2$s</string>
     <!-- breath protocol catalog (generated) -->
@@ -2334,7 +2334,6 @@
     <string name="today_live_hr_waiting">Waiting for a reading</string>
     <string name="today_live_hr_off_wrist">Strap is off your wrist</string>
     <string name="today_live_hr_zone">Zone %1$d</string>
-    <string name="today_live_hr_below_zones">Below Zone 1</string>
     <string name="today_live_session_running">Session running</string>
     <string name="today_live_session_ended">Session ended</string>
     <string name="today_live_session_start">Start session</string>

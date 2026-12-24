@@ -83,7 +83,10 @@ class HrZonesTest {
     }
 
     @Test
-    fun defaultEditorBoundsPreserveIntegerClassification() {
-        assertEquals(listOf(94, 113, 131, 150, 169), HrZones.defaultLowerBounds(187.0))
+    fun zonesFollowMaxAndRestingHeartRate() {
+        assertEquals(listOf(110.0, 140.0, 155.0, 170.0, 185.0), HrZones.reserveLowerBounds(200, 50))
+        assertEquals("a higher resting rate lifts the easy zones most", listOf(116.0, 144.0, 158.0, 172.0, 186.0), HrZones.reserveLowerBounds(200, 60))
+        val zones = HrZones.zones(maxHR = 200.0, customLowerBounds = HrZones.reserveLowerBounds(200, 50))
+        assertEquals(listOf(0, 1, 4, 5), listOf(109.0, 110.0, 184.0, 185.0).map { zones.zoneNumber(it) })
     }
 }

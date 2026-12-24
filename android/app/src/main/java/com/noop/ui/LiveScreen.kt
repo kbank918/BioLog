@@ -143,7 +143,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
     // Live HR zone for the focal readout's colour world (presentation only — same shared HrZones model
     // the live-workout screen uses). 0 = below Zone 1 / no HR yet.
     val profile = remember { ProfileStore.from(context.applicationContext) }
-    val zoneSet = remember(profile.hrMax, profile.hrZoneThresholds) { profile.hrZoneSet }
+    val zoneSet = profile.hrZoneSet
     val liveZone = bpm?.let { zoneSet.zoneNumber(it.toDouble()) } ?: 0
 
     // HR-zone coaching state, shown read-only here; the toggles live in Automations.
@@ -731,8 +731,8 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
 // MARK: - Console header
 
 /**
- * Read-only Max-HR + top-zone card. Max HR is the age-based value from Settings; the Zone 5 entry
- * (≥ 90% of max) is where HR-zone coaching buzzes. Managing coaching lives in Automations.
+ * Read-only Max-HR + top-zone card. Max HR is the value from Settings; the Zone 5 entry
+ * is where HR-zone coaching buzzes. Managing coaching lives in Automations.
  * Reimplemented from @cbarrado's PR #350.
  */
 @Composable

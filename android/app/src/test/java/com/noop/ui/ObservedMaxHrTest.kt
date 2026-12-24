@@ -4,6 +4,7 @@ import com.noop.push.SelfHostedPushSettingsTest.FakePushPrefs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalDate
 
 /** The automatic max heart rate goes up when it was really reached, and one wrong reading cannot move it. */
 class ObservedMaxHrTest {
@@ -20,6 +21,32 @@ class ObservedMaxHrTest {
     fun wrongReadingsAreIgnored() {
         assertEquals("one spike", 191, confirmedMaxHr(listOf(205, 191, 190), ageMax = 187))
         assertEquals("an impossible value, twice", 191, confirmedMaxHr(listOf(220, 219, 191, 190), ageMax = 187))
+    }
+
+    @Test
+    fun anOldPeakSlowlyCountsForLess() {
+        val day = LocalDate.of(2026, 1, 1)
+        assertEquals("the first year in full", 194, fadedPeak(194, day, day.plusMonths(11)))
+        assertEquals(193, fadedPeak(194, day, day.plusYears(1)))
+        assertEquals(187, fadedPeak(194, day, day.plusYears(10)))
+    }
+
+    @Test
+    fun zonesMoveWithTheProfile_untilTheUserSetsTheirOwn() {
+        val profile = ProfileStore(FakePushPrefs()).apply { setAge(30); hrMaxSeen = 200 }
+        fun starts() = profile.hrZoneSet.zones.map { it.lower.toInt() }
+        assertEquals("no resting heart rate yet: shares of the max", listOf(100, 120, 140, 160, 180), starts())
+        profile.hrRestMonth = 50
+        assertEquals(listOf(110, 140, 155, 170, 185), starts())
+        profile.hrMaxSeen = 190
+        assertEquals(listOf(106, 134, 148, 162, 176), starts())
+
+        profile.setCustomHrZonesEnabled(true)
+        assertEquals("the editor starts from the zones in use", listOf(106, 134, 148, 162, 176), starts())
+        profile.hrRestMonth = 60
+        assertEquals("the user's own zones stay", listOf(106, 134, 148, 162, 176), starts())
+        profile.setCustomHrZonesEnabled(false)
+        assertEquals(112, starts().first())
     }
 
     @Test
