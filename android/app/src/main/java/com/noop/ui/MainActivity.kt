@@ -43,6 +43,7 @@ import com.noop.R
 import com.noop.ble.WhoopModel
 import com.noop.data.DemoSeeder
 import com.noop.data.WhoopRepository
+import com.noop.notif.clearSeenNotifications
 import com.noop.push.SelfHostedPushScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -67,6 +68,17 @@ class MainActivity : ComponentActivity() {
             // Permission results flow back into the BLE client's own runtime checks;
             // the UI simply reflects connection state. No blocking here.
         }
+
+    override fun onStart() {
+        super.onStart()
+        clearSeenNotifications(this)
+    }
+
+    /** Also what arrived while the app was open. */
+    override fun onStop() {
+        clearSeenNotifications(this)
+        super.onStop()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
