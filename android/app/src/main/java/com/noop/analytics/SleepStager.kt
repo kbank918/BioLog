@@ -785,7 +785,7 @@ object SleepStager {
                     //
                     // `hrOnly` still travels with the session and is persisted as `dailyMetric.sleepHrOnly`
                     // (#1879), so it is a quality marker now rather than a delete. Its one reader today,
-                    // `TodayScreen.showsHrOnlyNote`, is gated on a vital ACTUALLY being blank, so the note
+                    // `HealthVitalsLogic.showsHrOnlyNote`, is gated on a vital ACTUALLY being blank, so the note
                     // explaining the blanks retires itself on the nights this change fills in.
                     restingHR = sessionRestingHR(start = p.start, end = p.end, hr = hrS),
                     avgHRV = sessionAvgHRV(start = p.start, end = p.end, rr = rrS),

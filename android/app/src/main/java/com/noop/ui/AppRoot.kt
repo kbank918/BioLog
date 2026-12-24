@@ -696,7 +696,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     SettingsScreen(
                         viewModel,
                         onOpenTestCentre = { nav.navigate(Destination.TestCentre.route) },
-                        onOpenBackupSync = { nav.navigate(Destination.BackupSync.route) },
                         onOpenAutomations = { nav.navigate(Destination.Automations.route) },
                         onOpenNotifications = { nav.navigate(Destination.Notifications.route) },
                         onOpenStepsCalibration = { nav.navigate(Destination.StepsCalibration.route) },

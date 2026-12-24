@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -363,18 +362,6 @@ private fun DayCard(d: DailyMetric, effortScale: EffortScale) {
                     sleepValue(d.totalSleepMin),
                     Palette.restColor,
                     Modifier.weight(1.4f),
-                )
-                DayStat(
-                    "HRV",
-                    d.avgHrv?.let { "${it.roundToInt()}" } ?: "—",
-                    Palette.metricPurple,
-                    Modifier.weight(1f),
-                )
-                DayStat(
-                    "RHR",
-                    d.restingHr?.toString() ?: "—",
-                    Palette.metricRose,
-                    Modifier.weight(1f),
                 )
             }
 

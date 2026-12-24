@@ -162,6 +162,12 @@ fun HealthScreen(
                         )
                     }
                     VitalsGrid(vitals, onVitalClick = { if (it == "bp") onOpenLabBook() else onVitalClick(it) })
+                    if (showsHrOnlyNote(days)) {
+                        Text(
+                            uiString(R.string.l10n_today_screen_this_night_was_staged_from_heart_rate_4d0f1f9b),
+                            style = NoopType.caption, color = Palette.textTertiary, modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
                 }
             }
             item {

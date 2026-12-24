@@ -476,6 +476,13 @@ internal fun vitalsFor(
     )
 }
 
+/** A night staged from heart rate alone has no HRV or resting HR on purpose. Without a word about it, the blanks
+ *  read as a failed sync (#1801). Only the newest scored night counts; null means "not known", so no claim. */
+internal fun showsHrOnlyNote(days: List<DailyMetric>): Boolean {
+    val night = days.filter { it.sleepHrOnly != null }.maxByOrNull { it.day } ?: return false
+    return night.sleepHrOnly == true && (night.avgHrv == null || night.restingHr == null)
+}
+
 internal fun latestVitals(
     days: List<DailyMetric>,
     tempUnit: TemperatureUnit,

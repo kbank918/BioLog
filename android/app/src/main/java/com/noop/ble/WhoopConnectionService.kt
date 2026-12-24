@@ -305,10 +305,10 @@ class WhoopConnectionService : Service() {
             return START_NOT_STICKY
         }
 
-        // Fork: a null intent is the OS restarting us after a kill. With background off or no strap saved there
+        // Fork: a null intent is the OS restarting us after a kill; ACTION_REDIAL is a reboot or an app update. With background off or no strap saved there
         // is nothing to redial, so don't sit in the foreground holding an empty "Reconnecting" notification.
         val background = NoopPrefs.backgroundConnection(this)
-        val restarted = intent == null
+        val restarted = intent == null || intent.action == ACTION_REDIAL
         val saved = NoopPrefs.lastDevice(this)
         if (restarted && (!background || saved == null)) {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -707,7 +707,7 @@ class WhoopConnectionService : Service() {
         if (restarted && saved != null) {
             ble.applySavedSettings(this)
             runCatching { ble.reconnectToAddress(saved.first, saved.second) }
-            ble.externalLog("Service: restarted by the OS, redialling the saved strap")
+            ble.externalLog("Service: started without the app, redialling the saved strap")
         }
         return restartMode(background)
     }
@@ -873,6 +873,18 @@ class WhoopConnectionService : Service() {
         private const val CHANNEL_ID = "biolog_strap_connection"
         private const val NOTIF_ID = 4201
         const val ACTION_STOP = "com.noop.ble.action.STOP_CONNECTION"
+        private const val ACTION_REDIAL = "com.noop.ble.action.REDIAL"
+
+        /** After a reboot or an app update nobody has opened the app yet, so the service dials the saved strap itself. */
+        fun startAndRedial(context: Context) {
+            if (!NoopPrefs.backgroundConnection(context) || NoopPrefs.lastDevice(context) == null) return
+            runCatching {
+                ContextCompat.startForegroundService(
+                    context,
+                    Intent(context, WhoopConnectionService::class.java).setAction(ACTION_REDIAL),
+                )
+            }
+        }
 
         /**
          * Promote the process to the foreground so the strap stays connected. Safe to call when

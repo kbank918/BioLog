@@ -3059,7 +3059,7 @@ class WhoopBleClient(
         archive
     }
 
-    /** Fired if a scan finds nothing in [SCAN_TIMEOUT_MS]; stops scanning and explains why. */
+    /** Fired if a scan finds nothing in [SCAN_TIMEOUT_MS]; stops scanning, explains why, and keeps waiting for a saved strap. */
     private val scanTimeoutRunnable = Runnable {
         if (scanning && !_state.value.connected) {
             stopScan()
@@ -3070,6 +3070,8 @@ class WhoopBleClient(
                     "official WHOOP app isn't connected to it (a strap will only pair with one app " +
                     "at a time). Then tap Connect again.",
             ) }
+            // Out of range is not a failed pairing: without this nothing dials again until the app is reopened.
+            redialSavedStrap()
         }
     }
 
@@ -3937,6 +3939,10 @@ class WhoopBleClient(
             return
         }
         startScan(model, allowFallback = true)
+        // Stop and explain if nothing turns up in time. Armed once per connect, not in startScan: the family rotation
+        // restarts the scan every 8 s, and re-arming there kept the radio scanning for ever.
+        handler.removeCallbacks(scanTimeoutRunnable)
+        handler.postDelayed(scanTimeoutRunnable, SCAN_TIMEOUT_MS)
     }
 
     /**
@@ -4008,9 +4014,6 @@ class WhoopBleClient(
             _state.update { it.copy(scanning = false, statusNote = "Couldn't start scanning: ${t.message}") }
             return
         }
-        // Stop and explain if nothing turns up in time.
-        handler.removeCallbacks(scanTimeoutRunnable)
-        handler.postDelayed(scanTimeoutRunnable, SCAN_TIMEOUT_MS)
         // Before the hard timeout, try the other family once in case the family preference is stale.
         if (allowFallback) {
             handler.postDelayed(scanFallbackRunnable, SCAN_FALLBACK_DELAY_MS)
@@ -4040,14 +4043,24 @@ class WhoopBleClient(
         bondLoopPausedAtMs = null
         // #711: a user-initiated teardown resolves the re-pair guide (no longer looping).
         _state.update { it.copy(scanning = false, statusNote = null, reconnectGuide = null) }
-        // disconnect() can throw on a dead binder (radio off, #314). If it does, the OS won't deliver
-        // onConnectionStateChange(DISCONNECTED), so tear down directly instead of crashing.
+        dropLink()
+    }
+
+    /**
+     * Ask the OS to end the link; onConnectionStateChange(DISCONNECTED) then does the teardown + close. Two cases get
+     * no such callback and are torn down here: a dead binder, where disconnect() throws (radio off, #314), and a
+     * connect still waiting for the strap. Left in place, that dead [gatt] made every later auto-reconnect a no-op.
+     */
+    @SuppressLint("MissingPermission")
+    private fun dropLink() {
         try {
-            gatt?.disconnect()   // onConnectionStateChange(DISCONNECTED) does the teardown + close.
+            gatt?.disconnect()
         } catch (t: Throwable) {
             log("gatt.disconnect() threw ${t.javaClass.simpleName}; tearing down directly")
             teardownAfterGattFailure()
+            return
         }
+        if (gatt != null && !_state.value.connected) teardownAfterGattFailure()
     }
 
     /**
@@ -4238,14 +4251,8 @@ class WhoopBleClient(
             bondLoopPausedAtMs = null
             // Drop the persisted last-device pin so a relaunch / radio-on doesn't auto-reconnect to it (#67).
             NoopPrefs.clearLastDevice(context)
-            // Drop the live BLE link so the strap is free to enter pairing mode. disconnect() can throw on a
-            // dead binder; tear down directly if so (the #314 path).
-            try {
-                gatt?.disconnect()           // onConnectionStateChange(DISCONNECTED) does the teardown + close
-            } catch (t: Throwable) {
-                log("releaseStrap: gatt.disconnect() threw ${t.javaClass.simpleName}; tearing down directly")
-                teardownAfterGattFailure()
-            }
+            // Drop the live BLE link so the strap is free to enter pairing mode.
+            dropLink()
             _state.update { releasedLiveState(it) }
             log("Device removed — released the strap: stopped auto-reconnect, dropped the link, cleared " +
                 "targeting. Put it in pairing mode (blue LEDs) to re-pair if you want it back. (#520)")
@@ -4467,6 +4474,22 @@ class WhoopBleClient(
         // #1030 (ryanbr): a targeted reconnect supersedes any pending involuntary backoff timer.
         cancelPendingReconnect()
         connectToDevice(device, autoConnect = true)
+    }
+
+    /**
+     * The strap is away and the app was opened, or a scan gave up: dial the saved strap now and keep waiting for it.
+     * A disconnect the user asked for stands, and so does the bond-loop pause, which has its own probe
+     * ([salvageProbeIfBondLoopPaused]).
+     */
+    fun redialSavedStrap() {
+        handler.post {
+            if (intentionalDisconnect || autoReconnectPausedForBondLoop || scanning) return@post
+            if (!NoopPrefs.backgroundConnection(context)) return@post
+            val (address, model) = NoopPrefs.lastDevice(context) ?: return@post
+            // With two straps, only the one in use.
+            if (preferredAddress?.equals(address, ignoreCase = true) == false) return@post
+            reconnectToAddress(address, model)
+        }
     }
 
     /**

@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.noop.data.DataBackup
+import com.noop.ingest.WhoopCsvExporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -55,11 +56,10 @@ import kotlinx.coroutines.withContext
  *
  * Must-fixes baked in here:
  *  1. Restore lists the snapshots in the CHOSEN folder (newest-first) and lets the user pick one,
- *     rather than re-prompting with an unrelated document picker. A tightened file fallback exists
- *     only for folders we can't enumerate / legacy files.
+ *     or any other file, such as one copied over from an old phone.
  *  2. An explicit in-app confirm dialog fires before any destructive restore call.
- *  3. The file-fallback picker is tightened off the all-files wildcard to the backup MIME types, and
- *     the live [DataBackup.importFrom] now also rejects a foreign-but-valid SQLite (Mac/GRDB or other-app DB).
+ *  3. [DataBackup.importFrom] checks the picked file itself and rejects a foreign-but-valid SQLite
+ *     (Mac/GRDB or other-app DB), so the file picker can show every file.
  */
 @Composable
 fun BackupSyncScreen(vm: AppViewModel) {
@@ -83,9 +83,11 @@ fun BackupSyncScreen(vm: AppViewModel) {
     var snapshots by remember { mutableStateOf<List<BackupSync.SnapshotDoc>>(emptyList()) }
     var showSnapshotPicker by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<Pair<String, Uri>?>(null) }
+    // #1807: a restore refused only for its size, held with its file so confirming can retry the same one.
+    var oversizeRestore by remember { mutableStateOf<Pair<Uri, String>?>(null) }
 
     // Runs the actual destructive restore for a chosen backup Uri, off the main thread.
-    fun runRestore(uri: Uri) {
+    fun runRestore(uri: Uri, allowOversize: Boolean = false) {
         busy = true
         scope.launch {
             // Clear in a `finally` so it clears on ANY exit — the twin of the Apple `defer` in
@@ -98,7 +100,7 @@ fun BackupSyncScreen(vm: AppViewModel) {
             // the wanted behaviour — the screen stays disabled through the restart rather than briefly
             // accepting taps against a database that has already been swapped underneath it.
             try {
-                val r = withContext(Dispatchers.IO) { DataBackup.importFrom(context, uri) }
+                val r = withContext(Dispatchers.IO) { DataBackup.importFrom(context, uri, allowOversize) }
                 when (r) {
                     is DataBackup.ImportResult.NeedsRestart -> {
                         // #57: the restore CLOSED and swapped the database file. The long-lived WhoopRepository +
@@ -122,11 +124,9 @@ fun BackupSyncScreen(vm: AppViewModel) {
                         }
                     }
                     is DataBackup.ImportResult.Failed -> backupFailure = r.message
-                    // #1807: recoverable, but not from here — this screen restores a folder snapshot
-                    // directly and has no confirm step to hang the override on. Settings → Backup & restore
-                    // → Import does, and shows the same sentence with a way through. Which is the reason
-                    // it has to be READABLE here: the dialog is where the reader learns where to go.
-                    is DataBackup.ImportResult.TooLarge -> backupFailure = r.message
+                    // The size cap guards against a hostile archive; a backup the user picked may go ahead.
+                    is DataBackup.ImportResult.TooLarge ->
+                        if (allowOversize) backupFailure = r.message else oversizeRestore = uri to r.message
                 }
             } finally {
                 busy = false
@@ -149,15 +149,32 @@ fun BackupSyncScreen(vm: AppViewModel) {
         runCatching { BackupSync.reschedule(context) }
     }
 
-    // Must-fix #1 + #3: the FILE fallback is tightened to the backup MIME types (was `*/*`). Used only
-    // when the chosen folder holds no snapshots, or to restore a one-off file from elsewhere. The chosen
-    // file still passes through importFrom's full validation (magic + Room/GRDB-origin) and the same
-    // confirm dialog before it overwrites anything.
+    // Any file, because some file apps mislabel a .biologbak and would grey it out. The chosen file still
+    // passes importFrom's full validation (magic + Room/GRDB-origin) and the confirm dialog below.
     val pickRestoreFile = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         pendingRestore = "the selected file" to uri
+    }
+
+    // The 4-CSV WHOOP-format zip that BioLog's own importers read back.
+    val csvExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        busy = true
+        scope.launch {
+            try {
+                // #458: the registry's ACTIVE strap id; the exporter's "my-whoop" default wrote an empty zip.
+                val message = withContext(Dispatchers.IO) {
+                    runCatching { WhoopCsvExporter.exportZip(context, uri, vm.repo, vm.activeStrapId) }
+                }.fold({ it }, { "CSV export problem: ${it.message}" })
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } finally {
+                busy = false
+            }
+        }
     }
 
     LazyScreenScaffold(
@@ -372,7 +389,7 @@ fun BackupSyncScreen(vm: AppViewModel) {
                             val tree = treeUri
                             if (tree == null) {
                                 // No folder set: fall back to the tightened file picker.
-                                pickRestoreFile.launch(RESTORE_MIME_TYPES)
+                                pickRestoreFile.launch(arrayOf("*/*"))
                             } else {
                                 scope.launch {
                                     val found = withContext(Dispatchers.IO) {
@@ -381,7 +398,7 @@ fun BackupSyncScreen(vm: AppViewModel) {
                                     }
                                     if (found.isEmpty()) {
                                         // Folder has no snapshots we wrote - point at a file instead.
-                                        pickRestoreFile.launch(RESTORE_MIME_TYPES)
+                                        pickRestoreFile.launch(arrayOf("*/*"))
                                     } else {
                                         snapshots = found
                                         showSnapshotPicker = true
@@ -394,8 +411,17 @@ fun BackupSyncScreen(vm: AppViewModel) {
             }
         }
 
-        // 4 · A PDF of the trends, for sharing
+        // 4 · For sharing: a PDF of the trends, and the numbers as CSV
         item { TrendsReportExportSection(vm) }
+        item {
+            NoopButton(
+                text = uiString(R.string.l10n_settings_screen_export_csv_6bce63a3),
+                kind = NoopButtonKind.Secondary,
+                enabled = !busy,
+                fullWidth = true,
+                onClick = { csvExportLauncher.launch("biolog-export-${java.time.LocalDate.now()}.zip") },
+            )
+        }
     }
 
     // Must-fix #1: the snapshot picker - the folder's backups, newest-first.
@@ -441,6 +467,14 @@ fun BackupSyncScreen(vm: AppViewModel) {
                     }
                 }
             },
+            dismissButton = {
+                TextButton(onClick = {
+                    showSnapshotPicker = false
+                    pickRestoreFile.launch(arrayOf("*/*"))
+                }) {
+                    Text("Another file…", style = NoopType.body, color = Palette.accent)
+                }
+            },
             confirmButton = {
                 TextButton(onClick = { showSnapshotPicker = false }) {
                     Text(uiString(R.string.l10n_backup_sync_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
@@ -479,26 +513,35 @@ fun BackupSyncScreen(vm: AppViewModel) {
         )
     }
 
+    oversizeRestore?.let { (uri, message) ->
+        AlertDialog(
+            onDismissRequest = { oversizeRestore = null },
+            containerColor = Palette.surfaceOverlay,
+            text = { Text(message, style = NoopType.subhead, color = Palette.textSecondary) },
+            confirmButton = {
+                TextButton(onClick = {
+                    oversizeRestore = null
+                    runRestore(uri, allowOversize = true)
+                }) {
+                    Text(uiString(R.string.l10n_settings_screen_restore_3cbe6d6b), style = NoopType.body, color = Palette.statusCritical)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { oversizeRestore = null }) {
+                    Text(uiString(R.string.l10n_backup_sync_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                }
+            },
+        )
+    }
+
     backupFailure?.let { failure ->
         BackupFailureDialog(message = failure, onDismiss = { backupFailure = null })
     }
 }
 
-/**
- * Must-fix #3: the restore file fallback is tightened off the all-files wildcard to the backup
- * container MIME types: the .noopbak ZIP (octet-stream / zip) and a legacy plain SQLite. Anything that
- * slips through still meets importFrom's magic-byte + Room/GRDB-origin validation before it can touch
- * the live DB.
- */
 /** Retention choices for the "Keep last snapshots" menu. Each snapshot is a dated .noopbak; the daily
  *  job keeps this many and prunes the oldest. Kept modest — a few days of rollback without hoarding. */
 private val KEEP_OPTIONS = listOf(1, 3, 5, 7, 10, 14)
-
-private val RESTORE_MIME_TYPES = arrayOf(
-    "application/octet-stream",
-    "application/zip",
-    "application/x-sqlite3",
-)
 
 /** A short, human label for a SAF tree Uri (the part after the volume colon). */
 private fun folderLabel(treeUri: Uri): String {

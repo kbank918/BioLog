@@ -43,30 +43,8 @@ internal data class HealthTile(
     val note: String? = null,
 )
 
-/** The nightly vitals, watched on Today even when they have no box there. */
-internal val WATCHED_VITALS = listOf(
-    DashboardCard.HRV, DashboardCard.RESTING_HR, DashboardCard.RESPIRATORY, DashboardCard.BLOOD_OXYGEN,
-    DashboardCard.SKIN_TEMP,
-)
-
-/** The boxes to draw: the [picked] ones, led by any [watched] vital that is off and not already picked. */
-internal fun healthBoxes(picked: List<HealthTile>, watched: List<HealthTile>): List<HealthTile> =
-    watched.filter { w -> w.verdict != null && w.verdict != Verdict.GOOD && picked.none { it.card == w.card } } + picked
-
 /** The boxes that hold one reading per day, so a past day can show its own. The rest are only ever "now". */
-internal val PAST_DAY_CARDS = setOf(
-    DashboardCard.HRV, DashboardCard.RESTING_HR, DashboardCard.RESPIRATORY, DashboardCard.BLOOD_OXYGEN,
-    DashboardCard.SKIN_TEMP, DashboardCard.STEPS, DashboardCard.CALORIES, DashboardCard.SLEEP,
-)
-
-/**
- * A vital's box for [day]. An ordinary reading is just its number; the note is only for what the number would
- * hide: out of range, an estimate, or a reading carried over from an earlier day.
- */
-internal fun vitalTile(card: DashboardCard, vital: Vital?, day: String): HealthTile {
-    if (vital?.value == null) return HealthTile(card, null)
-    return HealthTile(card, vital.formattedValue, vital.verdict, vitalNote(vital, day))
-}
+internal val PAST_DAY_CARDS = setOf(DashboardCard.STEPS, DashboardCard.CALORIES)
 
 /** What the number alone would hide, or null for an ordinary reading of [day]. */
 internal fun vitalNote(vital: Vital, day: String?): String? = listOfNotNull(
@@ -107,34 +85,28 @@ internal fun ageGapNote(fitnessAge: Double, chronoAge: Int): String? {
 
 /** The `vital_detail/<key>` page a box opens, or null when it has a screen of its own, or none (Weight). */
 internal fun dashboardCardMetricKey(card: DashboardCard): String? = when (card) {
-    DashboardCard.HRV -> "hrv"
-    DashboardCard.RESTING_HR -> "rhr"
-    DashboardCard.RESPIRATORY -> "resp"
-    DashboardCard.BLOOD_OXYGEN -> "spo2"
-    DashboardCard.SKIN_TEMP -> "skin"
     DashboardCard.FITNESS_AGE -> "fitness_age"
     DashboardCard.VO2MAX -> "vo2max_est"
     DashboardCard.VITALITY -> "vitality"
     DashboardCard.STEPS, DashboardCard.STEPS_AVERAGE_30 -> "steps_est"
     DashboardCard.CALORIES -> "active_kcal"
-    DashboardCard.STRESS, DashboardCard.SLEEP, DashboardCard.HYDRATION, DashboardCard.WEIGHT,
+    DashboardCard.STRESS, DashboardCard.HYDRATION, DashboardCard.WEIGHT,
     DashboardCard.COACH -> null
 }
 
 /**
  * Today's small numbers. A box opens its own page and the title opens Vitals. "5/6 Normal" counts every reading
- * that carries a verdict: the [picked] boxes and the [watched] vitals, which get a box only when they are off.
+ * that carries a verdict: the [picked] boxes and the [vitals], whose numbers are on the Vitals page only.
  */
 @Composable
 internal fun HealthMonitorCard(
     picked: List<HealthTile>,
-    watched: List<HealthTile>,
-    showHrOnlyNote: Boolean,
+    vitals: List<Verdict>,
     onOpenAll: () -> Unit,
     onEdit: () -> Unit,
     onOpen: (DashboardCard) -> Unit,
 ) {
-    val judged = (picked + watched).distinctBy { it.card }.mapNotNull { it.verdict }
+    val judged = picked.mapNotNull { it.verdict } + vitals
     val normal = judged.count { it == Verdict.GOOD }
     NoopCard(padding = Metrics.space16) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
@@ -170,22 +142,15 @@ internal fun HealthMonitorCard(
                     )
                 }
             }
-            HealthTileRows(healthBoxes(picked, watched), onOpen)
-            if (showHrOnlyNote) {
-                Text(
-                    uiString(R.string.l10n_today_screen_this_night_was_staged_from_heart_rate_4d0f1f9b),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
-            }
+            HealthTileRows(picked, onOpen)
         }
     }
 }
 
-/** Boxes three to a row, or two with large text, so names are not cut. */
+/** Boxes three to a row, or two with large text, so names are not cut. Fewer boxes than that share the width. */
 @Composable
 internal fun HealthTileRows(tiles: List<HealthTile>, onOpen: (DashboardCard) -> Unit) {
-    val perRow = if (LocalDensity.current.fontScale > 1.1f) 2 else 3
+    val perRow = (if (LocalDensity.current.fontScale > 1.1f) 2 else 3).coerceAtMost(tiles.size.coerceAtLeast(1))
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
         tiles.chunked(perRow).forEach { row ->
             Row(

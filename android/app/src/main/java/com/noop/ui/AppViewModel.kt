@@ -729,15 +729,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val today: StateFlow<DailyMetric?> = _today.asStateFlow()
 
     /**
-     * #849: the Health monitor's slow reads (Stress / Fitness age / Vitality) scan the whole metric history, and
+     * #849: the Health monitor's slow read (Stress) scans the whole metric history, and
      * the tab host recreates Today on every tab switch. The `days` signature and the last values live here, so an
      * unchanged history is restored instead of read again. `null` = not loaded yet this process.
      */
     var todayCardsLoadedSig: Int? = null
     var todayStressCache: Double? = null
-    var todayFitnessAgeCache: Double? = null
-    var todayVitalityCache: Double? = null
-    var todayVo2maxCache: Double? = null
 
     /** The day and Sleep score Today last loaded; null until the first load of this launch. */
     var todayRestCache: Pair<String, Double?>? = null
@@ -901,6 +898,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val salvageProbeLifecycleCallbacks = object : Application.ActivityLifecycleCallbacks {
         override fun onActivityResumed(activity: android.app.Activity) {
             ble.salvageProbeIfBondLoopPaused()
+            ble.redialSavedStrap()
             // #386 self-heal: nudge the analyze loop so a night the killed overnight tick never scored is
             // caught up now. Gated + coalesced downstream, so a healthy resume costs one fingerprint read.
             analyzeKick.trySend(Unit)

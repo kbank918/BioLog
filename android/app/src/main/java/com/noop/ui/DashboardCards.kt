@@ -9,20 +9,18 @@ import org.json.JSONArray
  * One box of Today's Health monitor. This is the only list of small numbers on the page, so a reading can
  * never show twice. The [raw] is the stable persisted identifier: never rename one.
  */
-enum class DashboardCard(val raw: String, @StringRes val titleRes: Int, val unit: String = "") {
-    HRV("hrv", R.string.today_card_hrv, "ms"),
-    RESTING_HR("restingHr", R.string.today_card_resting_hr, "bpm"),
-    RESPIRATORY("respiratory", R.string.today_card_respiratory, "rpm"),
-    BLOOD_OXYGEN("bloodOxygen", R.string.l10n_health_screen_blood_o_9bf5ed9b),
-    SKIN_TEMP("skinTemp", R.string.today_card_skin_temp),
+enum class DashboardCard(
+    val raw: String, @StringRes val titleRes: Int, val unit: String = "",
+    /** Drawn by the Vitals page, so never offered on Today: no number is on both. */
+    val onVitals: Boolean = false,
+) {
     STRESS("stress", R.string.today_card_stress),
     STEPS("steps", R.string.today_card_steps),
     CALORIES("calories", R.string.today_card_calories, "kcal"),
-    VITALITY("vitality", R.string.today_card_vitality),
-    FITNESS_AGE("fitnessAge", R.string.today_card_fitness_age, "yrs"),
-    VO2MAX("vo2max", R.string.today_card_vo2max),
+    VITALITY("vitality", R.string.today_card_vitality, onVitals = true),
+    FITNESS_AGE("fitnessAge", R.string.today_card_fitness_age, "yrs", onVitals = true),
+    VO2MAX("vo2max", R.string.today_card_vo2max, onVitals = true),
     STEPS_AVERAGE_30("stepsAverage30", R.string.steps_average_30),
-    SLEEP("sleep", R.string.today_card_sleep),
     WEIGHT("weight", R.string.today_metric_weight),
     HYDRATION("hydration", R.string.today_card_hydration),
 
@@ -33,11 +31,9 @@ enum class DashboardCard(val raw: String, @StringRes val titleRes: Int, val unit
     companion object {
         fun fromRaw(raw: String?): DashboardCard? = entries.firstOrNull { it.raw == raw }
 
-        /** Only what no other page leads with. The nightly vitals and the weekly scores live on Vitals; a vital
-         *  that is off today still gets its box here (see [healthBoxes]). */
         val defaultSelection: List<DashboardCard> = listOf(STRESS, STEPS, CALORIES)
 
-        fun hiddenOptions(shown: List<DashboardCard>): List<DashboardCard> = entries.filter { it !in shown }
+        fun hiddenOptions(shown: List<DashboardCard>): List<DashboardCard> = entries.filter { !it.onVitals && it !in shown }
     }
 }
 
@@ -67,6 +63,6 @@ object DashboardCardPrefs {
     fun decodeEnabled(raw: String?): List<DashboardCard> {
         val ids = runCatching { JSONArray(raw.orEmpty()) }.getOrNull() ?: return DashboardCard.defaultSelection
         return (0 until ids.length()).mapNotNull { DashboardCard.fromRaw(ids.optString(it)) }.distinct()
-            .ifEmpty { DashboardCard.defaultSelection }
+            .filter { !it.onVitals }.ifEmpty { DashboardCard.defaultSelection }
     }
 }

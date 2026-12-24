@@ -3,9 +3,11 @@ package com.noop.alarm
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.noop.ble.WhoopConnectionService
 
 /**
- * Re-arms the guaranteed wake alarm after a device reboot (#207).
+ * Re-arms the guaranteed wake alarm after a device reboot (#207), and reconnects the strap after a reboot or an app
+ * update without waiting for the app to be opened.
  *
  * AlarmManager schedules are cleared by a restart, so without this a phone that reboots overnight
  * would silently drop the alarm — exactly the failure the safety guarantee exists to prevent. On
@@ -16,9 +18,11 @@ class SmartAlarmBootReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
         when (intent?.action) {
+            Intent.ACTION_MY_PACKAGE_REPLACED -> WhoopConnectionService.startAndRedial(context)
             Intent.ACTION_BOOT_COMPLETED,
             "android.intent.action.QUICKBOOT_POWERON",
             "com.htc.intent.action.QUICKBOOT_POWERON" -> {
+                WhoopConnectionService.startAndRedial(context)
                 runCatching {
                     SmartAlarmScheduler.rearmPersisted(context, SmartAlarmStore.from(context))
                 }

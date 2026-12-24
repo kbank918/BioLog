@@ -5,10 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,12 +39,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Straighten
-import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -55,7 +48,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -107,10 +99,9 @@ import com.noop.analytics.ClockFormatPreference
 
 // MARK: - Settings (ported from Strand/Screens/SettingsView.swift)
 //
-// Profile (the numbers that power HR zones / calories / recovery baselines), a
-// Backup & restore section wiring DataBackup export/import through the Storage
-// Access Framework, and an About section with version + attribution + a Support
-// link. Re-skinned to the locked NOOP component system: every surface is a
+// Profile (the numbers that power HR zones / calories / recovery baselines) and an
+// About section with version + attribution + a Support link. Backups have their own page.
+// Re-skinned to the locked NOOP component system: every surface is a
 // NoopCard, every status uses StatePill, the two-column form feel is preserved.
 //
 // macOS parity notes:
@@ -513,7 +504,6 @@ class ProfileStore(private val prefs: SharedPreferences) {
 fun SettingsScreen(
     vm: AppViewModel,
     onOpenTestCentre: () -> Unit = {},
-    onOpenBackupSync: () -> Unit = {},
     onOpenAutomations: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     onOpenStepsCalibration: () -> Unit = {},
@@ -534,18 +524,6 @@ fun SettingsScreen(
         val before = vm.currentProfile()
         onDispose { vm.rescoreIfProfileChanged(before) }
     }
-
-    var backupBusy by remember { mutableStateOf(false) }
-    /**
-     * #1807: a restore refused ONLY for size, held with the uri that produced it so confirming can
-     * retry the SAME file. Android keeps a usable uri across the dialog, so unlike Apple there is no
-     * need to send the user back through the picker.
-     */
-    var oversizeRestore by remember { mutableStateOf<Pair<android.net.Uri, String>?>(null) }
-    // #1014 family: a failed import/export ends on a multi-sentence message whose LAST clause is the
-    // part the reader can act on. A Toast truncated it, so what survived was the SQLite banner and
-    // nothing else. Held here and shown in a dialog instead.
-    var backupFailure by remember { mutableStateOf<String?>(null) }
 
     // Re-scan must request the runtime Bluetooth permission before scanning — without this the
     // button calls connect() directly and silently no-ops on Android 12+ when the permission was
@@ -649,92 +627,6 @@ fun SettingsScreen(
     // Card transparency reveals it under every card. Mirrors into local state; TodayScreen reads on entry.
     var skyBehindCards by remember { mutableStateOf(NoopPrefs.skyBehindCards(context)) }
 
-    // SAF launchers — CreateDocument for export, OpenDocument for import.
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/zip"),
-    ) { uri ->
-        if (uri == null) { backupBusy = false; return@rememberLauncherForActivityResult }
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { DataBackup.exportTo(context, uri) }
-            }
-            backupBusy = false
-            result.fold(
-                onSuccess = { outcome ->
-                    // #1807: the file is written and valid either way. When the database is past the
-                    // ceiling the RESTORE path enforces, say so NOW — the alternative is finding out
-                    // during a restore, which is the one moment the original is gone. The second
-                    // sentence is the refusal's own wording, reused so this adds no untranslated copy.
-                    val note = if (outcome.overRestoreCeiling) {
-                        "Backup exported. The backup archive is too large to restore safely — " +
-                            "restoring it will ask you to confirm."
-                    } else {
-                        "Backup exported. Copy this file to your new phone and use Import there to restore everything."
-                    }
-                    Toast.makeText(context, note, Toast.LENGTH_LONG).show()
-                },
-                onFailure = { e ->
-                    // The EXPORT-side integrity refusal lands here (#1014): a corrupt store is caught
-                    // before it is archived, and the message names the CSV route that still works. That
-                    // is a next step, so it needs the dialog for the same reason the import failures do.
-                    backupFailure = "Backup problem: ${e.message}"
-                },
-            )
-        }
-    }
-
-    // CSV export — the 4-CSV WHOOP-format zip NOOP's own importers re-import (Android + Mac).
-    val csvExportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/zip"),
-    ) { uri ->
-        if (uri == null) { backupBusy = false; return@rememberLauncherForActivityResult }
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                // #458: thread the registry's ACTIVE strap id — the exporter's old "my-whoop" default
-                // exported an empty zip on live-BLE installs (the engine banks under "<strapId>-biolog").
-                runCatching { WhoopCsvExporter.exportZip(context, uri, vm.repo, vm.activeStrapId) }
-            }
-            backupBusy = false
-            result.fold(
-                onSuccess = { msg ->
-                    Toast.makeText(
-                        context,
-                        "$msg Re-import it via Data sources → WHOOP import, on Android or Mac.",
-                        Toast.LENGTH_LONG,
-                    ).show()
-                },
-                onFailure = { e ->
-                    Toast.makeText(context, "CSV export problem: ${e.message}", Toast.LENGTH_LONG).show()
-                },
-            )
-        }
-    }
-
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) { backupBusy = false; return@rememberLauncherForActivityResult }
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                DataBackup.importFrom(context, uri)
-            }
-            backupBusy = false
-            when (result) {
-                is DataBackup.ImportResult.NeedsRestart -> Toast.makeText(
-                    context,
-                    "Backup imported. Fully close and reopen BioLog for it to take effect.",
-                    Toast.LENGTH_LONG,
-                ).show()
-                is DataBackup.ImportResult.Failed -> backupFailure = result.message
-                // #1807: refused ONLY for size, which is recoverable — offer to go ahead rather than
-                // ending on a Toast the user can do nothing about. The cap is a decompression guard
-                // against a hostile archive; a backup they just picked out of their own files is not
-                // that threat, and refusing outright strands real history.
-                is DataBackup.ImportResult.TooLarge -> oversizeRestore = uri to result.message
-            }
-        }
-    }
-
     ScreenScaffold(
         title = uiString(R.string.l10n_settings_screen_settings_c7f73bb5),
         // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the static time-of-day sky settles
@@ -750,58 +642,6 @@ fun SettingsScreen(
         // Read the revision counter so every profile write recomposes this subtree
         // (SharedPreferences is not observable; `mutate` bumps `rev` after each write).
         @Suppress("UNUSED_VARIABLE") val tick = rev
-
-        backupFailure?.let { failure ->
-            BackupFailureDialog(message = failure, onDismiss = { backupFailure = null })
-        }
-
-        oversizeRestore?.let { (pendingUri, pendingMessage) ->
-            AlertDialog(
-                onDismissRequest = { oversizeRestore = null },
-                containerColor = Palette.surfaceOverlay,
-                // The message is the sentence the refusal already carried — reused rather than replaced,
-                // so surfacing the override adds no untranslated copy. Buttons reuse existing keys.
-                text = {
-                    Text(pendingMessage, style = NoopType.subhead, color = Palette.textSecondary)
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        oversizeRestore = null
-                        backupBusy = true
-                        scope.launch {
-                            val again = withContext(Dispatchers.IO) {
-                                DataBackup.importFrom(context, pendingUri, allowOversize = true)
-                            }
-                            backupBusy = false
-                            when (again) {
-                                is DataBackup.ImportResult.NeedsRestart -> Toast.makeText(
-                                    context,
-                                    "Backup imported. Fully close and reopen BioLog for it to take effect.",
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                                // Same reason as the first attempt: these carry a next step, and a Toast
-                                // is where a next step goes to be truncated.
-                                is DataBackup.ImportResult.Failed -> backupFailure = again.message
-                                is DataBackup.ImportResult.TooLarge -> backupFailure = again.message
-                            }
-                        }
-                    }) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_restore_3cbe6d6b),
-                            color = Palette.accent,
-                        )
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { oversizeRestore = null }) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_cancel_77dfd213),
-                            color = Palette.textSecondary,
-                        )
-                    }
-                },
-            )
-        }
 
         // One row per group, close enough together to see them all at once.
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1716,91 +1556,6 @@ fun SettingsScreen(
 
         SettingsLinkCard(Icons.Filled.Bolt, uiString(R.string.nav_automations), onOpenAutomations)
         SettingsLinkCard(Icons.Filled.Notifications, uiString(R.string.nav_notifications), onOpenNotifications)
-
-        // --- Backup ---
-        SettingsCard(
-            icon = Icons.Filled.Storage,
-            title = uiString(R.string.l10n_settings_screen_backup_restore_a1616284),
-            blurb = "Move all your BioLog data to another phone. Export saves everything (history, sleeps, workouts, settings) to a single file you can copy across; import replaces this phone's data with a backup.",
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                // One per line: side by side they all read "Expor…", and Import replaces everything here.
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_export_0a116345),
-                        kind = NoopButtonKind.Primary,
-                        enabled = !backupBusy,
-                        fullWidth = true,
-                        onClick = {
-                            backupBusy = true
-                            exportLauncher.launch("biolog-backup-${java.time.LocalDate.now()}.biologbak")
-                        },
-                    )
-
-                    NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_export_csv_6bce63a3),
-                        kind = NoopButtonKind.Secondary,
-                        enabled = !backupBusy,
-                        fullWidth = true,
-                        onClick = {
-                            backupBusy = true
-                            csvExportLauncher.launch("biolog-export-${java.time.LocalDate.now()}.zip")
-                        },
-                    )
-
-                    NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_import_4834caf8),
-                        kind = NoopButtonKind.Secondary,
-                        enabled = !backupBusy,
-                        fullWidth = true,
-                        onClick = {
-                            backupBusy = true
-                            importLauncher.launch(arrayOf("*/*"))
-                        },
-                    )
-                }
-
-                if (backupBusy) {
-                    NoopBusyRow()
-                }
-
-                SettingsNoteRow(
-                    icon = Icons.Filled.Info,
-                    iconTint = Palette.textTertiary,
-                    text = uiString(R.string.l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae),
-                )
-
-                // #644: .noopbak is a plain ZIP, not an encrypted container — anyone who gets the file
-                // can open it in any archive tool. Surface that plainly, right next to the Export
-                // button, rather than let people assume the file itself is protected once it leaves
-                // the device (e.g. dropped into a cloud-synced folder).
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics(mergeDescendants = true) {},
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        Icons.Filled.Warning,
-                        contentDescription = null,
-                        tint = Palette.statusWarning,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        uiString(R.string.l10n_settings_screen_this_is_a_plain_unencrypted_archive_b0dfe63d),
-                        style = NoopType.caption,
-                        color = Palette.statusWarning,
-                    )
-                }
-                NoopButton(
-                    text = uiString(R.string.l10n_settings_screen_set_up_automatic_backups_00b4780c),
-                    leadingIcon = Icons.Filled.CloudSync,
-                    kind = NoopButtonKind.Secondary,
-                    fullWidth = true,
-                    onClick = onOpenBackupSync,
-                )
-            }
-        }
 
         // --- Advanced ---
         SettingsCard(

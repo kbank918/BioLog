@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bluetooth
-import androidx.compose.material.icons.filled.BluetoothSearching
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
@@ -250,9 +249,6 @@ private data class TodayLiveSnapshot(
      *  most once per connection, so it costs the snapshot nothing. */
     val historyReady: Boolean,
     val historySyncExperimental: Boolean,
-    /** Whether a scan is running, so the header chip can say so and refuse a second tap while it is
-     *  (#2169). Flips twice per scan rather than per tick, so it costs this snapshot nothing. */
-    val scanning: Boolean,
     /** #689/#815: the connect-time GET_DATA_RANGE backlog sample, when known. Set once per connection,
      *  so it adds no per-tick churn to this snapshot. */
     val pagesBehindAtConnect: Int?,
@@ -324,40 +320,6 @@ fun TodayScreen(
     // 72→73 bpm tick produces an EQUAL snapshot and the body is NOT recomposed; it only recomposes when
     // connection / sync / battery / streaming-presence actually change. The live bpm number is rendered
     // elsewhere (HeartRateTrendCard), which scopes its own collection. Appearance-preserving.
-    // #2169: the ONE gate every scan entry point goes through. `connect()` called directly silently
-    // does nothing on Android 12+ when the Bluetooth permission was denied or revoked (#1), so Today's
-    // two new affordances use the same wrapper Settings' Re-scan and Live's Connect already use.
-    var scanTapAt by remember { mutableStateOf(0L) }
-    // Armed from INSIDE the granted callback, not from the tap. `rememberRequestScan` runs this either
-    // straight away, when the permission is already held, or after the system dialog closes; timing the
-    // reply from the tap instead would start a clock while that dialog was still open and then answer a
-    // press that was proceeding perfectly well, with whatever stale note happened to be lying around.
-    // A permanently denied permission still lands here, the launcher's callback firing either way, so
-    // the case most worth explaining is the one this keeps.
-    val requestScan = rememberRequestScan {
-        scanTapAt = System.currentTimeMillis()
-        viewModel.connect()
-    }
-    // #2169: Today can start a connect but had nowhere to report one that never starts. Every early
-    // exit from a user-initiated connect writes an explanatory note and leaves `scanning` false, so
-    // "Bluetooth is off. Turn it on, then tap Connect." and the Nearby-devices permission line were
-    // being set and thrown away: Live and Onboarding render `statusNote`, Today does not. A tap that
-    // cannot proceed therefore changed nothing on screen at all, which reads as a dead control.
-    //
-    // Shown only after a tap from HERE, and only when the tap did not get as far as scanning, so this
-    // stays a reply to a press rather than Today quietly becoming a connection-status surface, which
-    // is a larger question (#2179).
-    var scanHint by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(scanTapAt) {
-        if (scanTapAt == 0L) return@LaunchedEffect
-        scanHint = null
-        // Long enough for the adapter checks and the scan start to settle, short enough to still read
-        // as the answer to the press. The dialog is already behind us by here.
-        delay(400)
-        if (!live.scanning && !live.connected) scanHint = live.statusNote
-        delay(4_500)
-        scanHint = null
-    }
     val liveSnap by remember {
         derivedStateOf {
             val s = live
@@ -370,7 +332,6 @@ fun TodayScreen(
                 syncChunksThisSession = s.syncChunksThisSession,
                 historyReady = s.historyReady,
                 historySyncExperimental = s.historySyncExperimental,
-                scanning = s.scanning,
                 pagesBehindAtConnect = s.pagesBehindAtConnect,
                 batteryPct = s.batteryPct,
             )
@@ -503,31 +464,12 @@ fun TodayScreen(
     var showHostedEditor by remember { mutableStateOf(false) }
     var enabledHostedCards by remember { mutableStateOf(HostedCardPrefs.enabled(context)) }
 
-    // The Health monitor's slow values (Stress / Fitness age / Vitality), surfaced on Today so the buried
-    // Explore features sit on the home screen (#582). The same merged resolvedSeries reads their detail
-    // screens use; null simply renders a dash on that card. Mirror the iOS Today lane's stressToday /
-    // fitnessAgeToday / vitalityToday loads (last resolved value over all history). Loaded off the main
-    // thread; re-read as the data grows.
-    // #849: seed from the ViewModel cache so a re-mount restores the pinned-card numbers instead of flashing
-    // dashes while the heavy history-wide read is (now) skipped for unchanged data.
+    // Stress reads the whole metric history, so its last value and the `days` signature live on the ViewModel
+    // and an unchanged history is not read again on a tab return (#849).
     var stressToday by remember { mutableStateOf(viewModel.todayStressCache) }
-    var fitnessAgeToday by remember { mutableStateOf(viewModel.todayFitnessAgeCache) }
-    var vo2maxToday by remember { mutableStateOf(viewModel.todayVo2maxCache) }
-    var vitalityToday by remember { mutableStateOf(viewModel.todayVitalityCache) }
-    val weeklyTick by viewModel.weeklyScoresTick.collectAsStateWithLifecycle()
-    LaunchedEffect(days, weeklyTick) {
-        // #849 re-mount guard: skip the whole-history scan when `days` is content-identical to the last load
-        // (data class hashCode is a stable structural signature). The marker + cached values live on the
-        // long-lived ViewModel, so a tab-return / post-import re-mount restores the numbers without re-reading.
-        val sig = 31 * days.hashCode() + weeklyTick
+    LaunchedEffect(days) {
+        val sig = days.hashCode()
         if (viewModel.todayCardsLoadedSig == sig) return@LaunchedEffect
-        // Read each pinned card from the SAME source its own detail screen reads, the proven path that
-        // already shows real numbers there (and the resolution iOS's exploreSeries uses). Stress is derived
-        // from the imported strap data (StressScreen reads "my-whoop"); Fitness age + Vitality are
-        // NOOP-COMPUTED weekly scores the IntelligenceEngine writes under "<activeStrapId>-biolog". Read them
-        // through the computed UNION (active strap's sibling + canonical "my-whoop-biolog"), the same helper
-        // HealthScreen uses — a hardcoded "my-whoop-biolog" misses a live-BLE strap's "whoop-<mac>-biolog" (#349).
-        // Take the latest value (series are day-ascending), null → the card shows a dash, never a fabricated number.
         // #753: build the SAME StressModel the detail screen (StressScreen) shows and take `model.score`,
         // rather than the stress series' last banked row. StressModel.build prefers today's stored stress row
         // but otherwise DERIVES today's score from the live `days` RHR/HRV baseline; the old `.lastOrNull()`
@@ -538,8 +480,7 @@ fun TodayScreen(
         // "Calibrating" placeholder, matching StressScreen's empty state.
         // OFF the main thread. This reads the stress series over ALL history and then builds a model
         // that is O(n) across it, and a LaunchedEffect body runs on the UI thread, so on an install with
-        // a long history it was holding frames on the home screen. The three reads below it are indexed
-        // single-row lookups and are left as they are.
+        // a long history it was holding frames on the home screen.
         stressToday = runCatching {
             withContext(Dispatchers.Default) {
                 val stored = viewModel.repo.metricSeries("my-whoop", "stress", "0000-01-01", "9999-12-31")
@@ -547,21 +488,7 @@ fun TodayScreen(
                 StressModel.build(days, stored)?.score
             }
         }.getOrNull()
-        fitnessAgeToday = runCatching {
-            viewModel.repo.latestMetricComputedUnion(viewModel.activeStrapId, "fitness_age")?.value
-        }.getOrNull()
-        vo2maxToday = runCatching {
-            viewModel.repo.latestMetricComputedUnion(viewModel.activeStrapId, "vo2max_est")?.value
-        }.getOrNull()
-        vitalityToday = runCatching {
-            viewModel.repo.latestMetricComputedUnion(viewModel.activeStrapId, "vitality")?.value
-        }.getOrNull()
-        // Cache the computed triple + signature so a later re-mount with unchanged data restores them and
-        // short-circuits the history-wide read above.
         viewModel.todayStressCache = stressToday
-        viewModel.todayFitnessAgeCache = fitnessAgeToday
-        viewModel.todayVo2maxCache = vo2maxToday
-        viewModel.todayVitalityCache = vitalityToday
         viewModel.todayCardsLoadedSig = sig
     }
 
@@ -970,15 +897,8 @@ fun TodayScreen(
             vitalsFor(displayMetric, days, monitorTempUnit, spo2CandidateByDay, monitorSpo2Estimate, hrvOverCountByDay, monitorSkinKind)
         }
     }
-    val monitorHrOnly = run {
-        val hrv = displayMetric?.avgHrv ?: lastVitalsDay?.avgHrv
-        val rhr = displayMetric?.restingHr ?: lastVitalsDay?.restingHr
-        val carried = displayMetric?.avgHrv == null && displayMetric?.restingHr == null &&
-            displayMetric?.respRateBpm == null && lastVitalsDay != null
-        showsHrOnlyNote(displayMetric, lastVitalsDay, carried, hrv, rhr)
-    }
-    fun monitorVital(card: DashboardCard) =
-        vitalTile(card, monitorVitals.firstOrNull { it.key == dashboardCardMetricKey(card) }, selectedDayKey)
+    // Vitals shows these numbers. Here they only feed the "5/6 Normal" count.
+    val vitalVerdicts = monitorVitals.filter { it.key != "spo2raw" && it.value != null }.mapNotNull { it.verdict }
     // The Health monitor's boxes, in the user's order. A past day keeps only what was measured that day.
     val healthTiles = enabledDashboardCards.filter {
         (selectedDayOffset == 0 || it in PAST_DAY_CARDS) &&
@@ -987,8 +907,6 @@ fun TodayScreen(
             (it != DashboardCard.COACH || BottomBarStyleStore.coachEnabled)
     }.map { card ->
         when (card) {
-            DashboardCard.HRV, DashboardCard.RESTING_HR, DashboardCard.RESPIRATORY,
-            DashboardCard.BLOOD_OXYGEN, DashboardCard.SKIN_TEMP -> monitorVital(card)
             DashboardCard.STEPS -> {
                 val counted = stepResolvedDisplayMetric?.steps ?: importedStepsForDay
                 HealthTile(
@@ -1000,12 +918,7 @@ fun TodayScreen(
             DashboardCard.CALORIES ->
                 HealthTile(card, caloriesByDay[selectedDayKey]?.let { "${grouped(it.roundToInt())} ${card.unit}" })
             DashboardCard.STRESS -> stressTile(stressToday, uiString(R.string.today_calibrating))
-            DashboardCard.FITNESS_AGE -> fitnessAgeTile(fitnessAgeToday, profileStore.age)
-            DashboardCard.VO2MAX -> HealthTile(card, vo2maxToday?.roundToInt()?.toString())
-            DashboardCard.VITALITY -> HealthTile(card, vitalityToday?.roundToInt()?.toString(), vitalityVerdict(vitalityToday))
-            DashboardCard.SLEEP -> HealthTile(
-                card, sleepValue(lastScoredRecoveryDay ?: displayMetric).takeIf { it != NO_DATA }, sleepVerdict(restScoreForDay),
-            )
+            DashboardCard.FITNESS_AGE, DashboardCard.VO2MAX, DashboardCard.VITALITY -> error("$card is on Vitals only")
             DashboardCard.HYDRATION -> HealthTile(
                 card, String.format(Locale.getDefault(), "%.1f / %.1f L", hydrationTotalMl / 1000.0, hydrationGoalMl / 1000.0),
             )
@@ -1206,26 +1119,10 @@ fun TodayScreen(
                 lastSyncAt = liveSnap.lastSyncAt,
                 historySyncExperimental = liveSnap.historySyncExperimental,
                 pagesBehindAtConnect = liveSnap.pagesBehindAtConnect,
-                scanning = liveSnap.scanning,
-                // One rule for both affordances: they exist while the strap is away. Connected, the
-                // chip goes back to reporting sync and nothing else, rather than offering a connect to
-                // something already connected.
-                onRescan = if (liveSnap.connected) null else requestScan,
                 onPickDay = { offset -> selectedDayOffset = offset },
                 onOpenMore = onOpenMore,
                 onOpenDevices = onOpenDevices,
             )
-            // The reply to a tap that went nowhere. Wording comes from the BLE layer, the same text
-            // Live and Onboarding show, so this adds no copy of its own.
-            scanHint?.let { hint ->
-                Text(
-                    hint,
-                    style = NoopType.footnote,
-                    color = Palette.textSecondary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                )
-            }
         }
         }
 
@@ -1523,14 +1420,12 @@ fun TodayScreen(
                         TodaySection.RECOVERY_VITALS -> Box(modifier = Modifier.fillMaxWidth().staggeredAppear(stagger)) {
                             HealthMonitorCard(
                                 picked = healthTiles,
-                                watched = WATCHED_VITALS.map(::monitorVital),
-                                showHrOnlyNote = monitorHrOnly,
+                                vitals = vitalVerdicts,
                                 onOpenAll = onOpenHealth,
                                 onEdit = { showDashboardEditor = true },
                                 onOpen = { card ->
                                     when (card) {
                                         DashboardCard.STRESS -> onOpenStress()
-                                        DashboardCard.SLEEP -> onOpenSleep()
                                         DashboardCard.HYDRATION -> onOpenHydration()
                                         DashboardCard.COACH -> showCoachLauncher = true
                                         else -> dashboardCardMetricKey(card)?.let(onOpenMetric)
@@ -2067,80 +1962,6 @@ private fun HeaderDisc(
 
 // MARK: - Scoring-guide affordances (ⓘ + first-run card)
 
-/**
- * The small ⓘ that opens the scoring guide. Used on the Charge ring and the Effort / Rest tiles.
- * [section] only tunes the accessibility label; the deep-link target is carried by [onClick]'s
- * call site. Icon-only, so it always carries a content description. [compact] shrinks the hit-target
- * for the tile headers (where a full 36dp button would crowd the fixed-height tile).
- */
-@Composable
-private fun ScoreInfoButton(
-    section: ScoreSection?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    compact: Boolean = false,
-) {
-    val label = section?.let { uiString(R.string.today_how_score_named, uiString(it.labelRes)) }
-        ?: uiString(R.string.today_how_score_generic)
-    val button = if (compact) 24.dp else Metrics.iconButton
-    val glyph = if (compact) 16.dp else Metrics.iconSmall
-    IconButton(onClick = onClick, modifier = modifier.size(button)) {
-        Icon(
-            Icons.Outlined.Info,
-            contentDescription = label,
-            tint = Palette.textTertiary,
-            modifier = Modifier.size(glyph),
-        )
-    }
-}
-
-/**
- * One-time "New here?" card pointing first-run users at the scoring guide. A NoopCard in the Today
- * flow, never a dialog, with a primary "See how it works" action and a ✕ dismiss; both set the
- * seen-flag at the call site so the card never returns. Copy verbatim from the approved source.
- */
-@Composable
-private fun ScoringGuideIntroCard(onOpen: () -> Unit, onDismiss: () -> Unit) {
-    NoopCard {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Outlined.Info,
-                    contentDescription = null,
-                    tint = Palette.accent,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(uiString(R.string.l10n_today_screen_new_here_b81f2e17), style = NoopType.headline, color = Palette.textPrimary)
-                Spacer(Modifier.weight(1f))
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .size(Metrics.iconButton)
-                        .semantics { contentDescription = uiString(R.string.l10n_today_screen_dismiss_70afe9ef) },
-                ) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = null,
-                        tint = Palette.textTertiary,
-                        modifier = Modifier.size(Metrics.iconSmall),
-                    )
-                }
-            }
-            Text(
-                uiString(R.string.l10n_today_screen_see_how_charge_effort_and_rest_80243197),
-                style = NoopType.subhead,
-                color = Palette.textSecondary,
-            )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onOpen) {
-                    Text(uiString(R.string.l10n_today_screen_see_how_it_works_f7b38f07), style = NoopType.captionNumber, color = Palette.accent)
-                }
-            }
-        }
-    }
-}
-
 // MARK: - Today header
 
 /** The uniform diameter of the round Today-header controls — profile avatar, quick-add (+) and the strap
@@ -2166,9 +1987,6 @@ private fun TodayHeader(
     historySyncExperimental: Boolean = false,
     // #689/#815: the connect-time backlog sample, when known.
     pagesBehindAtConnect: Int? = null,
-    // #2169: whether a scan is already running, and how to ask for one.
-    scanning: Boolean = false,
-    onRescan: (() -> Unit)? = null,
     onPickDay: (Int) -> Unit,
     onOpenMore: () -> Unit,
     onOpenDevices: () -> Unit,
@@ -2231,23 +2049,13 @@ private fun TodayHeader(
                 ) { onPickDay(dayOffset - 1) }
             }
         }
-        // The strap's state now, so only beside today's date. Away: a button that looks for it (#2169).
+        // The strap's state now, so only beside today's date. No connect button: the app redials by itself.
         if (dayOffset == 0) {
-            if (onRescan != null) {
-                HeaderDisc(
-                    // Bluetooth, not Refresh: a circular arrow here reads as "reload my data".
-                    icon = if (scanning) Icons.Filled.BluetoothSearching else Icons.Filled.Bluetooth,
-                    label = uiString(R.string.l10n_today_screen_scan_and_connect_40157030),
-                    onSky = onSky, enabled = !scanning, onClick = onRescan,
-                )
-            } else {
-                SyncStatusChip(
-                    backfilling = backfilling, chunks = syncChunksThisSession,
-                    lastSyncAt = lastSyncAt, historySyncExperimental = historySyncExperimental,
-                    pagesBehind = pagesBehindAtConnect,
-                    scanning = scanning, onRescan = null,
-                )
-            }
+            SyncStatusChip(
+                backfilling = backfilling, chunks = syncChunksThisSession,
+                lastSyncAt = lastSyncAt, historySyncExperimental = historySyncExperimental,
+                pagesBehind = pagesBehindAtConnect,
+            )
         }
         // Not drawn when the active device is neither the strap nor a ring with a charge of its own to
         // show (#2208).
@@ -2291,13 +2099,6 @@ private fun SyncStatusChip(
     lastSyncAt: Long?,
     historySyncExperimental: Boolean,
     pagesBehind: Int? = null,
-    // #2169: the chip is the one thing in the header that reports sync state and took no tap at all,
-    // so asking it for a sync is the gesture a reader tries first. Routed through the caller rather
-    // than calling connect() here, because the permission gate has to come first: on Android 12+ a
-    // direct connect() silently does nothing when the Bluetooth permission was denied or revoked (#1).
-    // Null leaves the chip exactly as it was, which is what the other callers of it want.
-    scanning: Boolean = false,
-    onRescan: (() -> Unit)? = null,
 ) {
     // The clock and the translated "now" word are resolved HERE, in the composable that already depends
     // on both, and handed down — so `SyncChipState.resolve` stays a genuinely pure decision that a plain
@@ -2311,10 +2112,6 @@ private fun SyncStatusChip(
         nowSec = System.currentTimeMillis() / 1000L,
         pagesBehind = pagesBehind,
     )
-    // Offered only when there is an action to run and no scan already running, the same rule the
-    // Settings and Live buttons follow. `Syncing` deliberately keeps its tap: a sync in flight is not
-    // a scan in flight, and asking to reconnect mid-backfill is a reasonable thing to want.
-    val tap = onRescan?.takeIf { !scanning }
     when (state) {
         is SyncChipState.Syncing -> {
             // Both counts are inflected, so "1 chunk" and "1 page" read correctly. Android <plurals>
@@ -2333,17 +2130,14 @@ private fun SyncStatusChip(
                     uiString(R.string.l10n_today_screen_sync_chip_syncing_desc_92daf60c, chunksText)
                 },
                 detail = pagesText,
-                onClick = tap,
             )
         }
         is SyncChipState.Synced -> ChipCapsule(
             Icons.Filled.Check, state.agoText, Palette.textSecondary,
-            uiString(R.string.l10n_today_screen_sync_chip_synced_desc_4d255944, state.agoText),
-            onClick = tap)
+            uiString(R.string.l10n_today_screen_sync_chip_synced_desc_4d255944, state.agoText))
         SyncChipState.ExperimentalLive -> ChipCapsule(
             Icons.Filled.Check, uiString(R.string.l10n_today_screen_sync_chip_live_98aadb37), Palette.textSecondary,
-            uiString(R.string.l10n_today_screen_sync_chip_experimental_desc_3de06a70),
-            onClick = tap)
+            uiString(R.string.l10n_today_screen_sync_chip_experimental_desc_3de06a70))
         SyncChipState.Hidden -> Unit
         // cold start — render nothing; the building-scores note covers it.
     }
@@ -2357,9 +2151,6 @@ private fun ChipCapsule(
     tint: Color,
     desc: String,
     detail: String? = null,
-    // #2169: a second way to the same action as the disc, on the one header element that already
-    // reports sync state and took no tap at all. Costs no width, and null leaves the pill inert.
-    onClick: (() -> Unit)? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -2370,20 +2161,6 @@ private fun ChipCapsule(
             .height(HeaderClusterControl)
             .clip(RoundedCornerShape(50))
             .background(Palette.surfaceInset)
-            // After the clip, so the ripple stays inside the capsule.
-            // onClickLabel rather than a contentDescription: the icon already describes the STATE
-            // ("synced 3 minutes ago"), and overriding that would trade the information for the action.
-            // A click label names the action alongside it instead of in place of it.
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(
-                        onClickLabel = uiString(R.string.l10n_today_screen_scan_and_connect_40157030),
-                        onClick = onClick,
-                    )
-                } else {
-                    Modifier
-                }
-            )
             .padding(horizontal = 10.dp),
     ) {
         Icon(icon, contentDescription = desc, tint = tint, modifier = Modifier.size(14.dp))
@@ -2634,7 +2411,8 @@ private fun ScoreHeroRow(
                     caption = if (restPendingSync) {
                         uiString(R.string.l10n_today_screen_pending_sync_cbe01f9e)
                     } else {
-                        sleepValue(day).takeIf { it != NO_DATA }
+                        // The hours are in the activities list just below, so not here too.
+                        restScore?.let(::sleepScoreWord)
                     },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -3015,28 +2793,6 @@ private fun RingNeedsTrackedNight() {
 }
 
 // MARK: - Health monitor
-
-/**
- * Whether the Recovery Vitals card should explain its blanks with the HR-only note (#1801).
- *
- * Reads the flag from the SAME row the shown vitals came from. [carriedFromVitals] already decides that
- * for the date caption, so reusing it keeps the note and the numbers describing ONE night;
- * `day?.sleepHrOnly ?: vitalsDay?.sleepHrOnly` would instead fall through whenever today's flag is merely
- * unknown — every row scored before v36 — and caption today's blanks with a different night's staging.
- *
- * Gated on something actually being blank so a night that kept its vitals stays quiet, and on `== true`
- * so the tri-state reads correctly: null means "not known", which earns no claim either way.
- */
-internal fun showsHrOnlyNote(
-    day: DailyMetric?,
-    vitalsDay: DailyMetric?,
-    carriedFromVitals: Boolean,
-    hrv: Double?,
-    rhr: Int?,
-): Boolean {
-    val source = if (carriedFromVitals) vitalsDay else day
-    return source?.sleepHrOnly == true && (hrv == null || rhr == null)
-}
 
 // MARK: - Cards hosted from the Trends and Sleep tabs
 
@@ -5459,12 +5215,6 @@ internal fun strainBandLabels(band: OptimalStrainRange, scale: EffortScale): Arr
 private fun recoveryBandWord(score: Double): String = uiString(
     listOf(R.string.today_band_rest, R.string.today_band_balanced, R.string.today_band_peak)[recoveryBand(score)],
 )
-
-private fun sleepValue(d: DailyMetric?): String {
-    val m = d?.totalSleepMin ?: return NO_DATA
-    val total = m.roundToInt()
-    return "${total / 60}h ${total % 60}m"
-}
 
 private const val NO_DATA = "biolog:no-data"
 

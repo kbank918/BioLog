@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -1154,17 +1153,11 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
                         // trend that opted into selection and then had nothing to say but the number.
                         // Both lists map from the one windowed `points`, so they cannot desynchronise.
                         selectionLabels = dayLabels,
-                        // #1662: one decimal, matching the Today/Avg/Peak footer below. The default
+                        // #1662: one decimal, matching the average above. The default
                         // formatter collapses a value within 0.05 of an integer, so a 2.0 stress day
-                        // scrubbed as "2" beside a footer reading "2.0".
+                        // scrubbed as "2" beside an average of "2.0".
                         formatValue = { String.format(Locale.US, "%.1f", it) },
                     )
-                    HorizontalDivider(color = Palette.hairline)
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        TrendFooterItem("Today", String.format(Locale.US, "%.1f", model.score))
-                        TrendFooterItem("Average", String.format(Locale.US, "%.1f", avg))
-                        TrendFooterItem("Days", points.size.toString())
-                    }
                 }
             }
             // The one segmented control — full width, right-aligned.
@@ -1194,14 +1187,6 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.TrendFooterItem(label: String, value: String) {
-    Column(modifier = Modifier.weight(1f)) {
-        Overline(label)
-        Text(value, style = NoopType.number(18f), color = Palette.textPrimary)
     }
 }
 
