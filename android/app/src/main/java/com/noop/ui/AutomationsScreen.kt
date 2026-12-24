@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +23,6 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Timer
@@ -71,10 +69,6 @@ fun AutomationsScreen(viewModel: AppViewModel) {
     // dispatch runs in the ViewModel on a fresh strap DOUBLE_TAP event; this card just edits the choice.
     val doubleTapAction by viewModel.doubleTapAction.collectAsStateWithLifecycle()
 
-    // (#766) The strap firmware wake-alarm state used to be read here; it moved to SmartAlarmScreen with
-    // the rest of the alarm UI.
-    // Illness watch is real + persisted (opt-OUT — the watch has always run on Android).
-    val illnessWatch by viewModel.illnessWatchEnabled.collectAsStateWithLifecycle()
     // Battery alerts are real + persisted (opt-OUT, default ON; #368, thanks @ujix).
     val batteryAlerts by viewModel.batteryAlertsEnabled.collectAsStateWithLifecycle()
     val predictiveBatteryAlerts by viewModel.predictiveBatteryAlertsEnabled.collectAsStateWithLifecycle()
@@ -115,7 +109,7 @@ fun AutomationsScreen(viewModel: AppViewModel) {
     // accessibility-walked on scroll.
     LazyScreenScaffold(
         title = uiString(R.string.l10n_automations_screen_automations_82542d6d),
-        subtitle = "Make the strap do things: tap to act, walk away to lock, train by feel.",
+        rowSpacing = 10.dp,
     ) {
         // #haptics (#1115): per-event in-session haptic toggles, default ON (opt-out) — turn off any cue you
         // find noisy; the feature keeps working, just without that wrist buzz.
@@ -301,23 +295,6 @@ fun AutomationsScreen(viewModel: AppViewModel) {
         // hook; a confident nap is offered as a review card you accept (it becomes a nap session) or
         // dismiss. NEVER auto-written.
         item { NapDetectionSection(viewModel) }
-
-        // Illness early-warning (real + persisted; opt-OUT — the watch has always run on Android).
-        item {
-        SettingsSection(
-            icon = Icons.Filled.MonitorHeart,
-            title = uiString(R.string.l10n_automations_screen_illness_early_warning_453ab477),
-            blurb = "Watches your resting HR, HRV, skin temperature and respiration against your own 28-day baseline. On-device and approximate: informational only, not a diagnosis.",
-            active = illnessWatch,
-        ) {
-            ToggleRow(
-                label = uiString(R.string.l10n_automations_screen_watch_for_early_illness_signs_4c22e127),
-                help = "Needs at least 14 days of history. When two or more signals drift together you get a banner on Today and a notification, at most once a day.",
-                checked = illnessWatch,
-                onChange = { viewModel.setIllnessWatchEnabled(it) },
-            )
-        }
-        }
 
         // Battery alerts (real + persisted; opt-OUT, default ON — #368, thanks @ujix).
         item {
@@ -507,26 +484,7 @@ private fun SettingsSection(
     active: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    NoopCard(padding = 20.dp, tint = Palette.accent) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Overline("Automation")
-                    if (active) Overline("ON", color = Palette.accent)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        icon,
-                        contentDescription = null,
-                        tint = if (active) Palette.accent else Palette.textSecondary,
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    TitleWithInfo(title, info = blurb, style = NoopType.title2)
-                }
-            }
-            content()
-        }
-    }
+    SettingsCard(icon, title, blurb, status = if (active) "On" else "Off", content = content)
 }
 
 /** A compact dropdown that mirrors the iOS double-tap Picker: a tappable label + chevron that opens a

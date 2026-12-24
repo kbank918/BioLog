@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -180,14 +179,10 @@ fun WeeklyDigestContent(digest: WeeklyDigest, compact: Boolean = false) {
             )
         }
 
-        // Focal points — the plain-English read, most salient first. The card skips the "too early to say"
-        // ones: "2/7 days" above already says it.
-        val focal = digest.focalLines.filterNot {
-            compact && (it is DigestFocalLine.CurrentWeekSparse || it is DigestFocalLine.PreviousWeekSparse)
-        }
-        if (focal.isNotEmpty()) {
+        // Focal points — the plain-English read, most salient first. The card's rows already show the same changes.
+        if (!compact && digest.focalLines.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                focal.forEach { FocalRow(it.localizedText()) }
+                digest.focalLines.forEach { FocalRow(it.localizedText()) }
             }
         }
 

@@ -79,4 +79,14 @@ class HealthConnectVo2MaxExportTest {
         assertEquals("biolog-vo2max-2026-08-22", r.metadata.clientRecordId)
         assertEquals(version, r.metadata.clientRecordVersion)
     }
+
+    /** Health Connect refuses a record from the future, and the whole batch with it. */
+    @Test
+    fun todaysRecordIsNeverStampedInTheFuture() {
+        val day = LocalDate.parse("2026-12-24")
+        val morning = java.time.Instant.parse("2026-12-24T08:10:00Z")
+        assertEquals(morning, HealthConnectWriter.dailyRecordTime(day, zone, now = morning).toInstant())
+        val evening = java.time.Instant.parse("2026-12-24T20:00:00Z")
+        assertEquals(LocalTime.NOON, HealthConnectWriter.dailyRecordTime(day, zone, now = evening).toLocalTime())
+    }
 }

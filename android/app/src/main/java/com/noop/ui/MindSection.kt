@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -99,8 +98,6 @@ fun MindSection(vm: AppViewModel) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader("Mind", overline = "Mood check-in")
-
         NoopCard {
             Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
                 if (!loaded) {
@@ -111,10 +108,10 @@ fun MindSection(vm: AppViewModel) {
                     )
                 } else if (todayMood == null || editing) {
                     // --- Open check-in: the 5-face scale -----------------------
-                    Text(
+                    TitleWithInfo(
                         uiString(R.string.l10n_mind_section_how_are_you_feeling_today_5667deff),
+                        info = uiString(R.string.l10n_mind_section_one_check_in_per_day_picking_b103f22e) + "\n\n" + MIND_FOOTNOTE,
                         style = NoopType.headline,
-                        color = Palette.textPrimary,
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -135,11 +132,6 @@ fun MindSection(vm: AppViewModel) {
                             )
                         }
                     }
-                    Text(
-                        uiString(R.string.l10n_mind_section_one_check_in_per_day_picking_b103f22e),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
-                    )
                 } else {
                     // --- Collapsed: today's face + Edit ------------------------
                     val face = MOOD_FACES.minByOrNull { abs(it.value - todayMood) } ?: MOOD_FACES[2]
@@ -186,8 +178,6 @@ fun MindSection(vm: AppViewModel) {
                 }
             }
         }
-
-        Text(MIND_FOOTNOTE, style = NoopType.footnote, color = Palette.textTertiary)
     }
 }
 

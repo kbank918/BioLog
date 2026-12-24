@@ -137,10 +137,8 @@ object HealthConnectWriter {
 
         val records = ArrayList<Record>()
         for (d in days) {
-            // Noon local on the metric's day: an unambiguous, stable instant for a daily summary
-            // (midnight would straddle the previous night across DST shifts).
             val date = runCatching { LocalDate.parse(d.day) }.getOrNull() ?: continue
-            val time = date.atTime(LocalTime.NOON).atZone(zone)
+            val time = dailyRecordTime(date, zone)
             val instant: Instant = time.toInstant()
             val offset = time.offset
 
@@ -203,6 +201,12 @@ object HealthConnectWriter {
     private fun recordStatus(context: Context, result: WritebackResult) {
         NoopPrefs.setHcWritebackStatus(context, result.statusCode, result.written, System.currentTimeMillis())
     }
+
+    /** Noon local on the metric's day: a stable instant for a daily summary (midnight would straddle the previous
+     *  night across DST shifts). Before noon it is the time now, because Health Connect refuses a future time and
+     *  drops the whole batch with it. */
+    internal fun dailyRecordTime(date: LocalDate, zone: ZoneId, now: Instant = Instant.now()): java.time.ZonedDateTime =
+        minOf(date.atTime(LocalTime.NOON).atZone(zone), now.atZone(zone))
 
     private fun meta(metric: String, day: String, version: Long) = Metadata(
         clientRecordId = "biolog-$metric-$day",
@@ -412,7 +416,7 @@ object HealthConnectWriter {
     ): List<Record> = rows.mapNotNull { row ->
         val date = runCatching { LocalDate.parse(row.day) }.getOrNull() ?: return@mapNotNull null
         if (row.value <= 0.0) return@mapNotNull null
-        val time = date.atTime(LocalTime.NOON).atZone(zone)
+        val time = dailyRecordTime(date, zone)
         Vo2MaxRecord(
             time = time.toInstant(),
             zoneOffset = time.offset,

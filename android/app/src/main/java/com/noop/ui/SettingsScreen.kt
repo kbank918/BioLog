@@ -1,27 +1,18 @@
 package com.noop.ui
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
-import android.content.ContextWrapper
-import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,62 +24,40 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Brightness6
-import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.IosShare
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,24 +66,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.drag
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -123,7 +80,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.BuildConfig
-import com.noop.analytics.Baselines
 import com.noop.analytics.DayCycleMode
 import com.noop.analytics.HrZoneSet
 import com.noop.analytics.HrZones
@@ -558,6 +514,8 @@ fun SettingsScreen(
     vm: AppViewModel,
     onOpenTestCentre: () -> Unit = {},
     onOpenBackupSync: () -> Unit = {},
+    onOpenAutomations: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
     onOpenStepsCalibration: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -577,26 +535,6 @@ fun SettingsScreen(
         onDispose { vm.rescoreIfProfileChanged(before) }
     }
 
-    // #820 made a BLE callback a writer of `biolog_experiments`: a strap FAMILY switch clears the
-    // 5/MG-only probes. Without this the toggles below would keep showing their old state until you
-    // navigated away and back, because an unkeyed remember{} reads once per composition. macOS gets
-    // this free — @AppStorage republishes on any UserDefaults write — and Compose needs it spelled
-    // out. Bumping `rev` is the whole mechanism; every experiment read below is keyed on it. Deliberately
-    // not stated as a count — it was already wrong before the #1635 toggle was added to the list.
-    DisposableEffect(Unit) {
-        val expPrefs = context.getSharedPreferences(PuffinExperiment.PREFS, Context.MODE_PRIVATE)
-        // Strong local for the effect's lifetime: Android holds these listeners WEAKLY, so one that is
-        // only referenced by the register call gets collected and silently stops firing.
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            // `key` is @Nullable on modern SDKs — it arrives null when the whole file is cleared — so
-            // the null check is required to compile, not just defensive. A clear() is not something
-            // this app does, but treating it as "everything changed" is the correct reading anyway.
-            if (key == null || key in PuffinExperiment.FIVE_MG_GATED_KEYS) rev++
-        }
-        expPrefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { expPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }
-
     var backupBusy by remember { mutableStateOf(false) }
     /**
      * #1807: a restore refused ONLY for size, held with the uri that produced it so confirming can
@@ -608,16 +546,6 @@ fun SettingsScreen(
     // part the reader can act on. A Toast truncated it, so what survived was the SQLite banner and
     // nothing else. Held here and shown in a dialog instead.
     var backupFailure by remember { mutableStateOf<String?>(null) }
-
-    // #646/#651: LogExport's zip build + file read now run on Dispatchers.IO instead of blocking the
-    // caller, so these buttons no longer freeze the UI — but nothing else stopped a second tap mid-export
-    // either. A big raw capture is exactly when someone taps twice, firing two zips / two chooser
-    // intents. Same disable-while-busy + spinner shape as backupBusy above, one flag per button.
-    // Each clears in a `finally`, not after the call: they only cleared correctly before because every
-    // LogExport entry point happens to wrap its body in runCatching. The guard should not depend on a
-    // callee's error handling - a throw would strand the button disabled behind a spinner that never
-    // stops, with no way back short of leaving the screen.
-    var strapLogBusy by remember { mutableStateOf(false) }
 
     // Re-scan must request the runtime Bluetooth permission before scanning — without this the
     // button calls connect() directly and silently no-ops on Android 12+ when the permission was
@@ -636,77 +564,18 @@ fun SettingsScreen(
     // from About — the plain-English tour of sleep sorting, scores, recording and provenance.
     var showHowNoopWorks by remember { mutableStateOf(false) }
 
-    // "WHOOP 4.0 vs 5.0/MG: what each can read and why" explainer (FI-2 / #490), reachable from the
-    // Strap section by BOTH model owners. Clears up which features each strap supports — e.g. why the
-    // strap-firmware broadcast-out is 5/MG-only while NOOP's own re-broadcast works on any strap.
-    var showModelComparison by remember { mutableStateOf(false) }
-
-    // "Recalibrate Charge baseline" confirm dialog (Charge advanced). Writes now-seconds to BOTH the
-    // biolog.hrvBaselineEpoch and biolog.recoveryBaselineEpoch prefs so foldHistory re-seeds every baseline
-    // that feeds Charge from tonight onward; the standing analyze loop picks it up on its next pass.
-    // Fixes a baseline poisoned by a bad first week (worn sick, or early nights that anchored too high).
-    var showRecalibrateConfirm by remember { mutableStateOf(false) }
-
-    // Steps-estimate calibration screen (WHOOP 4.0), reached from the Profile card's "Steps estimate"
-    // tap-through. Mirrors the macOS StepsCalibrationSheet: honest explainer + current fit + a recent
-    // estimated-vs-phone table + a manual coefficient override. Full-screen Dialog like the guide above.
-    var showStepsCalibration by remember { mutableStateOf(false) }
     var dayCycleMode by remember { mutableStateOf(NoopPrefs.dayCycleMode(context)) }
-
-    // Whether the "Advanced" disclosure (experimental probes, diagnostics, raw-sensor export, Trends
-    // report) is expanded. Default FALSE so a first-run user lands on the everyday sections instead of
-    // the full wall of cards (S3); nothing is removed, every section stays one tap away by expanding.
-    // Persisted to the same key the iOS @AppStorage uses ("biolog.settingsAdvancedOpen"); SharedPreferences
-    // isn't reactive, so the Switch-style toggle drives a local state that writes straight through.
-    var advancedOpen by remember {
-        mutableStateOf(SettingsDisclosurePrefs.read(NoopPrefs.of(context)))
-    }
 
     // EXPERIMENTAL WHOOP 5/MG protocol probes (off by default). Mirrors the macOS @AppStorage toggle;
     // SharedPreferences isn't reactive, so the Switch drives a local mutableState that the store reads.
     val puffinExperiment = remember { PuffinExperiment.from(context) }
-    var puffinExperiments by remember(rev) { mutableStateOf(puffinExperiment.isEnabled) }
-    var deepData by remember(rev) { mutableStateOf(puffinExperiment.isDeepDataEnabled) }
 
-    // #174: set when the deep-data switch is turned OFF, so the app can OFFER to clear the flags on the
-    // strap instead of silently leaving them set. The switch alone has never written anything in either
-    // direction — it gates sends — so turning it off used to change nothing on the hardware while reading
-    // like an undo. Asking is the right shape rather than writing automatically: the strap may not be
-    // connected, and a write to bonded hardware is not something a toggle should do unannounced.
-    var confirmingDeepDataDisable by remember { mutableStateOf(false) }
-    val r22DisableReport by vm.ble.r22DisableReport.collectAsState()
-    // How many flags the enable sequence actually writes. Read from the sequence rather than restated, so
-    // the card cannot drift from it again — it said "15" for the whole life of the 16-flag sequence.
-    val r22FlagCount = Whoop5Config.enableR22Sequence.size
-    var broadcastHr by remember(rev) { mutableStateOf(puffinExperiment.broadcastHr) }
-    var explicitBond by remember(rev) { mutableStateOf(puffinExperiment.explicitBond) }
-    var unbondedOffload by remember(rev) { mutableStateOf(puffinExperiment.unbondedOffload) }
-    var helloDespiteRefusal by remember(rev) { mutableStateOf(puffinExperiment.helloDespiteBondRefusal) }
-    // ECG raw-data gate (#891): the opt-in, the write result, and the attested-MG gate the buttons need.
-    var ecgRawData by remember(rev) { mutableStateOf(puffinExperiment.ecgRawData) }
-    val ecgGateReport by vm.ble.ecgRawDataGate.collectAsStateWithLifecycle()
-    val ecgVariant by vm.ble.whoop5VariantFlow.collectAsStateWithLifecycle()
-    val ecgVariantIsMG = ecgVariant.isMG
     // "Sleep staging (V2)" — V2 is the DEFAULT for every strap (WHOOP 4 and 5/MG); turn it OFF to fall back
     // to V1. Model-agnostic, so it lives outside the 5/MG-only card. 4.0 is unvalidated either way (#319/#347).
     var experimentalSleepV2 by remember { mutableStateOf(puffinExperiment.experimentalSleepV2) }
     // "Motion-aware wake refinement" (#364 follow-up) — OFF by default. Self-gates on observed gravity +
     // step density, so it is a no-op on a sparse (e.g. WHOOP 4.0) night regardless of this switch.
     var motionAwareWake by remember { mutableStateOf(puffinExperiment.motionAwareWake) }
-
-    // Whether to surface the WHOOP 5/MG-only probes (puffin / R22 / broadcast-HR / frame-capture). Gated
-    // so a confident 4.0 owner never sees 5/MG controls that can't touch their strap (#22). The model
-    // preference DEFAULTS to WHOOP4, so we deliberately do NOT hide on the raw default alone — the same
-    // "biolog.selectedWhoopModel" key is rewritten to the family that actually advertised when a strap
-    // connects (WhoopBleClient.persistSelectedModel, PR#195), so a real 5/MG owner who never opened the
-    // model picker still flips this true once their strap is discovered. We also show it whenever a 5/MG
-    // is live-detected this session. Hide only when the user is confidently on a 4.0 (pref says WHOOP4
-    // AND nothing 5/MG is connected). Mirrors the macOS SettingsView `showFiveMGControls` gate.
-    val selectedModelName = remember(rev) {
-        context.getSharedPreferences(NoopPrefs.NAME, Context.MODE_PRIVATE)
-            .getString("biolog.selectedWhoopModel", null)
-    }
-    val showFiveMGControls = selectedModelName == WhoopModel.WHOOP5_MG.name || live.whoop5Detected
 
     // "Keep connected in the background" — drives WhoopConnectionService (foreground service). Default
     // on. SharedPreferences isn't reactive, so the Switch mirrors into a local state.
@@ -723,8 +592,6 @@ fun SettingsScreen(
     // NoopPrefs.migrateContinuousHrvOvernightDefault() at launch, so they keep always-on. Local mirror,
     // read through NoopPrefs so it cannot disagree with what the BLE client acts on.
     var continuousHrvOvernight by remember { mutableStateOf(NoopPrefs.continuousHrvOvernight(context)) }
-
-    // #477 Power saving: battery-adaptive strap-sync cadence + optional HRV-capture pause. Local mirrors.
 
     // --- v5 Health & wellness toggle group. All SharedPreferences-backed (not reactive), so each Switch
     // drives a local mirror that writes straight through to the same keys the v5 engine readers use.
@@ -752,8 +619,6 @@ fun SettingsScreen(
     }
     val distanceUnitSystem = UnitPrefs.resolveDistance(unitSystem, distanceSystemRaw)
     var clockFormat by remember { mutableStateOf(ClockPrefs.preference(context)) }   // #1821
-    // #2346: gauge numeral weight, mirrored locally so the pill is live; AppearancePrefs is the store.
-    var gaugeNumerals by remember { mutableStateOf(AppearancePrefs.gaugeNumerals) }
     var temperatureRaw by remember {
         mutableStateOf(NoopPrefs.of(context).getString(NoopPrefs.KEY_TEMPERATURE_UNIT, "") ?: "")
     }
@@ -771,24 +636,9 @@ fun SettingsScreen(
 
     // Theme (System / Light / Dark) — drives NoopTheme; AppearancePrefs mirrors it in snapshot state.
     var themeMode by remember { mutableStateOf(AppearancePrefs.mode) }
-    // App language owns the process resource locale; changing it recreates this Activity below so every
-    // composable and non-composable resource lookup switches together.
-    var appLanguage by remember { mutableStateOf(AppLanguagePrefs.selected(context)) }
-    // Chart colours (Titanium / Classic) — re-colours gauges + charts; ChartStylePrefs mirrors it live.
-    var chartStyle by remember { mutableStateOf(ChartStylePrefs.style) }
-    // Chrome accent (Mint / WHOOP Blue / Custom) — chrome only; AccentPrefs mirrors it in snapshot state.
-    var accentColor by remember { mutableStateOf(AccentPrefs.color) }
-    var accentCustomHex by remember { mutableStateOf(AccentPrefs.customHex) }
-    // Trend charts (Line / Bar) — flips the Trends tab between the gradient line and value-ramp bars.
-    // Display-only; SharedPreferences isn't reactive, so mirror into local state and persist on select.
-    var trendChartStyle by remember { mutableStateOf(UnitPrefs.trendChartStyle(context)) }
-    var sleepChartStyle by remember { mutableStateOf(UnitPrefs.sleepChartStyle(context)) }
     // In-app quiet motion (#941), default OFF. The process-wide preference observer in NoopMotion makes
     // this take effect on every currently composed looping surface as soon as the switch is flipped.
     var quietMotion by remember { mutableStateOf(NoopPrefs.quietMotion(context)) }
-    // Ring vs vessel gauges on Today (#2311 follow-up), default ON (rings). Unlike quietMotion directly
-    // above, this one is NOT live: Today reads it on entry, like the other Today-screen display toggles.
-    var todayRingGauges by remember { mutableStateOf(NoopPrefs.todayRingGauges(context)) }
     // HRV window (#141) — whole-night vs deep-sleep (WHOOP-style). NOT display-only: it changes the computed
     // avgHrv, so a switch clears the analyze watermark to force a re-score + re-baseline on the next pass.
     var hrvWindow by remember { mutableStateOf(UnitPrefs.hrvWindow(context)) }
@@ -798,9 +648,6 @@ fun SettingsScreen(
     // "Sky behind cards" (opt-in, default OFF) — extend the day-cycle sky behind the whole Today scroll so
     // Card transparency reveals it under every card. Mirrors into local state; TodayScreen reads on entry.
     var skyBehindCards by remember { mutableStateOf(NoopPrefs.skyBehindCards(context)) }
-    // Card-surface opacity (0f = clear, 1f = solid), for the "Card transparency" slider. Live-previews via
-    // CardAppearance; saved on release.
-    var cardOpacity by remember { mutableStateOf(NoopPrefs.cardOpacityPercent(context) / 100f) }
 
     // SAF launchers — CreateDocument for export, OpenDocument for import.
     val exportLauncher = rememberLauncherForActivityResult(
@@ -888,45 +735,8 @@ fun SettingsScreen(
         }
     }
 
-    // Modern Photo Picker for the optional profile photo (no READ_EXTERNAL_STORAGE permission needed).
-    // Returns a single image Uri (or null if cancelled); we decode + downscale + persist off the main
-    // thread via ProfileAvatarStore, which updates the live avatar everywhere. Stored only on this phone.
-    val avatarPickerLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                ProfileAvatarStore.setAvatarFromUri(context, uri)
-            }
-            if (!ok) {
-                Toast.makeText(context, "Couldn't use that photo. Try another.", Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-
-    // Custom background image (#custom-background) — two sources per the design: the modern Photo Picker
-    // (no storage permission) and the system file browser ("Browse"). Both read the bytes ONCE, downscale
-    // + persist a private JPEG off the main thread via BackgroundImageStore, which flips the live backdrop
-    // on every tab. We copy immediately, so no persistable-Uri grant is needed for the file source.
-    val setBackgroundFromUri: (Uri) -> Unit = { uri ->
-        scope.launch {
-            val ok = withContext(Dispatchers.IO) { BackgroundImageStore.setImageFromUri(context, uri) }
-            if (!ok) {
-                Toast.makeText(context, "Couldn't use that image. Try another.", Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-    val backgroundPhotoLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia(),
-    ) { uri -> if (uri != null) setBackgroundFromUri(uri) }
-    val backgroundFileLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri -> if (uri != null) setBackgroundFromUri(uri) }
-
     ScreenScaffold(
         title = uiString(R.string.l10n_settings_screen_settings_c7f73bb5),
-        subtitle = "Your strap, and how BioLog works. All on this phone.",
         // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the static time-of-day sky settles
         // into the theme canvas behind the top of the list, exactly like the liquid Today. This is a long,
         // scroll-heavy list with NO hero gauge, so the liquid finish here is just the sky + liquidPress on
@@ -941,948 +751,60 @@ fun SettingsScreen(
         // (SharedPreferences is not observable; `mutate` bumps `rev` after each write).
         @Suppress("UNUSED_VARIABLE") val tick = rev
 
-        // --- Profile photo (optional, on-device) ---
-        // Split into its own section ahead of the body-numbers Profile card, mirroring the iOS
-        // SettingsView `profilePhotoCard` (person.crop.circle, the offline blurb). A large avatar + a
-        // Choose/Change button and, once set, a Remove. Local-only and honest: the picked image is
-        // downscaled and kept on this phone, never uploaded. Reads ProfileAvatarStore.hasAvatar
-        // (snapshot state) so the controls update the instant a photo is set or cleared.
-        // Day streak (#569): consecutive days with a Charge score, computed on-device from your own
-        // history. Uses NoopCard directly (not SettingsSection) to keep the wiring self-contained.
-        val streaks by vm.streaks.collectAsStateWithLifecycle()
-        NoopCard(tint = Palette.chargeColor) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(uiString(R.string.settings_streak_title), style = NoopType.subhead, color = Palette.textPrimary)
-                Text(
-                    pluralStringResource(R.plurals.settings_streak_run, streaks.current, streaks.current),
-                    style = NoopType.subhead, color = Palette.chargeColor,
-                )
-                Text(
-                    pluralStringResource(R.plurals.settings_streak_longest, streaks.longest, streaks.longest),
-                    style = NoopType.footnote, color = Palette.textSecondary,
-                )
-            }
+        backupFailure?.let { failure ->
+            BackupFailureDialog(message = failure, onDismiss = { backupFailure = null })
         }
 
-        SettingsCard(
-            icon = Icons.Outlined.AccountCircle,
-            title = uiString(R.string.l10n_settings_screen_profile_photo_33f385bb),
-            blurb = "Optional. Add a photo for the avatar in the top-left. Stored only on this phone. BioLog is offline, so it's never uploaded.",
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                ProfileAvatar(size = 64.dp, contentDescription = uiString(R.string.l10n_settings_screen_profile_photo_33f385bb))
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        NoopButton(
-                            text = if (ProfileAvatarStore.hasAvatar) "Change photo" else "Choose photo",
-                            kind = NoopButtonKind.Secondary,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                avatarPickerLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                                )
-                            },
-                        )
-                        if (ProfileAvatarStore.hasAvatar) {
-                            NoopButton(
-                                text = uiString(R.string.l10n_settings_screen_remove_photo_c8f5eda8),
-                                kind = NoopButtonKind.Tertiary,
-                                modifier = Modifier.weight(1f),
-                                onClick = { ProfileAvatarStore.clearAvatar(context) },
-                            )
+        oversizeRestore?.let { (pendingUri, pendingMessage) ->
+            AlertDialog(
+                onDismissRequest = { oversizeRestore = null },
+                containerColor = Palette.surfaceOverlay,
+                // The message is the sentence the refusal already carried — reused rather than replaced,
+                // so surfacing the override adds no untranslated copy. Buttons reuse existing keys.
+                text = {
+                    Text(pendingMessage, style = NoopType.subhead, color = Palette.textSecondary)
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        oversizeRestore = null
+                        backupBusy = true
+                        scope.launch {
+                            val again = withContext(Dispatchers.IO) {
+                                DataBackup.importFrom(context, pendingUri, allowOversize = true)
+                            }
+                            backupBusy = false
+                            when (again) {
+                                is DataBackup.ImportResult.NeedsRestart -> Toast.makeText(
+                                    context,
+                                    "Backup imported. Fully close and reopen BioLog for it to take effect.",
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                                // Same reason as the first attempt: these carry a next step, and a Toast
+                                // is where a next step goes to be truncated.
+                                is DataBackup.ImportResult.Failed -> backupFailure = again.message
+                                is DataBackup.ImportResult.TooLarge -> backupFailure = again.message
+                            }
                         }
-                    }
-                }
-            }
-        }
-
-        // --- Heart rate and steps --- (birthday, sex, height, weight and waist are in the Lab Book)
-        SettingsCard(
-            icon = Icons.Outlined.FavoriteBorder,
-            title = uiString(R.string.settings_hr_steps_title),
-            blurb = uiString(R.string.settings_hr_steps_blurb),
-        ) {
-            Column {
-                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_max_heart_rate_3d4ed858)) {
-                    Column(horizontalAlignment = Alignment.End) {
-                        StepperField(
-                            value = profile.hrMax.toString(),
-                            unit = "bpm",
-                            accessibility = "Max heart rate, ${profile.hrMax} bpm",
-                            onMinus = { mutate { profile.stepHrMax(-1) } },
-                            onPlus = { mutate { profile.stepHrMax(1) } },
-                        )
-                        Spacer(Modifier.height(6.dp))
+                    }) {
                         Text(
-                            text = when {
-                                profile.hrMaxOverride > 0 -> "Set by you"
-                                profile.hrMaxKnown != null -> "Auto, from your activities"
-                                else -> "Auto, from your age"
-                            },
-                            style = NoopType.footnote,
-                            color = if (profile.hrMaxOverride > 0) Palette.accent else Palette.textTertiary,
+                            uiString(R.string.l10n_settings_screen_restore_3cbe6d6b),
+                            color = Palette.accent,
                         )
                     }
-                }
-                SettingsRowDivider()
-                if (!profile.hasCustomHrZones) {
-                    HrZoneStrip(profile.hrZoneSet, profile.hrRestMonth)
-                    SettingsRowDivider()
-                }
-                // Custom HR zones (#531, @kavemang): five personalized inclusive BPM lower bounds that
-                // replace the automatic zones.
-                SettingsFormRow(
-                    label = uiString(R.string.l10n_settings_screen_custom_hr_zones_84736ca5),
-                    info = uiString(R.string.l10n_settings_screen_custom_hr_zones_hint_f7fa3bae),
-                ) {
-                    Switch(
-                        checked = profile.hasCustomHrZones,
-                        onCheckedChange = { mutate { profile.setCustomHrZonesEnabled(it) } },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                    )
-                }
-                if (profile.hasCustomHrZones) {
-                    profile.hrZoneThresholds?.forEachIndexed { index, value ->
-                        SettingsRowDivider()
-                        SettingsFormRow(label = uiString(R.string.l10n_settings_screen_zone_starts_a0a60d45, index + 1)) {
-                            StepperField(
-                                value = value.toString(),
-                                unit = "bpm",
-                                accessibility = "Zone ${index + 1} starts at $value bpm",
-                                onMinus = { mutate { profile.stepHrZoneThreshold(index, up = false) } },
-                                onPlus = { mutate { profile.stepHrZoneThreshold(index, up = true) } },
-                            )
-                        }
-                    }
-                }
-                SettingsRowDivider()
-                // Step calibration (#139/#132): daily steps = @57 counter ticks ÷ this divisor.
-                // 1.0 = raw pass-through until the true 5/MG tick rate is known. The divisor goes
-                // up to 30 because a 5/MG motion counter can overcount by ~24×; the stepper uses a
-                // variable increment (fine near 1.0, coarse up top) so high values stay reachable.
-                SettingsFormRow(
-                    label = uiString(R.string.l10n_settings_screen_step_calibration_351c09bf),
-                    info = uiString(R.string.l10n_settings_screen_counter_ticks_per_step_leave_at_3ce8c1d5),
-                ) {
-                    StepperField(
-                        value = "%.1f".format(profile.stepTicksPerStep),
-                        accessibility = "Step calibration, %.1f counter ticks per step"
-                            .format(profile.stepTicksPerStep),
-                        onMinus = { mutate { profile.stepTicksPerStep = ProfileStore.steppedStepScale(profile.stepTicksPerStep, up = false) } },
-                        onPlus = { mutate { profile.stepTicksPerStep = ProfileStore.steppedStepScale(profile.stepTicksPerStep, up = true) } },
-                    )
-                }
-                SettingsRowDivider()
-                // Tap-through to the WHOOP 4.0 steps-ESTIMATE calibration (a SEPARATE thing from the 5/MG
-                // @57 counter divisor above): a 4.0 sends no step count, so NOOP estimates steps from
-                // motion and calibrates that to the phone. Opens the explainer + fit + comparison + manual
-                // override screen. Mirrors the macOS Profile "Steps estimate" row.
-                val stepsSummary = when {
-                    profile.stepsManualCoefficient > 0 -> "Manual"
-                    profile.stepsCalibrationCoefficient > 0 ->
-                        "Auto · ${StepsCalibrationFormat.confidenceLabel(profile.stepsCalibrationConfidence)} confidence"
-                    else -> "Not calibrated"
-                }
-                val stepsRowInteraction = remember { MutableInteractionSource() }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .liquidPress(stepsRowInteraction)
-                        .clickable(
-                            interactionSource = stepsRowInteraction,
-                            indication = null,
-                        ) { onOpenStepsCalibration() }
-                        .semantics {
-                            contentDescription =
-                                uiString(R.string.l10n_settings_screen_steps_estimate_calibration_stepssummary_opens_the_d6fbf995, stepsSummary)
-                        }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    TitleWithInfo(
-                        uiString(R.string.l10n_settings_screen_steps_estimate_ce7a604d),
-                        info = uiString(R.string.l10n_settings_screen_for_a_whoop_4_0_which_df865854),
-                        style = NoopType.body,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        stepsSummary,
-                        style = NoopType.footnote,
-                        color = if (profile.stepsManualCoefficient > 0) Palette.accent else Palette.textTertiary,
-                    )
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = Palette.textTertiary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-        }
-
-        // --- Daily cycle ---
-        SettingsCard(
-            icon = Icons.Filled.Autorenew,
-            title = uiString(R.string.settings_day_cycle_title),
-            blurb = uiString(R.string.settings_day_cycle_description),
-        ) {
-            Column {
-                SettingsFormRow(
-                    label = uiString(R.string.settings_day_cycle_starts),
-                    info = if (dayCycleMode == DayCycleMode.SLEEP_ONSET) {
-                        uiString(R.string.settings_day_cycle_sleep_description)
-                    } else {
-                        uiString(R.string.settings_day_cycle_midnight_description)
-                    },
-                ) {
-                    SegmentedPillControl(
-                        items = listOf(DayCycleMode.SLEEP_ONSET, DayCycleMode.MIDNIGHT),
-                        selection = dayCycleMode,
-                        label = {
-                            if (it == DayCycleMode.SLEEP_ONSET) uiString(R.string.settings_day_cycle_sleep)
-                            else uiString(R.string.settings_day_cycle_midnight)
-                        },
-                        onSelect = {
-                            dayCycleMode = it
-                            vm.setDayCycleMode(it)
-                        },
-                    )
-                }
-            }
-        }
-
-        // --- Units ---
-        // Independent body and exercise-distance choices plus temperature/effort overrides. Display-only.
-        SettingsCard(
-            icon = Icons.Filled.Straighten,
-            title = uiString(R.string.l10n_settings_screen_units_12748281),
-            blurb = uiString(R.string.units_settings_blurb),
-        ) {
-            Column {
-                SettingsFormRow(label = uiString(R.string.units_body_measurements)) {
-                    SegmentedPillControl(
-                        items = listOf(UnitSystem.METRIC, UnitSystem.IMPERIAL),
-                        selection = unitSystem,
-                        label = { if (it == UnitSystem.METRIC) "Metric" else "Imperial" },
-                        onSelect = {
-                            unitSystem = it
-                            NoopPrefs.setUnitSystem(context, it)
-                        },
-                    )
-                }
-                SettingsRowDivider()
-                SettingsFormRow(label = uiString(R.string.units_exercise_distance_pace)) {
-                    SegmentedPillControl(
-                        items = listOf(UnitSystem.METRIC, UnitSystem.IMPERIAL),
-                        selection = distanceUnitSystem,
-                        label = {
-                            if (it == UnitSystem.METRIC) uiString(R.string.units_kilometres)
-                            else uiString(R.string.units_miles)
-                        },
-                        onSelect = {
-                            distanceSystemRaw = it.raw
-                            NoopPrefs.setDistanceUnitSystem(context, it)
-                        },
-                    )
-                }
-                SettingsRowDivider()
-                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_temperature_0a9062a9)) {
-                    // Three-way: the default follows body measurements; °C / °F pin it explicitly.
-                    SegmentedPillControl(
-                        items = listOf("", TemperatureUnit.CELSIUS.raw, TemperatureUnit.FAHRENHEIT.raw),
-                        selection = temperatureRaw,
-                        label = {
-                            when (it) {
-                                TemperatureUnit.CELSIUS.raw -> "°C"
-                                TemperatureUnit.FAHRENHEIT.raw -> "°F"
-                                else -> uiString(R.string.units_follow_body)
-                            }
-                        },
-                        onSelect = {
-                            temperatureRaw = it
-                            NoopPrefs.setTemperatureUnit(context, TemperatureUnit.fromRaw(it))
-                        },
-                    )
-                }
-                SettingsRowDivider()
-                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_skin_temperature_fc103030)) {
-                    // #1846: lead with a temperature ("33.5 °C") or with the move from your own baseline
-                    // ("-0.1 Δ°C"). Only a PREFERENCE — a night that measured just one of the two still
-                    // shows that one, so the choice can never blank a card.
-                    SegmentedPillControl(
-                        items = listOf(
-                            com.noop.analytics.SkinTempDisplay.Kind.ABSOLUTE,
-                            com.noop.analytics.SkinTempDisplay.Kind.DEVIATION,
-                        ),
-                        selection = skinTempKind,
-                        label = {
-                            if (it == com.noop.analytics.SkinTempDisplay.Kind.ABSOLUTE) {
-                                uiString(R.string.l10n_settings_screen_temperature_0a9062a9)
-                            } else {
-                                uiString(R.string.skin_temp_vs_baseline)
-                            }
-                        },
-                        onSelect = {
-                            skinTempKind = it
-                            NoopPrefs.setSkinTempDisplay(context, it)
-                        },
-                    )
-                }
-                SettingsRowDivider()
-                // Effort scale (#268) — NOOP's native 0–100 Effort or WHOOP's 0–21 Day Strain axis.
-                // Display-only; the stored value never changes, so a flip just re-labels every read-out.
-                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_effort_scale_81afa9ef)) {
-                    SegmentedPillControl(
-                        items = listOf(EffortScale.HUNDRED, EffortScale.WHOOP),
-                        selection = effortScale,
-                        label = { if (it == EffortScale.HUNDRED) "0-100" else "0-21" },
-                        onSelect = {
-                            effortScale = it
-                            UnitPrefs.setEffortScale(context, it)
-                        },
-                    )
-                }
-            }
-        }
-
-        // --- Appearance (Theme) ---
-        SettingsCard(
-            icon = Icons.Filled.Brightness6,
-            title = uiString(R.string.l10n_settings_screen_appearance_41def7a0),
-            blurb = uiString(R.string.settings_appearance_detail),
-        ) {
-            // App-owned UI language. Recreates the Activity on change so every composable + non-composable
-            // resource lookup switches together. Sits above the theme controls because it re-words them all.
-            val languages = AppLanguage.entries
-            val languageLabels = languages.map {
-                if (it == AppLanguage.SYSTEM) uiString(R.string.settings_language_system)
-                else it.autonym
-            }
-            SettingsFormRow(label = uiString(R.string.settings_language)) {
-                WheelPickerField(
-                    value = languageLabels[languages.indexOf(appLanguage)],
-                    accessibility = uiString(R.string.settings_language),
-                    options = languageLabels,
-                    selectedIndex = languages.indexOf(appLanguage),
-                    dialogTitle = uiString(R.string.settings_choose_language),
-                    onSelected = { index ->
-                        val selected = languages[index]
-                        if (selected != appLanguage) {
-                            appLanguage = selected
-                            AppLanguagePrefs.set(context, selected)
-                            context.hostingActivity()?.recreate()
-                        }
-                    },
-                )
-            }
-            SettingsRowDivider()
-            // #1821: Clock format. Sits with Language because it is an app-owned display CONVENTION, and
-            // like Language it offers "System default" - which here means the device's own 12/24h switch,
-            // not the region default that was silently deciding this for everyone. Twin of the Apple row.
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_clock_04f6b3ea)) {
-                SegmentedPillControl(
-                    items = listOf(
-                        ClockFormatPreference.SYSTEM,
-                        ClockFormatPreference.TWELVE_HOUR,
-                        ClockFormatPreference.TWENTY_FOUR_HOUR,
-                    ),
-                    selection = clockFormat,
-                    label = {
-                        when (it) {
-                            ClockFormatPreference.TWELVE_HOUR ->
-                                uiString(R.string.l10n_settings_screen_12_hour_41c18ba0)
-                            ClockFormatPreference.TWENTY_FOUR_HOUR ->
-                                uiString(R.string.l10n_settings_screen_24_hour_18e86819)
-                            else -> uiString(R.string.settings_language_system)
-                        }
-                    },
-                    onSelect = {
-                        clockFormat = it
-                        ClockPrefs.setPreference(context, it)
-                    },
-                )
-            }
-            SettingsRowDivider()
-            // #2346: how heavy the numeral over a gauge is drawn. A reporter found the Today gauges "too
-            // much in your face"; bold display numerals are the house style on BOTH platforms, so this is
-            // a preference rather than a defect and Bold stays the default. Only the WEIGHT is offered:
-            // the size is pinned to the iOS ratio and is not a per-platform knob. Twin of the Apple row.
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_gauge_numbers_db0d45e3)) {
-                SegmentedPillControl(
-                    items = listOf(GaugeNumeralStyle.BOLD, GaugeNumeralStyle.SOFT),
-                    selection = gaugeNumerals,
-                    label = {
-                        when (it) {
-                            GaugeNumeralStyle.BOLD -> uiString(R.string.l10n_settings_screen_bold_19e07430)
-                            GaugeNumeralStyle.SOFT -> uiString(R.string.l10n_settings_screen_softer_9edfeba1)
-                        }
-                    },
-                    onSelect = {
-                        gaugeNumerals = it
-                        AppearancePrefs.setGaugeNumerals(context, it)
-                    },
-                )
-            }
-            SettingsRowDivider()
-            // Theme presets — one-tap bundles coordinating accent + chart world + backdrop + card opacity.
-            // Derived (no stored value): tweaking any control below flips this to Custom.
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_preset)) {
-                ThemePresetDropdown(
-                    current = ThemePreset.matching(
-                        accentColor, chartStyle, showDayCycleBackground, (cardOpacity * 100).roundToInt(),
-                    ),
-                    onSelect = { p ->
-                        val accent = p.accent
-                        val chart = p.chart
-                        if (accent != null && chart != null) {
-                            accentColor = accent
-                            chartStyle = chart
-                            showDayCycleBackground = p.backdrop
-                            cardOpacity = p.cardOpacity / 100f
-                            AccentPrefs.setColor(context, accent)
-                            ChartStylePrefs.set(context, chart)
-                            NoopPrefs.setShowDayCycleBackground(context, p.backdrop)
-                            NoopPrefs.setCardOpacityPercent(context, p.cardOpacity)
-                        }
-                    },
-                )
-            }
-            SettingsRowDivider()
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_theme_a797e309)) {
-                SegmentedPillControl(
-                    items = listOf(AppearanceMode.SYSTEM, AppearanceMode.LIGHT, AppearanceMode.DARK),
-                    selection = themeMode,
-                    label = {
-                        when (it) {
-                            AppearanceMode.SYSTEM -> uiString(R.string.settings_language_system)
-                            AppearanceMode.LIGHT -> uiString(R.string.settings_theme_light)
-                            AppearanceMode.DARK -> uiString(R.string.settings_theme_dark)
-                        }
-                    },
-                    onSelect = { mode ->
-                        themeMode = mode
-                        AppearancePrefs.set(context, mode)
-                    },
-                )
-            }
-            SettingsRowDivider()   // #79 parity: the hairline every other section has between FormRows (Android rows
-                           // were already 16dp-spaced, unlike iOS where they touched — this matches both)
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_chart_colours_525f4a37)) {
-                // Titanium = brand gold/amber/blue ramps; Classic = throwback red→green readiness scale
-                // (cool→hot zones, green→red stress). Re-colours every gauge/chart, in both schemes.
-                SegmentedPillControl(
-                    items = listOf(ChartStyle.TITANIUM, ChartStyle.CLASSIC),
-                    selection = chartStyle,
-                    label = {
-                        if (it == ChartStyle.CLASSIC) uiString(R.string.settings_chart_classic)
-                        else uiString(R.string.settings_chart_default)
-                    },
-                    onSelect = { style ->
-                        chartStyle = style
-                        ChartStylePrefs.set(context, style)
-                    },
-                )
-            }
-            SettingsRowDivider()
-            // Chrome accent colour — links/buttons/selection tint only. The recovery/strain/sleep DATA
-            // colours follow "Chart colours", never this. Custom reveals RGB sliders.
-            // Label on its own line: beside three options it breaks into "Acce / nt".
-            Column(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(uiString(R.string.l10n_settings_screen_accent), style = NoopType.body, color = Palette.textPrimary)
-                SegmentedPillControl(
-                    items = listOf(AccentColor.MINT, AccentColor.WHOOP_BLUE, AccentColor.CUSTOM),
-                    selection = accentColor,
-                    label = { it.label },
-                    onSelect = { c ->
-                        accentColor = c
-                        AccentPrefs.setColor(context, c)
-                    },
-                )
-            }
-            if (accentColor == AccentColor.CUSTOM) {
-                SettingsRowDivider()
-                AccentCustomPicker(
-                    hex = accentCustomHex,
-                    onHexChange = { hex ->
-                        accentCustomHex = hex
-                        AccentPrefs.setCustomHex(context, hex)
-                    },
-                )
-            }
-            SettingsRowDivider()
-            // Trend chart style (line vs bar). Display-only: flips the Trends tab's charts between the
-            // gradient line and value-ramp bars. The plotted data is identical either way.
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_trend_charts_19085c81)) {
-                SegmentedPillControl(
-                    items = listOf(TrendChartStyle.LINE, TrendChartStyle.BAR),
-                    selection = trendChartStyle,
-                    label = {
-                        if (it == TrendChartStyle.BAR) uiString(R.string.settings_trend_bars)
-                        else uiString(R.string.settings_trend_line)
-                    },
-                    onSelect = { style ->
-                        trendChartStyle = style
-                        UnitPrefs.setTrendChartStyle(context, style)
-                    },
-                )
-            }
-            SettingsRowDivider()
-            // Sleep chart style (#sleep-chart-style). Display-only: "Classic" keeps the per-stage-rows
-            // timeline; "Filled" swaps the Sleep tab's stage chart for a single stepped hypnogram with the
-            // stages stacked by depth and each column filled to the baseline. Same data either way; this only
-            // changes the drawing, and it falls back to Classic on a night with no timestamped segments.
-            // A full-width (adaptsToAvailableWidth) control can't share a SettingsFormRow's single line with
-            // a beside-label: it fills the width and starves the weighted label to a tall wrapped sliver,
-            // ballooning the row (the #1129 gap). Stack it — label on its own line, equal-width segments
-            // below — which is how a full-width segmented control is meant to be laid out.
-            Column(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text("Sleep chart", style = NoopType.body, color = Palette.textPrimary)
-                SegmentedPillControl(
-                    items = listOf(SleepChartStyle.CLASSIC, SleepChartStyle.FILLED,
-                                   SleepChartStyle.GARMIN_FILLED, SleepChartStyle.RIBBON),
-                    selection = sleepChartStyle,
-                    label = {
-                        when (it) {
-                            SleepChartStyle.FILLED -> "Fill"
-                            // "Garmin" not "Garmin Fill": four equal-width segments ellipsis-truncate a long
-                            // label on a normal-width phone (iOS keeps "Garmin Fill" — it's a menu, not a pill).
-                            SleepChartStyle.GARMIN_FILLED -> "Garmin"
-                            SleepChartStyle.RIBBON -> "Ribbon"
-                            else -> "Classic"
-                        }
-                    },
-                    onSelect = { style ->
-                        sleepChartStyle = style
-                        UnitPrefs.setSleepChartStyle(context, style)
-                    },
-                    // Three segments share the row width equally so the labels can't widen the card past
-                    // the screen (the component's own guidance for longer option sets).
-                    adaptsToAvailableWidth = true,
-                )
-            }
-            // In-app "Reduce motion in NOOP" (#941) — parity with the Apple quiet-motion toggle. Poses every
-            // looping surface still via the third rememberPoseStill() signal. (SettingsRowDivider, not the
-            // file-private RowDivider used elsewhere, which isn't visible here.)
-            SettingsRowDivider()
-            SettingsToggleRow(
-                title = uiString(R.string.l10n_settings_screen_reduce_motion_in_noop_59a6180d),
-                detail = uiString(R.string.l10n_settings_screen_holds_the_liquid_gauges_the_sky_41872b57),
-                checked = quietMotion,
-                onCheckedChange = {
-                    quietMotion = it
-                    NoopPrefs.setQuietMotion(context, it)
                 },
-            )
-
-            // Which gauge Today draws (#2311 follow-up). Sits with the display toggles rather than in an
-            // experimental section: neither option is a prototype, one replaced the other. Like the
-            // day-cycle background below, the pref is read when Today is entered.
-            SettingsRowDivider()
-            SettingsToggleRow(
-                title = uiString(R.string.l10n_settings_screen_ring_gauges_on_today_7a532de2),
-                detail = uiString(R.string.l10n_settings_screen_off_returns_the_liquid_vessels_6bb9236e),
-                checked = todayRingGauges,
-                onCheckedChange = {
-                    todayRingGauges = it
-                    NoopPrefs.setTodayRingGauges(context, it)
-                },
-            )
-
-            // Day-cycle background (#698): the time-of-day scene behind Today. On by default. Off swaps it
-            // for a plain dark canvas for people who find the moving scene distracting. Takes effect next
-            // time Today is opened (the pref is read once on entry, like the other Today-screen toggles).
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    TitleWithInfo(
-                        uiString(R.string.l10n_settings_screen_day_cycle_background_8c254f01),
-                        info = uiString(R.string.l10n_settings_screen_shows_a_soft_sunrise_day_dusk_2d20b417),
-                    )
-                }
-                Switch(
-                    checked = showDayCycleBackground,
-                    onCheckedChange = {
-                        showDayCycleBackground = it
-                        NoopPrefs.setShowDayCycleBackground(context, it)
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Palette.surfaceBase,
-                        checkedTrackColor = Palette.accent,
-                        uncheckedThumbColor = Palette.textSecondary,
-                        uncheckedTrackColor = Palette.surfaceInset,
-                        uncheckedBorderColor = Palette.hairline,
-                    ),
-                )
-            }
-
-            // Sky behind cards (opt-in): extend the day-cycle sky behind the WHOLE Today scroll so the Card
-            // transparency slider reveals it under every card, not just the hero. Off = the sky stays a top
-            // band and lower cards fade toward the flat canvas. Needs the day-cycle background to be on.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    TitleWithInfo(
-                        uiString(R.string.l10n_settings_screen_sky_behind_cards_efbe5cb8),
-                        info = uiString(R.string.l10n_settings_screen_extends_the_sky_behind_the_whole_39bb82cc),
-                        color = if (showDayCycleBackground) Palette.textPrimary else Palette.textTertiary,
-                    )
-                }
-                Switch(
-                    enabled = showDayCycleBackground,
-                    checked = skyBehindCards && showDayCycleBackground,
-                    onCheckedChange = {
-                        skyBehindCards = it
-                        NoopPrefs.setSkyBehindCards(context, it)
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Palette.surfaceBase,
-                        checkedTrackColor = Palette.accent,
-                        uncheckedThumbColor = Palette.textSecondary,
-                        uncheckedTrackColor = Palette.surfaceInset,
-                        uncheckedBorderColor = Palette.hairline,
-                    ),
-                )
-            }
-
-            // Transparent cards (#custom-background): a quick on/off over the SAME cardOpacityPercent —
-            // no separate pref, so it stays in lock-step with the slider below. Off = solid (100%); on =
-            // a sensible see-through default the slider then fine-tunes. Lets the custom background (or the
-            // sky) show through the cards. `checked` is derived from the opacity, so dragging the slider
-            // to solid flips this off automatically.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    TitleWithInfo(
-                        "Transparent cards",
-                        info = "Let the background show through every card. Tune how much just below.",
-                    )
-                }
-                Switch(
-                    checked = cardOpacity < 1f,
-                    onCheckedChange = { on ->
-                        cardOpacity = if (on) { if (cardOpacity >= 1f) 0.7f else cardOpacity } else 1f
-                        CardAppearance.opacity = cardOpacity
-                        NoopPrefs.setCardOpacityPercent(context, (cardOpacity * 100).toInt())
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Palette.surfaceBase,
-                        checkedTrackColor = Palette.accent,
-                        uncheckedThumbColor = Palette.textSecondary,
-                        uncheckedTrackColor = Palette.surfaceInset,
-                        uncheckedBorderColor = Palette.hairline,
-                    ),
-                )
-            }
-
-            // Card transparency: scale every frosted card's glass toward the background. Live-preview (the
-            // cards on THIS screen update as you drag) via CardAppearance; saved on release. Default solid.
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    TitleWithInfo(
-                        uiString(R.string.l10n_settings_screen_card_transparency_c5c7b4f3),
-                        info = uiString(R.string.l10n_settings_screen_how_see_through_the_cards_heart_436105b9),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        uiString(R.string.l10n_settings_screen_1f_cardopacity_100_toint_51f10397, ((1f - cardOpacity) * 100).toInt()),
-                        style = NoopType.number(15f),
-                        color = Palette.accent,
-                    )
-                }
-                Slider(
-                    // The slider shows TRANSPARENCY (0 = solid, 1 = fully clear); we store the OPACITY.
-                    value = 1f - cardOpacity,
-                    onValueChange = { t ->
-                        cardOpacity = 1f - t
-                        CardAppearance.opacity = cardOpacity   // live preview on every card on-screen
-                    },
-                    onValueChangeFinished = {
-                        NoopPrefs.setCardOpacityPercent(context, (cardOpacity * 100).toInt())
-                    },
-                    valueRange = 0f..1f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = Palette.accent,
-                        activeTrackColor = Palette.accent,
-                        inactiveTrackColor = Palette.surfaceInset,
-                    ),
-                )
-            }
-        }
-
-        // The bar's own card. These four options are all about one piece of app-shell chrome, and living
-        // among the theme controls in Appearance meant two of them sat between unrelated rows while the
-        // other two had nowhere to go. Grouped, the size and transparency read as what they are: choices
-        // about the same bar the toggles above them move and hide.
-        SettingsCard(
-            icon = Icons.Filled.ViewAgenda,
-            title = uiString(R.string.l10n_settings_screen_bottom_bar_f84098a9),
-            blurb = uiString(R.string.l10n_settings_screen_how_the_navigation_bar_looks_f186b099),
-        ) {
-            // The Coach tab's master switch. It sits in this section because the tab is where a wearer
-            // meets the feature, but it is NOT tab chrome: switching it off disables the AI itself, takes
-            // the Today launcher card with it, and cancels the daily brief (which otherwise keeps calling
-            // a provider from the background and posting notifications, with no UI attached to reveal that
-            // it is still running). The saved provider key is kept, so this is a flip and not a re-setup.
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_ai_coach_130c3eab)) {
-                Switch(
-                    checked = BottomBarStyleStore.coachEnabled,
-                    onCheckedChange = { BottomBarStyleStore.setCoachEnabled(context, it) },
-                )
-            }
-            SettingsRowDivider()
-            // #1836: which bottom-bar layout to draw. Default OFF — the shipped reserved slot. The
-            // overlay lets a screen's own backdrop show through the bar's glass, which is what it was
-            // built for, but it is app-shell layout no test can judge, so it ships switchable.
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_bottom_bar_overlay_f257c96f)) {
-                Switch(
-                    checked = BottomBarStyleStore.overlay,
-                    onCheckedChange = { BottomBarStyleStore.set(context, it) },
-                )
-            }
-            SettingsRowDivider()
-            // #1839: hide the bar while scrolling down, bring it back on scrolling up. Only does anything
-            // with the overlay on, because in the slot layout the space is reserved and hiding the bar
-            // would leave an empty band — so the row is disabled rather than silently inert.
-            // Reduce Motion pins the bar visible (a bar that vanishes without animation reads as a
-            // glitch), so with it on the toggle would flip and change nothing. A switch that silently
-            // does nothing is worse than one that is plainly unavailable, so it greys out for the same
-            // reason it does without the overlay.
-            val autoHideAvailable = BottomBarStyleStore.overlay && !rememberReduceMotion()
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_hide_bar_when_scrolling_b077d9f3)) {
-                Switch(
-                    checked = BottomBarStyleStore.autoHide,
-                    enabled = autoHideAvailable,
-                    onCheckedChange = { BottomBarStyleStore.setAutoHide(context, it) },
-                )
-            }
-            // Reaching either control below means scrolling DOWN, which auto-hide reads as "hide the
-            // bar" - so a change made here landed on a bar the user could not see, and neither a slider
-            // drag nor a menu pick is a scroll, so nothing brought it back.
-            //
-            // Keyed on what the bar LOOKS like rather than on either control, so one rule covers both: a
-            // drag restarts this every frame and stays pinned throughout, a menu pick fires it once, and
-            // either way the bar is held a moment longer so the result is visible after the finger lifts.
-            LaunchedEffect(BottomBarStyleStore.scale, BottomBarStyleStore.opacityStep) {
-                BottomBarStyleStore.pinPreview(true)
-                delay(1_500)
-                BottomBarStyleStore.pinPreview(false)
-            }
-            SettingsRowDivider()
-            // Size. A dropdown of fixed multipliers rather than a slider: these are the sizes worth
-            // having, and a continuous control here mostly produces sizes a user cannot tell apart.
-            var sizeMenuOpen by remember { mutableStateOf(false) }
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_bar_size_2304bfbb)) {
-                Box {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .clickable { sizeMenuOpen = true }
-                            .background(Palette.surfaceInset)
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(scaleLabel(BottomBarStyleStore.scale), style = NoopType.subhead,
-                             color = Palette.textPrimary)
-                        Icon(Icons.Filled.ArrowDropDown, contentDescription = null,
-                             tint = Palette.textSecondary)
-                    }
-                    DropdownMenu(expanded = sizeMenuOpen, onDismissRequest = { sizeMenuOpen = false }) {
-                        BOTTOM_BAR_SCALES.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(scaleLabel(option), color = Palette.textPrimary) },
-                                onClick = {
-                                    sizeMenuOpen = false
-                                    BottomBarStyleStore.setScale(context, option)
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-            SettingsRowDivider()
-            // Transparency, in the eight steps the store defines. The slider writes on every change so the
-            // bar updates live underneath the sheet - the whole point is seeing it against your own screen.
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TitleWithInfo(
-                    uiString(R.string.l10n_settings_screen_bar_transparency_3f648fbb),
-                    info = uiString(R.string.l10n_settings_screen_how_see_through_the_bar_is_ddb0c208),
-                )
-                Slider(
-                    value = BottomBarStyleStore.opacityStep.toFloat(),
-                    // Live while dragging, persisted once on release: a drag emits a value per frame, and
-                    // writing each one records a decision the user makes once. Rounded, not truncated -
-                    // the snapped value can arrive as 5.9999998, which truncation would read as step 5.
-                    onValueChange = { BottomBarStyleStore.previewOpacityStep(it.roundToInt()) },
-                    onValueChangeFinished = {
-                        BottomBarStyleStore.setOpacityStep(context, BottomBarStyleStore.opacityStep)
-                    },
-                    valueRange = MIN_OPACITY_STEP.toFloat()..MAX_OPACITY_STEP.toFloat(),
-                    // Compose counts the stops BETWEEN the ends, so N notches is N-2. Derived, not
-                    // written out, so changing the notch count cannot leave this line disagreeing with it.
-                    steps = MAX_OPACITY_STEP - MIN_OPACITY_STEP - 1,
-                    colors = SliderDefaults.colors(
-                        thumbColor = Palette.accent,
-                        activeTrackColor = Palette.accent,
-                    ),
-                )
-            }
-        }
-        // --- Background image (#custom-background) ---
-        // An optional custom photo drawn full-bleed behind EVERY tab (including More), in place of the
-        // day-cycle sky (precedence: image > sky > flat canvas). Pick from Photos or Browse the files; the
-        // image is downscaled + kept on this phone only (NOOP is offline, so it's never uploaded), and left
-        // out of the .noopbak backup like the avatar. Reads BackgroundImageStore snapshot state, so the
-        // controls + the live backdrop update the instant an image is set, removed, or re-scaled.
-        SettingsCard(
-            icon = Icons.Outlined.Image,
-            title = "Background image",
-            blurb = "Optional. Use your own photo behind every tab, in place of the day-cycle sky. " +
-                "Stored only on this phone. Pair it with Transparent cards above to let it show through.",
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                NoopButton(
-                    text = if (BackgroundImageStore.hasImage) "Replace from Photos" else "Choose from Photos",
-                    kind = NoopButtonKind.Secondary,
-                    fullWidth = true,
-                    onClick = {
-                        backgroundPhotoLauncher.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                dismissButton = {
+                    TextButton(onClick = { oversizeRestore = null }) {
+                        Text(
+                            uiString(R.string.l10n_settings_screen_cancel_77dfd213),
+                            color = Palette.textSecondary,
                         )
-                    },
-                )
-                NoopButton(
-                    text = "Browse files",
-                    kind = NoopButtonKind.Secondary,
-                    fullWidth = true,
-                    onClick = { backgroundFileLauncher.launch(arrayOf("image/*")) },
-                )
-            }
-
-            if (BackgroundImageStore.hasImage) {
-                // Recent presets: tap a thumbnail to re-apply that image + the scaling it was last shown
-                // with. The first (accent-ringed) one is the active background.
-                val recents = BackgroundImageStore.recents
-                if (recents.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Recent", style = NoopType.footnote, color = Palette.textSecondary)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            recents.forEachIndexed { i, r ->
-                                BackgroundRecentThumb(
-                                    thumb = BackgroundImageStore.thumbnails.getOrNull(i),
-                                    mode = r.fillMode,
-                                    active = i == 0,
-                                    // Off-main: applyRecent re-decodes the full-size active image.
-                                    onClick = {
-                                        scope.launch { withContext(Dispatchers.IO) { BackgroundImageStore.applyRecent(context, i) } }
-                                    },
-                                )
-                            }
-                        }
                     }
-                }
-                // Master gate + scaling only make sense once an image exists.
-                SettingsToggleRow(
-                    title = "Show custom background",
-                    detail = "Draw your photo behind every tab, replacing the day-cycle sky.",
-                    checked = BackgroundImageStore.enabled,
-                    onCheckedChange = { BackgroundImageStore.setEnabled(context, it) },
-                )
-                // Scaling label ABOVE a full-width segmented control — NOT a SettingsFormRow. In a
-                // label|control row the adaptsToAvailableWidth pill fills the width and starves the label
-                // to ~0px, which wrapped "Scaling" one letter per line and blew the row up to a tall
-                // empty gap. A stacked label sidesteps that entirely.
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Scaling", style = NoopType.footnote, color = Palette.textSecondary)
-                    SegmentedPillControl(
-                        items = BackgroundFillMode.entries,
-                        selection = BackgroundImageStore.fillMode,
-                        label = { mode ->
-                            when (mode) {
-                                BackgroundFillMode.FILL -> "Fill"
-                                BackgroundFillMode.FIT -> "Fit"
-                                BackgroundFillMode.STRETCH -> "Stretch"
-                                BackgroundFillMode.TILE -> "Tile"
-                            }
-                        },
-                        onSelect = { BackgroundImageStore.setFillMode(context, it) },
-                        // Four segments share the row width equally so the labels can't widen the card.
-                        adaptsToAvailableWidth = true,
-                    )
-                }
-                NoopButton(
-                    text = "Remove image",
-                    kind = NoopButtonKind.Tertiary,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        scope.launch { withContext(Dispatchers.IO) { BackgroundImageStore.clearImage(context) } }
-                    },
-                )
-            }
+                },
+            )
         }
 
-        // --- App icon ---
-        // Two launcher icons, the same heart on white (default) or on navy. The
-        // swap is done by enabling exactly one <activity-alias> (.IconDefault / .IconNavy) at runtime;
-        // the launcher may take a beat (or briefly disappear/redraw) while it re-reads the icon.
-        SettingsCard(
-            icon = Icons.Filled.Palette,
-            title = uiString(R.string.l10n_settings_screen_app_icon_abde7a74),
-            blurb = "Choose how BioLog looks on your home screen. The launcher may take a moment to refresh the icon after you change it.",
-        ) {
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_icon_716f63b9)) {
-                SegmentedPillControl(
-                    items = listOf(false, true),
-                    selection = appIconNavy,
-                    label = { if (it) "Heart on navy" else "Heart on white" },
-                    onSelect = { navy ->
-                        appIconNavy = navy
-                        setAppIcon(context, navy)
-                    },
-                )
-            }
-        }
-
-        PowerSavingCard(vm)
-
+        // One row per group, close enough together to see them all at once.
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // --- Strap ---
         SettingsCard(
             icon = Icons.Filled.Sensors,
@@ -2355,488 +1277,536 @@ fun SettingsScreen(
                         },
                     )
                 }
+            }
+        }
 
-                // Diagnostics: export the strap connection log so people can attach it to a bug report.
-                NoopButton(
-                    text = uiString(R.string.l10n_settings_screen_share_strap_log_for_bug_reports_b9802500),
-                    leadingIcon = Icons.Filled.Upload,
-                    kind = NoopButtonKind.Secondary,
-                    fullWidth = true,
-                    enabled = !strapLogBusy,
-                    onClick = {
-                        strapLogBusy = true
-                        scope.launch {
-                            // try/finally: the flag must clear on any exit, not just the happy path (#961 follow-up).
-                            try {
-                                LogExport.shareStrapLog(context, vm.ble.exportLogText())
-                            } finally {
-                                strapLogBusy = false
+        // --- Heart rate and steps --- (birthday, sex, height, weight and waist are in the Lab Book)
+        SettingsCard(
+            icon = Icons.Outlined.FavoriteBorder,
+            title = uiString(R.string.settings_hr_steps_title),
+            blurb = uiString(R.string.settings_hr_steps_blurb),
+        ) {
+            Column {
+                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_max_heart_rate_3d4ed858)) {
+                    Column(horizontalAlignment = Alignment.End) {
+                        StepperField(
+                            value = profile.hrMax.toString(),
+                            unit = "bpm",
+                            accessibility = "Max heart rate, ${profile.hrMax} bpm",
+                            onMinus = { mutate { profile.stepHrMax(-1) } },
+                            onPlus = { mutate { profile.stepHrMax(1) } },
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = when {
+                                profile.hrMaxOverride > 0 -> "Set by you"
+                                profile.hrMaxKnown != null -> "Auto, from your activities"
+                                else -> "Auto, from your age"
+                            },
+                            style = NoopType.footnote,
+                            color = if (profile.hrMaxOverride > 0) Palette.accent else Palette.textTertiary,
+                        )
+                    }
+                }
+                SettingsRowDivider()
+                if (!profile.hasCustomHrZones) {
+                    HrZoneStrip(profile.hrZoneSet, profile.hrRestMonth)
+                    SettingsRowDivider()
+                }
+                // Custom HR zones (#531, @kavemang): five personalized inclusive BPM lower bounds that
+                // replace the automatic zones.
+                SettingsFormRow(
+                    label = uiString(R.string.l10n_settings_screen_custom_hr_zones_84736ca5),
+                    info = uiString(R.string.l10n_settings_screen_custom_hr_zones_hint_f7fa3bae),
+                ) {
+                    Switch(
+                        checked = profile.hasCustomHrZones,
+                        onCheckedChange = { mutate { profile.setCustomHrZonesEnabled(it) } },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Palette.surfaceBase,
+                            checkedTrackColor = Palette.accent,
+                            uncheckedThumbColor = Palette.textSecondary,
+                            uncheckedTrackColor = Palette.surfaceInset,
+                            uncheckedBorderColor = Palette.hairline,
+                        ),
+                    )
+                }
+                if (profile.hasCustomHrZones) {
+                    profile.hrZoneThresholds?.forEachIndexed { index, value ->
+                        SettingsRowDivider()
+                        SettingsFormRow(label = uiString(R.string.l10n_settings_screen_zone_starts_a0a60d45, index + 1)) {
+                            StepperField(
+                                value = value.toString(),
+                                unit = "bpm",
+                                accessibility = "Zone ${index + 1} starts at $value bpm",
+                                onMinus = { mutate { profile.stepHrZoneThreshold(index, up = false) } },
+                                onPlus = { mutate { profile.stepHrZoneThreshold(index, up = true) } },
+                            )
+                        }
+                    }
+                }
+                SettingsRowDivider()
+                // Step calibration (#139/#132): daily steps = @57 counter ticks ÷ this divisor.
+                // 1.0 = raw pass-through until the true 5/MG tick rate is known. The divisor goes
+                // up to 30 because a 5/MG motion counter can overcount by ~24×; the stepper uses a
+                // variable increment (fine near 1.0, coarse up top) so high values stay reachable.
+                SettingsFormRow(
+                    label = uiString(R.string.l10n_settings_screen_step_calibration_351c09bf),
+                    info = uiString(R.string.l10n_settings_screen_counter_ticks_per_step_leave_at_3ce8c1d5),
+                ) {
+                    StepperField(
+                        value = "%.1f".format(profile.stepTicksPerStep),
+                        accessibility = "Step calibration, %.1f counter ticks per step"
+                            .format(profile.stepTicksPerStep),
+                        onMinus = { mutate { profile.stepTicksPerStep = ProfileStore.steppedStepScale(profile.stepTicksPerStep, up = false) } },
+                        onPlus = { mutate { profile.stepTicksPerStep = ProfileStore.steppedStepScale(profile.stepTicksPerStep, up = true) } },
+                    )
+                }
+                SettingsRowDivider()
+                // Tap-through to the WHOOP 4.0 steps-ESTIMATE calibration (a SEPARATE thing from the 5/MG
+                // @57 counter divisor above): a 4.0 sends no step count, so NOOP estimates steps from
+                // motion and calibrates that to the phone. Opens the explainer + fit + comparison + manual
+                // override screen. Mirrors the macOS Profile "Steps estimate" row.
+                val stepsSummary = when {
+                    profile.stepsManualCoefficient > 0 -> "Manual"
+                    profile.stepsCalibrationCoefficient > 0 ->
+                        "Auto · ${StepsCalibrationFormat.confidenceLabel(profile.stepsCalibrationConfidence)} confidence"
+                    else -> "Not calibrated"
+                }
+                val stepsRowInteraction = remember { MutableInteractionSource() }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .liquidPress(stepsRowInteraction)
+                        .clickable(
+                            interactionSource = stepsRowInteraction,
+                            indication = null,
+                        ) { onOpenStepsCalibration() }
+                        .semantics {
+                            contentDescription =
+                                uiString(R.string.l10n_settings_screen_steps_estimate_calibration_stepssummary_opens_the_d6fbf995, stepsSummary)
+                        }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    TitleWithInfo(
+                        uiString(R.string.l10n_settings_screen_steps_estimate_ce7a604d),
+                        info = uiString(R.string.l10n_settings_screen_for_a_whoop_4_0_which_df865854),
+                        style = NoopType.body,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        stepsSummary,
+                        style = NoopType.footnote,
+                        color = if (profile.stepsManualCoefficient > 0) Palette.accent else Palette.textTertiary,
+                    )
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = Palette.textTertiary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+
+        // --- Units and day ---
+        // Independent body and exercise-distance choices plus temperature/effort overrides. Display-only.
+        SettingsCard(
+            icon = Icons.Filled.Straighten,
+            title = "Units and day",
+            blurb = uiString(R.string.units_settings_blurb),
+        ) {
+            Column {
+                SettingsFormRow(
+                    label = uiString(R.string.settings_day_cycle_starts),
+                    info = if (dayCycleMode == DayCycleMode.SLEEP_ONSET) {
+                        uiString(R.string.settings_day_cycle_sleep_description)
+                    } else {
+                        uiString(R.string.settings_day_cycle_midnight_description)
+                    },
+                ) {
+                    SegmentedPillControl(
+                        items = listOf(DayCycleMode.SLEEP_ONSET, DayCycleMode.MIDNIGHT),
+                        selection = dayCycleMode,
+                        label = {
+                            if (it == DayCycleMode.SLEEP_ONSET) uiString(R.string.settings_day_cycle_sleep)
+                            else uiString(R.string.settings_day_cycle_midnight)
+                        },
+                        onSelect = {
+                            dayCycleMode = it
+                            vm.setDayCycleMode(it)
+                        },
+                    )
+                }
+                SettingsRowDivider()
+                SettingsFormRow(label = uiString(R.string.units_body_measurements)) {
+                    SegmentedPillControl(
+                        items = listOf(UnitSystem.METRIC, UnitSystem.IMPERIAL),
+                        selection = unitSystem,
+                        label = { if (it == UnitSystem.METRIC) "Metric" else "Imperial" },
+                        onSelect = {
+                            unitSystem = it
+                            NoopPrefs.setUnitSystem(context, it)
+                        },
+                    )
+                }
+                SettingsRowDivider()
+                SettingsFormRow(label = uiString(R.string.units_exercise_distance_pace)) {
+                    SegmentedPillControl(
+                        items = listOf(UnitSystem.METRIC, UnitSystem.IMPERIAL),
+                        selection = distanceUnitSystem,
+                        label = {
+                            if (it == UnitSystem.METRIC) uiString(R.string.units_kilometres)
+                            else uiString(R.string.units_miles)
+                        },
+                        onSelect = {
+                            distanceSystemRaw = it.raw
+                            NoopPrefs.setDistanceUnitSystem(context, it)
+                        },
+                    )
+                }
+                SettingsRowDivider()
+                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_temperature_0a9062a9)) {
+                    // Three-way: the default follows body measurements; °C / °F pin it explicitly.
+                    SegmentedPillControl(
+                        items = listOf("", TemperatureUnit.CELSIUS.raw, TemperatureUnit.FAHRENHEIT.raw),
+                        selection = temperatureRaw,
+                        label = {
+                            when (it) {
+                                TemperatureUnit.CELSIUS.raw -> "°C"
+                                TemperatureUnit.FAHRENHEIT.raw -> "°F"
+                                else -> uiString(R.string.units_follow_body)
                             }
+                        },
+                        onSelect = {
+                            temperatureRaw = it
+                            NoopPrefs.setTemperatureUnit(context, TemperatureUnit.fromRaw(it))
+                        },
+                    )
+                }
+                SettingsRowDivider()
+                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_skin_temperature_fc103030)) {
+                    // #1846: lead with a temperature ("33.5 °C") or with the move from your own baseline
+                    // ("-0.1 Δ°C"). Only a PREFERENCE — a night that measured just one of the two still
+                    // shows that one, so the choice can never blank a card.
+                    SegmentedPillControl(
+                        items = listOf(
+                            com.noop.analytics.SkinTempDisplay.Kind.ABSOLUTE,
+                            com.noop.analytics.SkinTempDisplay.Kind.DEVIATION,
+                        ),
+                        selection = skinTempKind,
+                        label = {
+                            if (it == com.noop.analytics.SkinTempDisplay.Kind.ABSOLUTE) {
+                                uiString(R.string.l10n_settings_screen_temperature_0a9062a9)
+                            } else {
+                                uiString(R.string.skin_temp_vs_baseline)
+                            }
+                        },
+                        onSelect = {
+                            skinTempKind = it
+                            NoopPrefs.setSkinTempDisplay(context, it)
+                        },
+                    )
+                }
+                SettingsRowDivider()
+                // Effort scale (#268) — NOOP's native 0–100 Effort or WHOOP's 0–21 Day Strain axis.
+                // Display-only; the stored value never changes, so a flip just re-labels every read-out.
+                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_effort_scale_81afa9ef)) {
+                    SegmentedPillControl(
+                        items = listOf(EffortScale.HUNDRED, EffortScale.WHOOP),
+                        selection = effortScale,
+                        label = { if (it == EffortScale.HUNDRED) "0-100" else "0-21" },
+                        onSelect = {
+                            effortScale = it
+                            UnitPrefs.setEffortScale(context, it)
+                        },
+                    )
+                }
+            }
+        }
+
+        // --- Appearance ---
+        SettingsCard(
+            icon = Icons.Filled.Brightness6,
+            title = uiString(R.string.l10n_settings_screen_appearance_41def7a0),
+            blurb = uiString(R.string.settings_appearance_detail),
+        ) {
+            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_theme_a797e309)) {
+                SegmentedPillControl(
+                    items = listOf(AppearanceMode.SYSTEM, AppearanceMode.LIGHT, AppearanceMode.DARK),
+                    selection = themeMode,
+                    label = {
+                        when (it) {
+                            AppearanceMode.SYSTEM -> uiString(R.string.settings_language_system)
+                            AppearanceMode.LIGHT -> uiString(R.string.settings_theme_light)
+                            AppearanceMode.DARK -> uiString(R.string.settings_theme_dark)
                         }
                     },
+                    onSelect = { mode ->
+                        themeMode = mode
+                        AppearancePrefs.set(context, mode)
+                    },
                 )
-                if (strapLogBusy) {
+            }
+            SettingsRowDivider()
+            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_clock_04f6b3ea)) {
+                SegmentedPillControl(
+                    items = listOf(
+                        ClockFormatPreference.SYSTEM,
+                        ClockFormatPreference.TWELVE_HOUR,
+                        ClockFormatPreference.TWENTY_FOUR_HOUR,
+                    ),
+                    selection = clockFormat,
+                    label = {
+                        when (it) {
+                            ClockFormatPreference.TWELVE_HOUR ->
+                                uiString(R.string.l10n_settings_screen_12_hour_41c18ba0)
+                            ClockFormatPreference.TWENTY_FOUR_HOUR ->
+                                uiString(R.string.l10n_settings_screen_24_hour_18e86819)
+                            else -> uiString(R.string.settings_language_system)
+                        }
+                    },
+                    onSelect = {
+                        clockFormat = it
+                        ClockPrefs.setPreference(context, it)
+                    },
+                )
+            }
+            SettingsRowDivider()
+            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_icon_716f63b9)) {
+                SegmentedPillControl(
+                    items = listOf(false, true),
+                    selection = appIconNavy,
+                    label = { if (it) "Heart on navy" else "Heart on white" },
+                    onSelect = { navy ->
+                        appIconNavy = navy
+                        setAppIcon(context, navy)
+                    },
+                )
+            }
+            SettingsRowDivider()
+            SettingsToggleRow(
+                title = uiString(R.string.l10n_settings_screen_reduce_motion_in_noop_59a6180d),
+                detail = uiString(R.string.l10n_settings_screen_holds_the_liquid_gauges_the_sky_41872b57),
+                checked = quietMotion,
+                onCheckedChange = {
+                    quietMotion = it
+                    NoopPrefs.setQuietMotion(context, it)
+                },
+            )
+        }
+
+        // --- Health & wellness (v5 opt-in toggles) ---
+        SettingsCard(
+            icon = Icons.Filled.Science,
+            title = uiString(R.string.l10n_settings_screen_health_wellness_93475778),
+            blurb = "Optional, on-device wellness signals. Each is off by default, computed only on this phone from data you already have, and never a medical diagnosis.",
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                SettingsToggleRow(
+                    title = uiString(R.string.l10n_settings_screen_illness_heads_up_97e10035),
+                    detail = "Watches your resting heart rate, HRV and skin temperature for the pattern that often shows up before you feel unwell, and surfaces a gentle heads-up. An observation about your own numbers, not a diagnosis.",
+                    checked = illnessWatch,
+                    onCheckedChange = {
+                        illnessWatch = it
+                        vm.setIllnessWatchEnabled(it)
+                    },
+                )
+                SettingsRowDivider()
+                // #801 — not offered on a male profile (it would just sit at "Learning your pattern"). Hidden
+                // when off for a male profile so it can't be enabled here; still shown when already on so it
+                // can be turned off — mirroring HealthScreen's cycle opt-in gate (cycleOptInApplies). The
+                // sister surfaces (Health opt-in, the card's off-control) were sex-gated in v7.3.2; this
+                // Settings toggle was the one surface that was missed, so a male profile could enable it here.
+                if (cycleTracking || cycleOptInApplies(profile.sex)) {
+                    // #hide-cycle — the master "not for me" opt-out. Offered to eligible profiles (and any
+                    // profile that already has it on) so the card can be hidden entirely by choice, never by
+                    // age. Turning it off hides the card AND stops tracking; it stays reversible right here.
+                    // Twin of the iOS Automations "Show cycle awareness" toggle.
+                    SettingsToggleRow(
+                        title = uiString(R.string.l10n_settings_screen_show_cycle_awareness_59709019),
+                        detail = "Shows the cycle-awareness card on Today and in Health. Turn off to hide it entirely — a private choice, never based on your age. You can turn it back on here any time.",
+                        checked = !cycleHidden,
+                        onCheckedChange = { show ->
+                            cycleHidden = !show
+                            vm.setCycleAwarenessHidden(!show)
+                            if (!show) cycleTracking = false // vm also clears the pref; keep local state in step
+                        },
+                    )
+                    SettingsRowDivider()
+                    if (!cycleHidden) {
+                        SettingsToggleRow(
+                            title = uiString(R.string.l10n_settings_screen_cycle_awareness_ffb94783),
+                            detail = "Reads a coarse menstrual-cycle phase from your nightly skin-temperature shift, on this device only. Awareness only: not contraception, not a fertility predictor, not a medical service.",
+                            checked = cycleTracking,
+                            onCheckedChange = {
+                                cycleTracking = it
+                                vm.setCycleTrackingEnabled(it)
+                            },
+                        )
+                        SettingsRowDivider()
+                    }
+                }
+                SettingsToggleRow(
+                    title = uiString(R.string.l10n_settings_screen_hydration_tracking_579a2b32),
+                    detail = "Adds a simple fluid log with a daily goal that adjusts to your effort. Tap to add a sip, cup or bottle and watch a progress ring fill. On this phone only. Nothing is synced.",
+                    checked = hydrationTracking,
+                    onCheckedChange = {
+                        hydrationTracking = it
+                        NoopPrefs.setHydrationTracking(context, it)
+                    },
+                )
+                SettingsRowDivider()
+                SettingsToggleRow(
+                    title = uiString(R.string.l10n_settings_screen_auto_detect_workouts_bed4cf2a),
+                    detail = "After a sync, BioLog saves any stretch of 12 minutes or more with a raised heart rate and movement as an activity, about 20 to 30 minutes after it ends. It names the sport from your past workouts, or calls it Activity. To rename or remove one, open Workouts and tap the three dots. A removed activity does not come back. Weights, yoga and other gentle sessions may be missed, so start those yourself.",
+                    checked = autoDetectWorkouts,
+                    onCheckedChange = {
+                        autoDetectWorkouts = it
+                        NoopPrefs.setAutoDetectWorkouts(context, it)
+                    },
+                )
+                SettingsRowDivider()
+                SettingsToggleRow(
+                    title = uiString(R.string.l10n_journal_reminder_journal_reminder_0fdc0d9c),
+                    detail = uiString(R.string.l10n_journal_reminder_show_a_today_card_reminding_you_to_log_your_journal_8228bc77),
+                    checked = journalReminder,
+                    onCheckedChange = {
+                        journalReminder = it
+                        NoopPrefs.setJournalReminderEnabled(context, it)
+                    },
+                )
+                SettingsRowDivider()
+                SettingsToggleRow(
+                    title = uiString(R.string.l10n_settings_screen_keep_screen_on_during_a_workout_42d27284),
+                    detail = "Holds the screen awake while you're recording a workout, so your live heart rate stays visible without the phone dimming. Only applies during a recording. The screen sleeps normally the rest of the time. Leaving it on does use a bit more battery, and means your unlocked screen stays visible for the whole workout, so flip it off if that's a concern.",
+                    checked = workoutKeepScreenOn,
+                    onCheckedChange = {
+                        workoutKeepScreenOn = it
+                        NoopPrefs.of(context).edit().putBoolean("workoutKeepScreenOn", it).apply()
+                    },
+                )
+                SettingsRowDivider()
+                SettingsToggleRow(
+                    title = uiString(R.string.l10n_settings_screen_ai_coach_130c3eab),
+                    detail = "Answers questions about your numbers, using your own API key. Off stops the Coach and its daily brief; your key stays saved.",
+                    checked = BottomBarStyleStore.coachEnabled,
+                    onCheckedChange = { BottomBarStyleStore.setCoachEnabled(context, it) },
+                )
+                if (BottomBarStyleStore.coachEnabled) {
+                    SettingsRowDivider()
+                    SettingsToggleRow(
+                        title = uiString(R.string.l10n_settings_screen_share_on_device_signals_with_the_b3fd747e),
+                        detail = "When the opt-in Coach is set up with your own key, also include a short summary of your strongest on-device patterns and Lab Book markers in its context. Summary only; no raw data leaves your phone. Requires the Coach's own data consent first.",
+                        checked = coachSignals,
+                        onCheckedChange = {
+                            coachSignals = it
+                            NoopPrefs.setCoachSignals(context, it)
+                        },
+                    )
+                }
+            }
+        }
+
+        PowerSavingCard(vm)
+
+        SettingsLinkCard(Icons.Filled.Bolt, uiString(R.string.nav_automations), onOpenAutomations)
+        SettingsLinkCard(Icons.Filled.Notifications, uiString(R.string.nav_notifications), onOpenNotifications)
+
+        // --- Backup ---
+        SettingsCard(
+            icon = Icons.Filled.Storage,
+            title = uiString(R.string.l10n_settings_screen_backup_restore_a1616284),
+            blurb = "Move all your BioLog data to another phone. Export saves everything (history, sleeps, workouts, settings) to a single file you can copy across; import replaces this phone's data with a backup.",
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // One per line: side by side they all read "Expor…", and Import replaces everything here.
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    NoopButton(
+                        text = uiString(R.string.l10n_settings_screen_export_0a116345),
+                        kind = NoopButtonKind.Primary,
+                        enabled = !backupBusy,
+                        fullWidth = true,
+                        onClick = {
+                            backupBusy = true
+                            exportLauncher.launch("biolog-backup-${java.time.LocalDate.now()}.biologbak")
+                        },
+                    )
+
+                    NoopButton(
+                        text = uiString(R.string.l10n_settings_screen_export_csv_6bce63a3),
+                        kind = NoopButtonKind.Secondary,
+                        enabled = !backupBusy,
+                        fullWidth = true,
+                        onClick = {
+                            backupBusy = true
+                            csvExportLauncher.launch("biolog-export-${java.time.LocalDate.now()}.zip")
+                        },
+                    )
+
+                    NoopButton(
+                        text = uiString(R.string.l10n_settings_screen_import_4834caf8),
+                        kind = NoopButtonKind.Secondary,
+                        enabled = !backupBusy,
+                        fullWidth = true,
+                        onClick = {
+                            backupBusy = true
+                            importLauncher.launch(arrayOf("*/*"))
+                        },
+                    )
+                }
+
+                if (backupBusy) {
                     NoopBusyRow()
                 }
 
-                // "WHOOP 4.0 vs 5.0/MG — what each can read and why" (FI-2 / #490). Shown to BOTH model
-                // owners, so either generation's supported features and protocol differences are clear.
-                val modelComparisonInteraction = remember { MutableInteractionSource() }
-                Box(
+                SettingsNoteRow(
+                    icon = Icons.Filled.Info,
+                    iconTint = Palette.textTertiary,
+                    text = uiString(R.string.l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae),
+                )
+
+                // #644: .noopbak is a plain ZIP, not an encrypted container — anyone who gets the file
+                // can open it in any archive tool. Surface that plainly, right next to the Export
+                // button, rather than let people assume the file itself is protected once it leaves
+                // the device (e.g. dropped into a cloud-synced folder).
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .liquidPress(modelComparisonInteraction)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Palette.surfaceInset)
-                        .border(1.dp, Palette.hairline, RoundedCornerShape(10.dp))
-                        .clickable(
-                            interactionSource = modelComparisonInteraction,
-                            indication = null,
-                        ) { showModelComparison = true }
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                        .semantics { contentDescription = uiString(R.string.l10n_settings_screen_whoop_4_0_versus_5_0_a54c5504) },
+                        .semantics(mergeDescendants = true) {},
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            Icons.Filled.Info,
-                            contentDescription = null,
-                            tint = Palette.accent,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(uiString(R.string.l10n_settings_screen_whoop_4_0_vs_5_0_2babb05a), style = NoopType.headline, color = Palette.textPrimary)
-                            Text(
-                                uiString(R.string.l10n_settings_screen_what_each_strap_can_read_and_51e7d3fc),
-                                style = NoopType.footnote,
-                                color = Palette.textSecondary,
-                            )
-                        }
-                        Text("›", style = NoopType.title2, color = Palette.accent)
-                    }
-                }
-            }
-        }
-
-
-        // Lower-frequency sections collapse behind a single default-closed disclosure (S3) so the
-        // screen opens at the everyday handful instead of the full wall of cards. Nothing is removed;
-        // the experimental probes, diagnostics, raw-capture export and Trends report all stay one tap
-        // away. Mirrors the iOS SettingsView "Advanced" disclosure and the Test Centre Advanced group.
-        SettingsDisclosureGroup(
-            title = uiString(R.string.l10n_settings_screen_advanced_4d064726),
-            subtitle = "Diagnostics, sleep-staging options, raw-sensor export, and the Trends report. Tucked away to keep the everyday screen tidy.",
-            expanded = advancedOpen,
-            onToggle = { advancedOpen = !advancedOpen; SettingsDisclosurePrefs.write(NoopPrefs.of(context), advancedOpen) },
-        ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Metrics.screenRowSpacing)) {
-        // --- Experimental · WHOOP 5 / MG --- (hidden when the user is confidently on a 4.0, #22)
-        // Developer-only 5/MG controls now live in Test Centre. Keep the implementation below during
-        // the compatibility transition, but never render a second copy in everyday Settings.
-        if (false && showFiveMGControls) {
-        SettingsCard(
-            icon = Icons.Filled.Science,
-            title = uiString(R.string.l10n_settings_screen_experimental_whoop_5_mg_41ef7041),
-            blurb = "Normal WHOOP 5/MG recording and history sync are supported. These remaining controls are developer experiments for unmapped protocol features; they are not required for everyday use.",
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
+                    Icon(
+                        Icons.Filled.Warning,
+                        contentDescription = null,
+                        tint = Palette.statusWarning,
+                        modifier = Modifier.size(16.dp),
+                    )
                     Text(
-                        uiString(R.string.l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = puffinExperiments,
-                        onCheckedChange = {
-                            puffinExperiments = it
-                            puffinExperiment.isEnabled = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = uiString(R.string.l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653)
-                        },
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_on_a_5_mg_connection_noop_4557c8f8),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
-
-                // --- Broadcast heart rate (turn the strap into a standard BLE HR sensor). (#181) ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_broadcast_strap_hr_garmin_ant_a39d0654),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = broadcastHr,
-                        onCheckedChange = {
-                            broadcastHr = it
-                            puffinExperiment.broadcastHr = it
-                            vm.ble.setBroadcastHr(it)
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = uiString(R.string.l10n_settings_screen_broadcast_heart_rate_d1af1c79)
-                        },
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_makes_your_whoop_5_0_mg_b26b94c7),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
-
-                // --- Ask Android to pair — the explicit createBond() experiment. (#1635) ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_ask_android_to_pair_experimental_250a81e9),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = explicitBond,
-                        onCheckedChange = {
-                            explicitBond = it
-                            puffinExperiment.explicitBond = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = uiString(R.string.l10n_settings_screen_ask_android_to_pair_323fccbe)
-                        },
-                    )
-                }
-
-                // --- Try the historical offload on a link that never bonded. (#1635) ---
-                // The offload is gated on the CLIENT_HELLO ack, which a strap answering SMP "Pairing Not
-                // Supported" can never give — so the gate is ours, not the strap's, and the assumption it
-                // rests on has never been measured. This asks, read-only first.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_try_history_sync_without_pairing_experimental_54c31ea2),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = unbondedOffload,
-                        onCheckedChange = {
-                            unbondedOffload = it
-                            puffinExperiment.unbondedOffload = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription =
-                                uiString(R.string.l10n_settings_screen_try_history_sync_without_pairing_33ae8594)
-                        },
-                    )
-                }
-
-                // --- Send the hello even when the suppression latch is set. (#1635) ---
-                // An HCI capture shows the strap answers createBond with SMP "Pairing Not Supported", so
-                // the bond the hello waits behind can never arrive — and with the hello suppressed the app
-                // attempts neither handshake. This asks the only question left.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_send_hello_despite_bond_refusal_experimental_2f8de795),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = helloDespiteRefusal,
-                        onCheckedChange = {
-                            helloDespiteRefusal = it
-                            puffinExperiment.helloDespiteBondRefusal = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = uiString(R.string.l10n_settings_screen_send_hello_despite_bond_refusal_65c9d9fd)
-                        },
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_noop_has_always_hoped_that_writing_19967036),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
-
-                // --- ECG raw-data gate — an opt-in device-config WRITE with a mandatory read-back. (#891) ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = ecgRawData,
-                        onCheckedChange = {
-                            ecgRawData = it
-                            puffinExperiment.ecgRawData = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription =
-                                uiString(R.string.l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only)
-                        },
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_ecg_gate_blurb),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
-                if (ecgRawData) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_ecg_gate_persistent_warning),
+                        uiString(R.string.l10n_settings_screen_this_is_a_plain_unencrypted_archive_b0dfe63d),
                         style = NoopType.caption,
                         color = Palette.statusWarning,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        NoopButton(
-                            text = uiString(R.string.l10n_settings_screen_ecg_gate_turn_on),
-                            kind = NoopButtonKind.Primary,
-                            enabled = live.bonded && ecgVariantIsMG,
-                            onClick = { vm.ble.setEcgRawDataGate(true) },
-                        )
-                        NoopButton(
-                            text = uiString(R.string.l10n_settings_screen_ecg_gate_turn_off),
-                            kind = NoopButtonKind.Secondary,
-                            enabled = live.bonded && ecgVariantIsMG,
-                            onClick = { vm.ble.setEcgRawDataGate(false) },
-                        )
-                    }
-                    ecgGateReport?.let { report ->
-                        Text(
-                            report.summary,
-                            style = NoopType.caption,
-                            color = if (report.verdict == EcgRawDataGateReport.Verdict.CONFIRMED) {
-                                Palette.statusPositive
-                            } else {
-                                Palette.textSecondary
-                            },
-                        )
-                    }
                 }
-
-                // --- R22 deep-data unlock — the one probe that writes to the strap. (#174) ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_unlock_whoop_5_mg_deep_data_2f2bd226),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = deepData,
-                        onCheckedChange = {
-                            deepData = it
-                            puffinExperiment.isDeepDataEnabled = it
-                            // #174: turning the switch OFF used to write nothing — it only hid the enable
-                            // button, so the strap kept every flag the sequence set while the UI implied it
-                            // had been undone. Now it offers the real undo. Turning it ON still writes
-                            // nothing until the button is tapped.
-                            if (!it) confirmingDeepDataDisable = true
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = uiString(R.string.l10n_settings_screen_unlock_whoop_5_mg_deep_data_70036ca8)
-                        },
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_whoop_5_mg_straps_hand_a_b8b239e6),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
-                if (deepData) {
-                    NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_send_enable_sequence_to_strap_04ff8a22),
-                        leadingIcon = Icons.Filled.Bolt,
-                        kind = NoopButtonKind.Primary,
-                        enabled = live.encryptedBond && live.worn,
-                        onClick = { vm.ble.enableWhoop5DeepData() },
-                    )
-                    Text(
-                        if (!live.encryptedBond) "Needs the full encrypted bond: close the official WHOOP app and pair the strap to BioLog first (a live-HR-only link can't carry the unlock)."
-                        else if (!live.worn) "Put the strap on first. The deep stream is on-wrist only."
-                        else "Wear the strap, tap once, then let it sync and share your strap log.",
-                        style = NoopType.caption,
-                        color = Palette.textTertiary,
-                    )
-                    // #174: the undo. Offered whenever the flags may be set — which is any time the
-                    // opt-in has been on, not only right after a send, because the flags persist across
-                    // launches and the app has no record of what a previous install wrote. Wear is NOT
-                    // required: the on-wrist gate exists because the R22 STREAM is on-wrist only.
-                    NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_turn_deep_data_back_off_r22disable),
-                        leadingIcon = Icons.Filled.Cancel,
-                        kind = NoopButtonKind.Secondary,
-                        enabled = live.encryptedBond && r22DisableReport != WhoopBleClient.WAITING_DEVICE_CONFIG_PROBE,
-                        onClick = { vm.ble.disableWhoop5DeepData() },
-                    )
-                    Text(
-                        if (!live.encryptedBond) uiString(R.string.l10n_settings_screen_r22disable_needs_bond)
-                        else uiString(R.string.l10n_settings_screen_r22disable_reason),
-                        style = NoopType.caption,
-                        color = Palette.textTertiary,
-                    )
-                    // Live R22 telemetry (#174): proof of what the strap is doing right now. The threshold
-                    // and the number are both driven off the sequence itself — they were hardcoded to 15
-                    // while the sequence carried 16, so the card declared success one flag early.
-                    if (live.r22FlagsAccepted > 0) {
-                        Text(
-                            if (live.r22FlagsAccepted >= r22FlagCount) {
-                                uiString(R.string.l10n_settings_screen_r22_accepted_all, r22FlagCount)
-                            } else {
-                                uiString(R.string.l10n_settings_screen_r22_accepted_partial, live.r22FlagsAccepted, r22FlagCount)
-                            },
-                            style = NoopType.caption,
-                            color = if (live.r22FlagsAccepted >= r22FlagCount) Palette.statusPositive else Palette.textSecondary,
-                        )
-                    }
-                    if (live.deepPacketsThisSession > 0) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_live_deeppacketsthissession_type_0x2f_historical_offload_8fef3d84, live.deepPacketsThisSession),
-                            style = NoopType.caption,
-                            color = Palette.textSecondary,
-                        )
-                    } else if (live.r22FlagsAccepted >= r22FlagCount) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_flags_accepted_but_the_enable_sequence_542b2595),
-                            style = NoopType.caption,
-                            color = Palette.textTertiary,
-                        )
-                    }
-
-                }
-
-                // #174: the disable run's per-key result. Shown verbatim because the interesting part
-                // is the read-back table, not a green tick — a write that acked SUCCESS but did not
-                // move the stored value renders here as "unchanged", which is the case worth seeing.
-                //
-                // OUTSIDE the `if (deepData)` block on purpose. The commonest way to reach a disable run is
-                // flipping the switch OFF and confirming, which means the pref is already false while the
-                // run is walking its plan — so nesting this inside that block hid the progress line and the
-                // whole read-back table for exactly the run a user is most likely to start. The report is
-                // about what is on the STRAP, which outlives the app's opt-in.
-                val disableReport = r22DisableReport
-                if (disableReport != null) {
-                    if (disableReport == WhoopBleClient.WAITING_DEVICE_CONFIG_PROBE) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_r22disable_running),
-                            style = NoopType.caption,
-                            color = Palette.textSecondary,
-                        )
-                    } else {
-                        Text(
-                            disableReport,
-                            style = NoopType.caption.copy(fontFamily = FontFamily.Monospace),
-                            color = Palette.textSecondary,
-                        )
-                        NoopButton(
-                            text = uiString(R.string.l10n_settings_screen_r22disable_dismiss),
-                            kind = NoopButtonKind.Secondary,
-                            onClick = { vm.ble.clearR22DisableReport() },
-                        )
-                    }
-                }
-
-                Text(
-                    uiString(R.string.raw_diag_moved),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
+                NoopButton(
+                    text = uiString(R.string.l10n_settings_screen_set_up_automatic_backups_00b4780c),
+                    leadingIcon = Icons.Filled.CloudSync,
+                    kind = NoopButtonKind.Secondary,
+                    fullWidth = true,
+                    onClick = onOpenBackupSync,
                 )
             }
         }
-        } // end if (showFiveMGControls)
 
-        // --- Diagnostics (every model) --- the raw-sensor CSV export is split out of the 5/MG card so it
-        // stays available on a WHOOP 4.0 too (#22): a 4.0 owner still needs it to share decoded streams.
+        // --- Advanced ---
         SettingsCard(
             icon = Icons.Filled.Science,
-            title = uiString(R.string.l10n_settings_screen_diagnostics_3af2279f),
-            blurb = "A read-only export of the decoded sensor streams BioLog already stores. Works on any strap. Nothing is written to your device, and nothing is uploaded.",
+            title = uiString(R.string.l10n_settings_screen_advanced_4d064726),
+            blurb = "How sleep is staged, two estimates still being tested, and the tools for finding a fault.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 // --- Sleep staging (V2) — the DEFAULT engine after the 44-subject benchmark; toggle off to
@@ -2981,7 +1951,6 @@ fun SettingsScreen(
                     )
                 }
 
-
                 // Diagnostics: dump the decoded per-sample sensor streams (last 24h) to one long-format
                 // CSV so power users / external devs can prototype sleep/activity/VBT algorithms on real
                 // data without a BLE stream (#308/#276/#322). On-device only; plain text, no BLE hex.
@@ -2996,420 +1965,14 @@ fun SettingsScreen(
                     )
                     InfoButton(uiString(R.string.l10n_settings_screen_export_raw_sensor_data_csv_a171b81e), uiString(R.string.l10n_settings_screen_saves_the_last_24h_of_decoded_f7026f47))
                 }
-
-                // Haptic clock (#460): buzz the current time on the strap as a sequence of buzzes. No-ops
-                // safely when disconnected, so it stays enabled regardless of connection (matches the
-                // "Share strap log" row above, which also doesn't gate on a live strap). 12/24h follows the
-                // phone's own clock setting.
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_buzz_the_time_on_your_strap_06fc879d),
-                        leadingIcon = Icons.Filled.Vibration,
-                        kind = NoopButtonKind.Secondary,
-                        fullWidth = true,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            // #1821: buzzTimeNow's doc asked for "a Settings toggle" to supply this.
-                            // Now there is one, so the pulses read the clock the user chose.
-                            vm.ble.buzzTimeNow(is24h = ClockPrefs.uses24Hour(context))
-                        },
-                    )
-                    InfoButton(uiString(R.string.l10n_settings_screen_buzz_the_time_on_your_strap_06fc879d), uiString(R.string.l10n_settings_screen_feel_the_current_time_as_a_8ca41db1))
-                }
-            }
-        }
-
-        // --- Trends report (#436) — shareable offline PDF over a date range. Self-contained
-        // card (its own NoopCard + range picker + CTA), so it drops in without a SettingsSection wrapper.
-        TrendsReportExportSection(vm)
-        } // end Advanced disclosure content Column
-        } // end SettingsDisclosureGroup("Advanced")
-
-        // --- Health & wellness (v5 opt-in toggles) ---
-        SettingsCard(
-            icon = Icons.Filled.Science,
-            title = uiString(R.string.l10n_settings_screen_health_wellness_93475778),
-            blurb = "Optional, on-device wellness signals. Each is off by default, computed only on this phone from data you already have, and never a medical diagnosis.",
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                SettingsToggleRow(
-                    title = uiString(R.string.l10n_settings_screen_illness_heads_up_97e10035),
-                    detail = "Watches your resting heart rate, HRV and skin temperature for the pattern that often shows up before you feel unwell, and surfaces a gentle heads-up. An observation about your own numbers, not a diagnosis.",
-                    checked = illnessWatch,
-                    onCheckedChange = {
-                        illnessWatch = it
-                        vm.setIllnessWatchEnabled(it)
-                    },
-                )
-                SettingsRowDivider()
-                // #801 — not offered on a male profile (it would just sit at "Learning your pattern"). Hidden
-                // when off for a male profile so it can't be enabled here; still shown when already on so it
-                // can be turned off — mirroring HealthScreen's cycle opt-in gate (cycleOptInApplies). The
-                // sister surfaces (Health opt-in, the card's off-control) were sex-gated in v7.3.2; this
-                // Settings toggle was the one surface that was missed, so a male profile could enable it here.
-                if (cycleTracking || cycleOptInApplies(profile.sex)) {
-                    // #hide-cycle — the master "not for me" opt-out. Offered to eligible profiles (and any
-                    // profile that already has it on) so the card can be hidden entirely by choice, never by
-                    // age. Turning it off hides the card AND stops tracking; it stays reversible right here.
-                    // Twin of the iOS Automations "Show cycle awareness" toggle.
-                    SettingsToggleRow(
-                        title = uiString(R.string.l10n_settings_screen_show_cycle_awareness_59709019),
-                        detail = "Shows the cycle-awareness card on Today and in Health. Turn off to hide it entirely — a private choice, never based on your age. You can turn it back on here any time.",
-                        checked = !cycleHidden,
-                        onCheckedChange = { show ->
-                            cycleHidden = !show
-                            vm.setCycleAwarenessHidden(!show)
-                            if (!show) cycleTracking = false // vm also clears the pref; keep local state in step
-                        },
-                    )
-                    SettingsRowDivider()
-                    if (!cycleHidden) {
-                        SettingsToggleRow(
-                            title = uiString(R.string.l10n_settings_screen_cycle_awareness_ffb94783),
-                            detail = "Reads a coarse menstrual-cycle phase from your nightly skin-temperature shift, on this device only. Awareness only: not contraception, not a fertility predictor, not a medical service.",
-                            checked = cycleTracking,
-                            onCheckedChange = {
-                                cycleTracking = it
-                                vm.setCycleTrackingEnabled(it)
-                            },
-                        )
-                        SettingsRowDivider()
-                    }
-                }
-                SettingsToggleRow(
-                    title = uiString(R.string.l10n_settings_screen_hydration_tracking_579a2b32),
-                    detail = "Adds a simple fluid log with a daily goal that adjusts to your effort. Tap to add a sip, cup or bottle and watch a progress ring fill. On this phone only. Nothing is synced.",
-                    checked = hydrationTracking,
-                    onCheckedChange = {
-                        hydrationTracking = it
-                        NoopPrefs.setHydrationTracking(context, it)
-                    },
-                )
-                SettingsRowDivider()
-                SettingsToggleRow(
-                    title = uiString(R.string.l10n_settings_screen_auto_detect_workouts_bed4cf2a),
-                    detail = "After a sync, BioLog saves any stretch of 12 minutes or more with a raised heart rate and movement as an activity, about 20 to 30 minutes after it ends. It names the sport from your past workouts, or calls it Activity. To rename or remove one, open Workouts and tap the three dots. A removed activity does not come back. Weights, yoga and other gentle sessions may be missed, so start those yourself.",
-                    checked = autoDetectWorkouts,
-                    onCheckedChange = {
-                        autoDetectWorkouts = it
-                        NoopPrefs.setAutoDetectWorkouts(context, it)
-                    },
-                )
-                SettingsRowDivider()
-                SettingsToggleRow(
-                    title = uiString(R.string.l10n_journal_reminder_journal_reminder_0fdc0d9c),
-                    detail = uiString(R.string.l10n_journal_reminder_show_a_today_card_reminding_you_to_log_your_journal_8228bc77),
-                    checked = journalReminder,
-                    onCheckedChange = {
-                        journalReminder = it
-                        NoopPrefs.setJournalReminderEnabled(context, it)
-                    },
-                )
-                SettingsRowDivider()
-                SettingsToggleRow(
-                    title = uiString(R.string.l10n_settings_screen_keep_screen_on_during_a_workout_42d27284),
-                    detail = "Holds the screen awake while you're recording a workout, so your live heart rate stays visible without the phone dimming. Only applies during a recording. The screen sleeps normally the rest of the time. Leaving it on does use a bit more battery, and means your unlocked screen stays visible for the whole workout, so flip it off if that's a concern.",
-                    checked = workoutKeepScreenOn,
-                    onCheckedChange = {
-                        workoutKeepScreenOn = it
-                        NoopPrefs.of(context).edit().putBoolean("workoutKeepScreenOn", it).apply()
-                    },
-                )
-                SettingsRowDivider()
-                SettingsToggleRow(
-                    title = uiString(R.string.l10n_settings_screen_share_on_device_signals_with_the_b3fd747e),
-                    detail = "When the opt-in Coach is set up with your own key, also include a short summary of your strongest on-device patterns and Lab Book markers in its context. Summary only; no raw data leaves your phone. Requires the Coach's own data consent first.",
-                    checked = coachSignals,
-                    onCheckedChange = {
-                        coachSignals = it
-                        NoopPrefs.setCoachSignals(context, it)
-                    },
-                )
-            }
-        }
-
-        // --- Test Centre (the diagnostic home, #507/#509) ---
-        // A nav row into the Test Centre: the single home for the diagnostic, log and test controls (spec
-        // section 7). The strap log, recalibrate, scheduled export and experimental toggles also live there
-        // on the same bindings, so this is a faster door to the full set without growing this screen.
-        SettingsCard(
-            icon = Icons.Filled.BugReport,
-            title = uiString(R.string.l10n_settings_screen_test_centre_37b36828),
-            blurb = "Turn on a test for the thing that's wrong, wear the strap, then tap Report. Your strap log, recalibrate, scheduled export and experimental probes all live here too.",
-        ) {
-            NoopButton(
-                text = uiString(R.string.l10n_settings_screen_open_test_centre_a7fbe4e9),
-                leadingIcon = Icons.Filled.BugReport,
-                kind = NoopButtonKind.Secondary,
-                fullWidth = true,
-                onClick = onOpenTestCentre,
-            )
-        }
-
-        // --- Charge (Recovery) advanced ---
-        // A manual reset for the personal Charge baseline. If a bad first week poisons it — worn while
-        // sick, or the first few nights read high (a common cold-start artefact) — the baseline anchors
-        // off and holds your Charge wrong for a couple of weeks while the rolling average catches up.
-        // Recalibrate re-learns it from tonight onward. Writes now-seconds to BOTH biolog.hrvBaselineEpoch
-        // and biolog.recoveryBaselineEpoch (so HRV plus resting HR / respiration / skin temp re-anchor);
-        // foldHistory drops every night before that epoch and re-seeds. Mirrors the iOS/Mac button.
-        SettingsCard(
-            icon = Icons.Filled.Favorite,
-            title = uiString(R.string.l10n_settings_screen_charge_d4e1aee4),
-            blurb = "Recovery is BioLog's daily readiness score, learned from your own HRV, resting heart rate and more over time. Your history stays.",
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    TitleWithInfo(
-                        uiString(R.string.l10n_settings_screen_recalibrate_charge_baseline_52a05a26),
-                        info = uiString(R.string.l10n_settings_screen_restarts_the_roughly_4_night_build_84f9f8d0),
-                    )
-                }
                 NoopButton(
-                    text = uiString(R.string.l10n_settings_screen_recalibrate_charge_baseline_52a05a26),
-                    leadingIcon = Icons.Filled.Autorenew,
+                    text = uiString(R.string.l10n_settings_screen_open_test_centre_a7fbe4e9),
+                    leadingIcon = Icons.Filled.BugReport,
                     kind = NoopButtonKind.Secondary,
                     fullWidth = true,
-                    modifier = Modifier.semantics { contentDescription = uiString(R.string.l10n_settings_screen_recalibrate_charge_baseline_52a05a26) },
-                    onClick = { showRecalibrateConfirm = true },
+                    onClick = onOpenTestCentre,
                 )
             }
-        }
-
-        backupFailure?.let { failure ->
-            BackupFailureDialog(message = failure, onDismiss = { backupFailure = null })
-        }
-
-        oversizeRestore?.let { (pendingUri, pendingMessage) ->
-            AlertDialog(
-                onDismissRequest = { oversizeRestore = null },
-                containerColor = Palette.surfaceOverlay,
-                // The message is the sentence the refusal already carried — reused rather than replaced,
-                // so surfacing the override adds no untranslated copy. Buttons reuse existing keys.
-                text = {
-                    Text(pendingMessage, style = NoopType.subhead, color = Palette.textSecondary)
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        oversizeRestore = null
-                        backupBusy = true
-                        scope.launch {
-                            val again = withContext(Dispatchers.IO) {
-                                DataBackup.importFrom(context, pendingUri, allowOversize = true)
-                            }
-                            backupBusy = false
-                            when (again) {
-                                is DataBackup.ImportResult.NeedsRestart -> Toast.makeText(
-                                    context,
-                                    "Backup imported. Fully close and reopen BioLog for it to take effect.",
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                                // Same reason as the first attempt: these carry a next step, and a Toast
-                                // is where a next step goes to be truncated.
-                                is DataBackup.ImportResult.Failed -> backupFailure = again.message
-                                is DataBackup.ImportResult.TooLarge -> backupFailure = again.message
-                            }
-                        }
-                    }) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_restore_3cbe6d6b),
-                            color = Palette.accent,
-                        )
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { oversizeRestore = null }) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_cancel_77dfd213),
-                            color = Palette.textSecondary,
-                        )
-                    }
-                },
-            )
-        }
-
-        // #174: the switch going OFF is the moment to offer the undo. Declining leaves the flags set and
-        // says so — still an improvement on the old behaviour, where the same tap silently left them set
-        // with no indication either way.
-        if (confirmingDeepDataDisable) {
-            AlertDialog(
-                onDismissRequest = { confirmingDeepDataDisable = false },
-                containerColor = Palette.surfaceOverlay,
-                title = {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_r22disable_confirm_title),
-                        style = NoopType.title2,
-                        color = Palette.textPrimary,
-                    )
-                },
-                text = {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_r22disable_confirm_body),
-                        style = NoopType.subhead,
-                        color = Palette.textSecondary,
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        confirmingDeepDataDisable = false
-                        vm.ble.disableWhoop5DeepData()
-                    }) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_r22disable_confirm_action),
-                            color = Palette.accent,
-                        )
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { confirmingDeepDataDisable = false }) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_r22disable_confirm_cancel),
-                            color = Palette.textSecondary,
-                        )
-                    }
-                },
-            )
-        }
-
-        if (showRecalibrateConfirm) {
-            AlertDialog(
-                onDismissRequest = { showRecalibrateConfirm = false },
-                containerColor = Palette.surfaceOverlay,
-                title = { Text(uiString(R.string.l10n_settings_screen_recalibrate_your_charge_baseline_018e3846), style = NoopType.title2, color = Palette.textPrimary) },
-                text = {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_this_restarts_the_roughly_4_night_c610a93d),
-                        style = NoopType.subhead,
-                        color = Palette.textSecondary,
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            // Re-anchor EVERY baseline that feeds Charge — HRV plus resting HR /
-                            // respiration / skin temp — by writing now-seconds to BOTH shared epoch keys
-                            // (the EXACT same keys the iOS/Mac button + Baselines.foldHistory use), via
-                            // the single cross-platform source of truth. Stored as whole epoch SECONDS in
-                            // a Long (SharedPreferences has no putDouble; the readers do getLong→toDouble),
-                            // matching the "epoch SECONDS" the keys document. No stored day is deleted.
-                            val nowSeconds = System.currentTimeMillis() / 1000L
-                            val editor = NoopPrefs.of(context).edit()
-                            Baselines.recalibrateRecoveryBaselines(editor, nowSeconds)
-                            editor.apply()
-                            showRecalibrateConfirm = false
-                            // Nudge an immediate re-analyze so the change is felt now; the standing
-                            // 15-min analyze loop also re-runs foldHistory regardless. No-ops cleanly
-                            // when the strap isn't connected.
-                            vm.syncNow()
-                            Toast.makeText(
-                                context,
-                                "Recovery baseline reset. BioLog will re-learn it from tonight. Your history stays, and it takes a few nights to settle.",
-                                Toast.LENGTH_LONG,
-                            ).show()
-                        },
-                    ) { Text(uiString(R.string.l10n_settings_screen_recalibrate_aaa989ea), style = NoopType.body, color = Palette.accent) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showRecalibrateConfirm = false }) {
-                        Text(uiString(R.string.l10n_settings_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
-                    }
-                },
-            )
-        }
-
-        SettingsCard(
-            icon = Icons.Filled.Storage,
-            title = uiString(R.string.l10n_settings_screen_backup_restore_a1616284),
-            blurb = "Move all your BioLog data to another phone. Export saves everything (history, sleeps, workouts, settings) to a single file you can copy across; import replaces this phone's data with a backup.",
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                // One per line: side by side they all read "Expor…", and Import replaces everything here.
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_export_0a116345),
-                        kind = NoopButtonKind.Primary,
-                        enabled = !backupBusy,
-                        fullWidth = true,
-                        onClick = {
-                            backupBusy = true
-                            exportLauncher.launch("biolog-backup-${java.time.LocalDate.now()}.biologbak")
-                        },
-                    )
-
-                    NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_export_csv_6bce63a3),
-                        kind = NoopButtonKind.Secondary,
-                        enabled = !backupBusy,
-                        fullWidth = true,
-                        onClick = {
-                            backupBusy = true
-                            csvExportLauncher.launch("biolog-export-${java.time.LocalDate.now()}.zip")
-                        },
-                    )
-
-                    NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_import_4834caf8),
-                        kind = NoopButtonKind.Secondary,
-                        enabled = !backupBusy,
-                        fullWidth = true,
-                        onClick = {
-                            backupBusy = true
-                            importLauncher.launch(arrayOf("*/*"))
-                        },
-                    )
-                }
-
-                if (backupBusy) {
-                    NoopBusyRow()
-                }
-
-                SettingsNoteRow(
-                    icon = Icons.Filled.Info,
-                    iconTint = Palette.textTertiary,
-                    text = uiString(R.string.l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae),
-                )
-
-                // #644: .noopbak is a plain ZIP, not an encrypted container — anyone who gets the file
-                // can open it in any archive tool. Surface that plainly, right next to the Export
-                // button, rather than let people assume the file itself is protected once it leaves
-                // the device (e.g. dropped into a cloud-synced folder).
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics(mergeDescendants = true) {},
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        Icons.Filled.Warning,
-                        contentDescription = null,
-                        tint = Palette.statusWarning,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        uiString(R.string.l10n_settings_screen_this_is_a_plain_unencrypted_archive_b0dfe63d),
-                        style = NoopType.caption,
-                        color = Palette.statusWarning,
-                    )
-                }
-            }
-        }
-
-        // --- Automatic backups ---
-        // Discoverability signpost: the daily-backup toggle, folder picker and keep-count live on the
-        // separate Backup & Sync screen; surface an entry here, right under the one-off Backup & restore,
-        // since that's where a user looks for "turn on automatic backups".
-        SettingsCard(
-            icon = Icons.Filled.CloudSync,
-            title = uiString(R.string.l10n_settings_screen_automatic_backups_8a772f3c),
-            blurb = "Have BioLog save a dated backup to a folder every day (around 1am) and keep the last several - so if data ever corrupts, restore the newest. Point the folder at Drive/Dropbox for off-device copies. Off until you switch it on.",
-        ) {
-            NoopButton(
-                text = uiString(R.string.l10n_settings_screen_set_up_automatic_backups_00b4780c),
-                leadingIcon = Icons.Filled.CloudSync,
-                kind = NoopButtonKind.Primary,
-                fullWidth = true,
-                onClick = onOpenBackupSync,
-            )
         }
 
         // --- About ---
@@ -3591,6 +2154,7 @@ fun SettingsScreen(
                 )
             }
         }
+        }
 
         // What's new sheet, opened from the About row above. Full-screen Dialog so it
         // covers the whole screen like the macOS .sheet; closing just hides it.
@@ -3628,18 +2192,6 @@ fun SettingsScreen(
                 }
             }
         }
-
-        // "WHOOP 4.0 vs 5.0/MG" explainer sheet (FI-2 / #490), opened from the Strap section. Same idiom.
-        if (showModelComparison) {
-            Dialog(
-                onDismissRequest = { showModelComparison = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false),
-            ) {
-                Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
-                    WhoopModelComparisonScreen(onClose = { showModelComparison = false })
-                }
-            }
-        }
     }
 }
 
@@ -3674,209 +2226,6 @@ private fun setAppIcon(context: Context, navy: Boolean) {
         else PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
         PackageManager.DONT_KILL_APP,
     )
-}
-
-/** sRGB [Color] for an HSV triple, via the framework converter (Material3 ships no HSV colour helper). */
-private fun hsvColor(h: Float, s: Float, v: Float): Color =
-    Color(android.graphics.Color.HSVToColor(floatArrayOf(h.coerceIn(0f, 360f), s.coerceIn(0f, 1f), v.coerceIn(0f, 1f))))
-
-/** #accent: the CUSTOM chrome-accent picker — a standard HSV colour picker (a saturation × brightness square
- *  plus a hue rail), the recognisable "colour picker" UX with no third-party dependency. iOS uses the native
- *  SwiftUI `ColorPicker`; this is its Compose counterpart (Material3 ships none). Emits `#RRGGBB` on every
- *  change; the Palette accent updates live via [AccentPrefs]. Shown only when the accent picker is Custom. */
-@Composable
-private fun AccentCustomPicker(hex: String, onHexChange: (String) -> Unit) {
-    // Seed HSV from the current hex once (the picker only mounts while Custom is selected).
-    val seed = remember(Unit) {
-        FloatArray(3).also {
-            val c = AccentColor.parseHex(hex, Color(0xFFE11D48))
-            android.graphics.Color.RGBToHSV(
-                (c.red * 255).roundToInt(), (c.green * 255).roundToInt(), (c.blue * 255).roundToInt(), it,
-            )
-        }
-    }
-    var hue by remember { mutableStateOf(seed[0]) }    // 0..360
-    var sat by remember { mutableStateOf(seed[1]) }    // 0..1
-    var value by remember { mutableStateOf(seed[2]) }  // 0..1
-    fun emit() {
-        val c = hsvColor(hue, sat, value)
-        onHexChange(
-            String.format("#%02X%02X%02X", (c.red * 255).roundToInt(), (c.green * 255).roundToInt(), (c.blue * 255).roundToInt()),
-        )
-    }
-    val density = LocalDensity.current
-
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // Saturation (x) × brightness (y) square, tinted by the current hue.
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(150.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .border(1.dp, Palette.hairline, RoundedCornerShape(12.dp)),
-        ) {
-            val wPx = constraints.maxWidth.toFloat()
-            val hPx = constraints.maxHeight.toFloat()
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .background(Brush.horizontalGradient(listOf(Color.White, hsvColor(hue, 1f, 1f))))
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            // Consume the down so the vertically-scrolling settings list can't steal a
-                            // drag inside the picker (esp. the square's vertical brightness axis).
-                            val down = awaitFirstDown().also { it.consume() }
-                            fun set(x: Float, y: Float) {
-                                sat = (x / wPx).coerceIn(0f, 1f)
-                                value = (1f - y / hPx).coerceIn(0f, 1f)
-                                emit()
-                            }
-                            set(down.position.x, down.position.y)
-                            drag(down.id) { set(it.position.x, it.position.y); it.consume() }
-                        }
-                    },
-            )
-            Box(
-                Modifier
-                    .offset(
-                        x = with(density) { (sat * wPx).toDp() } - 9.dp,
-                        y = with(density) { ((1f - value) * hPx).toDp() } - 9.dp,
-                    )
-                    .size(18.dp)
-                    .clip(CircleShape)
-                    .background(hsvColor(hue, sat, value))
-                    .border(2.dp, Color.White, CircleShape),
-            )
-        }
-        // Hue rail (0..360°).
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth().height(22.dp).clip(RoundedCornerShape(50)),
-        ) {
-            val wPx = constraints.maxWidth.toFloat()
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .background(Brush.horizontalGradient((0..6).map { hsvColor(it * 60f, 1f, 1f) }))
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            // Consume the down so the vertically-scrolling settings list can't steal a
-                            // drag inside the picker (esp. the square's vertical brightness axis).
-                            val down = awaitFirstDown().also { it.consume() }
-                            fun set(x: Float) {
-                                hue = (x / wPx).coerceIn(0f, 1f) * 360f
-                                emit()
-                            }
-                            set(down.position.x)
-                            drag(down.id) { set(it.position.x); it.consume() }
-                        }
-                    },
-            )
-            Box(
-                Modifier
-                    .offset(x = with(density) { ((hue / 360f) * wPx).toDp() } - 11.dp)
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(hsvColor(hue, 1f, 1f))
-                    .border(2.dp, Color.White, CircleShape),
-            )
-        }
-    }
-}
-
-/** #theme: the theme-PRESET picker — a pill showing the current (derived) preset, opening a menu of the
- *  selectable presets. Picking one writes accent + chart world + backdrop + card opacity at once; the
- *  granular controls below stay available and flip this back to Custom when tweaked. */
-@Composable
-private fun ThemePresetDropdown(current: ThemePreset, onSelect: (ThemePreset) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .clickable { expanded = true }
-                .background(Palette.surfaceInset)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(current.label, style = NoopType.subhead, color = Palette.textPrimary)
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = Palette.textSecondary)
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            ThemePreset.selectable.forEach { p ->
-                DropdownMenuItem(
-                    text = { Text(p.label, color = Palette.textPrimary) },
-                    onClick = {
-                        expanded = false
-                        onSelect(p)
-                    },
-                )
-            }
-        }
-    }
-}
-
-/** Compose may provide a themed ContextWrapper rather than the Activity directly. */
-private fun Context.hostingActivity(): Activity? {
-    var current: Context = this
-    while (current is ContextWrapper) {
-        if (current is Activity) return current
-        current = current.baseContext
-    }
-    return current as? Activity
-}
-
-/** One recent-background preset: a small cropped thumbnail (accent-ringed when active) over its fill-mode
- *  label. Tapping re-applies that image + scaling via [BackgroundImageStore.applyRecent]. */
-@Composable
-private fun BackgroundRecentThumb(
-    thumb: ImageBitmap?,
-    mode: BackgroundFillMode,
-    active: Boolean,
-    onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(10.dp)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(shape)
-                .border(
-                    width = if (active) 2.dp else 1.dp,
-                    color = if (active) Palette.accent else Palette.hairline,
-                    shape = shape,
-                )
-                .clickable(onClick = onClick),
-        ) {
-            if (thumb != null) {
-                Image(
-                    bitmap = thumb,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                )
-            } else {
-                Box(Modifier.fillMaxSize().background(Palette.surfaceInset))
-            }
-        }
-        Text(
-            text = when (mode) {
-                BackgroundFillMode.FILL -> "Fill"
-                BackgroundFillMode.FIT -> "Fit"
-                BackgroundFillMode.STRETCH -> "Stretch"
-                BackgroundFillMode.TILE -> "Tile"
-            },
-            style = NoopType.caption,
-            color = if (active) Palette.accent else Palette.textTertiary,
-        )
-    }
 }
 
 /** Zones 0 to 5 at a glance: each colour with the heart rate it starts at. */

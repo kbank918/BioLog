@@ -10,7 +10,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -87,18 +86,11 @@ import com.noop.analytics.FusionSource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
@@ -198,7 +190,7 @@ internal enum class Destination(
     // Experimental and intentionally absent from More: reachable only through Settings > Advanced.
     SelfHostedPush("self_hosted_push", R.string.nav_self_hosted_push, Icons.Filled.CloudSync),
     // Nested Settings destination shared by the Settings row and a blank WHOOP 4.0 Steps tile (#1515).
-    // Deliberately absent from [drawerGroups]: it is contextual, not another top-level More item.
+    // Deliberately absent from [moreItems]: it is contextual, not another top-level More item.
     StepsCalibration(
         "steps_calibration",
         R.string.l10n_settings_screen_steps_estimate_ce7a604d,
@@ -222,76 +214,18 @@ internal enum class Destination(
     }
 }
 
-/** More-page groups, mirroring the iOS More tab exactly: Insights · Body · Data · App. `defaultExpanded`
- *  mirrors the iOS S2 default: Insights + Body open at rest, Data + App collapsed to just their header. */
-// [header] is the STABLE persistence key (stored in SharedPreferences and kept byte-identical to iOS's
-// `more.expandedSections` CSV — see [MoreSectionPrefs]); it must NEVER be localized. [headerRes] is the
-// localized DISPLAY label the More page shows. Decoupling the two lets the label translate without
-// touching the persisted open/closed state or the iOS parity of the stored string.
-internal data class DrawerGroup(
-    val header: String,
-    @StringRes val headerRes: Int,
-    val items: List<Destination>,
-    val defaultExpanded: Boolean,
+// The bar's own tabs (Today / Sleep / Vitals / Trends) are NOT listed here. Automations, Notifications and Test Centre
+// open from Settings. Explore, Intelligence, Compare, Breathe, Intervals, Rhythm, FusedRecord, NoopLimitations,
+// VitalSigns and CoupledView are off the menus on purpose: their screens and routes stay, so listing one here again
+// brings it back.
+internal val moreItems: List<Destination> = listOf(
+    Destination.Insights, Destination.Coach, Destination.Workouts, Destination.LabBook, Destination.Stress,
+    Destination.SmartAlarm, Destination.Devices, Destination.DataSources, Destination.BackupSync, Destination.Settings,
 )
 
-// The bar's own tabs (Today / Sleep / Vitals / Trends) are NOT listed here. Intelligence, Compare, Breathe,
-// Intervals, Rhythm, FusedRecord, NoopLimitations, VitalSigns and CoupledView are off the menus on purpose: their screens
-// and routes stay, so listing one here again brings it back.
-internal val drawerGroups: List<DrawerGroup> = listOf(
-    DrawerGroup("Insights", R.string.more_group_insights, listOf(
-        // Hidden by [drawerItemsFor] while the Coach switch is off.
-        Destination.Coach, Destination.Insights, Destination.Explore,
-    ), defaultExpanded = true),
-    DrawerGroup("Body", R.string.more_group_body, listOf(
-        Destination.Workouts, Destination.LabBook, Destination.Stress,
-    ), defaultExpanded = true),
-    DrawerGroup("Data", R.string.more_group_data, listOf(
-        Destination.DataSources, Destination.BackupSync, Destination.Devices,
-    ), defaultExpanded = false),
-    DrawerGroup("App", R.string.more_group_app, listOf(
-        Destination.Automations, Destination.SmartAlarm, Destination.Notifications,
-        Destination.TestCentre, Destination.Settings,
-    ), defaultExpanded = false),
-)
-
-/** A group's rows, minus Coach while its switch is off. */
-internal fun drawerItemsFor(group: DrawerGroup, coachEnabled: Boolean): List<Destination> =
-    if (coachEnabled) group.items else group.items - Destination.Coach
-
-/** The headers open by default at first run, derived from [drawerGroups.defaultExpanded] (Insights +
- *  Body), so the seed lives in one place and the persistence default can't drift from the UI default. */
-private fun defaultExpandedHeaders(): Set<String> =
-    drawerGroups.filter { it.defaultExpanded }.map { it.header }.toSet()
-
-/**
- * Persisted open/closed state of the More page's collapsible groups (#860 item 2) - the Android twin of
- * the iOS `MoreSectionPrefs`. The set of EXPANDED group headers is stored as one sorted comma-joined
- * string under a single SharedPreferences key, encoded identically to iOS (same `more.expandedSections`
- * suffix, same CSV-of-headers, same Insights+Body default) so the two platforms behave the same. An empty
- * stored string is a valid state (everything collapsed), distinct from "never set" (which yields the seed).
- */
-internal object MoreSectionPrefs {
-    const val KEY = "biolog.more.expandedSections"
-
-    /** Read the expanded-header set; returns [default] when the key was never written (first run). */
-    fun read(prefs: android.content.SharedPreferences, default: Set<String>): Set<String> {
-        val raw = prefs.getString(KEY, null) ?: return default
-        return decode(raw)
-    }
-
-    /** Persist the expanded-header set as a sorted, comma-joined string. */
-    fun write(prefs: android.content.SharedPreferences, headers: Set<String>) {
-        prefs.edit().putString(KEY, encode(headers)).apply()
-    }
-
-    /** Encode the set of expanded headers to a sorted, comma-joined string. */
-    fun encode(headers: Set<String>): String = headers.sorted().joinToString(",")
-
-    /** Decode the stored string to a set of expanded headers; blank tokens dropped, empty string -> empty set. */
-    fun decode(raw: String): Set<String> =
-        raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-}
+/** The More page's rows, minus Coach while its switch is off. */
+internal fun moreItemsFor(coachEnabled: Boolean): List<Destination> =
+    if (coachEnabled) moreItems else moreItems - Destination.Coach
 
 /**
  * #1839: should the overlay bar be hidden right now?
@@ -505,7 +439,7 @@ object BottomBarStyleStore {
  * App shell: a single [Scaffold] with a floating [GlassBottomBar] (Today · Trends · Sleep · Coach · More)
  * driving one [NavHost], mirroring the iOS RootTabView. There is NO global toolbar and no nav drawer
  * — every screen self-titles via [ScreenScaffold], and the "More" sheet (opened from the bar) reaches
- * every destination in [drawerGroups], so nothing is lost. A single [AppViewModel] is created here and
+ * every destination in [moreItems], so nothing is lost. A single [AppViewModel] is created here and
  * shared with every screen, so the BLE connection and cached metrics stay app-wide singletons.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -679,7 +613,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     SleepScreen(
                         vm = viewModel,
                         onOpenJournal = { nav.navigateTopLevel(Destination.Insights.route) },
-                        onOpenAlarms = { nav.navigate(Destination.SmartAlarm.route) },
                     )
                 }
                 composable(Destination.CoupledView.route) {
@@ -719,7 +652,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     StressScreen(viewModel)
                 }
                 composable(Destination.Trends.route) { TrendsScreen(viewModel) }
-                composable(Destination.Insights.route) { InsightsScreen(viewModel, onOpenInsightsHub = { nav.navigateTopLevel(Destination.InsightsHub.route) }) }
+                composable(Destination.Insights.route) { InsightsScreen(viewModel) }
                 composable(Destination.Compare.route) { CompareScreen(viewModel) }
                 composable(Destination.Health.route) {
                     HealthScreen(
@@ -757,13 +690,15 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 }
                 composable(Destination.DataSources.route) { DataSourcesScreen(viewModel) }
                 composable(Destination.NoopLimitations.route) { NoopLimitationsScreen() }
-                composable(Destination.BackupSync.route) { BackupSyncScreen() }
+                composable(Destination.BackupSync.route) { BackupSyncScreen(viewModel) }
                 composable(Destination.Notifications.route) { NotificationsSettingsScreen(viewModel) }
                 composable(Destination.Settings.route) {
                     SettingsScreen(
                         viewModel,
                         onOpenTestCentre = { nav.navigate(Destination.TestCentre.route) },
                         onOpenBackupSync = { nav.navigate(Destination.BackupSync.route) },
+                        onOpenAutomations = { nav.navigate(Destination.Automations.route) },
+                        onOpenNotifications = { nav.navigate(Destination.Notifications.route) },
                         onOpenStepsCalibration = { nav.navigate(Destination.StepsCalibration.route) },
                     )
                 }
@@ -817,34 +752,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 6.dp),
                         color = Palette.textTertiary,
                     )
-                    // Updates inbox — relocated here off the Today header (the liquid Today header mirrors iOS,
-                    // which has no notifications bell). The feature is fully intact and one tap away: this row
-                    // opens the same inbox sheet, showing the unread count as a trailing badge.
-                    NavigationDrawerItem(
-                        selected = false,
-                        onClick = {
-                            showQuickActions = false
-                            showUpdatesInbox = true
-                        },
-                        icon = { Icon(Icons.Filled.Notifications, contentDescription = null) },
-                        label = { Text(uiString(R.string.l10n_app_root_updates_c76d1807), style = NoopType.body) },
-                        badge = {
-                            val unread = updateStore.unreadCount
-                            if (unread > 0) {
-                                Text(
-                                    if (unread > 99) "99+" else unread.toString(),
-                                    style = NoopType.captionNumber,
-                                    color = Palette.statusCritical,
-                                )
-                            }
-                        },
-                        colors = NavigationDrawerItemDefaults.colors(
-                            unselectedContainerColor = Palette.surfaceRaised,
-                            unselectedIconColor = Palette.accent,
-                            unselectedTextColor = Palette.textPrimary,
-                        ),
-                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-                    )
                     quickActions.forEach { action ->
                         NavigationDrawerItem(
                             selected = false,
@@ -856,6 +763,32 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                             },
                             icon = { Icon(action.icon, contentDescription = null) },
                             label = { Text(stringResource(action.titleRes), style = NoopType.body) },
+                            colors = NavigationDrawerItemDefaults.colors(
+                                unselectedContainerColor = Palette.surfaceRaised,
+                                unselectedIconColor = Palette.accent,
+                                unselectedTextColor = Palette.textPrimary,
+                            ),
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                        )
+                    }
+                    // Unread notes only. What's New is always in Settings, About.
+                    val unread = updateStore.unreadCount
+                    if (unread > 0) {
+                        NavigationDrawerItem(
+                            selected = false,
+                            onClick = {
+                                showQuickActions = false
+                                showUpdatesInbox = true
+                            },
+                            icon = { Icon(Icons.Filled.Notifications, contentDescription = null) },
+                            label = { Text(uiString(R.string.l10n_app_root_updates_c76d1807), style = NoopType.body) },
+                            badge = {
+                                Text(
+                                    if (unread > 99) "99+" else unread.toString(),
+                                    style = NoopType.captionNumber,
+                                    color = Palette.statusCritical,
+                                )
+                            },
                             colors = NavigationDrawerItemDefaults.colors(
                                 unselectedContainerColor = Palette.surfaceRaised,
                                 unselectedIconColor = Palette.accent,
@@ -958,112 +891,30 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
 }
 
 // MARK: - More page
-//
-// The "More" tab's destination — a full navigated page (mirroring the iOS More tab's NavigationStack
-// List), replacing the old pull-up ModalBottomSheet. It hosts the SAME grouped destinations
-// ([drawerGroups]) inside a [ScreenScaffold], with the exact section-header + row styling the sheet
-// used (uppercase [Overline] group labels, icon + label [NavigationDrawerItem] rows) — now with a
-// trailing chevron so each row reads as a navigation push, matching the iOS disclosure rows. Tapping a
-// row pushes its destination; there is no sheet to dismiss. The floating bottom bar stays visible because
-// this is just another NavHost destination under the same Scaffold.
 
-/** The full grouped destination list as a navigated page (the iOS More tab's twin). */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Everything that is not a tab, as one short list. */
 @Composable
 private fun MoreScreen(onNavigate: (String) -> Unit) {
-    // S2 parity: each group's open/closed state, seeded from `defaultExpanded` (Insights + Body open,
-    // Data + App collapsed). PERSISTED (#860 item 2): the user's open/closed choice must survive leaving
-    // and re-entering the More page (and relaunch), not reset to the seed every visit. Backed by
-    // [MoreSectionPrefs] (a CSV of expanded headers in SharedPreferences), mirroring the iOS
-    // @AppStorage("more.expandedSections"). Seeded ONCE from the stored value so first run still shows the
-    // Insights+Body default; every toggle writes through so the next visit reflects the saved state.
     val context = androidx.compose.ui.platform.LocalContext.current
-    val expanded = remember {
-        val stored = MoreSectionPrefs.read(NoopPrefs.of(context), defaultExpandedHeaders())
-        androidx.compose.runtime.mutableStateMapOf<String, Boolean>().apply {
-            drawerGroups.forEach { put(it.header, stored.contains(it.header)) }
-        }
-    }
-    // Day-cycle sky backdrop + sky-behind-cards, the SAME two gates every other tab honours (Today /
-    // Trends / Sleep / metric detail) — More was the one tab still on the flat canvas, so switching to
-    // it visibly "lost" the theme. SharedPreferences isn't reactive; read once like the other tabs.
     val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
     val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
     ScreenScaffold(
         title = uiString(R.string.l10n_app_root_more_4bab2d8f),
-        subtitle = "Everything else, one tap away",
         topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way down.
         fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
-        // Mirror the iOS More page: each group is a tappable UPPERCASE overline header (with a disclosure
-        // chevron) over a single grouped white NoopCard whose rows are tight (accent icon + title +
-        // chevron) and separated by inset hairlines (NOT loose NavigationDrawerItems on the bare surface).
-        drawerGroups.forEach { group ->
-            val isOpen = expanded[group.header] ?: group.defaultExpanded
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                MoreGroupHeader(
-                    title = stringResource(group.headerRes),
-                    expanded = isOpen,
-                    onToggle = {
-                        expanded[group.header] = !isOpen
-                        // Persist the new open set so the choice survives leaving + re-entering the page
-                        // and relaunch (#860 item 2), mirroring the iOS @AppStorage write.
-                        val open = drawerGroups.map { it.header }.filter { expanded[it] == true }.toSet()
-                        MoreSectionPrefs.write(NoopPrefs.of(context), open)
-                    },
-                )
-                if (isOpen) {
-                    val items = drawerItemsFor(group, BottomBarStyleStore.coachEnabled)
-                    NoopCard(padding = 0.dp) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            items.forEachIndexed { i, dest ->
-                                MoreRow(dest = dest, onClick = { onNavigate(dest.route) })
-                                if (i < items.lastIndex) {
-                                    HorizontalDivider(
-                                        color = Palette.hairline,
-                                        modifier = Modifier.padding(start = 50.dp),
-                                    )
-                                }
-                            }
-                        }
+        val items = moreItemsFor(BottomBarStyleStore.coachEnabled)
+        NoopCard(padding = 0.dp) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                items.forEachIndexed { i, dest ->
+                    MoreRow(dest = dest, onClick = { onNavigate(dest.route) })
+                    if (i < items.lastIndex) {
+                        HorizontalDivider(color = Palette.hairline, modifier = Modifier.padding(start = 50.dp))
                     }
                 }
             }
         }
-    }
-}
-
-/** A tappable group header for the More page (S2): the same UPPERCASE [Overline] label as before, now
- *  with a trailing chevron that rotates between open (0deg) and closed (-90deg), mirroring the iOS
- *  collapsible More sections. Tapping toggles the group; the whole row is the tap target. */
-@Composable
-private fun MoreGroupHeader(title: String, expanded: Boolean, onToggle: () -> Unit) {
-    val rotation by animateFloatAsState(
-        targetValue = if (expanded) 0f else -90f,
-        animationSpec = tween(durationMillis = 240, easing = NavEasing),
-        label = uiString(R.string.l10n_app_root_moregroupchevron_b2b36ec6),
-    )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onToggle)
-            .semantics {
-                contentDescription = title
-                stateDescription = if (expanded) "Expanded" else "Collapsed"
-            },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Overline(title, modifier = Modifier.weight(1f), color = Palette.textTertiary)
-        Icon(
-            Icons.Filled.ChevronRight,
-            contentDescription = null,
-            tint = Palette.textTertiary,
-            modifier = Modifier
-                .size(Metrics.iconSmall)
-                .rotate(rotation),
-        )
     }
 }
 

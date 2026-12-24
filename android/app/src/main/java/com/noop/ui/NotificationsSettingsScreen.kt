@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -265,55 +264,36 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
             notifCatalog.forEach { put(it.id, NotifPrefs.appPattern(context, it)) }
         }
     }
-    val enabledCount = enabledState.values.count { it }
 
     ScreenScaffold(
         title = uiString(R.string.l10n_notifications_settings_screen_notifications_753a22b2),
-        subtitle = "Buzz your strap when these apps notify you. Everything runs on this device.",
     ) {
-        // MARK: Master card
-        AlertSection(
-            icon = Icons.Filled.NotificationsActive,
-            title = uiString(R.string.l10n_notifications_settings_screen_wrist_alerts_75581d51),
-            blurb = "When on, BioLog taps your wrist for the apps you pick below, so you can leave " +
-                "your phone and still feel what matters.",
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(uiString(R.string.l10n_notifications_settings_screen_enable_wrist_alerts_462b9e0f), style = NoopType.body, color = Palette.textPrimary)
-                Spacer(Modifier.weight(1f))
-                NoopSwitch(
+        // MARK: Master switch. The app lists and their options only show while it is on.
+        NoopCard(padding = 20.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                FormToggleRow(
+                    label = uiString(R.string.l10n_notifications_settings_screen_enable_wrist_alerts_462b9e0f),
+                    help = "When on, BioLog taps your wrist for the apps you pick below, so you can leave " +
+                        "your phone and still feel what matters.",
                     checked = masterEnabled,
                     onChange = {
                         masterEnabled = it
                         NotifPrefs.setBool(context, NotifPrefs.MASTER, it)
                     },
-                    label = uiString(R.string.l10n_notifications_settings_screen_enable_wrist_alerts_462b9e0f),
                 )
+                if (masterEnabled) {
+                    PillButton(
+                        label = uiString(R.string.l10n_notifications_settings_screen_test_buzz_deeab5ae),
+                        icon = Icons.Filled.GraphicEq,
+                        enabled = live.bonded,
+                        onClick = { vm.buzz(loops = 2) },
+                    )
+                    DeliveryNote()
+                }
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StatePill(strapPillTitle(live), tone = strapPillTone(live), pulsing = live.connected)
-                StatePill(
-                    "$enabledCount app${if (enabledCount == 1) "" else "s"} on",
-                    tone = if (enabledCount > 0) StrandTone.Positive else StrandTone.Neutral,
-                    showsDot = false,
-                )
-                Spacer(Modifier.weight(1f))
-                PillButton(
-                    label = uiString(R.string.l10n_notifications_settings_screen_test_buzz_deeab5ae),
-                    icon = Icons.Filled.GraphicEq,
-                    enabled = live.bonded,
-                    onClick = { vm.buzz(loops = 2) },
-                )
-            }
-
-            DeliveryNote()
         }
 
+        if (masterEnabled) {
         CallsCard(
             masterEnabled = masterEnabled,
             callsEnabled = callsEnabled,
@@ -475,6 +455,8 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
             }
         }
 
+        }
+
         // MARK: Daily reports (#517) — phone notifications, not wrist buzzes. Opt-in, default OFF, no AI.
         AlertSection(
             icon = Icons.Filled.NotificationsActive,
@@ -524,18 +506,6 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
 }
 
 // MARK: - Strap status (mirrors the three-state mapping from the Mac screen)
-
-private fun strapPillTitle(live: com.noop.ble.LiveState): String = when {
-    live.connected -> "Strap connected"
-    live.bonded -> "Strap idle"
-    else -> "Strap not connected"
-}
-
-private fun strapPillTone(live: com.noop.ble.LiveState): StrandTone = when {
-    live.connected -> StrandTone.Positive
-    live.bonded -> StrandTone.Warning
-    else -> StrandTone.Critical
-}
 
 @Composable
 private fun CallsCard(
@@ -954,23 +924,9 @@ internal fun TimeChip(
 private fun AlertSection(
     icon: ImageVector,
     title: String,
-    blurb: String? = null,
-    overline: String = "Alerts",
+    blurb: String = "",
     content: @Composable () -> Unit,
-) {
-    NoopCard(padding = 20.dp, tint = Palette.accent) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Overline(overline)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(18.dp))
-                    TitleWithInfo(title, info = blurb, style = NoopType.title2)
-                }
-            }
-            content()
-        }
-    }
-}
+) = SettingsCard(icon, title, blurb, content = content)
 
 // MARK: - Label + help + switch row (mirrors FormToggleRow)
 

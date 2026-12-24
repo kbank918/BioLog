@@ -2734,6 +2734,10 @@ object IntelligenceEngine {
     internal fun weeklyGateDays(stored: List<DailyMetric>, fresh: List<DailyMetric>): List<DailyMetric> =
         WhoopRepository.mergeDaily(imported = fresh, computed = stored).takeLast(7)
 
+    /** Mean daily steps over the finished days: this morning's few steps are not a day's total. */
+    internal fun finishedDaySteps(days: List<DailyMetric>, today: String = java.time.LocalDate.now().toString()): Double? =
+        days.filter { it.day < today }.mapNotNull { it.steps }.takeIf { it.isNotEmpty() }?.average()
+
     /** Vitality + Body Age rows for [gateDays], keyed to [satKey]: the week's wearable signals through the
      *  mortality-hazard model, which gates on ≥3 inputs. VO₂max is omitted (fitness is Fitness Age's
      *  headline); Vitality leans on resting HR, sleep duration + regularity, HRV-vs-age-norm, and steps. */
@@ -2743,7 +2747,6 @@ object IntelligenceEngine {
         val rhrs = gateDays.mapNotNull { it.restingHr }.map { it.toDouble() }
         val nights = gateDays.mapNotNull { it.totalSleepMin }.map { it / 60.0 }.filter { it > 0 }
         val hrvs = gateDays.mapNotNull { it.avgHrv }
-        val steps = gateDays.mapNotNull { it.steps }.map { it.toDouble() }
         val res = VitalityEngine.compute(VitalityEngine.Inputs(
             chronoAge = profile.age,
             restingHR = if (rhrs.isEmpty()) null else medianOfDoubles(rhrs),
@@ -2751,7 +2754,7 @@ object IntelligenceEngine {
             sleepConsistency = VitalityEngine.sleepConsistency(nights),
             rmssd = if (hrvs.isEmpty()) null else medianOfDoubles(hrvs),
             rmssdNorm = VitalityEngine.rmssdNorm(profile.age),
-            steps = if (steps.isEmpty()) null else steps.average())) ?: return emptyList()
+            steps = finishedDaySteps(gateDays))) ?: return emptyList()
         return listOf(
             MetricSeriesRow(deviceId = computedId, day = satKey, key = "vitality", value = res.vitality),
             MetricSeriesRow(deviceId = computedId, day = satKey, key = "body_age", value = res.bodyAge))

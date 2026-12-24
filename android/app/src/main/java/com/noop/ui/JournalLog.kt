@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -241,17 +239,25 @@ fun JournalLogCard(
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         // Header: title/overline on the left, the Tomorrow/Today/Yesterday toggle (or Edit/Done) on the right.
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Overline("Log")
-                Text(
-                    uiString(R.string.l10n_journal_log_journal_57d7f743),
-                    style = NoopType.title2,
-                    color = Palette.textPrimary,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            TitleWithInfo(
+                if (editing) "Edit questions" else "Questions",
+                info = when {
+                    editing ->
+                        "Rename, regroup, or remove an item to tidy your list. Renaming keeps the " +
+                            "original question behind the scenes, so a WHOOP import still lines up. " +
+                            "Custom items are deleted; built-in ones are hidden and can be restored below."
+                    dayOffset == -1L ->
+                        "Logging ahead for tomorrow: today's activities inform tomorrow's " +
+                            "recovery, just as yesterday's are reflected in today's. Tomorrow's " +
+                            "answers line up with tomorrow's morning."
+                    else ->
+                        "Answers are about the night and day leading into this morning, the " +
+                            "same attribution a WHOOP export uses, so logged and imported days " +
+                            "line up."
+                },
+                style = NoopType.title2,
+                modifier = Modifier.weight(1f),
+            )
             if (editing) {
                 JournalChip("Done", selected = true) { editing = false }
             } else {
@@ -282,24 +288,6 @@ fun JournalLogCard(
         }
         NoopCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    when {
-                        editing ->
-                            "Rename, regroup, or remove an item to tidy your list. Renaming keeps the " +
-                                "original question behind the scenes, so a WHOOP import still lines up. " +
-                                "Custom items are deleted; built-in ones are hidden and can be restored below."
-                        dayOffset == -1L ->
-                            "Logging ahead for tomorrow: today's activities inform tomorrow's " +
-                                "recovery, just as yesterday's are reflected in today's. Tomorrow's " +
-                                "answers line up with tomorrow's morning."
-                        else ->
-                            "Answers are about the night and day leading into this morning, the " +
-                                "same attribution a WHOOP export uses, so logged and imported days " +
-                                "line up."
-                    },
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
                 if (!editing && onUseYesterday != null) {
                     JournalChip("Use yesterday's answers", selected = false, onClick = onUseYesterday)
                 }

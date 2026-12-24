@@ -29,11 +29,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsRun
-import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ShowChart
-import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Bedtime
@@ -65,7 +62,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -1216,7 +1212,6 @@ fun TodayScreen(
                 // something already connected.
                 onRescan = if (liveSnap.connected) null else requestScan,
                 onPickDay = { offset -> selectedDayOffset = offset },
-                onCustomize = { showLayoutEditor = true },
                 onOpenMore = onOpenMore,
                 onOpenDevices = onOpenDevices,
             )
@@ -1573,6 +1568,7 @@ fun TodayScreen(
                 }
             }
         }
+        item { CustomizeFooter(uiString(R.string.today_customize_title)) { showLayoutEditor = true } }
     }
         // Material3's PullToRefreshContainer draws its indicator circle even at rest (progress 0, not
         // refreshing), so an idle Today showed a permanent grey dot at the top (#582). Compose it only
@@ -2174,7 +2170,6 @@ private fun TodayHeader(
     scanning: Boolean = false,
     onRescan: (() -> Unit)? = null,
     onPickDay: (Int) -> Unit,
-    onCustomize: () -> Unit,
     onOpenMore: () -> Unit,
     onOpenDevices: () -> Unit,
     modifier: Modifier = Modifier,
@@ -2209,90 +2204,75 @@ private fun TodayHeader(
     }
 
     val ink = if (onSky) Color.White else Palette.textPrimary
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            BrandMark(size = HeaderClusterControl)
-            Text(
-                uiString(R.string.app_name),
-                style = NoopType.title2,
-                color = ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            SyncStatusChip(
-                backfilling = backfilling, chunks = syncChunksThisSession,
-                lastSyncAt = lastSyncAt, historySyncExperimental = historySyncExperimental,
-                pagesBehind = pagesBehindAtConnect,
-                scanning = scanning, onRescan = onRescan,
-            )
-            // Not drawn when the active device is neither the strap nor a ring with a charge of its own to
-            // show (#2208).
-            when (battery) {
-                HeaderBatteryDisplay.State.NotActiveDevice -> Unit
-                HeaderBatteryDisplay.State.Offline, HeaderBatteryDisplay.State.Pending ->
-                    LiquidBatteryRing(batteryPct = null, isRing = false, onClick = onOpenDevices)
-                is HeaderBatteryDisplay.State.Charge ->
-                    LiquidBatteryRing(batteryPct = battery.pct, isRing = battery.isRing, onClick = onOpenDevices)
-            }
-            val moreLabel = uiString(R.string.nav_more)
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        HeaderDisc(
+            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+            uiString(R.string.l10n_strand_components_previous_day_e2b6b0a1), onSky,
+        ) { onPickDay(dayOffset + 1) }
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onOpenMore,
-                    )
-                    .semantics { contentDescription = moreLabel },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(modifier = Modifier.size(HeaderClusterControl).clip(CircleShape)) {
-                    ProfileAvatar(size = HeaderClusterControl)
-                }
-            }
-        }
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            // Only while the strap is away: connected, there is nothing to look for (#2169). The slot
-            // stays either way so the date never moves.
-            Box(modifier = Modifier.size(44.dp)) {
-                if (onRescan != null) {
-                    HeaderDisc(
-                        // Bluetooth, not Refresh: a circular arrow here reads as "reload my data".
-                        icon = if (scanning) Icons.Filled.BluetoothSearching else Icons.Filled.Bluetooth,
-                        label = uiString(R.string.l10n_today_screen_scan_and_connect_40157030),
-                        onSky = onSky, enabled = !scanning, onClick = onRescan,
-                    )
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            HeaderDisc(
-                Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                uiString(R.string.l10n_strand_components_previous_day_e2b6b0a1), onSky,
-            ) { onPickDay(dayOffset + 1) }
-            Box(
-                modifier = Modifier
-                    .height(44.dp)
-                    .widthIn(min = 116.dp)
+                    .weight(1f, fill = false)
+                    .height(48.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClickLabel = uiString(R.string.today_action_change_day),
-                    ) { showPicker = true },
+                    ) { showPicker = true }
+                    .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(dateLabel, style = NoopType.headline, color = ink, maxLines = 1)
+                Text(dateLabel, style = NoopType.headline, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            HeaderDisc(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                uiString(R.string.l10n_strand_components_next_day_38f859dd), onSky, enabled = dayOffset > 0,
-            ) { onPickDay(dayOffset - 1) }
-            Spacer(Modifier.weight(1f))
-            HeaderDisc(Icons.Filled.Tune, uiString(R.string.today_customize_title), onSky, onClick = onCustomize)
+            if (dayOffset > 0) {
+                HeaderDisc(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    uiString(R.string.l10n_strand_components_next_day_38f859dd), onSky,
+                ) { onPickDay(dayOffset - 1) }
+            }
+        }
+        // The strap's state now, so only beside today's date. Away: a button that looks for it (#2169).
+        if (dayOffset == 0) {
+            if (onRescan != null) {
+                HeaderDisc(
+                    // Bluetooth, not Refresh: a circular arrow here reads as "reload my data".
+                    icon = if (scanning) Icons.Filled.BluetoothSearching else Icons.Filled.Bluetooth,
+                    label = uiString(R.string.l10n_today_screen_scan_and_connect_40157030),
+                    onSky = onSky, enabled = !scanning, onClick = onRescan,
+                )
+            } else {
+                SyncStatusChip(
+                    backfilling = backfilling, chunks = syncChunksThisSession,
+                    lastSyncAt = lastSyncAt, historySyncExperimental = historySyncExperimental,
+                    pagesBehind = pagesBehindAtConnect,
+                    scanning = scanning, onRescan = null,
+                )
+            }
+        }
+        // Not drawn when the active device is neither the strap nor a ring with a charge of its own to
+        // show (#2208).
+        when (battery) {
+            HeaderBatteryDisplay.State.NotActiveDevice -> Unit
+            HeaderBatteryDisplay.State.Offline, HeaderBatteryDisplay.State.Pending ->
+                LiquidBatteryRing(batteryPct = null, isRing = false, onClick = onOpenDevices)
+            is HeaderBatteryDisplay.State.Charge ->
+                LiquidBatteryRing(batteryPct = battery.pct, isRing = battery.isRing, onClick = onOpenDevices)
+        }
+        val moreLabel = uiString(R.string.nav_more)
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onOpenMore,
+                )
+                .semantics { contentDescription = moreLabel },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(modifier = Modifier.size(HeaderClusterControl).clip(CircleShape)) {
+                ProfileAvatar(size = HeaderClusterControl)
+            }
         }
     }
 }

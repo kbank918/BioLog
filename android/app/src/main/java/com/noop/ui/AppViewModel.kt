@@ -54,7 +54,6 @@ import com.noop.notif.ScheduledReportNotifier
 import com.noop.notif.StrainTargetNotifier
 import com.noop.notif.ScheduledReportPolicy
 import com.noop.notif.scorePctOrNull
-import com.noop.protocol.CommandNumber
 import com.noop.widget.WidgetSnapshot
 import com.noop.widget.WidgetSnapshotStore
 import kotlinx.coroutines.Dispatchers
@@ -879,6 +878,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     private val analyzeKick = Channel<Unit>(Channel.CONFLATED)
 
+    private val startedAt = System.currentTimeMillis() / 1000
+    /** Whether the app is on screen. True from the start: the screen that creates this is already showing. */
+    private var visible = true
+
+    /** Sleep until the next backstop pass or app resume. A resume also starts a sync, whose own pass goes first. */
+    private suspend fun awaitNextBackstop() {
+        withTimeoutOrNull(ANALYZE_INTERVAL_MS) { analyzeKick.receive() } ?: return
+        com.noop.ble.awaitQuiet(RESUME_SYNC_GRACE_MS, RESUME_SYNC_MAX_WAIT_MS) {
+            ble.state.value.backfilling || ble.state.value.analyzingHistory
+        }
+    }
+
     /**
      * #78 hole-4: the app-foreground hook for the bond-loop salvage probe. Every activity resume runs
      * [WhoopBleClient.salvageProbeIfBondLoopPaused], which no-ops unless the #747 give-up pause is
@@ -895,9 +906,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             analyzeKick.trySend(Unit)
         }
         override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) {}
-        override fun onActivityStarted(activity: android.app.Activity) {}
+        override fun onActivityStarted(activity: android.app.Activity) { visible = true }
         override fun onActivityPaused(activity: android.app.Activity) {}
-        override fun onActivityStopped(activity: android.app.Activity) {}
+        override fun onActivityStopped(activity: android.app.Activity) { visible = false }
         override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle) {}
         override fun onActivityDestroyed(activity: android.app.Activity) {}
     }
@@ -1236,6 +1247,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 )
             }.onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
             while (isActive) {
+                // A live strap adds a heart rate every second, so "new data" is always true here. Go by time instead.
+                if (!NoopPrefs.tsHealPending(appContext) && !backstopPassDue(
+                        visible = visible,
+                        lastPassAt = NoopPrefs.of(appContext).getLong("score.lastPassAt", 0L),
+                        startedAt = startedAt,
+                        now = System.currentTimeMillis() / 1000,
+                    )
+                ) {
+                    awaitNextBackstop()
+                    continue
+                }
                 // #547 RE-POLLUTION: a sync since the last tick may have flagged a re-heal (its ingest gate
                 // dropped bad-clock records). Re-run the purge BEFORE this tick's rescore so the affected days
                 // recompute clean — not gated behind the one-shot done flag. Idempotent on a clean DB.
@@ -1416,7 +1438,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // 15-min backstop cadence, but wake EARLY on an app-resume kick (#386 self-heal) so a
                 // night the overnight tick was killed before scoring catches up the moment the user opens
                 // NOOP. The next iteration's fingerprint gate makes an unnecessary wake a cheap no-op.
-                withTimeoutOrNull(ANALYZE_INTERVAL_MS) { analyzeKick.receive() }
+                awaitNextBackstop()
             }
         }
 
@@ -3280,6 +3302,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
          * follow-up.
          */
         const val ANALYZE_INTERVAL_MS = 30 * 60 * 1_000L
+        /** On resume, how long to let the sync it triggers begin, and the longest to wait for its scores. */
+        const val RESUME_SYNC_GRACE_MS = 3_000L
+        const val RESUME_SYNC_MAX_WAIT_MS = 90_000L
         /** Daily re-arm cadence for the single-instant strap firmware alarm (secondary buzz cue). */
         const val STRAP_ALARM_REARM_INTERVAL_MS = 24 * 60 * 60 * 1_000L
         /** SharedPreferences key for the persisted double-tap action (stored as the enum NAME). */
@@ -3448,3 +3473,12 @@ internal fun elapsedClock(elapsedS: Long): String {
  */
 internal fun resolveSelectedModel(recorded: WhoopModel?, remembered: WhoopModel?): WhoopModel =
     recorded ?: remembered ?: WhoopModel.WHOOP4
+
+/**
+ * Whether the backstop scoring pass should run now. All times are unix seconds. Every sync, import and edit scores
+ * itself, so this only catches what they missed: on screen, today's live strain and steps go 5 minutes without a
+ * pass at most; off screen, 2 hours is enough for a source that never syncs history. The first pass after the app
+ * starts always runs, because an update can change the scoring.
+ */
+internal fun backstopPassDue(visible: Boolean, lastPassAt: Long, startedAt: Long, now: Long): Boolean =
+    lastPassAt < startedAt || now - lastPassAt >= if (visible) 5 * 60 else 2 * 60 * 60

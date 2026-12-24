@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
 import android.text.format.DateUtils
@@ -63,7 +62,7 @@ import kotlinx.coroutines.withContext
  *     the live [DataBackup.importFrom] now also rejects a foreign-but-valid SQLite (Mac/GRDB or other-app DB).
  */
 @Composable
-fun BackupSyncScreen() {
+fun BackupSyncScreen(vm: AppViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -163,7 +162,6 @@ fun BackupSyncScreen() {
 
     LazyScreenScaffold(
         title = uiString(R.string.l10n_backup_sync_screen_backup_sync_81758ffa),
-        subtitle = "Save a full backup to a folder you choose - point it at Google Drive / Dropbox for off-device sync.",
     ) {
         // 1 · Destination folder
         item {
@@ -171,7 +169,8 @@ fun BackupSyncScreen() {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     TitleWithInfo(
                         uiString(R.string.l10n_backup_sync_screen_backup_folder_2a33df93),
-                        info = uiString(R.string.l10n_backup_sync_screen_tip_a_desktop_drive_dropbox_app_2eaff1e3),
+                        info = uiString(R.string.l10n_backup_sync_screen_tip_a_desktop_drive_dropbox_app_2eaff1e3) + "\n\n" +
+                            uiString(R.string.l10n_backup_sync_screen_these_backups_are_unencrypted_too_if_53e70fe8),
                         style = NoopType.headline,
                     )
                     Text(
@@ -179,21 +178,6 @@ fun BackupSyncScreen() {
                             ?: "No folder chosen yet. Pick one your cloud app already syncs, or any local folder.",
                         style = NoopType.footnote, color = Palette.textTertiary,
                     )
-                    // #644: these .noopbak snapshots are a plain, unencrypted ZIP — pointing this folder
-                    // at a cloud sync app (per the tip above) also uploads that readable file there.
-                    // Say so plainly next to the folder picker, before anyone turns auto-backup on.
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(
-                            Icons.Filled.Warning,
-                            contentDescription = null,
-                            tint = Palette.statusWarning,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            uiString(R.string.l10n_backup_sync_screen_these_backups_are_unencrypted_too_if_53e70fe8),
-                            style = NoopType.caption, color = Palette.statusWarning,
-                        )
-                    }
                     NoopButton(
                         text = if (treeUri == null) "Choose folder" else "Change folder",
                         leadingIcon = Icons.Filled.FolderOpen,
@@ -409,6 +393,9 @@ fun BackupSyncScreen() {
                 }
             }
         }
+
+        // 4 · A PDF of the trends, for sharing
+        item { TrendsReportExportSection(vm) }
     }
 
     // Must-fix #1: the snapshot picker - the folder's backups, newest-first.

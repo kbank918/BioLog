@@ -47,4 +47,11 @@ class WeeklyScoresFromImportTest {
         val sparse = listOf(day(saturday.minusDays(7), hrv = null, sleep = null))
         assertTrue(IntelligenceEngine.weeklyHistoryRows(sparse, profile, "x-biolog", "2026-12-22").first.isEmpty())
     }
+
+    @Test fun todaysFirstStepsAreNotADaysTotal() {
+        val days = listOf(day(saturday).copy(steps = 8_000), day(saturday.plusDays(1)).copy(steps = 10_000),
+            day(saturday.plusDays(2)).copy(steps = 400))
+        assertEquals(9_000.0, IntelligenceEngine.finishedDaySteps(days, today = "2026-12-21")!!, 0.0)
+        assertEquals(null, IntelligenceEngine.finishedDaySteps(days.takeLast(1), today = "2026-12-21"))
+    }
 }

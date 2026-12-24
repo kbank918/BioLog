@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -56,7 +55,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.analytics.Baselines
 import com.noop.analytics.CircadianEngine
 import com.noop.analytics.IllnessSignalEngine
 import com.noop.analytics.LabMarkerCategory
@@ -580,7 +578,6 @@ private fun WeeklyScoresSection(
 private fun vitalityDrivers(days: List<DailyMetric>, age: Int): List<VitalityEngine.Contribution> {
     val last7 = days.takeLast(7)
     val nights = last7.mapNotNull { it.totalSleepMin }.map { it / 60.0 }.filter { it > 0 }
-    val steps = last7.mapNotNull { it.steps }
     fun median(a: List<Double>): Double? {
         if (a.isEmpty()) return null
         val s = a.sorted(); val n = s.size
@@ -593,7 +590,7 @@ private fun vitalityDrivers(days: List<DailyMetric>, age: Int): List<VitalityEng
         sleepConsistency = VitalityEngine.sleepConsistency(nights),
         rmssd = median(last7.mapNotNull { it.avgHrv }),
         rmssdNorm = VitalityEngine.rmssdNorm(age.toDouble()),
-        steps = steps.takeIf { it.isNotEmpty() }?.average(),
+        steps = com.noop.analytics.IntelligenceEngine.finishedDaySteps(last7),
     ))
 }
 

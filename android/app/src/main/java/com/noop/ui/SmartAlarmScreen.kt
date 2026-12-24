@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -84,10 +82,9 @@ fun SmartAlarmScreen(vm: AppViewModel) {
         // #766: "Alarms" because this screen now holds the phone Wake Window, the strap's firmware
         // wake-alarm (moved here from Automations), and the wind-down reminder, so the broader title fits.
         title = uiString(R.string.l10n_smart_alarm_screen_alarms_131dd3d6),
-        subtitle = "Your wake window, the strap wake-alarm, and the evening wind-down reminder, in one place.",
     ) {
-        // The guaranteed-wake card always shows so the safety promise is the first thing read.
-        item {
+        // The next wake, while the alarm is on.
+        if (enabled) item {
             // #1858: the card names a specific time ("a backup alarm is set for 04:45"), so with per-day
             // wake times it has to show the NEXT one rather than the default — on a day whose time was
             // moved, the default is simply the wrong number, and this card is the one thing on the screen
@@ -135,7 +132,9 @@ fun SmartAlarmScreen(vm: AppViewModel) {
         AlarmSettingsCard {
             ToggleRowLocal(
                 label = uiString(R.string.l10n_smart_alarm_screen_wake_me_with_a_smart_alarm_bbbd082d),
-                help = "A guaranteed OS alarm is set for the end of your window; the strap stream can move it earlier if you're sleeping lightly.",
+                help = "A guaranteed OS alarm is set for the end of your window; the strap stream can move it earlier if you're sleeping lightly.\n\n" +
+                    uiString(R.string.l10n_smart_alarm_screen_while_you_re_inside_the_window_8700ca3b) + "\n\n" +
+                    uiString(R.string.l10n_smart_alarm_screen_this_is_a_coarse_cue_from_d6bbabe7),
                 checked = enabled,
                 onChange = { want ->
                     if (want && !vm.canScheduleExactAlarms()) {
@@ -225,27 +224,29 @@ fun SmartAlarmScreen(vm: AppViewModel) {
                 )
             }
 
-            // #536: companion strap-buzz, always visible so it's discoverable. Arms the strap's own firmware
+            // #536: companion strap-buzz, shown with the alarm it follows, and while it is still on. Arms the strap's own firmware
             // alarm at the earliest wake time, so the strap buzzes first and the OS alarm backs it up.
             // #821: label + copy name the CONNECTED strap generation (strapName), not a hardcoded "WHOOP 4".
-            RowDividerLocal()
-            ToggleRowLocal(
-                label = uiString(R.string.l10n_smart_alarm_screen_buzz_strapname_813772f4, strapName),
-                help = when {
-                    liveState.whoop5Detected ->
-                        "Also arms your WHOOP 5/MG to buzz at your earliest wake time, using an experimental 5/MG command. Strap wakes have been reported on 5.0 and MG but are not guaranteed, so keep the phone alarm as your backup."
-                    bonded ->
-                        "Also arms your $strapName to buzz at your earliest wake time, so the strap wakes you first and the phone alarm is the guaranteed backup."
-                    else ->
-                        "Connect your strap to use this. It arms the strap to buzz at your earliest wake time as a gentler first wake-up."
-                },
-                // Finding 1: a 5/MG strap alarm is only sent with Protocol probes on, and it is experimental.
-                warning = if (liveState.whoop5Detected && !PuffinExperiment.from(context).isEnabled) {
-                    uiString(R.string.l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae)
-                } else null,
-                checked = buzzWhoop4,
-                onChange = { vm.setBuzzWhoop4Enabled(it) },
-            )
+            if (enabled || buzzWhoop4) {
+                RowDividerLocal()
+                ToggleRowLocal(
+                    label = uiString(R.string.l10n_smart_alarm_screen_buzz_strapname_813772f4, strapName),
+                    help = when {
+                        liveState.whoop5Detected ->
+                            "Also arms your WHOOP 5/MG to buzz at your earliest wake time, using an experimental 5/MG command. Strap wakes have been reported on 5.0 and MG but are not guaranteed, so keep the phone alarm as your backup."
+                        bonded ->
+                            "Also arms your $strapName to buzz at your earliest wake time, so the strap wakes you first and the phone alarm is the guaranteed backup."
+                        else ->
+                            "Connect your strap to use this. It arms the strap to buzz at your earliest wake time as a gentler first wake-up."
+                    },
+                    // Finding 1: a 5/MG strap alarm is only sent with Protocol probes on, and it is experimental.
+                    warning = if (liveState.whoop5Detected && !PuffinExperiment.from(context).isEnabled) {
+                        uiString(R.string.l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae)
+                    } else null,
+                    checked = buzzWhoop4,
+                    onChange = { vm.setBuzzWhoop4Enabled(it) },
+                )
+            }
         }
         }
 
@@ -257,11 +258,6 @@ fun SmartAlarmScreen(vm: AppViewModel) {
 
         // The cross-platform wind-down nudge lives here too.
         item { WindDownCard(vm) }
-
-        // #821: the "how the smart wake works" explainer sat in the MIDDLE of the page (between the wake-alarm
-        // settings and the strap alarm), which read as an interruption. It's reference detail, not a control,
-        // so it belongs at the BOTTOM after every alarm/reminder control, moved here.
-        item { ExplanationCard() }
     }
 }
 
@@ -512,40 +508,12 @@ private fun AlarmSettingsCard(content: @Composable () -> Unit) {
 private fun WindDownCard(vm: AppViewModel) {
     val enabled by vm.windDownEnabled.collectAsStateWithLifecycle()
     NoopCard(padding = 20.dp, tint = if (enabled) DomainTheme.Rest.color else null) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Overline("Evening")
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Bedtime, contentDescription = null, tint = DomainTheme.Rest.color)
-                    Spacer(Modifier.width(10.dp))
-                    Text(uiString(R.string.l10n_smart_alarm_screen_wind_down_nudge_5ca87a0f), style = NoopType.title2, color = Palette.textPrimary)
-                }
-            }
-            ToggleRowLocal(
-                label = uiString(R.string.l10n_smart_alarm_screen_remind_me_to_wind_down_4839f0d0),
-                help = "A gentle evening notification, timed from your wake time and usual sleep need, so you can settle in time. It's a suggestion, not an alarm.",
-                checked = enabled,
-                onChange = { vm.setWindDownEnabled(it) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun ExplanationCard() {
-    NoopCard(padding = 20.dp) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Bedtime, contentDescription = null, tint = Palette.accent)
-                Spacer(Modifier.width(10.dp))
-                TitleWithInfo(
-                    uiString(R.string.l10n_smart_alarm_screen_how_the_smart_wake_works_8cf34930),
-                    info = uiString(R.string.l10n_smart_alarm_screen_while_you_re_inside_the_window_8700ca3b) + "\n\n" +
-                        uiString(R.string.l10n_smart_alarm_screen_this_is_a_coarse_cue_from_d6bbabe7),
-                    style = NoopType.headline,
-                )
-            }
-        }
+        ToggleRowLocal(
+            label = uiString(R.string.l10n_smart_alarm_screen_remind_me_to_wind_down_4839f0d0),
+            help = "A gentle evening notification, timed from your wake time and usual sleep need, so you can settle in time. It's a suggestion, not an alarm.",
+            checked = enabled,
+            onChange = { vm.setWindDownEnabled(it) },
+        )
     }
 }
 

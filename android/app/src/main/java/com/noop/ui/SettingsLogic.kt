@@ -1,6 +1,5 @@
 package com.noop.ui
 
-import android.content.SharedPreferences
 
 // MARK: - Strap status helpers (mirror SettingsView's computed properties)
 
@@ -69,16 +68,3 @@ internal val SEX_OPTIONS = listOf(
 
 // MARK: - Advanced disclosure persistence (S3)
 
-/**
- * The persisted open/closed state of the Settings "Advanced" disclosure. Keyed identically to the iOS
- * `@AppStorage("settingsAdvancedOpen")` (here under the `noop.` SharedPreferences namespace), and it
- * DEFAULTS to false so a first-run user lands collapsed. Pulled out so the default is a single testable
- * fact: a regression that ships it defaulting open would dump the full wall of cards on first run again.
- */
-internal object SettingsDisclosurePrefs {
-    const val KEY = "biolog.settingsAdvancedOpen"
-    const val DEFAULT_OPEN = false
-
-    fun read(prefs: SharedPreferences): Boolean = prefs.getBoolean(KEY, DEFAULT_OPEN)
-    fun write(prefs: SharedPreferences, open: Boolean) { prefs.edit().putBoolean(KEY, open).apply() }
-}

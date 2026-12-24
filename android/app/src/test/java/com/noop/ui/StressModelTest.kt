@@ -54,19 +54,17 @@ class StressModelTest {
         }
         val daytime = DaytimeStress.analyze(hr, emptyList())
         assertFalse(daytime.scored.isEmpty())
-        assertEquals(StressDaytimeState.Timeline, StressDaytimeState.resolve(daytime, daily != null, false))
+        assertEquals(StressDaytimeState.Timeline, StressDaytimeState.resolve(daytime, daily != null))
     }
 
     @Test
     fun intradayLoadingAndEmptyStatesRespectIndependentReadouts() {
         for (hasDaily in listOf(false, true)) {
-            for (hasAdvanced in listOf(false, true)) {
-                assertEquals(StressDaytimeState.Loading, StressDaytimeState.resolve(null, hasDaily, hasAdvanced))
-                assertEquals(
-                    if (hasDaily || hasAdvanced) StressDaytimeState.Hidden else StressDaytimeState.Empty,
-                    StressDaytimeState.resolve(DaytimeStress.Result.EMPTY, hasDaily, hasAdvanced),
-                )
-            }
+            assertEquals(StressDaytimeState.Loading, StressDaytimeState.resolve(null, hasDaily))
+            assertEquals(
+                if (hasDaily) StressDaytimeState.Hidden else StressDaytimeState.Empty,
+                StressDaytimeState.resolve(DaytimeStress.Result.EMPTY, hasDaily),
+            )
         }
     }
 

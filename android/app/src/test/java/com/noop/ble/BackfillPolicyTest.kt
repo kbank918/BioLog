@@ -1,5 +1,7 @@
 package com.noop.ble
 
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.currentTime
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
@@ -166,5 +168,15 @@ class BackfillPolicyTest {
         assertTrue(BackfillPolicy.shouldRun(BackfillTrigger.CONNECT, 1090.0, 1000.0, clockUntrusted = true))
         assertTrue(BackfillPolicy.shouldRun(BackfillTrigger.FOREGROUND, 1090.0, 1000.0, clockUntrusted = true))
         assertTrue(BackfillPolicy.shouldRun(BackfillTrigger.MANUAL, 1001.0, 1000.0, clockUntrusted = true))
+    }
+
+    /** One scoring pass per sync: it waits for the sync to go quiet, but not for ever. */
+    @Test
+    fun scoringWaitsUntilTheSyncIsQuiet() = runTest {
+        var busyLooks = 3
+        awaitQuiet(step = 100, max = 1_000) { busyLooks-- > 0 }
+        assertEquals(400L, currentTime)
+        awaitQuiet(step = 100, max = 1_000) { true }
+        assertEquals(1_400L, currentTime)
     }
 }

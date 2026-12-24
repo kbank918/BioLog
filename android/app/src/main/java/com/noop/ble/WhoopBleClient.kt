@@ -96,10 +96,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
-import java.io.BufferedOutputStream
-import java.io.DataOutputStream
 import java.io.File
-import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -1031,6 +1028,8 @@ class WhoopBleClient(
         private const val WHOOP5_HISTORY_RETRY_DELAY_MS = 700L
         /** Debounce between a committed backfill chunk and the on-device scoring pass it schedules. */
         private const val POST_BACKFILL_ANALYZE_DELAY_MS = 1_500L
+        /** A sync still running after this long gets a first score from what it has so far. */
+        private const val POST_BACKFILL_MAX_WAIT_MS = 60_000L
         /** #174: window after the last offload frame/HISTORY_COMPLETE during which a type-0x2F frame is
          *  treated as trailing-historical, not live. Mirrors macOS deepPacketLiveCooldownSeconds (10s). */
         private const val DEEP_PACKET_LIVE_COOLDOWN_MS = 10_000L
@@ -3212,7 +3211,10 @@ class WhoopBleClient(
         _state.update { it.copy(analyzingHistory = true) }
         ioScope.launch {
             try {
-                delay(POST_BACKFILL_ANALYZE_DELAY_MS) // let trailing chunks of the same session land
+                // One pass per sync, not one per burst of it.
+                awaitQuiet(POST_BACKFILL_ANALYZE_DELAY_MS, POST_BACKFILL_MAX_WAIT_MS) { backfilling }
+                // This pass reads everything stored up to here; only a later chunk needs another one.
+                analyzeAfterBackfillPending.set(false)
                 val profileStore = ProfileStore.from(context)
                 // #1493: was built longhand here and silently omitted waistCm, so this pass scored VO₂max
                 // with the Uth fallback while the 15-minute pass used the waist-based Nes estimate — the

@@ -1,5 +1,6 @@
 package com.noop.ble
 
+import kotlinx.coroutines.delay
 import kotlin.math.min
 import kotlin.math.pow
 
@@ -88,4 +89,10 @@ object BackfillPolicy {
             BackfillTrigger.PERIODIC -> !clockUntrusted && elapsed >= maxOf(PERIODIC_FLOOR_SECONDS * backoff, automaticFloorSeconds)
         }
     }
+}
+
+/** Suspends until [busy] is false at the end of a [step], or [max] has passed. Always waits at least one step. */
+internal suspend fun awaitQuiet(step: Long, max: Long, busy: () -> Boolean) {
+    var waited = 0L
+    do { delay(step); waited += step } while (busy() && waited < max)
 }

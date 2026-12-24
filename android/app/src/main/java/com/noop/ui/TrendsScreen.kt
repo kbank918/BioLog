@@ -118,8 +118,6 @@ fun TrendsScreen(vm: AppViewModel) {
     // cheap memoized resolves (no-ops over an empty `days`), so the empty branch below simply ignores
     // them , same as Intelligence's hoisted range/filter. Mirrors the eager body's per-composition resolve.
     val recovery = remember(days, range) { resolveMetric(days, range) { it.recovery } }
-    val hrv = remember(days, range) { resolveMetric(days, range) { it.avgHrv } }
-    val rhr = remember(days, range) { resolveMetric(days, range) { it.restingHr?.toDouble() } }
     val scores = remember(days, range) { scoreSlots(range, recovery.latest, days) }
 
     LazyScreenScaffold(
@@ -176,40 +174,10 @@ fun TrendsScreen(vm: AppViewModel) {
             ScoreLinesCard(scores, range, effortScale, modifier = Modifier.staggeredAppear(index = 2))
         }
 
-        // --- HRV and Resting HR. Recovery and Strain are the chart above. ---
-        item {
-            Column(
-                modifier = Modifier.staggeredAppear(index = 3),
-                verticalArrangement = Arrangement.spacedBy(Metrics.gap),
-            ) {
-                MetricTrendCard(
-                    title = stringResource(R.string.trends_hrv_full), unit = "ms",
-                    color = Palette.metricPurple,
-                    higherIsBetter = true,
-                    resolved = hrv,
-                    fmt = { "${it.roundToInt()}" },
-                )
-                MetricTrendCard(
-                    title = stringResource(R.string.trends_resting_hr_full), unit = "bpm",
-                    color = Palette.metricRose,
-                    higherIsBetter = false,
-                    resolved = rhr,
-                    fmt = { "${it.roundToInt()}" },
-                )
-            }
-        }
-
-        // --- Long-horizon training load (CTL/ATL/TSB). Full history, not the range window — chronic
-        // load is inherently a 42-day horizon. Shows an honest "needs N more days" state until enough
-        // contiguous Effort history exists. Twin of the Apple TrainingLoadCard. ---
-        item {
-            TrainingLoadCard(days = days, modifier = Modifier.staggeredAppear(index = 4))
-        }
-
         // --- Every scored day, a month at a time ---
         item {
             Column(
-                modifier = Modifier.staggeredAppear(index = 5),
+                modifier = Modifier.staggeredAppear(index = 3),
                 verticalArrangement = Arrangement.spacedBy(Metrics.gap),
             ) {
                 SectionHeader(
@@ -220,14 +188,6 @@ fun TrendsScreen(vm: AppViewModel) {
             }
         }
 
-        // --- Export trends report (#436) , the shareable offline PDF exporter. Mirrors the iOS
-        // TrendsView.exportReportRow footer; the same composable Settings hosts, so both surfaces
-        // offer it. Routed through NoopButton like every other CTA (no gold). ---
-        item {
-            Column(modifier = Modifier.staggeredAppear(index = 6)) {
-                TrendsReportExportSection(vm)
-            }
-        }
     }
 }
 

@@ -22,7 +22,7 @@ class BottomBarTabsTest {
     /** The bar and the More sheet must be disjoint, which is the invariant the drawer's own note claims. */
     @Test
     fun noBarTabIsAlsoListedInTheMoreSheet() {
-        val inDrawer = drawerGroups.flatMap { it.items }.toSet()
+        val inDrawer = moreItems.toSet()
         val both = barTabs.map { it.dest }.filter { it in inDrawer }
         assertTrue("a bar tab must not also appear in the More sheet, found $both", both.isEmpty())
     }
@@ -37,9 +37,8 @@ class BottomBarTabsTest {
     /** Coach left the bar, so More must carry it, and only while its switch is on. */
     @Test
     fun coachIsListedInMoreOnlyWhileEnabled() {
-        val group = drawerGroups.single { Destination.Coach in it.items }
-        assertEquals(group.items, drawerItemsFor(group, coachEnabled = true))
-        assertEquals(group.items - Destination.Coach, drawerItemsFor(group, coachEnabled = false))
+        assertTrue(Destination.Coach in moreItemsFor(coachEnabled = true))
+        assertEquals(moreItems - Destination.Coach, moreItemsFor(coachEnabled = false))
     }
 
     /** A destination cannot occupy two slots; the bar's selected state derives from this list. */

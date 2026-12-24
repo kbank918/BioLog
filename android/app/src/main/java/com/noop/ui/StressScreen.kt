@@ -2,7 +2,6 @@ package com.noop.ui
 
 import com.noop.R
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,14 +56,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.noop.analytics.DaytimeStress
 import com.noop.analytics.HrvFreqDomain
-import com.noop.analytics.StressIndex
 import com.noop.data.DailyMetric
-import com.noop.data.RrInterval
 import com.noop.widget.StressPoint
 import com.noop.widget.StressTrace
 import com.noop.widget.StressWidgetProducer
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.exp
@@ -124,12 +120,6 @@ fun StressScreen(vm: AppViewModel) {
     // completes; DaytimeStress.Result.EMPTY when the day has no usable intraday HR.
     var daytime by remember { mutableStateOf<DaytimeStress.Result?>(null) }
     var daytimeUsesPersonalBaseline by remember { mutableStateOf(false) }
-    // ADDITIVE, on-demand advanced readouts, computed live from the SAME day's R-R the daytime
-    // timeline already reads. These do NOT feed the 0..3 score or the timeline; they are two extra,
-    // clearly-labelled HRV lenses surfaced in their own card. Each stays null when its engine's
-    // span/beat gate is not met. Faithful twin of the iOS StressView readouts.
-    var stressIndex by remember { mutableStateOf<StressIndex.Components?>(null) }
-    var freqHrv by remember { mutableStateOf<HrvFreqDomain.Bands?>(null) }
     // #2144: on the SAME interval the Today card and the widget score on, and gated the same way.
     // This used to read once, on open, which is why the screen happened to be the fresher of the two
     // when the report was filed: it had simply been opened later. Refreshing only the card would have
@@ -161,24 +151,10 @@ fun StressScreen(vm: AppViewModel) {
                 // wrong about this costs one pass, being wrong the other way freezes the screen.
                 if (fingerprint == null || fingerprint != lastHrFingerprint) {
                     lastHrFingerprint = fingerprint
-                    // TWO phases, so the chart is not held behind work it does not use (#2181). The
-                    // scoring pass publishes first and the line can draw; the two optional HRV lenses,
-                    // which live in their own card and include a Lomb-Scargle periodogram over the whole
-                    // day of beats, fill in after. Both phases run on Dispatchers.Default rather than on
-                    // the LaunchedEffect's main thread, which is what made this a frozen screen instead
-                    // of a slow one.
                     val personal = NoopPrefs.stressPersonalBaseline(context)
                     val core = runCatching { loadDaytimeCore(vm, personal) }.getOrNull()
                     daytime = core?.daytime ?: DaytimeStress.Result.EMPTY
                     daytimeUsesPersonalBaseline = core?.usesPersonalBaseline == true
-                    val beats = core?.rr.orEmpty()
-                    val lenses = if (beats.isEmpty()) null else StressLoadCancellation.read {
-                        withContext(Dispatchers.Default) {
-                            StressIndex.components(beats) to HrvFreqDomain.freqDomain(beats)
-                        }
-                    }
-                    stressIndex = lenses?.first
-                    freqHrv = lenses?.second
                 }
                 delay(StressWidgetProducer.RESCORE_INTERVAL_MS)
             }
@@ -191,7 +167,6 @@ fun StressScreen(vm: AppViewModel) {
 
     LazyScreenScaffold(
         title = uiString(R.string.l10n_stress_screen_stress_bad33342),
-        subtitle = uiString(R.string.stress_screen_subtitle),
         // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
         // into the theme canvas behind the header + hero vessel, full-bleed (full-width, up behind the
         // status bar via the scaffold's topBackground plumbing), and the cards float OVER it on the flat
@@ -205,22 +180,14 @@ fun StressScreen(vm: AppViewModel) {
         when {
             model == null && !storedLoaded && daytime == null -> item { StressLoading() }
             else -> StressContent(
-                model, daytime, daytimeUsesPersonalBaseline, stressIndex, freqHrv,
+                model, daytime, daytimeUsesPersonalBaseline,
             )
         }
     }
 }
 
-/**
- * The scoring pass and the beats it read, which is everything the chart needs (#2181).
- *
- * The two optional HRV lenses are deliberately NOT in here. They live in their own card, the chart does
- * not use them, and one of them is a Lomb-Scargle periodogram over the whole day of beats. Carrying the
- * beats out lets the caller compute them afterwards without reading a second time.
- */
 private data class DaytimeCore(
     val daytime: DaytimeStress.Result,
-    val rr: List<RrInterval>,
     val usesPersonalBaseline: Boolean,
 )
 
@@ -252,7 +219,7 @@ private suspend fun loadDaytimeCore(
     val tzOffsetSeconds = zone.rules.getOffset(Instant.ofEpochSecond(nowSeconds)).totalSeconds.toLong()
     val hr = vm.repo.hrSamplesUnion(vm.activeStrapId, from, nowSeconds, limit = 200_000)
     if (hr.size < DaytimeStress.minHourHrSamples) {
-        return@withContext DaytimeCore(DaytimeStress.Result.EMPTY, emptyList(), false)
+        return@withContext DaytimeCore(DaytimeStress.Result.EMPTY, false)
     }
     val rr = vm.repo.rrIntervalsUnion(vm.activeStrapId, from, nowSeconds, limit = 200_000)
     // Wrist accelerometer for the motion gate: an ambulatory hour is EXERTION, not stress, so it is
@@ -277,11 +244,8 @@ private suspend fun loadDaytimeCore(
     // window, on a screen already doing three windowed reads. Since #2144 that cost only lands when
     // today's heart rate has actually moved, which is what makes it affordable here.
     val daytime = DaytimeStress.analyze(hr, rr, gravity, tzOffsetSeconds, mode, includeTimeline = true)
-    // ADDITIVE advanced readouts from the SAME `rr`. Each engine self-gates and returns null when
-    // its requirement is not met, in which case its row is simply hidden in the UI.
     DaytimeCore(
         daytime,
-        rr,
         usesPersonalBaseline = mode is DaytimeStress.ScoringMode.BaselineRelative,
     )
 }
@@ -296,8 +260,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.StressContent(
     model: StressModel?,
     daytime: DaytimeStress.Result?,
     daytimeUsesPersonalBaseline: Boolean,
-    stressIndex: StressIndex.Components?,
-    freqHrv: HrvFreqDomain.Bands?,
 ) {
     // 1 · HERO — the count-up PipBar + band + one plain-English line, all in one card
     //     (the needle/semicircle gauge is gone, matching the iOS redesign: a big WHITE
@@ -307,29 +269,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.StressContent(
         item { StressHeroCard(model, modifier = Modifier.staggeredAppear(0)) }
     }
 
-    // 1b · ADVANCED HRV readouts (additive, on-demand). A separate, clearly-labelled card shown
-    //      only when at least one engine returned a value. It sits BELOW the hero and never alters
-    //      the hero, the markers or the timeline.
-    if (hasAdvancedReadouts(stressIndex, freqHrv)) {
-        item { StressAdvancedCard(stressIndex, freqHrv, modifier = Modifier.staggeredAppear(1)) }
-    }
-
-    // 2 · Today's markers — uniform fixed-height tiles, two-up.
-    if (model != null) {
-        item {
-            Column(
-                modifier = Modifier.staggeredAppear(1),
-                verticalArrangement = Arrangement.spacedBy(Metrics.gap),
-            ) {
-                SectionHeader("Today", overline = "Markers", trailing = "vs 30-day baseline")
-                StressTiles(model)
-            }
-        }
-    }
-
     // 3 · Today's intraday timeline — when in the day stress ran high.
     // Today's HR is sufficient to render this section even before a nightly baseline exists.
-    when (StressDaytimeState.resolve(daytime, model != null, hasAdvancedReadouts(stressIndex, freqHrv))) {
+    when (StressDaytimeState.resolve(daytime, model != null)) {
         StressDaytimeState.Loading -> item { StressDaytimeLoading(modifier = Modifier.staggeredAppear(2)) }
         StressDaytimeState.Timeline -> item {
             StressDaytimeSection(
@@ -343,11 +285,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.StressContent(
     }
 
     if (model != null) {
-        // 4 · Trend over the chosen window.
+        // Trend over the chosen window.
         item { StressTrendSection(model, modifier = Modifier.staggeredAppear(3)) }
-
-        // 5 · Transparency — how the number is built.
-        item { StressMethodologyCard(model, modifier = Modifier.staggeredAppear(4)) }
     }
 }
 
@@ -356,11 +295,11 @@ internal enum class StressDaytimeState {
     Loading, Timeline, Empty, Hidden;
 
     companion object {
-        fun resolve(daytime: DaytimeStress.Result?, hasDailyModel: Boolean, hasAdvancedReadouts: Boolean): StressDaytimeState =
+        fun resolve(daytime: DaytimeStress.Result?, hasDailyModel: Boolean): StressDaytimeState =
             when {
                 daytime == null -> Loading
                 daytime.scored.isNotEmpty() -> Timeline
-                hasDailyModel || hasAdvancedReadouts -> Hidden
+                hasDailyModel -> Hidden
                 else -> Empty
             }
     }
@@ -404,7 +343,9 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Overline("Stress monitor", modifier = Modifier.weight(1f))
+                Overline("Stress monitor")
+                InfoButton("How stress is worked out", uiString(R.string.l10n_stress_screen_we_compare_today_s_resting_heart_a9cd0955))
+                Spacer(Modifier.weight(1f))
                 StatePill(model.band.title, tone = model.band.tone, showsDot = true)
             }
 
@@ -461,11 +402,6 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                             modifier = Modifier.padding(start = 6.dp, bottom = 5.dp),
                         )
                     }
-                    Text(
-                        uiString(R.string.l10n_stress_screen_on_the_0_3_autonomic_load_8a0d5107),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
-                    )
                 }
             }
 
@@ -485,98 +421,6 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
 // their own card so they are visibly separate from the 0..3 monitor. Each tile is shown only when
 // its engine produced a value (the engines self-gate on clean-beat count / record span), and the
 // whole card is gated by [hasAdvancedReadouts]. Nothing here feeds the score. Faithful twin of iOS.
-
-/**
- * True when at least one advanced readout is presentable (an SI value, or an LF/HF ratio, or at
- * least the HF power). Drives whether the advanced card is shown at all.
- */
-private fun hasAdvancedReadouts(
-    stressIndex: StressIndex.Components?,
-    freqHrv: HrvFreqDomain.Bands?,
-): Boolean {
-    if (stressIndex != null) return true
-    if (freqHrv != null && (freqHrv.lfhf != null || freqHrv.hf > 0)) return true
-    return false
-}
-
-@Composable
-private fun StressAdvancedCard(
-    stressIndex: StressIndex.Components?,
-    freqHrv: HrvFreqDomain.Bands?,
-    modifier: Modifier = Modifier,
-) {
-    NoopCard(tint = Palette.stressColor, modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Overline("Advanced HRV", modifier = Modifier.weight(1f))
-                Text(
-                    uiString(R.string.l10n_stress_screen_on_demand_today_s_r_r_17d716e1),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
-            }
-
-            // The advanced tiles, two-up, mirroring the Today markers grid layout.
-            val tiles = ArrayList<@Composable (Modifier) -> Unit>()
-            // Baevsky Stress Index, a whole number; higher means a more rigid, stressed rhythm.
-            if (stressIndex != null) {
-                tiles.add { m ->
-                    StatTile(
-                        modifier = m,
-                        label = uiString(R.string.l10n_stress_screen_baevsky_stress_index_296cf7c0),
-                        value = "${stressIndex.si.roundToInt()}",
-                        caption = "Autonomic rigidity from your heart-rate rhythm. Higher means a more rigid, stressed rhythm.",
-                        accent = Palette.accent,
-                    )
-                }
-            }
-            // Frequency-domain HRV: prefer the LF/HF ratio; if the span was too short for LF
-            // (lfhf null) fall back to the HF (rest) band power so the lens still reads.
-            if (freqHrv != null) {
-                val ratio = freqHrv.lfhf
-                if (ratio != null) {
-                    tiles.add { m ->
-                        StatTile(
-                            modifier = m,
-                            label = uiString(R.string.l10n_stress_screen_autonomic_balance_lf_hf_776cb6f7),
-                            value = StressTrace.formatRatio(ratio),
-                            caption = "Sympathetic vs parasympathetic tone from frequency-domain HRV. Higher leans sympathetic (stress-ward).",
-                            accent = Palette.accent,
-                        )
-                    }
-                } else if (freqHrv.hf > 0) {
-                    tiles.add { m ->
-                        StatTile(
-                            modifier = m,
-                            label = uiString(R.string.l10n_stress_screen_hf_power_3a9fd8c9),
-                            value = "${freqHrv.hf.roundToInt()}",
-                            caption = "Parasympathetic (rest) band of your HRV.",
-                            accent = Palette.accent,
-                        )
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-                tiles.chunked(2).forEach { rowTiles ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-                        rowTiles.forEach { tile -> tile(Modifier.weight(1f)) }
-                        if (rowTiles.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-
-            Text(
-                uiString(R.string.l10n_stress_screen_these_are_extra_on_demand_hrv_9303f1de),
-                style = NoopType.footnote,
-                color = Palette.textTertiary,
-            )
-        }
-    }
-}
 
 // MARK: - 3 · Daytime timeline (intraday, same 0–3 proxy)
 
@@ -611,7 +455,12 @@ private fun StressDaytimeSection(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Overline("Stress through the day", modifier = Modifier.weight(1f))
+                    Overline("Stress through the day")
+                    InfoButton(
+                        "Stress through the day",
+                        uiString(if (usesPersonalBaseline) R.string.stress_timeline_caption_personal else R.string.stress_timeline_caption_day),
+                    )
+                    Spacer(Modifier.weight(1f))
                     // The peak of what is DRAWN, not of the whole hours (#2144). A sliding window can
                     // exceed both hourly neighbours when the busy stretch straddles a boundary, so
                     // reading `day.peak` here would caption the line with a number below its visible
@@ -654,17 +503,6 @@ private fun StressDaytimeSection(
                     }
                 }
 
-                Text(
-                    uiString(
-                        if (usesPersonalBaseline) {
-                            R.string.stress_timeline_caption_personal
-                        } else {
-                            R.string.stress_timeline_caption_day
-                        }
-                    ),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
                 if (day.activityMaskedHours > 0) {
                     Text(
                         pluralStringResource(
@@ -1270,119 +1108,6 @@ private fun hourLabel(hour: Int): String {
 
 // MARK: - 2 · Today's tiles (uniform grid)
 
-@Composable
-private fun StressTiles(model: StressModel) {
-    val tiles = listOf<@Composable (Modifier) -> Unit>(
-        { m ->
-            // Today's stress value, with its band as the caption.
-            StatTile(
-                modifier = m,
-                label = uiString(R.string.l10n_stress_screen_stress_bad33342),
-                value = String.format(Locale.US, "%.1f", model.score),
-                caption = "of 3 · ${model.band.title}",
-                accent = Palette.textPrimary,
-            )
-        },
-        { m ->
-            // Resting HR — an INCREASE is the stressful direction.
-            MarkerTile(
-                modifier = m,
-                label = uiString(R.string.l10n_stress_screen_resting_hr_26677094),
-                value = model.rhrToday?.let { "$it bpm" } ?: "—",
-                delta = model.rhrDelta,
-                accent = Palette.metricRose,
-                higherIsStress = true,
-            )
-        },
-        { m ->
-            // HRV — a DECREASE is the stressful direction.
-            MarkerTile(
-                modifier = m,
-                label = "HRV",
-                value = model.hrvToday?.let { "${it.roundToInt()} ms" } ?: "—",
-                delta = model.hrvDelta,
-                accent = Palette.metricPurple,
-                higherIsStress = false,
-            )
-        },
-        { m ->
-            // Estimated calm time — share of recent days spent in the LOW band.
-            StatTile(
-                modifier = m,
-                label = uiString(R.string.l10n_stress_screen_calm_time_fa546d52),
-                value = model.calmTimeValue,
-                caption = model.calmTimeCaption,
-                accent = Palette.accent,
-            )
-        },
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        tiles.chunked(2).forEach { rowTiles ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-                rowTiles.forEach { tile -> tile(Modifier.weight(1f)) }
-                if (rowTiles.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-/**
- * A vs-baseline marker as a fixed-height [StatTile]. The delta is tinted by whether
- * the move is toward stress (warning) or recovery (positive). Mirrors macOS markerTile.
- */
-@Composable
-private fun MarkerTile(
-    label: String,
-    value: String,
-    delta: Double?,
-    accent: Color,
-    higherIsStress: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val deltaText: String?
-    val deltaColor: Color
-    if (delta == null) {
-        // NO CHIP, rather than a claim we cannot make. The delta is null when today has no reading or
-        // there is no 30-day baseline to stand it against, and both of those used to render the
-        // at-baseline chip: a tile with no reading read "— at baseline", and a first-week tile said a
-        // reading sat exactly on a baseline that did not exist yet. StatTile draws no chip for null.
-        deltaText = null
-        deltaColor = Palette.textTertiary
-    } else if (kotlin.math.abs(delta) >= 0.5) {
-        val up = delta > 0
-        val isStressful = (up == higherIsStress)
-        // The magnitude alone, signed. TrendChip reads the sign to pick its ▲/▼, and the section
-        // header two lines up already says "vs 30-day baseline", so spelling "vs base" again inside
-        // the chip spent width on a word the reader has just been given (#2145).
-        deltaText = "${if (up) "+" else "−"}${kotlin.math.abs(delta).roundToInt()}"
-        deltaColor = if (isStressful) Palette.statusWarning else Palette.statusPositive
-    } else {
-        // "at baseline" shortens the same way: the header supplies "baseline", the chip supplies the
-        // distance from it, which is none. No glyph, TrendChip showing one only for a signed value.
-        // Reached only with a real delta now, so it says "measured, and it is zero" rather than
-        // standing in for "nothing to measure".
-        deltaText = "±0"
-        deltaColor = Palette.textTertiary
-    }
-    StatTile(
-        modifier = modifier,
-        label = label,
-        value = value,
-        accent = accent,
-        delta = deltaText,
-        deltaColor = deltaColor,
-        // NO compactDelta, deliberately (#2145). #492 item 5 added it because the intrinsic-width
-        // "vs base" chip ate the row and left the reading as "4…", and an even split then starved
-        // BOTH sides on a two-up tile: "53 bpm" and "+7 vs base" each want more than half, so the
-        // field saw "53 …" beside "▲ +7 vs …". An even split cannot be the answer, because a weighted
-        // child with fill = true is held to exactly its share, so the value stays at half however
-        // little the chip needs. The chip is now the sign and at most three digits at 12sp, so it
-        // measures under 45dp including its pill padding, and the weighted value takes everything
-        // else. The old chip wanted about 90dp of a row that has about 140dp to give, which is what
-        // made it starve the reading in the first place.
-    )
-}
-
 // MARK: - 3 · Trend (range-controlled)
 
 @Composable
@@ -1481,55 +1206,6 @@ private fun androidx.compose.foundation.layout.RowScope.TrendFooterItem(label: S
 }
 
 // MARK: - 4 · Methodology (transparency)
-
-@Composable
-private fun StressMethodologyCard(model: StressModel, modifier: Modifier = Modifier) {
-    NoopCard(tint = Palette.stressColor, modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Overline("How this is computed")
-            Text(
-                if (model.usingStored) {
-                    "Today's value is your recorded daily stress score (0-3)."
-                } else {
-                    "Stress is derived from two autonomic signals."
-                },
-                style = NoopType.body,
-                color = Palette.textPrimary,
-            )
-            Text(
-                uiString(R.string.l10n_stress_screen_we_compare_today_s_resting_heart_a9cd0955),
-                style = NoopType.subhead,
-                color = Palette.textSecondary,
-            )
-            HorizontalDivider(color = Palette.hairline)
-            Row(modifier = Modifier.fillMaxWidth()) {
-                BandLegend("0-1", "LOW", StressRamp.CALM)
-                BandLegend("1-2", "MEDIUM", StressRamp.STEADY)
-                BandLegend("2-3", "HIGH", StressRamp.TENSE)
-            }
-        }
-    }
-}
-
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.BandLegend(range: String, label: String, color: Color) {
-    Row(
-        modifier = Modifier.weight(1f),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(color),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(label, style = NoopType.captionNumber, color = Palette.textPrimary)
-            Text(range, style = NoopType.footnote, color = Palette.textTertiary)
-        }
-    }
-}
 
 // MARK: - Empty / loading states
 

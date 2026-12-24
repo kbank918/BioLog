@@ -6,7 +6,6 @@ import android.app.TimePickerDialog
 import android.widget.Toast
 import com.noop.analytics.SleepMark
 import com.noop.analytics.SleepMarkType
-import com.noop.analytics.SleepWindowReclip
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,9 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
@@ -195,7 +192,6 @@ private fun SleepFreshnessNote(status: SleepFreshnessStatus, chunks: Int) {
 fun SleepScreen(
     vm: AppViewModel,
     onOpenJournal: () -> Unit = {},
-    onOpenAlarms: () -> Unit = {},
 ) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
     // Whether the ACTIVE strap is an Oura ring, off the canonical brand table (not an "oura" literal) — so
@@ -707,7 +703,6 @@ fun SleepScreen(
             item {
                 SleepEmptyState()
             }
-            item { SleepAlarmsEntry(onOpenAlarms) }
         } else {
             // REST HERO — a scenic indigo backdrop with the night's sleep-performance score as a
             // layered BevelGauge (Rest gradient), else a big rounded hours-slept headline. Mirrors the
@@ -727,7 +722,6 @@ fun SleepScreen(
                     onOpen = { detailMetricKey = "performance" },
                 )
             }
-            item { SleepAlarmsEntry(onOpenAlarms) }
             // Analytical cards render in the user's saved order (SleepLayoutPrefs), minus the hidden set.
             // Reordered via the Arrange sheet OR by long-press hold-to-drag on the card (#sleep-layout,
             // mirrors Today); each card's data guards (tilesModel/model) are preserved. Each section is ONE
@@ -986,32 +980,8 @@ fun SleepScreen(
             // #sleep-layout: a compact "Arrange" affordance (the same Tune entry Today uses) opens the
             // reorder / show-hide sheet. Under the cards it arranges, so it never sits between the score and the night.
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    TextButton(
-                        onClick = { showSleepArrange = true },
-                        colors = ButtonDefaults.textButtonColors(contentColor = Palette.textTertiary),
-                    ) {
-                        Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.sleep_customize_title), modifier = Modifier.size(Metrics.iconSmall))
-                        Spacer(Modifier.width(Metrics.space4))
-                        // Concise verb on the affordance (the full "Customize Sleep" title is the icon's a11y
-                        // label + the sheet header); reuses Today's generic "Customize" action string.
-                        Text(stringResource(R.string.today_customize_action), style = NoopType.footnote)
-                    }
-                }
+                CustomizeFooter(stringResource(R.string.sleep_customize_title)) { showSleepArrange = true }
             }
-        }
-    }
-}
-
-/** The existing alarm settings, reachable from Sleep with or without recorded nights. */
-@Composable
-private fun SleepAlarmsEntry(onOpenAlarms: () -> Unit) {
-    NoopCard(modifier = Modifier.clickable(onClick = onOpenAlarms), tint = Palette.restColor) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-            Icon(Icons.Filled.Alarm, contentDescription = null, tint = Palette.restColor)
-            Text(stringResource(R.string.nav_alarms), style = NoopType.headline, color = Palette.textPrimary,
-                 modifier = Modifier.weight(1f))
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Palette.textTertiary)
         }
     }
 }
@@ -1250,42 +1220,42 @@ private fun RestHero(score: Double?, asleepMin: Double?, source: String, onOpen:
             .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
             .clickable(onClickLabel = uiString(R.string.l10n_sleep_screen_sleep_3cac34e6), onClick = onOpen),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(Metrics.space24),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Metrics.space14),
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(Metrics.space16),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             if (score != null) {
-                // The sleep-performance score as a liquid VESSEL, filled to score/100 in the Rest colour
-                // (the SAME recovery-colour scale the BevelGauge tipColor used), with the number counting
-                // up over it. The vessel runs live (slosh + tilt) since a real value is loaded. Mirrors
-                // the Today HeroScoreVessel.
                 SleepHeroVessel(
                     fraction = (score / 100.0).coerceIn(0.0, 1.0),
                     value = score,
                     tint = sleepVerdict(score).fill,
-                    diameter = 184.dp,
+                    diameter = 104.dp,
                 )
-                Text(sleepScoreWord(score), style = NoopType.subhead, color = Palette.textSecondary)
-            } else {
-                // No 0–100 score for the night — lead with hours slept as a big rounded headline
-                // whose minutes tick up on appear (the same count-up the scored hero rolls). Mirrors the
-                // macOS SleepView.restHero CountUpText fallback.
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Metrics.space4),
-                    modifier = Modifier.padding(vertical = Metrics.space16),
-                ) {
-                    CountUpText(
-                        value = asleepMin ?: 0.0,
-                        format = { durationText(it) },
-                        style = NoopType.number(46f),
-                        color = Palette.restBright,
-                    )
-                    Text(uiString(R.string.l10n_sleep_screen_asleep_last_night_b969b068), style = NoopType.subhead, color = Palette.textSecondary)
-                }
             }
-            ScoreSourceBadge(text = source, tint = Palette.restColor)
+            Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+                if (score != null) {
+                    Text(sleepScoreWord(score), style = NoopType.title2, color = Palette.textPrimary)
+                } else {
+                    // No 0–100 score for the night — lead with hours slept as a big rounded headline
+                    // whose minutes tick up on appear (the same count-up the scored hero rolls). Mirrors the
+                    // macOS SleepView.restHero CountUpText fallback.
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Metrics.space4),
+                        modifier = Modifier.padding(vertical = Metrics.space16),
+                    ) {
+                        CountUpText(
+                            value = asleepMin ?: 0.0,
+                            format = { durationText(it) },
+                            style = NoopType.number(46f),
+                            color = Palette.restBright,
+                        )
+                        Text(uiString(R.string.l10n_sleep_screen_asleep_last_night_b969b068), style = NoopType.subhead, color = Palette.textSecondary)
+                    }
+                }
+                ScoreSourceBadge(text = source, tint = Palette.restColor)
+            }
         }
     }
 }

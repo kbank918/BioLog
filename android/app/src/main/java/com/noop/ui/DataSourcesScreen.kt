@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.content.SharedPreferences
 import android.text.format.DateUtils
@@ -26,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Map
@@ -413,6 +411,8 @@ fun DataSourcesScreen(vm: AppViewModel) {
         }
     }
 
+    var showOther by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+
     // PERF (#707): lazy scaffold — each SourceCard is an unconditional top-level child, so each becomes one
     // `item { }` in the same order. There are no standalone Spacers (the eager column relied on
     // `spacedBy(20.dp)`, which the LazyColumn reproduces), so spacing is byte-identical. Only the on-screen
@@ -420,7 +420,6 @@ fun DataSourcesScreen(vm: AppViewModel) {
     // confirm dialogs below the scaffold are untouched.
     LazyScreenScaffold(
         title = uiString(R.string.l10n_data_sources_screen_data_sources_5e43d6bb),
-        subtitle = "Everything stays on this phone. Bring your history in once, then it's yours.",
     ) {
         // --- WHOOP data (cached history) ---
         item {
@@ -446,48 +445,6 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),
             ) { whoopImportLauncher.launch(arrayOf("*/*")) }
-        }
-        }
-
-        // --- Apple Health ---
-        item {
-        SourceCard(
-            title = uiString(R.string.l10n_data_sources_screen_apple_health_b19b87da),
-            icon = Icons.Filled.FavoriteBorder,
-            tint = Palette.metricCyan,
-            subtitle = "Import HR, HRV, sleep, SpO₂ and steps from an Apple Health export. On " +
-                "an iPhone: Health app → tap your photo → Export All Health Data, then " +
-                "import the .zip here. Working now on Android.",
-        ) {
-            val hasApple = (appleDays ?: 0) > 0 || (appleWorkouts ?: 0) > 0
-            StatePill(
-                title = if (hasApple) "Imported" else "Nothing imported",
-                tone = if (hasApple) StrandTone.Accent else StrandTone.Neutral,
-                showsDot = true,
-            )
-            CountLine(
-                primary = appleDays?.let { "$it days" } ?: "—",
-                secondary = appleWorkouts?.let { "$it workouts" } ?: "Counting…",
-            )
-            BackupButton(
-                label = uiString(R.string.l10n_data_sources_screen_import_apple_health_export_533fca27),
-                icon = Icons.Filled.FileUpload,
-                enabled = !busy,
-                tint = Palette.metricCyan,
-                modifier = Modifier.fillMaxWidth(),
-            ) { appleImportLauncher.launch(arrayOf("*/*")) }
-            // ah-delete (#616): a destructive "Remove imported data" action wired to
-            // DeviceRegistry.deleteDeviceData("apple-health") (via vm.deletePairedDeviceData), mirroring
-            // the Swift card. Shown only once there's something to remove; a confirm dialog gates it.
-            if (hasApple) {
-                BackupButton(
-                    label = uiString(R.string.l10n_data_sources_screen_remove_imported_data_813e4695),
-                    icon = Icons.Filled.DeleteOutline,
-                    enabled = !busy,
-                    tint = Palette.statusCritical,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { confirmDeleteApple = true }
-            }
         }
         }
 
@@ -639,6 +596,53 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 }
             } else {
                 RoadmapNote("Health Connect isn't set up on this device. Install it from Google Play, then return here to import.")
+            }
+        }
+        }
+
+        // Everything BioLog does not need: other apps' files and the Bluetooth heart rate broadcasts.
+        item {
+            SettingsLinkCard(Icons.Filled.FileUpload, if (showOther) "Hide other sources" else "Other sources") { showOther = !showOther }
+        }
+        if (showOther) {
+        // --- Apple Health ---
+        item {
+        SourceCard(
+            title = uiString(R.string.l10n_data_sources_screen_apple_health_b19b87da),
+            icon = Icons.Filled.FavoriteBorder,
+            tint = Palette.metricCyan,
+            subtitle = "Import HR, HRV, sleep, SpO₂ and steps from an Apple Health export. On " +
+                "an iPhone: Health app → tap your photo → Export All Health Data, then " +
+                "import the .zip here. Working now on Android.",
+        ) {
+            val hasApple = (appleDays ?: 0) > 0 || (appleWorkouts ?: 0) > 0
+            StatePill(
+                title = if (hasApple) "Imported" else "Nothing imported",
+                tone = if (hasApple) StrandTone.Accent else StrandTone.Neutral,
+                showsDot = true,
+            )
+            CountLine(
+                primary = appleDays?.let { "$it days" } ?: "—",
+                secondary = appleWorkouts?.let { "$it workouts" } ?: "Counting…",
+            )
+            BackupButton(
+                label = uiString(R.string.l10n_data_sources_screen_import_apple_health_export_533fca27),
+                icon = Icons.Filled.FileUpload,
+                enabled = !busy,
+                tint = Palette.metricCyan,
+                modifier = Modifier.fillMaxWidth(),
+            ) { appleImportLauncher.launch(arrayOf("*/*")) }
+            // ah-delete (#616): a destructive "Remove imported data" action wired to
+            // DeviceRegistry.deleteDeviceData("apple-health") (via vm.deletePairedDeviceData), mirroring
+            // the Swift card. Shown only once there's something to remove; a confirm dialog gates it.
+            if (hasApple) {
+                BackupButton(
+                    label = uiString(R.string.l10n_data_sources_screen_remove_imported_data_813e4695),
+                    icon = Icons.Filled.DeleteOutline,
+                    enabled = !busy,
+                    tint = Palette.statusCritical,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { confirmDeleteApple = true }
             }
         }
         }
@@ -938,6 +942,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
                     },
                 )
             }
+        }
         }
         }
 

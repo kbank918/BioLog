@@ -3,13 +3,8 @@ package com.noop.ui
 import com.noop.R
 import com.noop.data.HrBucket
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -44,15 +39,12 @@ import androidx.compose.material.icons.filled.Surfing
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.automirrored.filled.MergeType
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.SportsMotorsports
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.filled.DirectionsBike
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
@@ -101,31 +93,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
-import com.noop.analytics.ActivityHeatmap
 import com.noop.analytics.RouteMath
 import com.noop.analytics.RouteSplits
 import com.noop.ingest.RouteExport
 import kotlinx.coroutines.launch
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.noop.analytics.WorkoutSport
 import com.noop.analytics.HeartRateRecovery
@@ -163,7 +144,6 @@ fun WorkoutsScreen(vm: AppViewModel) {
     // The ViewModel owns the loaded rows now (ALL sources incl. detected, dismissed-filtered) so a
     // mutation (add / edit / relabel / dismiss / delete) republishes the list and the screen updates.
     val allRows by vm.workouts.collectAsState()
-    val lastHistorySyncAt by vm.lastHistorySyncAt.collectAsStateWithLifecycle()
     // Cached daily metrics — the Charge side of the post-log activity-cost note (#439).
     val recentDays by vm.recentDays.collectAsStateWithLifecycle()
     var range by remember { mutableStateOf(WorkoutRange.All) }
@@ -174,13 +154,6 @@ fun WorkoutsScreen(vm: AppViewModel) {
     // The manual add/edit dialog target: Some(null) = add, Some(row) = edit, null = closed.
     var dialog by remember { mutableStateOf<DialogTarget?>(null) }
 
-    // #64: filters beyond the time range — sport (null = all), source class (null = all), free-text
-    // search over the displayed sport. The pure WorkoutFilter applies them AFTER the window cut.
-    var sportFilter by remember { mutableStateOf<String?>(null) }
-    var sourceFilter by remember { mutableStateOf<WorkoutSource?>(null) }
-    var searchText by remember { mutableStateOf("") }
-    val filter = WorkoutFilter(sportFilter, sourceFilter, searchText)
-
     // #64: multi-select + merge. `selectionMode` toggles the leading checkmarks + the toolbar strip;
     // `selectedKeys` holds the natural keys ("startTs|sport") of the chosen rows. Only MANUAL / DETECTED
     // rows are selectable (imported history is read-only). `mergeSportPrompt` names an all-detected merge.
@@ -188,18 +161,9 @@ fun WorkoutsScreen(vm: AppViewModel) {
     var selectedKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     var mergeSportPrompt by remember { mutableStateOf<List<WorkoutRow>?>(null) }
 
-    // #64: displayed-sport names across ALL loaded rows, most-frequent first, for the sport-filter menu.
-    // Computed here (a @Composable scope) since the LazyScreenScaffold content lambda is a LazyListScope.
-    val availableSports = remember(allRows) {
-        allRows.groupingBy { WorkoutEditing.displaySport(it.sport) }.eachCount()
-            .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
-            .map { it.key }
-    }
-
     // A transient one-line note shown after a manual save / relabel for a sport that already has a
     // solid/building ActivityCost entry — "Sessions like this usually …" (#439). Auto-clears.
     var postLogNote by remember { mutableStateOf<String?>(null) }
-    var recoveryTrend by remember { mutableStateOf<List<WorkoutRecoveryTrendPoint>>(emptyList()) }
     // The sport whose recovery-cost note to surface once the reloaded sessions land. saveManualWorkout
     // / relabelDetected reload `vm.workouts` asynchronously, so we wait for `allRows` to update before
     // computing the note (otherwise it would read the pre-save list). Cleared once consumed.
@@ -215,26 +179,6 @@ fun WorkoutsScreen(vm: AppViewModel) {
             kotlinx.coroutines.delay(7_000)
             postLogNote = null
         }
-    }
-
-    // #516: use the same active filter/range as the workout page, capped to 90 days. The cap keeps a deep
-    // imported history from launching hundreds of raw-HR reads; 7D/30D/90D are the promised trend views.
-    val recoveryRange = run {
-        val resolved = effectiveRange(allRows, range, filter)
-        if (resolved.days == null || resolved.days > 90) WorkoutRange.Quarter else resolved
-    }
-    val recoveryRows = filter.apply(sessions(allRows, recoveryRange)).sortedBy { it.startTs }
-    val recoveryInputKey = buildString {
-        append(recoveryRange.name)
-        recoveryRows.forEach { append('|').append(it.startTs).append(':').append(it.endTs) }
-    }
-    LaunchedEffect(recoveryInputKey, vm.activeStrapId, lastHistorySyncAt) {
-        val built = ArrayList<WorkoutRecoveryTrendPoint>()
-        for (row in recoveryRows) {
-            val result = vm.workoutHeartRateRecovery(row.startTs, row.endTs, row.source, row.deviceId) ?: continue
-            built += WorkoutRecoveryTrendPoint(row.startTs, result)
-        }
-        recoveryTrend = built
     }
 
     LaunchedEffect(Unit) {
@@ -263,7 +207,6 @@ fun WorkoutsScreen(vm: AppViewModel) {
     val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
     LazyScreenScaffold(
         title = uiString(R.string.l10n_workouts_screen_workouts_ccb58b22),
-        subtitle = uiString(R.string.workouts_screen_subtitle),
         // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
         // into the theme canvas behind the header + top rows (bled full-width up behind the status bar via
         // the scaffold's topBackground plumbing), and the cards float OVER it on the flat surface below. The
@@ -284,47 +227,11 @@ fun WorkoutsScreen(vm: AppViewModel) {
             EmptyWorkouts()
             }
         } else {
-            // Resolve the effective range + windowed rows + per-sport groups once. #64: the pure
-            // WorkoutFilter narrows the window AFTER the range cut, so every section reads one filtered set.
-            val resolved = effectiveRange(allRows, range, filter)
-            val windowRows = filter.apply(sessions(allRows, resolved))
-            val groups = sportGroups(windowRows)
-            val fellBack = resolved != range
-
-            item {
-            RangeBar(
-                range = range,
-                effectiveRange = resolved,
-                rowCount = windowRows.size,
-                fellBack = fellBack,
-                filterActive = filter.isActive,
-                onSelect = { range = it },
-            )
-            }
-            item {
-            FilterBar(
-                filter = filter,
-                availableSports = availableSports,
-                onSport = { sportFilter = it },
-                onSource = { sourceFilter = it },
-                onSearch = { searchText = it },
-                onClear = { sportFilter = null; sourceFilter = null; searchText = "" },
-            )
-            }
             postLogNote?.let { item { PostLogNoteBanner(it) } }
-            item { EffortHero(rows = windowRows, effectiveRange = resolved, groups = groups) }
-            item { SummarySection(rows = windowRows, effectiveRange = resolved, groups = groups) }
-            item { CalorieHeatmapSection(recentDays) }
-            item { BreakdownSection(groups = groups, rows = windowRows) }
-            item { ZonesSection(windowRows) }
-            if (recoveryTrend.isNotEmpty()) {
-                item { RecoveryTrendSection(recoveryTrend, recoveryRange.localizedCaption()) }
-            }
             item {
             SessionsSection(
                 vm = vm,
-                // The calendar pages through every month itself, so the range pill does not cut it short.
-                rows = filter.apply(allRows),
+                rows = allRows,
                 selectionMode = selectionMode,
                 selectedKeys = selectedKeys,
                 onToggleSelectMode = {
@@ -357,6 +264,14 @@ fun WorkoutsScreen(vm: AppViewModel) {
                 onDelete = { vm.deleteWorkout(it) },
             )
             }
+
+            // Totals for the picked range, below the calendar that pages through every month itself.
+            val resolved = effectiveRange(allRows, range)
+            val windowRows = sessions(allRows, resolved)
+            item {
+            RangeBar(range = range, effectiveRange = resolved, onSelect = { range = it })
+            }
+            item { RangeSummaryCard(windowRows, sportGroups(windowRows)) }
         }
     }
 
@@ -391,11 +306,6 @@ fun WorkoutsScreen(vm: AppViewModel) {
  *  pure ADD and must not travel on as `replacing`. Source alone cannot express this — the copy claims
  *  "manual" precisely so the form treats it as editable. (#1488) */
 private data class DialogTarget(val editing: WorkoutRow?, val isCopy: Boolean = false)
-
-private data class WorkoutRecoveryTrendPoint(
-    val startTs: Long,
-    val result: HeartRateRecovery.Result,
-)
 
 // MARK: - Empty / loading state
 
@@ -465,186 +375,60 @@ internal fun AddWorkoutButton(
 // MARK: - Range control
 
 @Composable
-private fun RangeBar(
-    range: WorkoutRange,
-    effectiveRange: WorkoutRange,
-    rowCount: Int,
-    fellBack: Boolean,
-    filterActive: Boolean,
-    onSelect: (WorkoutRange) -> Unit,
-) {
+private fun RangeBar(range: WorkoutRange, effectiveRange: WorkoutRange, onSelect: (WorkoutRange) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Add moved up beside Start in WorkoutStartSection (glanceable action row), so the range pill
-        // now owns this row alone — no more Add-vs-5-segment-pill width fight (#234/#339).
         SegmentedPillControl(
             items = WorkoutRange.entries,
             selection = range,
             label = { it.label },
             onSelect = onSelect,
         )
-        val unit = if (rowCount == 1) "session" else "sessions"
-        // #64: append "· filtered" when a sport/source/search filter narrows the list.
-        val suffix = if (filterActive) " · filtered" else ""
-        val caption = if (fellBack) {
-            "$rowCount $unit · sparse, widened to ${effectiveRange.caption}$suffix"
-        } else {
-            "$rowCount $unit · ${effectiveRange.caption}$suffix"
+        if (effectiveRange != range) {
+            Text(
+                "Few sessions, so this shows ${effectiveRange.caption}",
+                style = NoopType.footnote,
+                color = Palette.statusWarning,
+            )
         }
-        Text(
-            caption,
-            style = NoopType.footnote,
-            color = if (fellBack) Palette.statusWarning else Palette.textTertiary,
-            modifier = Modifier.fillMaxWidth(),
-        )
+    }
+}
+
+/** The range's totals, then one line per sport. */
+@Composable
+private fun RangeSummaryCard(rows: List<WorkoutRow>, groups: List<SportGroup>) {
+    NoopCard {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                MiniStat("Sessions", "${rows.size}", Modifier.weight(1f))
+                MiniStat("Time", oneDecimal(rows.mapNotNull { it.durationS }.sum() / 3600.0) + "h", Modifier.weight(1f))
+                MiniStat("Kcal", grouped(rows.mapNotNull { it.energyKcal }.sum()), Modifier.weight(1f))
+            }
+            groups.forEach { g ->
+                CardDivider()
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(sportIcon(g.sport), contentDescription = null, tint = Palette.effortColor, modifier = Modifier.size(18.dp))
+                    Text(
+                        WorkoutEditing.displaySport(g.sport),
+                        style = NoopType.body,
+                        color = Palette.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        "${g.count} · ${oneDecimal(g.totalTimeH)}h · ${grouped(g.totalKcal)} kcal",
+                        style = NoopType.captionNumber,
+                        color = Palette.textSecondary,
+                    )
+                }
+            }
+        }
     }
 }
 
 // MARK: - Filters (#64)
 
 /** The origin classes offered in the Source filter, in a stable menu order (matches the row badges). */
-private val SOURCE_FILTER_OPTIONS = listOf(
-    WorkoutSource.WHOOP, WorkoutSource.APPLE, WorkoutSource.DETECTED,
-    WorkoutSource.MANUAL, WorkoutSource.LIFTING, WorkoutSource.ACTIVITY_FILE,
-)
-
-/** The Source-filter menu label for an origin class. */
-private fun sourceFilterLabel(c: WorkoutSource): String = when (c) {
-    WorkoutSource.WHOOP -> "Whoop"
-    WorkoutSource.APPLE -> "Apple"
-    WorkoutSource.DETECTED -> "Detected"
-    WorkoutSource.MANUAL -> "Manual"
-    WorkoutSource.LIFTING -> "Lifting"
-    WorkoutSource.ACTIVITY_FILE -> "File"
-}
-
-/**
- * #64: filter controls beside the range pill — a Sport menu, a Source menu, and a search field, with a
- * "×" clear chip that appears only when a filter is active. Mirrors the iOS WorkoutsView.filterBar; the
- * predicate is the pure [WorkoutFilter], these controls only drive its state.
- */
-@Composable
-private fun FilterBar(
-    filter: WorkoutFilter,
-    availableSports: List<String>,
-    onSport: (String?) -> Unit,
-    onSource: (WorkoutSource?) -> Unit,
-    onSearch: (String) -> Unit,
-    onClear: () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FilterPillMenu(
-                title = filter.sport ?: "All sports",
-                active = filter.sport != null,
-                contentDescription = uiString(R.string.l10n_workouts_screen_filter_by_sport_bcbbcb3b),
-            ) { dismiss ->
-                DropdownMenuItem(
-                    text = { Text(uiString(R.string.l10n_workouts_screen_all_sports_dfad56f1), style = NoopType.body, color = Palette.textPrimary) },
-                    onClick = { onSport(null); dismiss() },
-                )
-                availableSports.forEach { s ->
-                    DropdownMenuItem(
-                        text = { Text(s, style = NoopType.body, color = Palette.textPrimary) },
-                        onClick = { onSport(s); dismiss() },
-                    )
-                }
-            }
-            FilterPillMenu(
-                title = filter.sourceClass?.let { sourceFilterLabel(it) } ?: "All sources",
-                active = filter.sourceClass != null,
-                contentDescription = uiString(R.string.l10n_workouts_screen_filter_by_source_db11bbb7),
-            ) { dismiss ->
-                DropdownMenuItem(
-                    text = { Text(uiString(R.string.l10n_workouts_screen_all_sources_c0e8e58c), style = NoopType.body, color = Palette.textPrimary) },
-                    onClick = { onSource(null); dismiss() },
-                )
-                SOURCE_FILTER_OPTIONS.forEach { opt ->
-                    DropdownMenuItem(
-                        text = { Text(sourceFilterLabel(opt), style = NoopType.body, color = Palette.textPrimary) },
-                        onClick = { onSource(opt); dismiss() },
-                    )
-                }
-            }
-        }
-        // Search row: the field with the Clear-filters chip beside it (parity — iOS moved Clear onto the
-        // search row with a 44pt hit target; here a 48dp minimum).
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
-            value = filter.search,
-            onValueChange = onSearch,
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.size(18.dp)) },
-            trailingIcon = {
-                if (filter.search.isNotEmpty()) {
-                    IconButton(onClick = { onSearch("") }) {
-                        Icon(Icons.Filled.Close, contentDescription = uiString(R.string.l10n_workouts_screen_clear_search_67300d0f), tint = Palette.textTertiary, modifier = Modifier.size(16.dp))
-                    }
-                }
-            },
-            placeholder = { Text(uiString(R.string.l10n_workouts_screen_search_sport_004b7928), style = NoopType.body, color = Palette.textTertiary) },
-            singleLine = true,
-            colors = workoutFieldColors(),
-            modifier = Modifier.weight(1f),
-        )
-            if (filter.isActive) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onClear)
-                        .heightIn(min = 48.dp)
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
-                        .semantics { contentDescription = uiString(R.string.l10n_workouts_screen_clear_filters_41222671) },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = Palette.textSecondary, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(uiString(R.string.l10n_workouts_screen_clear_719ea396), style = NoopType.footnote, color = Palette.textSecondary)
-                }
-            }
-        }
-    }
-}
-
-/** A pill-styled dropdown filter menu: the current selection as its label, Effort-tinted when active. */
-@Composable
-private fun FilterPillMenu(
-    title: String,
-    active: Boolean,
-    contentDescription: String,
-    items: @Composable (dismiss: () -> Unit) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(if (active) Palette.effortColor.copy(alpha = 0.14f) else Palette.surfaceInset.copy(alpha = 0.6f))
-                .clickable { open = true }
-                .padding(horizontal = 10.dp, vertical = 6.dp)
-                .semantics { this.contentDescription = uiString(R.string.l10n_workouts_screen_contentdescription_title_5585ff52, contentDescription, title) },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                title,
-                style = NoopType.footnote,
-                color = if (active) Palette.effortColor else Palette.textSecondary,
-                maxLines = 1,
-            )
-            Spacer(Modifier.width(4.dp))
-            Icon(
-                Icons.Filled.KeyboardArrowDown,
-                contentDescription = null,
-                tint = if (active) Palette.effortColor else Palette.textSecondary,
-                modifier = Modifier.size(14.dp),
-            )
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            items { open = false }
-        }
-    }
-}
 
 /** #64: name an all-detected merge (no sport to inherit) via the shared sport picker before committing. */
 @Composable
@@ -687,12 +471,6 @@ private fun MergeSportDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
 private fun sessionSelectionKey(row: WorkoutRow): String = "${row.startTs}|${row.sport}"
 
 // MARK: - Liquid hero tokens (the liquid Workouts restyle)
-//
-// The frosted card the Effort vessel floats on, mirroring the iOS/Today LiquidTodayView heroCard. `fill`
-// is a translucent near-black (mock rgba(13,14,20,.80)) so it floats over the day-of-sky; the vessel + the
-// white count-up read crisp on it. Radius 26 + a white@0.11 hairline give the frosted-glass edge. (These
-// are file-scoped to Workouts — the Today equivalents are private to that file.)
-private val LIQUID_HERO_RADIUS: Dp = 26.dp
 
 // MARK: - Effort hero (typical-effort liquid vessel over the day-of-sky)
 //
@@ -704,370 +482,10 @@ private val LIQUID_HERO_RADIUS: Dp = 26.dp
 // scale via UnitFormatter, exactly as the old StrainGauge label was. The scenic backdrop + BevelGauge are
 // gone — the frosted card does the contrast work over the sky, matching the iOS liquid hero.
 
-@Composable
-private fun EffortHero(
-    rows: List<WorkoutRow>,
-    effectiveRange: WorkoutRange,
-    groups: List<SportGroup>,
-) {
-    val effortScale = UnitPrefs.effortScale(LocalContext.current)
-    val strains = rows.mapNotNull { it.strain }
-    val hasEffort = strains.isNotEmpty()
-    val avgStrain = if (strains.isEmpty()) 0.0 else strains.sum() / strains.size
-    // Fill fraction on the stored 0–100 Effort axis — scale-independent, so the vessel fills the same on
-    // either display scale. The count-up number below tracks the user's chosen scale.
-    val fraction = (avgStrain / 100.0).coerceIn(0.0, 1.0)
-    val shownEffort = UnitFormatter.effortValue(avgStrain, effortScale)
-    val totalTimeH = rows.mapNotNull { it.durationS }.sum() / 3600.0
-    val modal = groups.firstOrNull()
-
-    // The liquid hero CARD: a translucent near-black that floats over the day-of-sky so the vessel + white
-    // count-up read crisp. Radius 26 + a faint white hairline give the frosted-glass edge of the iOS liquid
-    // heroCard (heroFill = rgba(13,14,20,.80), stroke white@0.11). Matches the Today pilot.
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-            .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-            .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
-            .padding(20.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                Overline("Typical strain", color = Palette.effortColor)
-                Box(modifier = Modifier.size(140.dp), contentAlignment = Alignment.Center) {
-                    RingGauge(
-                        value = fraction,
-                        tint = Palette.effortColor,
-                        modifier = Modifier.size(140.dp),
-                    )
-                    if (hasEffort) {
-                        // Count-up number over the vessel — white, tabular, a soft shadow for legibility,
-                        // hit-transparent so the tap reaches the vessel (splash). Honours the Effort scale.
-                        CountUpText(
-                            // `shownEffort` is already the display-scaled value, so the interpolated `it` is
-                            // in the user's scale — roll it up with the same one-decimal format as before.
-                            value = shownEffort,
-                            format = { oneDecimal(it) },
-                            style = NoopType.number(30f, weight = FontWeight.Bold),
-                            color = Palette.textPrimary,
-                            modifier = Modifier.clearAndSetSemantics {},
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.width(20.dp))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    uiString(R.string.l10n_workouts_screen_effort_this_effectiverange_heroword_0bd5e794, effectiveRange.heroWord),
-                    style = NoopType.headline,
-                    color = Palette.textPrimary,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
-                    HeroStat("Sessions", "${rows.size}", Palette.effortColor, Modifier.weight(1f))
-                    HeroStat("Active", oneDecimal(totalTimeH) + "h", Palette.textPrimary, Modifier.weight(1f))
-                }
-                Text(
-                    if (modal != null) "Mostly ${WorkoutEditing.displaySport(modal.sport)} (${effectiveRange.caption})."
-                    else "Logged sessions across ${effectiveRange.caption}.",
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeroStat(title: String, value: String, tint: Color, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Overline(title)
-        Text(value, style = NoopType.number(20f), color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
 // MARK: - Active-calorie heatmap (last 13 weeks)
-//
-// A GitHub-contribution-style grid of daily active calories: columns = weeks (Monday-first), rows =
-// weekdays, cell shade = that day's burn vs the window max. The bucketing is the pure cross-platform
-// [ActivityHeatmap] (parity with the Swift twin); this composable is just the Compose renderer. Hidden
-// entirely when there's no daily-calorie data yet.
-@Composable
-private fun CalorieHeatmapSection(recentDays: List<com.noop.data.DailyMetric>) {
-    val values = remember(recentDays) {
-        recentDays.mapNotNull { d -> d.activeKcalEst?.let { d.day to it } }
-            .groupBy({ it.first }, { it.second })
-            .mapValues { (_, v) -> v.max() }
-    }
-    val today = remember { java.time.LocalDate.now().toString() }
-    val grid = remember(values, today) { ActivityHeatmap.build(values, today) }
-    if (grid.isEmpty) return
-
-    val amber = Palette.effortColor
-    val inset = Palette.surfaceInset
-    fun colorFor(level: Int): Color = when (level) {
-        0 -> inset
-        1 -> amber.copy(alpha = 0.28f)
-        2 -> amber.copy(alpha = 0.52f)
-        3 -> amber.copy(alpha = 0.78f)
-        else -> amber
-    }
-
-    val months = remember { java.text.DateFormatSymbols().shortMonths }        // localized, index 0 = Jan
-    val weekdays = remember { java.text.DateFormatSymbols().shortWeekdays }     // localized, index 1 = Sun
-    val labelArgb = Palette.textTertiary.toArgb()
-    NoopCard(tint = Palette.effortColor) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Active calories", style = NoopType.title2, color = Palette.textPrimary)
-            Text("Last 13 weeks · daily burn", style = NoopType.footnote, color = Palette.textTertiary)
-            // Quarter total + current streak (streak reuses the Settings streak plural — no new string;
-            // the "Active calories" title above supplies the kcal unit for the big number).
-            Row(verticalAlignment = Alignment.Bottom) {
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(grouped(grid.total), style = NoopType.title1, color = Palette.textPrimary)
-                    Text("kcal", style = NoopType.caption, color = Palette.textTertiary)  // unit, as elsewhere on this screen
-                }
-                Spacer(Modifier.weight(1f))
-                if (grid.streak > 0) {
-                    Text(
-                        pluralStringResource(R.plurals.settings_streak_run, grid.streak, grid.streak),
-                        style = NoopType.caption,
-                        color = Palette.textTertiary,
-                    )
-                }
-            }
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val gap = 3.dp
-                val leftInset = 20.dp   // weekday gutter
-                val topInset = 14.dp    // month row
-                val cols = grid.weeks
-                val cell = ((maxWidth - leftInset - gap * (cols - 1)) / cols).coerceAtLeast(2.dp)
-                Canvas(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(cell * 7 + gap * 6 + topInset)
-                        .semantics { contentDescription = "Active-calorie heatmap, last 13 weeks" },
-                ) {
-                    val gapPx = gap.toPx()
-                    val cellPx = cell.toPx()
-                    val leftPx = leftInset.toPx()
-                    val topPx = topInset.toPx()
-                    val radius = CornerRadius(cellPx * 0.24f, cellPx * 0.24f)
-                    val labelPaint = android.graphics.Paint().apply {
-                        isAntiAlias = true
-                        color = labelArgb
-                        textSize = 10.sp.toPx()
-                    }
-                    val nc = drawContext.canvas.nativeCanvas
-                    // Weekday gutter (Mon/Wed/Fri/Sun). shortWeekdays index 1 = Sun … 7 = Sat; row r is
-                    // Monday-first, so row r → weekday ((1 + r) % 7) + 1. Baseline ≈ row centre.
-                    for (r in 0 until 7 step 2) {
-                        val sym = weekdays.getOrNull(((1 + r) % 7) + 1).orEmpty()
-                        if (sym.isEmpty()) continue
-                        val y = topPx + r * (cellPx + gapPx) + cellPx / 2f + labelPaint.textSize / 3f
-                        nc.drawText(sym, 0f, y, labelPaint)
-                    }
-                    // Month row: label a column when its month changes.
-                    var lastMonth = -1
-                    for (c in 0 until cols) {
-                        val day = grid.columns[c].firstOrNull { it.day != null }?.day ?: continue
-                        val m = day.substring(5, 7).toIntOrNull() ?: continue
-                        if (m != lastMonth) {
-                            lastMonth = m
-                            val sym = months.getOrNull(m - 1).orEmpty()
-                            if (sym.isEmpty()) continue
-                            nc.drawText(sym, leftPx + c * (cellPx + gapPx), labelPaint.textSize, labelPaint)
-                        }
-                    }
-                    // Cells; today's cell gets an outline so "where am I" reads at a glance (mirrors #222).
-                    for (c in 0 until cols) {
-                        val column = grid.columns[c]
-                        for (r in 0 until 7) {
-                            val tl = Offset(leftPx + c * (cellPx + gapPx), topPx + r * (cellPx + gapPx))
-                            drawRoundRect(
-                                color = colorFor(column[r].level),
-                                topLeft = tl,
-                                size = Size(cellPx, cellPx),
-                                cornerRadius = radius,
-                            )
-                            if (column[r].day == today) {
-                                drawRoundRect(
-                                    color = Palette.textPrimary,
-                                    topLeft = tl,
-                                    size = Size(cellPx, cellPx),
-                                    cornerRadius = radius,
-                                    style = Stroke(width = 1.5.dp.toPx()),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text("Less", style = NoopType.caption, color = Palette.textTertiary)
-                for (lvl in 0..4) {
-                    Box(
-                        Modifier
-                            .size(10.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(colorFor(lvl)),
-                    )
-                }
-                Text("More", style = NoopType.caption, color = Palette.textTertiary)
-            }
-        }
-    }
-}
-
 // MARK: - Summary tiles (uniform StatTiles)
 
-@Composable
-private fun SummarySection(
-    rows: List<WorkoutRow>,
-    effectiveRange: WorkoutRange,
-    groups: List<SportGroup>,
-) {
-    // Imperial/Metric display preference (D#103). Distances are stored in metres; the toggle re-labels
-    // them. Read here so a change recomposes the tiles. Display-only — nothing stored changes.
-    val unitSystem = UnitPrefs.distanceSystem(LocalContext.current)
-    val totalCount = rows.size
-    val totalTimeH = rows.mapNotNull { it.durationS }.sum() / 3600.0
-    val totalKcal = rows.mapNotNull { it.energyKcal }.sum()
-    // Only POSITIVE distances count as "has distance" (a strap-detected sport with no GPS/manual
-    // distance is null; an explicit 0 is not a real distance) — matches the per-row distance label. When
-    // nothing in the window has distance, the tile shows "–" instead of a misleading "0.0 km covered".
-    val distancesM = rows.mapNotNull { it.distanceM }.filter { it > 0.0 }
-    val totalKm = distancesM.sum() / 1000.0
-    val modal = groups.firstOrNull()
-
-    val tiles = listOf<@Composable (Modifier) -> Unit>(
-        { m ->
-            StatTile(
-                modifier = m,
-                label = uiString(R.string.l10n_workouts_screen_total_workouts_7abd421f),
-                value = "$totalCount",
-                caption = effectiveRange.caption,
-                accent = Palette.effortColor,
-            )
-        },
-        { m ->
-            StatTile(
-                modifier = m,
-                label = uiString(R.string.l10n_workouts_screen_total_time_8ce2e6c3),
-                value = oneDecimal(totalTimeH) + "h",
-                caption = "active",
-                accent = Palette.textPrimary,
-            )
-        },
-        { m ->
-            StatTile(
-                modifier = m,
-                label = uiString(R.string.l10n_workouts_screen_total_calories_0a49da20),
-                value = grouped(totalKcal),
-                caption = "kcal",
-                accent = Palette.metricAmber,
-            )
-        },
-        { m ->
-            StatTile(
-                modifier = m,
-                label = uiString(R.string.l10n_workouts_screen_total_distance_e8260e11),
-                value = if (distancesM.isEmpty()) "–" else UnitFormatter.distanceFromKilometers(totalKm, unitSystem),
-                caption = "covered",
-                accent = Palette.metricCyan,
-            )
-        },
-        { m ->
-            StatTile(
-                modifier = m,
-                label = uiString(R.string.l10n_workouts_screen_most_active_cf01766b),
-                value = modal?.sport ?: "–",
-                caption = modal?.let { "${it.count} session${if (it.count == 1) "" else "s"}" },
-                accent = Palette.textPrimary,
-            )
-        },
-    )
-
-    // Two-column grid so tile heights stay uniform on phone widths.
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        tiles.chunked(2).forEach { rowTiles ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-                rowTiles.forEach { tile -> tile(Modifier.weight(1f)) }
-                if (rowTiles.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-    }
-}
-
 // MARK: - Activity breakdown (per-sport NoopCards, identical layout)
-
-@Composable
-private fun BreakdownSection(groups: List<SportGroup>, rows: List<WorkoutRow>) {
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader(
-            title = uiString(R.string.l10n_workouts_screen_activity_breakdown_214431d6),
-            overline = "By sport",
-            trailing = "${groups.size} sport${if (groups.size == 1) "" else "s"}",
-        )
-        // This sport's own sessions, so each card can carry an HR-zone mini-bar.
-        groups.forEach { g -> SportCard(g, zones = zoneSummary(rows.filter { it.sport == g.sport })) }
-    }
-}
-
-@Composable
-private fun SportCard(g: SportGroup, zones: ZoneSummary?) {
-    // Frosted Effort-tinted card with the sport glyph in the Effort world, plus an HR-zone mini-bar
-    // when the sessions carry imported zones.
-    NoopCard(tint = Palette.effortColor) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            // Identical header for every card.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    sportIcon(g.sport),
-                    contentDescription = null,
-                    tint = Palette.effortColor,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    WorkoutEditing.displaySport(g.sport),
-                    style = NoopType.headline,
-                    color = Palette.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(uiString(R.string.l10n_workouts_screen_g_count_247d8c10, g.count), style = NoopType.number(15f), color = Palette.effortBright)
-            }
-            if (zones != null) {
-                SegmentBar(
-                    segments = zones.minutes.mapIndexed { i, m ->
-                        Palette.hrZoneColor(i) to (m / zones.totalMinutes).toFloat()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    height = 8.dp,
-                )
-            }
-            CardDivider()
-            // Identical 4-up stat strip for every card.
-            Row(modifier = Modifier.fillMaxWidth()) {
-                MiniStat("Sessions", "${g.count}", Modifier.weight(1f))
-                MiniStat("Time", oneDecimal(g.totalTimeH) + "h", Modifier.weight(1f))
-                MiniStat("Kcal", grouped(g.totalKcal), Modifier.weight(1f), tint = Palette.metricAmber)
-                MiniStat("Avg/sess", "${g.avgTimePerSessionMin.roundToInt()}m", Modifier.weight(1f))
-            }
-        }
-    }
-}
 
 @Composable
 private fun MiniStat(label: String, value: String, modifier: Modifier = Modifier, tint: Color = Palette.textPrimary) {
@@ -1084,42 +502,6 @@ private fun MiniStat(label: String, value: String, modifier: Modifier = Modifier
 }
 
 // MARK: - HR zones (imported per-workout zone split, one card)
-
-@Composable
-private fun ZonesSection(rows: List<WorkoutRow>) {
-    val z = remember(rows) { zoneSummary(rows) } ?: return
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader(
-            title = uiString(R.string.l10n_workouts_screen_hr_zones_293d7175),
-            overline = "Whoop import",
-            trailing = "${z.sessionsWithZones} of ${rows.size} session${if (rows.size == 1) "" else "s"}",
-        )
-        NoopCard(tint = Palette.effortColor) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Proportional stacked bar — the Hypnogram geometry with zone colors.
-                SegmentBar(
-                    segments = z.minutes.mapIndexed { i, m ->
-                        Palette.hrZoneColor(i) to (m / z.totalMinutes).toFloat()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    height = 24.dp,
-                )
-                CardDivider()
-                // 6-up stat strip, identical rhythm to the sport cards' MiniStat row.
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    z.minutes.forEachIndexed { i, m ->
-                        ZoneStat(i, m, z.totalMinutes, Modifier.weight(1f))
-                    }
-                }
-                Text(
-                    uiString(R.string.l10n_workouts_screen_share_of_imported_zone_time_duration_b0985680),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
-            }
-        }
-    }
-}
 
 @Composable
 private fun ZoneStat(zone: Int, minutes: Double, total: Double, modifier: Modifier = Modifier) {
@@ -1780,119 +1162,6 @@ private fun RecoveryStat(label: String, value: Int?, modifier: Modifier = Modifi
     }
 }
 
-/** Shared-axis 1/2/5-minute HRR trend (#516). These are raw bpm changes, not normalized values, so the
- *  distance between lines remains meaningful. Missing minute windows are omitted from that series. */
-@Composable
-private fun RecoveryTrendSection(points: List<WorkoutRecoveryTrendPoint>, rangeCaption: String) {
-    val (oneColor, twoColor, fiveColor) = Palette.chartSeries
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader(
-            title = uiString(R.string.l10n_workouts_screen_recovery_trend_516),
-            overline = uiString(R.string.l10n_workouts_screen_hrr_range_516, rangeCaption),
-            trailing = uiPlural(
-                R.plurals.l10n_workouts_screen_hrr_workout_count_516,
-                points.size,
-                points.size,
-            ),
-        )
-        NoopCard(tint = Palette.metricRose) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                RecoveryTrendChart(
-                    points = points,
-                    oneColor = oneColor,
-                    twoColor = twoColor,
-                    fiveColor = fiveColor,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(Metrics.chartHeight),
-                )
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(dateLabel(points.first().startTs), style = NoopType.footnote, color = Palette.textTertiary)
-                    Spacer(Modifier.weight(1f))
-                    Text(dateLabel(points.last().startTs), style = NoopType.footnote, color = Palette.textTertiary)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    RecoveryLegend(uiString(R.string.l10n_workouts_screen_hrr_one_minute_516), oneColor)
-                    RecoveryLegend(uiString(R.string.l10n_workouts_screen_hrr_two_minutes_516), twoColor)
-                    RecoveryLegend(uiString(R.string.l10n_workouts_screen_hrr_five_minutes_516), fiveColor)
-                }
-                CardDivider()
-                Text(
-                    uiString(R.string.l10n_workouts_screen_hrr_trend_explanation_516),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RecoveryLegend(label: String, color: Color) {
-    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(color))
-        Text(label, style = NoopType.footnote, color = Palette.textSecondary)
-    }
-}
-
-@Composable
-private fun RecoveryTrendChart(
-    points: List<WorkoutRecoveryTrendPoint>,
-    oneColor: Color,
-    twoColor: Color,
-    fiveColor: Color,
-    modifier: Modifier = Modifier,
-) {
-    val allValues = points.flatMap {
-        listOfNotNull(it.result.after1Minute, it.result.after2Minutes, it.result.after5Minutes)
-    }
-    if (allValues.isEmpty()) return
-    val low = allValues.minOrNull() ?: 0
-    val high = allValues.maxOrNull() ?: low
-    val padding = maxOf(4.0, (high - low) * 0.12)
-    val yMin = low - padding
-    val yMax = high + padding
-    val xMin = points.first().startTs
-    val xMax = points.last().startTs
-    val chartDescription = uiString(R.string.l10n_workouts_screen_hrr_chart_accessibility_516)
-
-    Canvas(modifier = modifier.semantics { contentDescription = chartDescription }) {
-        val gridColor = Palette.hairline
-        repeat(4) { index ->
-            val y = size.height * index / 3f
-            drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
-        }
-
-        fun x(ts: Long): Float = if (xMax == xMin) size.width / 2f
-            else ((ts - xMin).toDouble() / (xMax - xMin).toDouble() * size.width).toFloat()
-        fun y(value: Int): Float =
-            (size.height - ((value - yMin) / (yMax - yMin) * size.height)).toFloat()
-
-        fun drawSeries(color: Color, pick: (HeartRateRecovery.Result) -> Int?) {
-            val series = points.mapNotNull { point -> pick(point.result)?.let { point.startTs to it } }
-            if (series.isEmpty()) return
-            val path = Path()
-            series.forEachIndexed { index, (ts, value) ->
-                val px = x(ts)
-                val py = y(value)
-                if (index == 0) path.moveTo(px, py) else path.lineTo(px, py)
-            }
-            if (series.size > 1) {
-                drawPath(
-                    path = path,
-                    color = color,
-                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-                )
-            }
-            series.forEach { (ts, value) -> drawCircle(color, radius = 3.5.dp.toPx(), center = Offset(x(ts), y(value))) }
-        }
-
-        drawSeries(oneColor) { it.after1Minute }
-        drawSeries(twoColor) { it.after2Minutes }
-        drawSeries(fiveColor) { it.after5Minutes }
-    }
-}
-
 /**
  * #796 - the workout detail's per-session Effort contribution card. The Effort-amber tinted [NoopCard]
  * carries a "This session" overline, the captured strain as a big count-up value (the NOOP signature),
@@ -2422,14 +1691,6 @@ private enum class WorkoutRange(val label: String, val caption: String, val days
     Quarter("90D", "last 90 days", 90, "quarter"),
     Year("1Y", "last year", 365, "year"),
     All("All", "all time", null, "log"),
-}
-
-/** The HRR card must not interpolate the range enum's legacy English-only caption into localized copy. */
-private fun WorkoutRange.localizedCaption(): String = when (this) {
-    WorkoutRange.Week -> uiString(R.string.l10n_workouts_screen_hrr_last_7_days_516)
-    WorkoutRange.Month -> uiString(R.string.l10n_workouts_screen_hrr_last_30_days_516)
-    WorkoutRange.Quarter, WorkoutRange.Year, WorkoutRange.All ->
-        uiString(R.string.l10n_workouts_screen_hrr_last_90_days_516)
 }
 
 /** This range plus every larger range, ascending — the auto-expand search order. */

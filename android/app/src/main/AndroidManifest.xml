@@ -182,10 +182,12 @@
           lets the user swap the machined-titanium and blued-titanium icons without a reinstall. The
           activity stays exported so the enabled alias can target it. (#v3-titanium-gold)
         -->
+        <!-- singleTask: a second screen would run a second scoring loop beside the first. -->
         <activity
             android:name="com.noop.ui.MainActivity"
             android:exported="true"
             android:label="@string/app_name"
+            android:launchMode="singleTask"
             android:theme="@style/Theme.NOOP">
             <!-- Health Connect permissions-rationale route for Android 13 and below (#226). The standalone
                  Health Connect APK on API ≤33 DISCOVERS + lists compatible apps by this intent-filter, so

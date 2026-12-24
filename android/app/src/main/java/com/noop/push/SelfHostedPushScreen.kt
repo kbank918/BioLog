@@ -85,6 +85,7 @@ fun SelfHostedPushScreen() {
             icon = Icons.Filled.CloudUpload,
             title = stringResource(R.string.push_destination_title),
             blurb = stringResource(R.string.push_disclosure),
+            startsOpen = true,
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -307,6 +308,7 @@ fun SelfHostedPushScreen() {
             icon = Icons.Filled.CloudUpload,
             title = stringResource(R.string.push_status_title),
             blurb = stringResource(R.string.push_status_detail),
+            startsOpen = true,
         ) {
             if (active) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Palette.accent)

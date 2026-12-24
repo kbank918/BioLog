@@ -3,23 +3,26 @@ package com.noop.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
@@ -29,12 +32,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -45,92 +46,85 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.noop.R
 
-// MARK: - Advanced disclosure (S3, ports SettingsView's SettingsDisclosureGroup)
-
-/**
- * A collapsible group that tucks the lower-frequency settings sections behind one tap. It is NOT a
- * section card itself (the cards it wraps keep their own [SettingsSection] chrome). It's a header row
- * plus a default-collapsed reveal, modelled on the Test Centre "Advanced" group. Nothing is removed:
- * collapsed simply means the wrapped sections aren't composed until the row is tapped open. A custom
- * header (not Material's ExposedDropdown / accordion) keeps it on NOOP's near-black instrument look.
- */
-@Composable
-internal fun SettingsDisclosureGroup(
-    title: String,
-    subtitle: String,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (expanded) 0f else -90f,
-        label = uiString(R.string.l10n_settings_screen_advancedchevron_f22dfa01),
-    )
-    val disclosureStateDescription = uiString(
-        if (expanded) R.string.settings_disclosure_expanded else R.string.settings_disclosure_collapsed,
-    )
-    val headerInteraction = remember { MutableInteractionSource() }
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.screenRowSpacing)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .liquidPress(headerInteraction)
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(
-                    interactionSource = headerInteraction,
-                    indication = null,
-                    onClick = onToggle,
-                )
-                .semantics {
-                    contentDescription = title
-                    stateDescription = disclosureStateDescription
-                },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                TitleWithInfo(title, info = subtitle, style = NoopType.title2)
-            }
-            Icon(
-                Icons.Filled.KeyboardArrowDown,
-                contentDescription = null,
-                tint = Palette.textTertiary,
-                modifier = Modifier.size(22.dp).rotate(chevronRotation),
-            )
-        }
-        if (expanded) {
-            content()
-        }
-    }
-}
-
 // MARK: - Section card (ports SettingsView's private SettingsSection)
 
-/**
- * A grouped settings card: a "Settings" overline + icon + title header, an explanatory blurb, then
- * content. A faint brand-green wash anchors the card to NOOP's neutral chrome (mirrors macOS).
- */
+/** A group of settings: one row until it is tapped, then its options below. [blurb] is behind the "i". */
 @Composable
 internal fun SettingsCard(
     icon: ImageVector,
     title: String,
-    blurb: String,
+    blurb: String = "",
+    startsOpen: Boolean = false,
+    status: String? = null,
     content: @Composable () -> Unit,
 ) {
-    NoopCard(padding = 20.dp, tint = Palette.accent) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Overline("Settings")
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Icon(icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(18.dp))
-                    TitleWithInfo(title, info = blurb, style = NoopType.title2)
-                }
+    var open by rememberSaveable(title) { mutableStateOf(startsOpen) }
+    val chevron by animateFloatAsState(if (open) 180f else 0f, label = "settingsCard")
+    NoopCard(padding = 0.dp) {
+        Column {
+            SettingsRowHeader(
+                icon, title,
+                info = blurb.takeIf { open && it.isNotEmpty() },
+                status = status,
+                trailing = Icons.Filled.KeyboardArrowDown,
+                trailingRotation = chevron,
+                modifier = Modifier
+                    .clickable { open = !open }
+                    .semantics { stateDescription = if (open) "Open" else "Closed" },
+            )
+            if (open) {
+                Column(
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) { content() }
             }
-            content()
         }
+    }
+}
+
+/** A quiet button under a page's cards that opens the sheet to arrange or hide them. */
+@Composable
+internal fun CustomizeFooter(label: String, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        TextButton(onClick = onClick, colors = ButtonDefaults.textButtonColors(contentColor = Palette.textTertiary)) {
+            Icon(Icons.Filled.Tune, contentDescription = label, modifier = Modifier.size(Metrics.iconSmall))
+            Spacer(Modifier.width(Metrics.space4))
+            Text(uiString(R.string.today_customize_action), style = NoopType.footnote)
+        }
+    }
+}
+
+/** A settings row that opens another page. */
+@Composable
+internal fun SettingsLinkCard(icon: ImageVector, title: String, onClick: () -> Unit) {
+    NoopCard(padding = 0.dp) {
+        SettingsRowHeader(
+            icon, title,
+            trailing = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            modifier = Modifier.clickable(onClick = onClick),
+        )
+    }
+}
+
+@Composable
+private fun SettingsRowHeader(
+    icon: ImageVector,
+    title: String,
+    trailing: ImageVector,
+    modifier: Modifier = Modifier,
+    info: String? = null,
+    status: String? = null,
+    trailingRotation: Float = 0f,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(20.dp))
+        TitleWithInfo(title, info = info, style = NoopType.headline, modifier = Modifier.weight(1f))
+        if (status != null) Text(status, style = NoopType.subhead, color = Palette.textSecondary)
+        Icon(trailing, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.size(22.dp).rotate(trailingRotation))
     }
 }
 
