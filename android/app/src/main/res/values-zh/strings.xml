@@ -1320,7 +1320,6 @@
     <string name="l10n_hrv_snapshot_screen_hrv_reading_a2cf71f3">HRV 测量</string>
     <string name="l10n_insights_screen_charge_d4e1aee4">充能(Charge)</string>
     <string name="l10n_insights_screen_insights_read_your_journal_and_outcomes_6ec8aaf9">数据洞察会分析您的日记行为和指标结果</string>
-    <string name="l10n_insights_screen_pre_filled_from_last_night_tap_ce81097c">已从昨晚的数据预填入。点击以确认或修改。</string>
     <string name="l10n_insights_screen_reading_your_journal_and_outcomes_4a59af69">正在分析您的日记与指标数据…</string>
     <string name="l10n_insights_screen_rest_b79e5f48">恢复(Rest)</string>
     <string name="l10n_insights_screen_rhr_04edf9b3">静息心率(RHR)</string>

@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -34,7 +35,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.noop.data.JournalEntry
+import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 // MARK: - Native journal logging (pure helpers + the Insights logging card)
@@ -130,6 +135,27 @@ internal fun mergeJournalEntries(
 internal fun journalDayKey(daysBack: Long = 0L, today: LocalDate = LocalDate.now()): String =
     today.minusDays(daysBack).toString()
 
+/** Today's [journalDayKey], kept right when midnight passes with the app open or in the background. */
+@Composable
+internal fun rememberTodayKey(): String {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val key by produceState(journalDayKey(), lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                value = journalDayKey()
+                delay(60_000)
+            }
+        }
+    }
+    return key
+}
+
+/** The answers of day [from] to the questions day [to] has not answered yet, as rows for [to]. */
+internal fun unansweredFrom(native: List<JournalEntry>, from: String, to: String): List<JournalEntry> {
+    val answered = native.filter { it.day == to }.map { it.question }.toSet()
+    return native.filter { it.day == from && it.question !in answered }.map { it.copy(day = to) }
+}
+
 /** How many days back the journal day picker can reach (#656): today (0) plus the 6 prior days = a
  *  7-day backfill window, plus Tomorrow (-1). Bounded on purpose — journal answers feed the
  *  correlation engine, so unbounded backfill of stale days would distort it (matches WHOOP's limited
@@ -193,6 +219,8 @@ fun JournalLogCard(
     numericAnswers: Map<String, Double> = emptyMap(),
     dayOffset: Long,
     onDayOffset: (Long) -> Unit,
+    /** Copies yesterday's answers into today; null when there is nothing to copy. */
+    onUseYesterday: (() -> Unit)? = null,
     onAnswer: (String, Boolean) -> Unit,
     onNumeric: (String, Double) -> Unit,
     onClear: (String) -> Unit,
@@ -272,6 +300,9 @@ fun JournalLogCard(
                     style = NoopType.footnote,
                     color = Palette.textTertiary,
                 )
+                if (!editing && onUseYesterday != null) {
+                    JournalChip("Use yesterday's answers", selected = false, onClick = onUseYesterday)
+                }
                 // Grouped, collapsible blocks in the fixed display order. Empty groups hide outside edit.
                 JournalGroup.displayOrder.forEach { group ->
                     val groupItems = shown.filter { it.group == group }

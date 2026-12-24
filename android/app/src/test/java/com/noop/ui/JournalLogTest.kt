@@ -17,6 +17,17 @@ class JournalLogTest {
         JournalEntry(deviceId = dev, day = day, question = q, answeredYes = yes)
 
     @Test
+    fun yesterdayFillsOnlyWhatTodayHasNotAnswered() {
+        val drinks = JournalEntry("biolog-journal", "2026-06-09", "Drinks?", answeredYes = true, numericValue = 2.0)
+        val rows = listOf(
+            drinks, e("biolog-journal", "2026-06-09", "Late meal?", true), e("biolog-journal", "2026-06-08", "Sauna?", true),
+            e("biolog-journal", "2026-06-10", "Late meal?", false),
+        )
+        assertEquals(listOf(drinks.copy(day = "2026-06-10")), unansweredFrom(rows, "2026-06-09", "2026-06-10"))
+        assertEquals("a new day has nothing to copy from an empty one", 0, unansweredFrom(rows, "2026-06-11", "2026-06-12").size)
+    }
+
+    @Test
     fun nativeWinsOnCollision() {
         val imported = listOf(e("my-whoop", "2026-06-09", "Did you drink any alcohol?", false))
         val native = listOf(e("biolog-journal", "2026-06-09", "Did you drink any alcohol?", true))

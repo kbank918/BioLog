@@ -84,7 +84,7 @@ fun MindSection(vm: AppViewModel) {
     var moodSeq by remember { mutableStateOf(0) }
     var editing by remember { mutableStateOf(false) }
 
-    val todayKey = remember { MoodStore.todayKey() }
+    val todayKey = rememberTodayKey()
     LaunchedEffect(moodSeq) {
         moodSeries = store.moodSeries()
         loaded = true

@@ -74,7 +74,7 @@ fun EnergyCheckInCard(viewModel: AppViewModel, onOpenJournal: () -> Unit) {
 
     val scope = rememberCoroutineScope()
     val store = remember { MoodStore(viewModel.repo) }
-    val day = journalDayKey(0)
+    val day = rememberTodayKey()
     var energy by remember(day) { mutableStateOf<Int?>(null) }
     var open by rememberSaveable { mutableStateOf(false) }
     var yes by remember(day) { mutableStateOf<Set<String>>(emptySet()) }
