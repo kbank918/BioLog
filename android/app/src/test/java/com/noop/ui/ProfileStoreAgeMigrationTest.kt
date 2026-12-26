@@ -21,12 +21,16 @@ import org.junit.Test
 class ProfileStoreAgeMigrationTest {
 
     @Test
-    fun freshInstall_defaultsTo30_andPersistsADob() {
-        val prefs = FakeSharedPreferences()
-        val profile = ProfileStore(prefs)
+    fun freshInstall_standsInFor30_andStillAsksForEveryBasic() {
+        val profile = ProfileStore(FakeSharedPreferences())
         assertEquals(30, profile.age)
-        // Reading age materialises and persists a DOB so the derivation is stable next launch.
-        assertTrue("a DOB must be persisted after the first read", prefs.contains("date_of_birth"))
+        assertEquals("reading a stand-in must not count as an answer", ProfileBasic.entries.toList(), profile.missing)
+        profile.birthday = java.time.LocalDate.now().minusYears(40)
+        profile.weightKg = 60.0
+        assertEquals(listOf(ProfileBasic.SEX, ProfileBasic.HEIGHT), profile.missing)
+        profile.sex = "male"
+        profile.heightCm = 170.0
+        assertTrue(profile.missing.isEmpty())
     }
 
     /** Editing the profile must make the scoring loop see a change even when nothing new was recorded. */

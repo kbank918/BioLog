@@ -1,11 +1,9 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -318,9 +316,9 @@ private fun ProfileCard(profile: ProfileStore, weights: List<LabMarkerRow>, onOp
             SettingsFormRow(uiString(R.string.l10n_settings_screen_sex_e301dd60)) {
                 SegmentedPillControl(
                     items = SEX_OPTIONS,
-                    selection = SEX_OPTIONS.firstOrNull { it.tag == profile.sex } ?: SEX_OPTIONS[0],
-                    label = { it.label },
-                    onSelect = { mutate { profile.sex = it.tag } },
+                    selection = SEX_OPTIONS.firstOrNull { it.tag == profile.sex && ProfileBasic.SEX !in profile.missing },
+                    label = { it?.label.orEmpty() },
+                    onSelect = { picked -> picked?.let { mutate { profile.sex = it.tag } } },
                 )
             }
             SettingsRowDivider()

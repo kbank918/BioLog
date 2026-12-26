@@ -23,14 +23,24 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 
+/** What calories, heart rate zones and Fitness Age start from. First-run setup needs all four. */
+internal enum class ProfileBasic(val labelRes: Int) {
+    BIRTHDAY(R.string.profile_birthday),
+    SEX(R.string.onboarding_sex),
+    WEIGHT(R.string.l10n_onboarding_screen_weight_69c0b815),
+    HEIGHT(R.string.l10n_onboarding_screen_height_3f608b49),
+}
+
 /** The birthday, tappable to change, over the age it gives today. Shared by the Lab Book and onboarding. */
 @Composable
 internal fun BirthdayField(profile: ProfileStore, onPick: (LocalDate) -> Unit) {
     val context = LocalContext.current
     val birthday = profile.birthday
-    val date = birthday.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
-    val age = uiString(R.string.profile_years_old, profile.age)
-    val label = "${uiString(R.string.profile_birthday)}, $date, $age"
+    val unset = ProfileBasic.BIRTHDAY in profile.missing
+    val date = if (unset) uiString(R.string.profile_eye_not_set)
+    else birthday.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
+    val age = if (unset) null else uiString(R.string.profile_years_old, profile.age)
+    val label = listOfNotNull(uiString(R.string.profile_birthday), date, age).joinToString()
     Column(
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.Center,
@@ -51,7 +61,7 @@ internal fun BirthdayField(profile: ProfileStore, onPick: (LocalDate) -> Unit) {
             .semantics(mergeDescendants = true) { contentDescription = label },
     ) {
         Text(date, style = NoopType.bodyNumber, color = Palette.accent)
-        Text(age, style = NoopType.caption, color = Palette.textSecondary)
+        if (age != null) Text(age, style = NoopType.caption, color = Palette.textSecondary)
     }
 }
 
@@ -61,7 +71,8 @@ internal fun WeightField(profile: ProfileStore, units: UnitSystem, onPick: (Doub
     val steps = remember { generateSequence(30.0) { it + 0.5 }.takeWhile { it <= 250.0001 }.toList() }
     val label = uiString(R.string.l10n_onboarding_screen_weight_69c0b815)
     WheelPickerField(
-        value = UnitFormatter.massFromKilograms(profile.weightKg, units),
+        value = if (ProfileBasic.WEIGHT in profile.missing) uiString(R.string.profile_eye_not_set)
+        else UnitFormatter.massFromKilograms(profile.weightKg, units),
         accessibility = label,
         options = remember(units) { steps.map { UnitFormatter.massFromKilograms(it, units) } },
         selectedIndex = steps.indices.minBy { abs(steps[it] - profile.weightKg) },
@@ -75,7 +86,8 @@ internal fun HeightField(profile: ProfileStore, units: UnitSystem, onPick: (Doub
     val steps = remember { (120..230).map(Int::toDouble) }
     val label = uiString(R.string.l10n_onboarding_screen_height_3f608b49)
     WheelPickerField(
-        value = UnitFormatter.heightFromCentimeters(profile.heightCm, units),
+        value = if (ProfileBasic.HEIGHT in profile.missing) uiString(R.string.profile_eye_not_set)
+        else UnitFormatter.heightFromCentimeters(profile.heightCm, units),
         accessibility = label,
         options = remember(units) { steps.map { UnitFormatter.heightFromCentimeters(it, units) } },
         selectedIndex = steps.indices.minBy { abs(steps[it] - profile.heightCm) },

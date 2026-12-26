@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -14,7 +13,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -99,6 +96,11 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
     var pageIndex by rememberSaveable { mutableIntStateOf(0) }
     val page = pages[pageIndex]
     val live by viewModel.live.collectAsState()
+    val profile = remember { ProfileStore.from(context.applicationContext) }
+    var missing by remember { mutableStateOf(profile.missing) }
+    // Leaving the import step stops the import, so its buttons wait until it is done.
+    var importing by remember { mutableStateOf(false) }
+    val needsProfile = page == OnboardingPage.Profile && missing.isNotEmpty()
 
     // The bonded celebration only makes sense once a strap is actually bonded. Auto-advance to it
     // the moment that happens on the Connect step (mirrors macOS's scan → celebration), and skip
@@ -188,16 +190,26 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                     OnboardingPage.Wear -> WearStep()
                     OnboardingPage.Connect -> ConnectStep(viewModel)
                     OnboardingPage.Bonded -> BondedStep(viewModel)
-                    OnboardingPage.Profile -> ProfileStep()
-                    OnboardingPage.Import -> ImportStep(viewModel)
+                    OnboardingPage.Profile -> ProfileStep(profile) { missing = profile.missing }
+                    OnboardingPage.Import -> ImportStep(viewModel) { importing = it }
                     OnboardingPage.Notifications -> NotificationsStep()
                     OnboardingPage.Appearance -> AppearanceStep()
                     OnboardingPage.Done -> DoneStep()
                 }
             }
 
+            if (needsProfile) {
+                Text(
+                    "Still needed: " + missing.map { uiString(it.labelRes) }.joinToString(),
+                    style = NoopType.footnote,
+                    color = Palette.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             OnboardingFooter(
-                canGoBack = pageIndex > 0,
+                canGoBack = pageIndex > 0 && !importing,
+                canGoOn = !needsProfile && !importing,
                 cta = uiString(page.ctaRes),
                 onBack = {
                     var target = pageIndex - 1
@@ -273,6 +285,7 @@ private fun OnboardingTopBar(page: Int, total: Int, progress: Float) {
 @Composable
 private fun OnboardingFooter(
     canGoBack: Boolean,
+    canGoOn: Boolean,
     cta: String,
     onBack: () -> Unit,
     onNext: () -> Unit,
@@ -297,9 +310,12 @@ private fun OnboardingFooter(
         }
         Button(
             onClick = onNext,
+            enabled = canGoOn,
             colors = ButtonDefaults.buttonColors(
                 containerColor = Palette.accent,
                 contentColor = Palette.surfaceBase,
+                disabledContainerColor = Palette.surfaceInset,
+                disabledContentColor = Palette.textTertiary,
             ),
             modifier = Modifier.weight(1.4f),
         ) {
@@ -645,9 +661,8 @@ private fun BondedStep(viewModel: AppViewModel) {
 }
 
 @Composable
-private fun ProfileStep() {
+private fun ProfileStep(profile: ProfileStore, onChange: () -> Unit) {
     val context = LocalContext.current
-    val profile = remember { ProfileStore.from(context.applicationContext) }
     // The stored profile is always SI. Body measurements and exercise distance can follow regional
     // conventions independently; an unset distance choice follows the body choice for compatibility.
     var unitSystem by remember { mutableStateOf(UnitPrefs.system(context)) }
@@ -659,6 +674,7 @@ private fun ProfileStep() {
     fun mutate(block: () -> Unit) {
         block()
         rev++
+        onChange()
     }
     @Suppress("UNUSED_VARIABLE") val tick = rev
 
@@ -676,10 +692,10 @@ private fun ProfileStep() {
                     Overline(uiString(R.string.onboarding_sex), color = Palette.textTertiary)
                     SegmentedPillControl(
                         items = ONBOARDING_SEX_OPTIONS,
-                        selection = ONBOARDING_SEX_OPTIONS.firstOrNull { it.tag == profile.sex }
-                            ?: ONBOARDING_SEX_OPTIONS[0],
-                        label = { uiString(it.labelRes) },
-                        onSelect = { mutate { profile.sex = it.tag } },
+                        selection = ONBOARDING_SEX_OPTIONS
+                            .firstOrNull { it.tag == profile.sex && ProfileBasic.SEX !in profile.missing },
+                        label = { it?.let { option -> uiString(option.labelRes) }.orEmpty() },
+                        onSelect = { picked -> picked?.let { mutate { profile.sex = it.tag } } },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -727,7 +743,7 @@ private fun ProfileStep() {
             }
         }
 
-        Row(
+        if (ProfileBasic.BIRTHDAY !in profile.missing) Row(
             modifier = Modifier.semantics { contentDescription = uiString(R.string.l10n_onboarding_screen_estimated_max_heart_rate_profile_hrmax_622da889, profile.hrMax) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -743,7 +759,7 @@ private fun ProfileStep() {
 }
 
 @Composable
-private fun ImportStep(viewModel: AppViewModel) {
+private fun ImportStep(viewModel: AppViewModel, onBusy: (Boolean) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // busy stays transient: a config change / process death cancels the import coroutine,
@@ -760,6 +776,7 @@ private fun ImportStep(viewModel: AppViewModel) {
 
     fun runImport(block: suspend () -> ImportSummary) {
         busy = true
+        onBusy(true)
         status = importingText
         scope.launch {
             val summary = withContext(Dispatchers.IO) {
@@ -769,6 +786,7 @@ private fun ImportStep(viewModel: AppViewModel) {
             // tagged IMPORT, iff the mode is on. Gated zero-cost when off; shared with the Data Sources flow.
             emitImportTrace(context, viewModel, summary)
             busy = false
+            onBusy(false)
             status = summary.message
             Toast.makeText(context, summary.message, Toast.LENGTH_LONG).show()
         }

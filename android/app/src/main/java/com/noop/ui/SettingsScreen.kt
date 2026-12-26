@@ -148,8 +148,9 @@ class ProfileStore(private val prefs: SharedPreferences) {
     var dateOfBirthMillis: Long
         get() {
             if (prefs.contains(KEY_DOB)) return prefs.getLong(KEY_DOB, 0L)
-            val legacyAge = (if (prefs.contains(KEY_AGE)) prefs.getInt(KEY_AGE, 30) else 30)
-                .coerceIn(AGE_MIN, AGE_MAX)
+            // Nothing entered yet: 30 stands in, and is not saved, so [missing] can still ask for it.
+            if (!prefs.contains(KEY_AGE)) return dobForAge(30)
+            val legacyAge = prefs.getInt(KEY_AGE, 30).coerceIn(AGE_MIN, AGE_MAX)
             val dob = dobForAge(legacyAge)
             prefs.edit().putLong(KEY_DOB, dob).putInt(KEY_AGE, legacyAge).apply()
             return dob
@@ -163,6 +164,17 @@ class ProfileStore(private val prefs: SharedPreferences) {
     internal var birthday: java.time.LocalDate
         get() = java.time.Instant.ofEpochMilli(dateOfBirthMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
         set(v) { dateOfBirthMillis = v.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
+
+    /** The basics nobody has entered yet; until then their getters answer with a stand-in. */
+    internal val missing: List<ProfileBasic>
+        get() = ProfileBasic.entries.filterNot { basic ->
+            when (basic) {
+                ProfileBasic.BIRTHDAY -> prefs.contains(KEY_DOB) || prefs.contains(KEY_AGE)
+                ProfileBasic.SEX -> prefs.contains(KEY_SEX)
+                ProfileBasic.WEIGHT -> prefs.contains(KEY_WEIGHT)
+                ProfileBasic.HEIGHT -> prefs.contains(KEY_HEIGHT)
+            }
+        }
 
     /** The user's glasses prescription, for reference only. Nothing computes with it. */
     internal var eyePrescription: EyePrescription
