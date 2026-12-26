@@ -11,10 +11,37 @@ contributors, whose names are kept in the commit history. The projects NOOP itse
 
 **What BioLog changes**
 
-- Recovery, Sleep and Strain are tuned to read closer to WHOOP's own scores.
-- A new look, shorter pages, and fewer features in the menus.
-- Activities are saved by themselves, and charts show heart rate through the night and Recovery with Strain.
-- Only the Android app is worked on here. The iPhone and Mac code comes with the fork and is not tested.
+Scores
+- Recovery, Sleep, Strain and activity calories are tuned to read closer to WHOOP's own numbers.
+- The longest sleep of the day is the main sleep. Sleep hours, resting heart rate and HRV come from it alone.
+- Max heart rate and the heart rate zones adjust by themselves as activities show a higher peak.
+- An imported WHOOP history carries on into the app's own scores.
+
+Tracking
+- Activities save themselves: at least 12 minutes above your normal heart rate with enough effort, ending after a
+  3 minute drop.
+- Workouts you start yourself can record a GPS route, with a split for every kilometre and the elevation.
+- Daytime naps of 20 minutes or more save themselves. Delete a wrong one on the Sleep page.
+- The Journal starts empty every day, with a button that copies yesterday's answers.
+- The Lab Book holds your profile, body measurements and eye prescription.
+
+Look
+- A new design with shorter pages. Each number is on one page, and explanations sit behind an "i".
+- Green means good, yellow means careful, red means bad. Past days open from a month calendar.
+- Heart rate through the night is on the sleep chart, and Recovery and Strain share one chart.
+
+Taken out
+- The update check and the first-run terms page are gone, and features I never opened are off the menus.
+
+Only the Android app is worked on here. The iPhone and Mac code comes with the fork and is not tested.
+
+**First use**
+
+1. Enter your birthday, sex, weight and height. Calories, zones and Fitness Age start from them.
+2. If you have a WHOOP export, import the `.zip`. This is optional.
+3. Wear the strap at night. Without an import, Recovery starts after about 4 nights and settles after about 14.
+
+The app starts empty, and what it records stays on your phone unless you turn on a backup, sync or the Coach.
 
 **Use it or build on it**
 
@@ -35,14 +62,20 @@ Where the main changes are, under [`android/app/src/main/java/com/noop`](android
 | Change | File |
 |---|---|
 | Sleep need, sleep debt, consistency | `analytics/WhoopSleepModel.kt` |
+| Which sleep is the main one | `analytics/SleepStageTotals.kt` |
+| Finding naps | `analytics/NapDetector.kt` |
 | Strain curve | `analytics/StrainScorer.kt` |
 | Recovery curve | `analytics/RecoveryScorer.kt` |
+| Finding activities, and their calories | `analytics/WorkoutDetector.kt` |
 | Saving activities by themselves | `ui/AutoWorkoutSave.kt` |
+| Max heart rate from activities | `ui/ObservedMaxHr.kt` |
+| First-run setup | `ui/OnboardingScreen.kt` |
 | Recovery and Strain on one chart | `ui/ScoreLinesCard.kt` |
 | Green, yellow and red rules | `ui/Verdict.kt` |
 
 The scoring numbers were fitted to WHOOP exports from a handful of people, so your scores may differ from your own
-WHOOP. Each file says how its numbers were found.
+WHOOP. The Recovery curve was fitted to one person, and the nap rule was tested on one person. Each file says how its
+numbers were found.
 
 **Good to know**
 
