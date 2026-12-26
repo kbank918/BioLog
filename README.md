@@ -73,13 +73,20 @@ Where the main changes are, under [`android/app/src/main/java/com/noop`](android
 | Recovery and Strain on one chart | `ui/ScoreLinesCard.kt` |
 | Green, yellow and red rules | `ui/Verdict.kt` |
 
-The scoring numbers were fitted to WHOOP exports from a handful of people, so your scores may differ from your own
-WHOOP. The Recovery curve was fitted to one person, and the nap rule was tested on one person. Each file says how its
-numbers were found.
+**Where the scoring numbers come from**
+
+- **WHOOP exports from four people, more than 300 nights each, about 1,360 nights in all.** The Sleep score and Strain
+  were fitted to all four, then checked on each person with that person left out.
+- **My own WHOOP export.** The Recovery curve and the sleep need were fitted to it, then compared with the other three.
+- **My own nights recorded with BioLog.** After I moved from WHOOP to BioLog, my first nights in the app were used to
+  bring it closer to WHOOP: resting heart rate is the average of the night, the longest sleep is the main one, and naps
+  are found by themselves. That is only a few nights from one person, and it is still being adjusted.
+
+So your scores may differ from your own WHOOP. Each file says how its numbers were found.
 
 **Good to know**
 
-- None of my own health data is in this repository.
+- Nobody's health data is in this repository, neither mine nor that of the other three people.
 - License: [PolyForm Noncommercial 1.0.0](LICENSE), the same as NOOP. Personal and other non-commercial use only.
 - Not affiliated with, endorsed by or connected to WHOOP, Inc., or to the NOOP project. Not a medical device. See
   [`DISCLAIMER.md`](DISCLAIMER.md).
