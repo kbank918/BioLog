@@ -292,7 +292,6 @@
     <string name="l10n_automations_screen_battery_alerts_f3679d60">Avvisi batteria</string>
     <string name="l10n_automations_screen_buzz_strength_e895f99e">Intensità della vibrazione</string>
     <string name="l10n_automations_screen_choose_double_tap_action_6ac9a313">Scegli l\'azione del doppio tocco</string>
-    <string name="l10n_automations_screen_detect_short_naps_bbfd136d">Rileva sonnellini brevi</string>
     <string name="l10n_automations_screen_double_tap_8d2f1646">Doppio tocco</string>
     <string name="l10n_automations_screen_each_day_uses_the_time_above_f9bc9ce3">Ogni giorno usa l\'orario indicato sopra, a meno che tu non ne imposti uno diverso qui.</string>
     <string name="l10n_automations_screen_enable_inactivity_reminder_468c3017">Abilita promemoria di inattività</string>
@@ -301,8 +300,6 @@
     <string name="l10n_automations_screen_hr_zone_coaching_9306e6e1">Coaching per zone FC</string>
     <string name="l10n_automations_screen_illness_early_warning_453ab477">Allerta precoce di malattia</string>
     <string name="l10n_automations_screen_inactivity_reminder_ca49b1ba">Promemoria di inattività</string>
-    <string name="l10n_automations_screen_nap_detection_ca2dedf5">Rilevamento sonnellini</string>
-    <string name="l10n_automations_screen_no_naps_to_review_detected_naps_2e82e9fc">Nessun sonnellino da rivedere. I sonnellini rilevati compaiono qui dopo una sincronizzazione della cronologia.</string>
     <string name="l10n_automations_screen_notifications_are_off_so_this_can_b3dba7ee">Le notifiche sono disattivate, quindi per ora non può vibrare. Attiva l\'interruttore principale in Settings → Notifications to let it through.</string>
     <string name="l10n_automations_screen_notify_on_low_and_full_battery_d1903bb8">Avvisa con batteria scarica e carica</string>
     <string name="l10n_automations_screen_only_during_active_hours_29c53fc9">Solo durante le ore attive</string>

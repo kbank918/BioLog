@@ -780,12 +780,12 @@ object IntelligenceEngine {
 
         // ── Learned habitual midsleep (#547) ──────────────────────────────────
         // Compute the user's habitual midsleep ONCE per run from the trailing sleep history so the
-        // main-night scored pick aligns to their REAL bedtime (a late/shift sleeper), not a fixed clock
+        // main-night pick can settle an exact tie by their REAL bedtime, not a fixed clock
         // band. Read the stored sleep sessions (imported WHOOP-export + computed "-biolog") over the
         // analysis window, make one HistoryBlock per session keyed by the LOCAL calendar day of its
         // midpoint, and let the learner keep the longest block per day (so naps drop out automatically).
         // null under HABITUAL_MIN_DAYS of history → cold-start: every analyzeDay/sleepEditedDaily call
-        // below stays on the overnight-band bonus. The same value threads into both seams so analytics and
+        // below stays on the overnight-band centre. The same value threads into both seams so analytics and
         // the Sleep tab resolve to the identical block. Mirrors Swift. (#547)
         val (habitualMidsleepSec, nightlyHours, needFor) = computeHabitualSleep(
             repo, importedDeviceId,

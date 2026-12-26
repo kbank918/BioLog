@@ -318,8 +318,8 @@ class UpdateStore private constructor(private val prefs: SharedPreferences) {
          * What a tap on [item] should open, or null when the row is purely informational (#984).
          *
          * Pure and separate from the Compose row so the rule is unit-testable — the store's own I/O is
-         * SharedPreferences + org.json and therefore not reachable from a plain JVM test (same
-         * constraint `NapStoreTest` documents), so this is the part of the fix that CAN be pinned.
+         * SharedPreferences + org.json and therefore not reachable from a plain JVM test,
+         * so this is the part of the fix that CAN be pinned.
          *
          * The kind fallback exists for rows posted BEFORE the fix: a What's New item already sitting in
          * someone's inbox carries no `deepLink`, and without this it would stay inert until the next

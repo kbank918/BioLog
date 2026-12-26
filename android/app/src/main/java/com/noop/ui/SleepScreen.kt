@@ -1851,8 +1851,6 @@ internal fun mainSleepReasonText(blocks: List<SleepSession>, habitualMidsleepSec
             "Picked as your main sleep because it was your longest block ($dur)."
         SleepStageTotals.MainNightReason.longestNearUsual ->
             "Picked as your main sleep because it was your longest block ($dur), near your usual bedtime."
-        SleepStageTotals.MainNightReason.alignedToUsual ->
-            "Picked as your main sleep because it started near your usual sleep time."
     }
 }
 

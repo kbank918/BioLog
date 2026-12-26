@@ -59,7 +59,7 @@ class MainSleepReasonCopyTest {
         )
     }
 
-    /** longestNearUsual: learned habitual present, the longest block is also bonus-aligned; {DUR} = 6h 0m. */
+    /** longestNearUsual: learned habitual present, the longest block is also near it; {DUR} = 6h 0m. */
     @Test
     fun longestNearUsualCopy() {
         val habitual = sod(3, 0)
@@ -69,21 +69,6 @@ class MainSleepReasonCopyTest {
         val reason = mainSleepReasonText(blocks, habitual)
         assertEquals(
             "Picked as your main sleep because it was your longest block (6h 0m), near your usual bedtime.",
-            reason,
-        )
-    }
-
-    /** alignedToUsual: the alignment bonus (not raw duration) flipped the pick toward a shorter, well-timed
-     *  night, so the copy drops the duration and leads with the timing. */
-    @Test
-    fun alignedToUsualCopy() {
-        val habitual = sod(3, 0)
-        val afternoon = atHour(13) // 5h, mid 15:30, bonus 0 (duration-only winner)
-        val night = atHour(1)      // 4h, mid 03:00, bonus 90 → score winner
-        val blocks = listOf(block(afternoon, 5 * 3600L), block(night, 4 * 3600L))
-        val reason = mainSleepReasonText(blocks, habitual)
-        assertEquals(
-            "Picked as your main sleep because it started near your usual sleep time.",
             reason,
         )
     }

@@ -19,10 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.BatteryStd
-import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Timer
@@ -40,7 +37,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,10 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.HrZones
-import com.noop.analytics.NapCandidate
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import com.noop.analytics.ClockFormat
 
 /**
  * Automations — turn the strap's physical inputs (double-tap, wrist on/off) and live
@@ -291,11 +284,6 @@ fun AutomationsScreen(viewModel: AppViewModel) {
         }
         }
 
-        // On-device short-nap detection (PR #569 reimpl) — opt-in, default OFF. Detected on the offload
-        // hook; a confident nap is offered as a review card you accept (it becomes a nap session) or
-        // dismiss. NEVER auto-written.
-        item { NapDetectionSection(viewModel) }
-
         // Battery alerts (real + persisted; opt-OUT, default ON — #368, thanks @ujix).
         item {
         SettingsSection(
@@ -322,105 +310,6 @@ fun AutomationsScreen(viewModel: AppViewModel) {
         }
     }
 }
-
-// MARK: - On-device nap detection (PR #569 reimpl under NoopApp)
-
-/**
- * The nap-detection automation: a toggle plus the REVIEW queue. Detection runs on the offload hook
- * (WhoopBleClient.maybeDetectNaps → the pure NapDetector); a confident NAP is queued in NapStore and shown
- * here as a card the user ACCEPTS (→ a manual nap session, the #508 path) or DISMISSES. The engine never
- * auto-writes a session, and an INCONCLUSIVE window queues nothing — honest by construction.
- */
-@Composable
-private fun NapDetectionSection(viewModel: AppViewModel) {
-    val scope = rememberCoroutineScope()
-    val enabled by viewModel.napDetectionEnabled.collectAsStateWithLifecycle()
-    // The queue isn't a reactive flow (it's written from the BLE layer); re-read it on each toggle/action.
-    var pending by remember { mutableStateOf(viewModel.pendingNaps()) }
-
-    SettingsSection(
-        icon = Icons.Filled.Bedtime,
-        title = uiString(R.string.l10n_automations_screen_nap_detection_ca2dedf5),
-        blurb = "Spots a likely daytime nap from the strap's motion and heart rate on each history sync, " +
-            "then asks you to confirm it. Inferred and approximate: BioLog never adds a nap to your sleep " +
-            "without your OK.",
-        active = enabled,
-    ) {
-        ToggleRow(
-            label = uiString(R.string.l10n_automations_screen_detect_short_naps_bbfd136d),
-            help = "When a sync shows a quiet, settled stretch in the day, BioLog offers it here for you to keep or skip.",
-            checked = enabled,
-            onChange = {
-                viewModel.setNapDetectionEnabled(it)
-                if (it) pending = viewModel.pendingNaps()
-            },
-        )
-        if (enabled) {
-            if (pending.isEmpty()) {
-                RowDivider()
-                Text(
-                    uiString(R.string.l10n_automations_screen_no_naps_to_review_detected_naps_2e82e9fc),
-                    style = NoopType.footnote, color = Palette.textTertiary,
-                )
-            } else {
-                pending.forEach { nap ->
-                    RowDivider()
-                    NapReviewRow(
-                        nap = nap,
-                        onAccept = { scope.launch { pending = viewModel.acceptDetectedNap(nap) } },
-                        onDismiss = { pending = viewModel.dismissDetectedNap(nap) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** One pending nap candidate: an honest "HH:mm–HH:mm · ~N min" line (+ mean HR when known) with Keep /
- *  Skip controls. Keep persists it as a nap session; Skip forgets it (and won't re-queue the window). */
-@Composable
-private fun NapReviewRow(nap: NapCandidate, onAccept: () -> Unit, onDismiss: () -> Unit) {
-    val ctx = LocalContext.current
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(napWindowLabel(nap, ctx), style = NoopType.body, color = Palette.textPrimary)
-            Text(napDetailLabel(nap), style = NoopType.footnote, color = Palette.textTertiary)
-        }
-        Spacer(Modifier.width(8.dp))
-        NapActionButton(Icons.Filled.Check, "Keep this nap", Palette.statusPositive, onAccept)
-        Spacer(Modifier.width(8.dp))
-        NapActionButton(Icons.Filled.Close, "Skip this nap", Palette.textTertiary, onDismiss)
-    }
-}
-
-@Composable
-private fun NapActionButton(icon: ImageVector, contentDescription: String, tint: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(Palette.surfaceInset)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(18.dp))
-    }
-}
-
-/** "HH:mm–HH:mm · ~N min", local time. Pure-ish (reads the device clock format only). */
-private fun napWindowLabel(nap: NapCandidate, ctx: android.content.Context): String {
-    // #1821: the reader's chosen clock, not the raw device format.
-    val fmt = java.text.SimpleDateFormat(
-        ClockFormat.hourMinutePattern(ClockPrefs.uses24Hour(ctx)), java.util.Locale.getDefault(),
-    )
-    val start = fmt.format(java.util.Date(nap.start * 1000L))
-    val end = fmt.format(java.util.Date(nap.end * 1000L))
-    val mins = nap.durationS / 60
-    return "$start-$end · ~$mins min"
-}
-
-private fun napDetailLabel(nap: NapCandidate): String =
-    if (nap.meanHr != null) "Quiet and settled, mean HR ~${nap.meanHr} bpm." else "Quiet and settled."
 
 // MARK: - Per-weekday wake-time overrides (PR #554 reimpl under NoopApp)
 

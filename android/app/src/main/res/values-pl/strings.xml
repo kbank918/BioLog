@@ -209,7 +209,6 @@
     <string name="l10n_automations_screen_battery_alerts_f3679d60">Alerty dotyczące baterii</string>
     <string name="l10n_automations_screen_buzz_strength_e895f99e">Siła szumu</string>
     <string name="l10n_automations_screen_choose_double_tap_action_6ac9a313">Wybierz akcję dwukrotnego dotknięcia</string>
-    <string name="l10n_automations_screen_detect_short_naps_bbfd136d">Wykryj krótkie drzemki</string>
     <string name="l10n_automations_screen_double_tap_8d2f1646">Kliknij dwukrotnie</string>
     <string name="l10n_automations_screen_each_day_uses_the_time_above_f9bc9ce3">Każdy dzień wykorzystuje powyższy czas, chyba że ustawisz tutaj inny.</string>
     <string name="l10n_automations_screen_enable_inactivity_reminder_468c3017">Włącz przypomnienie o braku aktywności</string>
@@ -218,8 +217,6 @@
     <string name="l10n_automations_screen_hr_zone_coaching_9306e6e1">Coaching strefy HR</string>
     <string name="l10n_automations_screen_illness_early_warning_453ab477">Wczesne ostrzeganie o chorobie</string>
     <string name="l10n_automations_screen_inactivity_reminder_ca49b1ba">Przypomnienie o braku aktywności</string>
-    <string name="l10n_automations_screen_nap_detection_ca2dedf5">Wykrywanie drzemki</string>
-    <string name="l10n_automations_screen_no_naps_to_review_detected_naps_2e82e9fc">Brak drzemek do przeglądu. Wykryte drzemki pojawiają się tutaj po synchronizacji historii.</string>
     <string name="l10n_automations_screen_notifications_are_off_so_this_can_b3dba7ee">Powiadomienia są wyłączone, więc nie można jeszcze włączyć brzęczyka. Włącz wyłącznik główny Settings → Notifications to let it through.</string>
     <string name="l10n_automations_screen_notify_on_low_and_full_battery_d1903bb8">Powiadamiaj o niskim i pełnym akumulatorze</string>
     <string name="l10n_automations_screen_only_during_active_hours_29c53fc9">Tylko w godzinach aktywnych</string>

@@ -56,7 +56,6 @@
     <string name="l10n_automations_screen_battery_alerts_f3679d60">Alertas de batería</string>
     <string name="l10n_automations_screen_buzz_strength_e895f99e">Intensidad de vibración</string>
     <string name="l10n_automations_screen_choose_double_tap_action_6ac9a313">Elija la acción de doble punción</string>
-    <string name="l10n_automations_screen_detect_short_naps_bbfd136d">Detectar siestas cortas</string>
     <string name="l10n_automations_screen_double_tap_8d2f1646">Doble toque</string>
     <string name="l10n_automations_screen_each_day_uses_the_time_above_f9bc9ce3">Cada día usa el tiempo anterior a menos que establezca uno diferente aquí.</string>
     <string name="l10n_automations_screen_enable_inactivity_reminder_468c3017">Activar recordatorio de inactividad</string>
@@ -65,8 +64,6 @@
     <string name="l10n_automations_screen_hr_zone_coaching_9306e6e1">Entrenamiento por zonas de FC</string>
     <string name="l10n_automations_screen_illness_early_warning_453ab477">Alerta temprana de enfermedad</string>
     <string name="l10n_automations_screen_inactivity_reminder_ca49b1ba">Recordatorio de inactividad</string>
-    <string name="l10n_automations_screen_nap_detection_ca2dedf5">Detección de la propina</string>
-    <string name="l10n_automations_screen_no_naps_to_review_detected_naps_2e82e9fc">No hay siestas que revisar. Las siestas detectadas aparecen aquí después de una sincronización de historia.</string>
     <string name="l10n_automations_screen_notifications_are_off_so_this_can_b3dba7ee">Las notificaciones están apagadas, así que esto no puede zumbir todavía. Enciende el interruptor principal Settings → Notifications to let it through.</string>
     <string name="l10n_automations_screen_notify_on_low_and_full_battery_d1903bb8">Avisar con batería baja y llena</string>
     <string name="l10n_automations_screen_only_during_active_hours_29c53fc9">Solo durante las horas activas</string>

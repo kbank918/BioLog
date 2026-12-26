@@ -61,7 +61,8 @@ class HrOnlyPhysiologyIsolationTest {
         // to be deliberate rather than accidental.
         assertTrue(
             "physiologySessions must PREFER motion-backed sessions and fall back rather than emptying",
-            src.contains("val physiologySessions = matched.filter { !it.hrOnly }.ifEmpty { matched }"),
+            src.contains("val motionBacked = matched.filter { !it.hrOnly }.ifEmpty { matched }") &&
+                src.contains("val physiologySessions = motionBacked.filter { it in mainGroup }.ifEmpty { motionBacked }"),
         )
         // The preference still has to exist: an aggregate that simply read `matched` would fold an
         // HR-only night in even when a motion-backed one was available on the same day.

@@ -281,6 +281,43 @@ object AnalyticsEngine {
     }
 
     /**
+     * The day's naps from [NapDetector], staged like any other sleep. Only on a day whose night is known:
+     * without one a nap would become the day's main sleep and set its Recovery. No [restingBaseline] yet: the
+     * lowest five minutes of the sleeps found stand in for it, which is stricter.
+     */
+    private fun daytimeNaps(
+        dayStart: Long,
+        sleeps: List<DetectedSleep>,
+        hr: List<HrSample>,
+        rr: List<RrInterval>,
+        resp: List<RespSample>,
+        gravity: List<GravitySample>,
+        restingBaseline: Double?,
+        useSleepStagerV2: Boolean,
+    ): List<DetectedSleep> {
+        if (sleeps.none { it.end in dayStart until dayStart + 86_400 }) return emptyList()
+        val resting = restingBaseline ?: sleeps.mapNotNull { it.restingHR }.minOrNull()?.toDouble() ?: return emptyList()
+        val grav = gravity.sortedBy { it.ts }
+        val naps = NapDetector.find(dayStart, hr, grav, resting, sleeps.map { it.start to it.end })
+        if (naps.isEmpty()) return emptyList()
+        val hrS = hr.sortedBy { it.ts }
+        val rrS = rr.sortedBy { it.ts }
+        val respS = resp.sortedBy { it.ts }
+        return naps.map { (start, end) ->
+            val stages = if (useSleepStagerV2) {
+                SleepStagerV2.stageSession(start = start, end = end, grav = grav, hr = hrS, rr = rrS, resp = respS)
+            } else {
+                SleepStager.stageSession(start = start, end = end, grav = grav, hr = hrS, rr = rrS, resp = respS)
+            }
+            DetectedSleep(
+                start = start, end = end, efficiency = SleepStager.efficiency(start, end, stages), stages = stages,
+                restingHR = SleepStager.sessionRestingHR(start, end, hrS),
+                avgHRV = SleepStager.sessionAvgHRV(start, end, rrS),
+            )
+        }
+    }
+
+    /**
      * Minimum span (seconds) a night's vendor respiration rows must cover before their median is taken
      * as the night's rate. One hour: enough that the value describes the night rather than a fragment,
      * and low enough to keep a partially-drained night. Twin of the Swift constant.
@@ -404,10 +441,10 @@ object AnalyticsEngine {
         // renormalizes, exactly like the recovery driver-drop discipline. (Charge/Effort/Rest)
         sleepConsistency: Double? = null,
         // The user's learned habitual midsleep (local time-of-day seconds in [0, 86400)) for the
-        // main-night scored pick, so a late/shift sleeper's real night out-scores a daytime nap. null =
-        // cold-start: the selector falls back to the broad overnight-band bonus. IntelligenceEngine
+        // main-night pick, which goes to the longest block and uses this only to settle an exact tie. null =
+        // cold-start: the overnight-band centre settles it. IntelligenceEngine
         // computes this once per run from the trailing sleep history and threads it down; pure-function
-        // callers/tests leave it null and stay on the cold-start band. Mirrors Swift. (#547)
+        // callers/tests leave it null. (#547)
         habitualMidsleepSec: Long? = null,
         // The strap's OWN persisted v18 BAND sleep_state per timestamp (Interpreter's `(sb shr 4) and 3`:
         // 0 wake/1 still/2 asleep/3 up). Consumed ONLY to confirm a borderline H7 morning re-onset — a
@@ -484,10 +521,14 @@ object AnalyticsEngine {
         // night-window stream the caller passed for the rest of this analysis; the pass self-gates on its
         // observed density, so an empty/sparse `steps` (e.g. a WHOOP 4.0, which never emits a step sample
         // at all) is a no-op regardless of `useMotionAwareWake`.
+        val withNaps = detectedSessions + daytimeNaps(
+            dayStartUtc - tzOffsetSeconds, detectedSessions, hr, rr, resp, gravity,
+            baselines.restingHR?.takeIf { it.usable }?.baseline, useSleepStagerV2,
+        )
         val refinedSessions = if (useMotionAwareWake) {
-            detectedSessions.map { WakeMotionRefinement.refine(it, gravity, steps) }
+            withNaps.map { WakeMotionRefinement.refine(it, gravity, steps) }
         } else {
-            detectedSessions
+            withNaps
         }
         // #804 Fix A: fold in the caller's device-provided hypnogram (see [providedSleep]). Empty = the
         // byte-identical motion-only path. Otherwise enrich each provided session's nightly restingHR/avgHRV
@@ -529,8 +570,7 @@ object AnalyticsEngine {
         // tab's debt calculation deliberately adds those rows' actual asleep minutes as repayment credit;
         // it does not mutate this canonical main-night aggregate. [SleepStageTotals.mainNightIndex] is the
         // single shared selector so the analytics rollup and Sleep tab classify the same blocks.
-        // Pick by the LEARNED-TIMING score, threading the user's learned habitual midsleep so a
-        // late/shift sleeper's real night out-scores a daytime nap (null = cold-start overnight band).
+        // The pick is the LONGEST block, whatever time it began.
         // BIPHASIC GAP-BRIDGE (#561): a main sleep briefly interrupted by a short wake (a fragment the
         // detector left split because the wake gap was longer than its sparse-gravity bridge, or a true
         // biphasic night) is scored as ONE night via [SleepStageTotals.mainNightGroupIndices]: it bridges
@@ -599,15 +639,9 @@ object AnalyticsEngine {
         }
         val efficiency = if (inBedS > 0) effWeighted / inBedS else 0.0
 
-        // #525 NOTE: the sleep-DURATION figures above are main-night-only (the headline "your night"),
-        // but the physiological aggregates below (resting HR, HRV, respiration) intentionally stay over
-        // ALL matched sessions. This is deliberate, not an oversight: recovery should reflect the body's
-        // best resting physiology for the day, the main overnight dominates these anyway (it is far longer
-        // than any nap and HRV is in-bed-weighted by duration), and narrowing them to the main night would
-        // widen the change's blast radius into the recovery score right at a release boundary for a
-        // negligible shift. The Rest/sleep-quality term is main-night; the recovery physiology is
-        // day-best-resting, night-dominated. Mirrors the Swift note in AnalyticsEngine.swift.
-        // Daily resting HR = lowest per-session resting HR across matched sessions.
+        // BioLog: resting HR, HRV, breathing rate and skin temperature come from the SAME main night as the
+        // hours above, never from a nap or a second sleep. A calm second sleep would
+        // hide a hard night, and WHOOP reads its recovery inputs from the main sleep only.
         // #1801/#1884: the sessions whose PHYSIOLOGY is folded into the day's aggregates. Motion-backed
         // sessions are PREFERRED; an HR-only night is used only when the day has no other kind.
         //
@@ -624,7 +658,8 @@ object AnalyticsEngine {
         // re-derive from `rr` over each session's own stages instead of reading restingHR/avgHRV, so the
         // only way to scope them is through the session set itself — which is precisely the "one forgotten
         // call site" a scattered filter invites.
-        val physiologySessions = matched.filter { !it.hrOnly }.ifEmpty { matched }
+        val motionBacked = matched.filter { !it.hrOnly }.ifEmpty { matched }
+        val physiologySessions = motionBacked.filter { it in mainGroup }.ifEmpty { motionBacked }
         // BioLog: the primary session's MEAN, because the baseline is seeded from imported WHOOP nights and
         // WHOOP's own RHR sits about 1 bpm under that mean but 7 above the lowest five-minute bin (#1169,
         // 7 paired nights). The bin is only the fallback for a night with too few samples. Choosing the
@@ -649,21 +684,17 @@ object AnalyticsEngine {
             }
             if (deep.isEmpty()) null else deep.sum() / deep.size
         } else run {
-            // A main night REFUSED by the #1118 over-count gate is not replaced by the day's naps. The
-            // day-wide pool below rests on "the main overnight dominates" (see physiologySessions), which
-            // holds only while that night has a value: once the gate makes it null it carries zero weight,
-            // and a 26-minute nap became 100 % of the day's HRV and was folded into the baseline as a
-            // night. So when a main-group session's HRV is null BECAUSE the gate refused it, only the main
-            // group is pooled, and the day holds (null) unless another fragment of that night measured
-            // cleanly. A main night that simply banked no R-R is not refused, so #1884's fill-in from the
-            // day's other sessions is unchanged. Byte-parity twin of Swift `avgHRVDaily`.
+            // The day's other sleeps stand in only for a main night that banked no R-R (#1884). A main night
+            // REFUSED by the #1118 over-count gate is not replaced by them: a 26-minute nap became 100 % of
+            // the day's HRV and was folded into the baseline as a night. The day then holds (null) unless
+            // another fragment of that night measured cleanly.
             val mainNightRefused = mainGroup.any { s ->
                 s.avgHRV == null && SleepStager.sessionHrvOverCounted(s.start, s.end, rr)
             }
-            val hrvPool = if (mainNightRefused) {
-                physiologySessions.filter { p -> mainGroup.any { it.start == p.start && it.end == p.end } }
-            } else {
-                physiologySessions
+            val hrvPool = when {
+                mainNightRefused -> physiologySessions.filter { it in mainGroup }
+                physiologySessions.any { it.avgHRV != null } -> physiologySessions
+                else -> motionBacked
             }
             val pairs = hrvPool.mapNotNull { s ->
                 s.avgHRV?.let { it to (s.end - s.start).toDouble() }
@@ -754,9 +785,9 @@ object AnalyticsEngine {
 
         // Nightly APPROXIMATE respiratory rate (breaths/min) from the R-R stream via
         // RSA. WHOOP5 v18 carries no raw resp ADC, so this is an on-device estimate,
-        // NOT a cloud/clinical respiration value. Per matched in-bed session, estimate
+        // NOT a cloud/clinical respiration value. Per main-night session, estimate
         // over [start, end]; the night's value = median of finite per-session
-        // estimates; null only when no session yields a finite estimate.
+        // estimates; the day's other sleeps stand in only when the main night yields none.
         //
         // A DEVICE-MEASURED rate wins over that estimate when the night has one. [vendorResp] carries a
         // strap's own respiratory-rate rows — today the Oura ring's 0x6A `breath`, one value per sleep
@@ -769,10 +800,9 @@ object AnalyticsEngine {
             if (vendor != null) {
                 vendor
             } else {
-                val perSession = matched
-                    .map { SleepStager.respRateFromRR(rr, it.start, it.end) }
-                    .filter { it.isFinite() }
-                if (perSession.isEmpty()) null else HrvAnalyzer.median(perSession)
+                fun rates(s: List<DetectedSleep>) =
+                    s.map { SleepStager.respRateFromRR(rr, it.start, it.end) }.filter { it.isFinite() }
+                rates(mainGroup).ifEmpty { rates(matched) }.takeIf { it.isNotEmpty() }?.let { HrvAnalyzer.median(it) }
             }
         }
 
@@ -786,7 +816,7 @@ object AnalyticsEngine {
         // mean is harvested; IntelligenceEngine seeds the baseline from those means and re-derives the
         // deviation in pass 2 (mirrors avgHrv→recovery). Computed BEFORE Charge so the Charge skin-temp
         // penalty can read it. APPROXIMATE. (PR #85)
-        val nightlySkinTempC = wornNightlySkinTempC(matched, hr, skinTemp, skinTempFamily, skinTempAnchorRaw,
+        val nightlySkinTempC = wornNightlySkinTempC(mainGroup, hr, skinTemp, skinTempFamily, skinTempAnchorRaw,
             wornToleranceSec = skinTempWornToleranceSec)
         val skinTempDevC: Double? = nightlySkinTempC?.let { v ->
             baselines.skinTemp?.takeIf { it.usable }?.let { round2(Baselines.deviation(v, it).delta) }

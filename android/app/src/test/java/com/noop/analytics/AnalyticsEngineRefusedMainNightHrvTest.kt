@@ -16,8 +16,7 @@ import java.time.ZoneOffset
  * Field case: a ring night read 1.31 coverage, the gate made its HRV null, and the day's HRV became the mean
  * of two 26-minute naps, which the baseline then folded as a full night. The cases pin the rule and its
  * boundary: refused ⇒ naps excluded; merely unmeasured (no R-R at all) ⇒ #1884's fill-in from the other
- * sessions is unchanged; clean ⇒ pooled as before.
- * Byte-parity twin of Swift `AnalyticsEngineRefusedMainNightHrvTests`: same fixtures, same expected values.
+ * sessions is unchanged; clean ⇒ the main night alone.
  */
 class AnalyticsEngineRefusedMainNightHrvTest {
     private val profile = UserProfile(weightKg = 75.0, heightCm = 178.0, age = 30.0, sex = "male")
@@ -64,9 +63,8 @@ class AnalyticsEngineRefusedMainNightHrvTest {
         assertEquals(60.0, analyze(emptyList()).daily.avgHrv!!, 1e-9)
     }
 
-    @Test fun aCleanMainNightIsPooledWithTheNapAsBefore() {
-        // In-bed-weighted: (40 * 600 min + 60 * 40 min) / 640 min.
-        assertEquals(41.25, analyze(cleanRR(nightStart, nightEnd, swing = 20)).daily.avgHrv!!, 1e-9)
+    @Test fun aCleanMainNightIsNotPooledWithTheNap() {
+        assertEquals(40.0, analyze(cleanRR(nightStart, nightEnd, swing = 20)).daily.avgHrv!!, 1e-9)
     }
 
     @Test fun theHelperAgreesWithTheValueGate() {

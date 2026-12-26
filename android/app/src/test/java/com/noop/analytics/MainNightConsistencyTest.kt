@@ -28,15 +28,14 @@ class MainNightConsistencyTest {
     // ── main-night selection (the single shared rule) ────────────────────────────────────────────
 
     @Test
-    fun mainNightPrefersOvernightOverLongerDaytimeNap() {
-        val nightStart = atHour(23) - 86_400L  // 2026-06-09 23:00 overnight onset
-        val napStart = atHour(13)              // 13:00 daytime onset
-        // The nap is LONGER in clock span, but the overnight block must still win.
+    fun theLongestBlockIsTheMainSleepEvenInTheDaytime() {
+        val nightStart = atHour(23) - 86_400L
+        val dayStart = atHour(13)
         val blocks = listOf(
-            SleepStageTotals.NightBlock(napStart, napStart + 5 * 3600),    // 5h daytime
+            SleepStageTotals.NightBlock(dayStart, dayStart + 5 * 3600),     // 5h daytime
             SleepStageTotals.NightBlock(nightStart, nightStart + 4 * 3600), // 4h overnight
         )
-        assertEquals(1, SleepStageTotals.mainNightIndex(blocks, 0L))
+        assertEquals(0, SleepStageTotals.mainNightIndex(blocks, 0L))
     }
 
     @Test
@@ -223,31 +222,31 @@ class MainNightConsistencyTest {
     // ── #547 learned-timing scored selector (the gate is gone) ───────────────────────────────────
 
     /** THE pikapik case: a genuinely LONG sleep whose onset is in the daytime gap [10:00, 20:00) beats a
-     *  SHORT overnight fragment. The old hard gate always picked the fragment; the score lets duration win. */
+     *  SHORT overnight fragment. */
     @Test
     fun longDaytimeOnsetBeatsShortOvernightFragment() {
         val dayLong = atHour(11)               // daytime-gap onset, 7h
         val nightFrag = atHour(23) - 86_400L   // overnight onset, only 1.5h
         val blocks = listOf(
-            SleepStageTotals.NightBlock(dayLong, dayLong + 7 * 3600),       // 420 + ~0 bonus
-            SleepStageTotals.NightBlock(nightFrag, nightFrag + 90 * 60),    // 90 + up-to-90 bonus
+            SleepStageTotals.NightBlock(dayLong, dayLong + 7 * 3600),       // 420
+            SleepStageTotals.NightBlock(nightFrag, nightFrag + 90 * 60),    // 90
         )
         assertEquals("7h daytime sleep outscores a 1.5h overnight fragment", 0,
             SleepStageTotals.mainNightIndex(blocks, 0L))
     }
 
     /** The reconciled window: a 10:30 onset is overnight under [20:00,11:00) (off-by-one fixed), so it no
-     *  longer disagrees with the detector. Equal-duration far-from-anchor blocks tie on score → earlier wins. */
+     *  longer disagrees with the detector. Of two equal blocks the one nearer the overnight band wins. */
     @Test
     fun tenThirtyOnsetIsTreatedAsOvernightNotDaytime() {
         assertTrue(SleepStageTotals.isOvernightOnset(atMin(10, 30), 0L))
         val early = atMin(10, 30)  // 3h, mid 12:00
-        val nap = atHour(15)       // 3h, mid 16:30 (both beyond the 5h bonus zero → bonus 0)
+        val nap = atHour(15)       // 3h, mid 16:30
         val blocks = listOf(
             SleepStageTotals.NightBlock(nap, nap + 3 * 3600),
             SleepStageTotals.NightBlock(early, early + 3 * 3600),
         )
-        assertEquals("score tie → earlier onset; the [10,11) boundary no longer disagrees", 1,
+        assertEquals("equal length → nearer the night; the [10,11) boundary no longer disagrees", 1,
             SleepStageTotals.mainNightIndex(blocks, 0L))
     }
 
@@ -267,28 +266,19 @@ class MainNightConsistencyTest {
             SleepStageTotals.mainNightIndex(blocks, 0L))
     }
 
-    /** #518 intent preserved via TIMING, not a gate: a 4h habitual-night block beats a 5h afternoon block. */
+    /** A night cut short, then a shorter sleep right on the usual midsleep: the night keeps the day. */
     @Test
-    fun habitualAlignedShorterNightBeatsLongerAfternoon() {
-        val habitual = sod(3, 0)
-        val afternoon = atHour(13)  // 5h = 300, mid 15:30, bonus 0
-        val night = atHour(1)       // 4h = 240, mid 03:00, bonus 90 → 330
+    fun aLaterSleepAtTheUsualTimeDoesNotTakeTheDayFromALongerNight() {
+        val night = atMin(23, 30) - 86_400L   // 4h20
+        val again = atMin(6, 45)              // 3h20, midpoint ~08:25
         val blocks = listOf(
-            SleepStageTotals.NightBlock(afternoon, afternoon + 5 * 3600),
-            SleepStageTotals.NightBlock(night, night + 4 * 3600),
+            SleepStageTotals.NightBlock(again, again + 200 * 60L),
+            SleepStageTotals.NightBlock(night, night + 260 * 60L),
         )
-        assertEquals("habitual-aligned 4h night beats a 5h afternoon (timing, not a hard floor)", 1,
-            SleepStageTotals.mainNightIndex(blocks, 0L, habitual))
+        assertEquals(1, SleepStageTotals.mainNightIndex(blocks, 0L, sod(8, 0)))
     }
 
     // ── #518 invariant (R1): a realistic daytime nap can NEVER out-rank the real night ───────────────
-
-    // After the #547 gate removal the invariant "a nap can't out-rank the real night" is protected ONLY
-    // by the +90 min alignment margin (score = asleepMinutes + bonus, bonus in [0, 90]). A non-main block
-    // out-scores the night iff its asleep duration exceeds the night's by MORE than (night_bonus −
-    // nap_bonus) <= 90. Cold-start anchor 03:30: a real >=4h night scores >=240; a TRUE daytime doze
-    // (onset >=06:00, <=180 min) tops out at 210, so the night ALWAYS wins. Under a night-time learned
-    // habitual the margin is larger still (night +90, far-off nap +0). Mirrors the Swift R1 pins.
 
     /** A realistic daytime nap (20–180 min) can NEVER beat a real 4h+ night, COLD-START. Exhaustive
      *  sweep over the realistic ranges; the night (index 1) must always be the pick. */
@@ -313,8 +303,7 @@ class MainNightConsistencyTest {
         }
     }
 
-    /** Same pin, LEARNED-TIMING (habitual 03:00): the night earns the full +90 and a daytime nap earns 0
-     *  (>5h circular away), so the night wins by an even larger margin. */
+    /** Same pin with a learned usual time (03:00). */
     @Test
     fun realisticNapNeverBeatsRealNightLearnedTiming() {
         val habitual = sod(3, 0)
@@ -332,40 +321,6 @@ class MainNightConsistencyTest {
                 1, SleepStageTotals.mainNightIndex(blocks, 0L, habitual),
             )
         }
-    }
-
-    /** The tightest cold-start margin: a 4h night onset 20:00 (mid 22:00, bonus 0 → 240) vs the single
-     *  most-favourable TRUE-daytime doze (onset 06:00, 180 min, mid 07:30, bonus 30 → 210). Night wins by
-     *  30 — the worst case in the realistic range. Pin it so any future bonus change that erodes the
-     *  margin trips this test. */
-    @Test
-    fun tightestColdStartMarginNightStillWins() {
-        val night = atHour(20) - 86_400L   // 4h, mid 22:00 → bonus 0 → 240
-        val bestNap = atHour(6)            // 180min, mid 07:30 → bonus 30 → 210
-        val blocks = listOf(
-            SleepStageTotals.NightBlock(bestNap, bestNap + 180 * 60L),
-            SleepStageTotals.NightBlock(night, night + 4 * 3600L),
-        )
-        assertEquals("worst-case realistic doze (210) still loses to a barely-timed 4h night (240)",
-            1, SleepStageTotals.mainNightIndex(blocks, 0L))
-    }
-
-    /** The genuinely-ambiguous case is NOT a regression and is DEFENSIBLE: a short 4h night + a LONG 6h
-     *  daytime sleep → the 6h block is main (longest qualifying wins, per the research). The user can edit
-     *  and the guidance layer explains it. Pins the INTENTIONAL behaviour so a future "harden the night"
-     *  change can't silently flip it back to the short night. */
-    @Test
-    fun ambiguousLongDaytimeSleepBeatsShortNightByDesign() {
-        val night = atHour(23) - 86_400L   // 4h overnight = 240, mid 01:00, cold-start bonus 75 → 315
-        val dayLong = atHour(12)           // 6h daytime  = 360, mid 15:00, bonus 0 → 360
-        val blocks = listOf(
-            SleepStageTotals.NightBlock(night, night + 4 * 3600L),
-            SleepStageTotals.NightBlock(dayLong, dayLong + 6 * 3600L),
-        )
-        assertEquals(
-            "a 6h daytime sleep (360) beats a 4h night even WITH its bonus (315) — longest wins, by design",
-            1, SleepStageTotals.mainNightIndex(blocks, 0L),
-        )
     }
 
     /** Nap-only day (NO hard duration floor): a lone short nap still resolves to a main block. */
@@ -497,12 +452,12 @@ class MainNightConsistencyTest {
         assertTrue("learned midsleep is ~15:00 for this shift sleeper",
             SleepStageTotals.circularDistanceSec(habitual!!, sod(15, 0)) < 120L)
 
-        // 2) A target day with BOTH an afternoon main sleep (mid ~15:00, on the habitual) AND a shorter
+        // 2) A target day with BOTH an afternoon main sleep (mid ~15:00, on the habitual) AND a equally long
         //    overnight block. Index 0 = overnight, index 1 = afternoon (input order is irrelevant).
-        val overnight = atHour(23) - 86_400L          // 5h overnight, mid ~01:30 (far from 15:00)
+        val overnight = atHour(23) - 86_400L          // 6h overnight, mid 02:00 (far from 15:00)
         val afternoon = atHour(12)                    // 6h afternoon, mid 15:00 (on the habitual)
         val blocks = listOf(
-            SleepStageTotals.NightBlock(overnight, overnight + 5 * 3600),
+            SleepStageTotals.NightBlock(overnight, overnight + 6 * 3600),
             SleepStageTotals.NightBlock(afternoon, afternoon + 6 * 3600),
         )
 
@@ -550,40 +505,18 @@ class MainNightConsistencyTest {
 
     // ── #547 wire-through: effective (edited) onset crosses the boundary (audit finding C / #8) ────
 
-    /** Finding C: the seam must score on the EFFECTIVE (edited) onset, not the immutable detected key, so
-     *  the seam and the Sleep tab pick the SAME block. The main block (300 asleep) is detected at 09:30
-     *  (daytime → 0 bonus) but EDITED to 22:30 (overnight → ~75 bonus → ~375); a longer 340-asleep nap
-     *  with no bonus loses to the effective-onset main (375>340) but BEATS the detected-onset main
-     *  (340>300). The chosen block flips with the onset used — proving the fix. Mirrors Swift. */
+    /** Finding C: the seam must place a block at its EFFECTIVE (edited) onset, not the immutable detected
+     *  key: a bedtime moved back to 30 minutes after the first fragment makes the two one night. */
     @Test
-    fun editedOnsetCrossingBoundaryIsScoredOnTheEffectiveOnset() {
-        val detectedStart = atMin(9, 30)            // detected daytime onset (bonus 0)
-        val effectiveStart = atMin(22, 30) - 86_400L // user moved bedtime to the prior evening (bonus ~75)
-        val napStart = atHour(15)                    // far from the band center (bonus 0)
-        val mainStages = """{"awake":0,"light":150,"deep":80,"rem":70}"""   // 300 asleep
-        val napStages = """{"awake":0,"light":170,"deep":90,"rem":80}"""    // 340 asleep (longer)
-        val blocksByStages = listOf(detectedStart to mainStages, napStart to napStages)
-        val onEffective = mapOf(detectedStart to effectiveStart, napStart to napStart)
-        assertEquals(
-            "effective overnight onset earns the bonus → the main block wins", 0,
-            SleepStageTotals.mainNightIndexByStages(blocksByStages, onEffective, 0L),
-        )
-        val onDetected = mapOf(detectedStart to detectedStart, napStart to napStart)
-        assertEquals(
-            "detected onset misses the bonus → the longer nap mis-wins (the finding-C bug)", 1,
-            SleepStageTotals.mainNightIndexByStages(blocksByStages, onDetected, 0L),
-        )
-        val r = SleepStageTotals.dailyAggregateHonoringEdits(
-            detected = listOf(detectedStart to mainStages, napStart to napStages),
-            edited = mapOf(detectedStart to mainStages),
-            onsetByStart = onEffective, offsetSec = 0L,
-        )
-        assertNotNull(r)
-        assertTrue(r!!.editApplied)
-        assertEquals(
-            "seam scores on the EFFECTIVE onset → the corrected overnight block is the day total",
-            300.0, r.sleep.totalSleepMin, 1e-6,
-        )
+    fun editedOnsetIsWhatBridgesTwoFragments() {
+        val first = atHour(23) - 86_400L     // 4h → 03:00
+        val second = atHour(6)               // detected 06:00, corrected to 03:30
+        val stages = """{"awake":0,"light":120,"deep":60,"rem":60}"""
+        val blocks = listOf(first to stages, second to stages)
+        assertEquals(listOf(0, 1), SleepStageTotals.mainNightGroupIndicesByStages(
+            blocks, mapOf(first to first, second to atMin(3, 30)), 0L))
+        assertEquals("on the detected onset the 3h gap keeps them apart", 1,
+            SleepStageTotals.mainNightGroupIndicesByStages(blocks, mapOf(first to first, second to second), 0L)!!.size)
     }
 
     /** The habitual midsleep threads through the seam: an afternoon habitual makes a longer afternoon
@@ -634,10 +567,7 @@ class MainNightConsistencyTest {
         assertEquals(432L, sel.asleepMin)  // 7h12m = 432 min
     }
 
-    /** REASON longest (cold-start): no learned habitual → the longest block wins on duration; the reason is
-     *  [SleepStageTotals.MainNightReason.longest] even though this chosen block ALSO earns a cold-start band
-     *  bonus (a null habitual short-circuits to longest, never longestNearUsual). Same fixture as
-     *  [mainNightLongestAmongOvernightBlocks] so the reason can't disagree with the pick. */
+    /** REASON longest: without a learned usual time it is never "near your usual bedtime". */
     @Test
     fun reasonLongestColdStart() {
         val a = atHour(22) - 86_400L
@@ -656,10 +586,7 @@ class MainNightConsistencyTest {
         assertEquals(6 * 3600L, sel.asleepSec)
     }
 
-    /** REASON longestNearUsual: a LEARNED habitual is present, and the chosen block is BOTH the longest by
-     *  duration AND earns a non-zero alignment bonus (its midpoint sits within the bonus window of the
-     *  habitual). Habitual 03:00; night onset 23:00 6h (mid 02:00 → bonus > 0) beats a shorter 1h nap on
-     *  duration anyway, so the bonus did NOT flip the pick — it's "longest, near usual". */
+    /** REASON longestNearUsual: the longest block also sits near a LEARNED usual time. */
     @Test
     fun reasonLongestNearUsual() {
         val habitual = sod(3, 0)
@@ -669,38 +596,13 @@ class MainNightConsistencyTest {
             SleepStageTotals.NightBlock(nap, nap + 1 * 3600),
             SleepStageTotals.NightBlock(night, night + 6 * 3600),
         )
-        // duration-only winner == score winner == the night (index 1): the bonus did NOT flip it.
         assertEquals(1, SleepStageTotals.mainNightIndex(blocks, 0L, habitual))
         val sel = SleepStageTotals.mainNightSelection(blocks, 0L, habitual)
         assertNotNull(sel)
         assertEquals(1, sel!!.index)
-        assertEquals("learned habitual + longest is also bonus-aligned → longestNearUsual",
+        assertEquals("learned habitual + longest is also near it → longestNearUsual",
             SleepStageTotals.MainNightReason.longestNearUsual, sel.reason)
         assertEquals(6 * 3600L, sel.asleepSec)
-    }
-
-    /** REASON alignedToUsual: the alignment bonus (NOT raw duration) flipped the pick. Same fixture as
-     *  [habitualAlignedShorterNightBeatsLongerAfternoon]: habitual 03:00, a 5h afternoon (mid 15:30, bonus
-     *  0 → score 300) is LONGER, but a 4h habitual-aligned night (mid 03:00, bonus 90 → score 330) wins on
-     *  timing. Duration-only winner = the afternoon; score winner = the night → timing decided it. */
-    @Test
-    fun reasonAlignedToUsual() {
-        val habitual = sod(3, 0)
-        val afternoon = atHour(13)  // 5h = 300, mid 15:30, bonus 0  (the duration-only winner)
-        val night = atHour(1)       // 4h = 240, mid 03:00, bonus 90 → 330 (the score winner)
-        val blocks = listOf(
-            SleepStageTotals.NightBlock(afternoon, afternoon + 5 * 3600),
-            SleepStageTotals.NightBlock(night, night + 4 * 3600),
-        )
-        // the score winner (night, index 1) differs from the duration-only winner (afternoon, index 0).
-        assertEquals(1, SleepStageTotals.mainNightIndex(blocks, 0L, habitual))
-        val sel = SleepStageTotals.mainNightSelection(blocks, 0L, habitual)
-        assertNotNull(sel)
-        assertEquals(1, sel!!.index)
-        assertEquals("a shorter well-timed block out-scored the longest → alignedToUsual (timing flipped it)",
-            SleepStageTotals.MainNightReason.alignedToUsual, sel.reason)
-        assertEquals("carries the CHOSEN (4h night) block's asleep span, not the longer afternoon's",
-            4 * 3600L, sel.asleepSec)
     }
 
     /** The selection's index and the chosen block always agree with the bare [SleepStageTotals.mainNightIndex]

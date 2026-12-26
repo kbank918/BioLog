@@ -117,9 +117,9 @@ object SleepStageTotals {
         return out.toString()
     }
 
-    // ── Canonical main-night selection (#525 / #547 — learned-timing scored pick) ────────────────────
+    // ── Canonical main-night selection (#525 / #547) ─────────────────────────────────────────────
 
-    /** Broad overnight band used ONLY for the cold-start alignment bonus (NOT a gate). The band is
+    /** Broad overnight band, for the night-tail bridge and to settle an exact tie before a usual time is learned. The band is
      *  [OVERNIGHT_START_HOUR, OVERNIGHT_END_HOUR) local, reconciled with the detector's
      *  `SleepStager.isOvernightOnset` window [20:00, 11:00) so the selector and detector agree (removes the
      *  old [10:00, 11:00) off-by-one). Mirrors Swift. (#547) */
@@ -133,25 +133,9 @@ object SleepStageTotals {
     /** Seconds in a day, for circular time-of-day math. */
     const val SECONDS_PER_DAY = 86_400L
 
-    /** Fixed alignment credit (MINUTES) added to a block's asleep minutes when its midpoint sits on the
-     *  habitual midsleep (or, cold-start, the overnight band center). A BONUS, not a gate — a long enough
-     *  off-timing block can still out-score a short well-timed one. ~90 min ≈ one sleep cycle. Mirrors
-     *  Swift `alignmentBonusMin`. (#547) */
-    const val ALIGNMENT_BONUS_MIN: Double = 90.0
-
-    /** Full alignment bonus within this many seconds (circular) of the habitual midsleep; decays linearly
-     *  to 0 at [ALIGNMENT_ZERO_SEC]. ±2h full, →0 by ±5h. Mirrors Swift. */
-    const val ALIGNMENT_FULL_WINDOW_SEC = 2 * 3_600L
-
-    /** Circular distance (seconds) at/after which the alignment bonus is 0. Mirrors Swift. */
-    const val ALIGNMENT_ZERO_SEC = 5 * 3_600L
-
-    /** A block is treated as having a MEANINGFUL alignment bonus when it earns ANY positive credit, i.e.
-     *  its midpoint sits inside the bonus window (circular distance < [ALIGNMENT_ZERO_SEC]). Outside the
-     *  window the bonus is exactly 0 and contributes nothing to the pick. Tiny epsilon so floating-point
-     *  noise at the window edge can't be mistaken for credit. Identical cross-platform. Mirrors Swift
-     *  `meaningfulBonusEpsilon`. (spec 2026-06-20) */
-    const val MEANINGFUL_BONUS_EPSILON = 1e-9
+    /** How far (circular) a main sleep's midpoint may sit from the usual one and still read as "near your
+     *  usual bedtime". Wording only: the pick is by length. */
+    const val NEAR_USUAL_SEC = 5 * 3_600L
 
     /** Adjacent sleep runs separated by a wake gap shorter than this (minutes) are bridged into one block
      *  for selection, so a biphasic / briefly-interrupted main sleep is scored as one night. Matches the
@@ -178,7 +162,7 @@ object SleepStageTotals {
 
     /** True when a block's onset falls in the cold-start overnight band (>= [OVERNIGHT_START_HOUR] or
      *  < [OVERNIGHT_END_HOUR], local). Retained for callers/tests that still ask the binary question, but
-     *  the scored selector no longer GATES on it — it only feeds the cold-start alignment bonus. Mirrors
+     *  the selector does not gate on it. Mirrors
      *  `SleepStager.isOvernightOnset`. [offsetSec] is seconds EAST of UTC. (#525 / #547) */
     fun isOvernightOnset(ts: Long, offsetSec: Long): Boolean {
         val local = ts + offsetSec
@@ -210,18 +194,6 @@ object SleepStageTotals {
             val span = ((OVERNIGHT_END_HOUR - OVERNIGHT_START_HOUR) * 3_600L + SECONDS_PER_DAY) % SECONDS_PER_DAY
             return (startSec + span / 2) % SECONDS_PER_DAY
         }
-
-    /** The alignment bonus (MINUTES) a block earns for sitting near the target midsleep. Full
-     *  [ALIGNMENT_BONUS_MIN] within [ALIGNMENT_FULL_WINDOW_SEC], decaying linearly to 0 by
-     *  [ALIGNMENT_ZERO_SEC]. [blockMidSec]/[targetMidSec] are local times-of-day in seconds. Mirrors
-     *  Swift `alignmentBonusMinutes`. (#547) */
-    internal fun alignmentBonusMinutes(blockMidSec: Long, targetMidSec: Long): Double {
-        val d = circularDistanceSec(blockMidSec, targetMidSec)
-        if (d <= ALIGNMENT_FULL_WINDOW_SEC) return ALIGNMENT_BONUS_MIN
-        if (d >= ALIGNMENT_ZERO_SEC) return 0.0
-        val frac = (ALIGNMENT_ZERO_SEC - d).toDouble() / (ALIGNMENT_ZERO_SEC - ALIGNMENT_FULL_WINDOW_SEC).toDouble()
-        return ALIGNMENT_BONUS_MIN * frac
-    }
 
     /** The target midsleep time-of-day (seconds) the scorer aligns to: the learned [habitualMidsleepSec]
      *  when supplied, else the cold-start overnight-band center. Mirrors Swift `targetMidsleepSec`. */
@@ -327,51 +299,30 @@ object SleepStageTotals {
         return all[winner].indices
     }
 
-    /** Index of the day's MAIN night among [blocks], by the LEARNED-TIMING SCORE (replaces the old hard
-     *  overnight gate). score(block) = asleepMinutes + alignmentBonus, crediting a block whose midpoint
-     *  sits near [habitualMidsleepSec] (or, cold-start, the overnight-band center). No hard duration floor
-     *  and no overnight gate: a short main sleep or a nap-only day still resolves, and a genuine long
-     *  daytime sleep can win on score. Highest score wins; exact ties break toward the EARLIER onset
-     *  (stable across platforms). Null only for an empty list. This `NightBlock` overload has no decoded
-     *  stages, so "asleep minutes" is the clock span — preserving the prior duration semantics for callers
-     *  that rank by span (`analyzeDay`). Mirrors Swift `mainNightIndex`. (#525 / #547) */
+    /** Index of the day's MAIN sleep among [blocks]: the LONGEST one, whatever time it began. An exact tie
+     *  goes to the block nearer the usual midsleep ([habitualMidsleepSec], else the overnight-band centre),
+     *  then to the earlier onset. Null only for an empty list.
+     *
+     *  BioLog: length used to compete with a 90-minute credit for sitting near the usual time, which let a
+     *  shorter morning sleep take the day from the night before it. */
     fun mainNightIndex(blocks: List<NightBlock>, offsetSec: Long, habitualMidsleepSec: Long? = null): Int? {
-        if (blocks.isEmpty()) return null
         val target = targetMidsleepSec(habitualMidsleepSec)
-        fun score(b: NightBlock): Double {
-            val asleepMin = b.durationS.toDouble() / 60.0
-            val midSec = localSecOfDay(b.midpointSec, offsetSec)
-            return asleepMin + alignmentBonusMinutes(midSec, target)
-        }
-        var bestIdx = 0
-        for (i in 1 until blocks.size) {
-            val cand = blocks[i]
-            val best = blocks[bestIdx]
-            val cs = score(cand)
-            val bs = score(best)
-            val candWins = when {
-                cs != bs -> cs > bs                    // higher score wins
-                else -> cand.start < best.start        // exact tie → earlier onset (stable)
-            }
-            if (candWins) bestIdx = i
-        }
-        return bestIdx
+        return blocks.indices.maxWithOrNull(
+            compareBy(
+                { blocks[it].durationS },
+                { -circularDistanceSec(localSecOfDay(blocks[it].midpointSec, offsetSec), target) },
+                { -blocks[it].start },
+            ),
+        )
     }
 
     // ── Selection REASON (explainability — why THIS block won) ───────────────────────────────────────
 
-    /** Why the main-night selector chose the block it chose, the EXACT truth the score used, so the UI can
-     *  explain the pick in plain English. Computed from the SAME signals the score does (asleep duration vs
-     *  the alignment bonus). Mirrors Swift `MainNightReason`. (#547 explainability)
+    /** Why the main-night selector chose the block it chose, so the UI can say it in plain English.
      *  - [onlyBlock]        — the day had a single block, so there was nothing to choose between.
-     *  - [longest]          — the chosen block won on raw asleep duration (cold-start, or no meaningful
-     *                         timing credit); it is simply the longest. The default / fallback reason.
-     *  - [longestNearUsual] — the chosen block was BOTH the longest by duration AND earned a meaningful
-     *                         alignment bonus (a learned habitual is present and the block sits within the
-     *                         bonus window of it): longest, and near the usual sleep time.
-     *  - [alignedToUsual]   — the alignment bonus (NOT raw duration) flipped the pick: a shorter block that
-     *                         sits near the usual sleep time out-scored the longest block. Timing decided it. */
-    enum class MainNightReason { onlyBlock, longest, longestNearUsual, alignedToUsual }
+     *  - [longest]          — it is the longest.
+     *  - [longestNearUsual] — it is the longest AND sits near the learned usual sleep time. */
+    enum class MainNightReason { onlyBlock, longest, longestNearUsual }
 
     /** The resolved main-night pick PLUS the truth needed to explain it: which block won ([index]), WHY it
      *  won ([reason]), and the chosen block's ASLEEP duration ([asleepSec]) so the UI can fill "Xh Ym". For
@@ -382,51 +333,19 @@ object SleepStageTotals {
         val asleepMin: Long get() = asleepSec / 60L
     }
 
-    /** The day's MAIN night AND why it won, over [blocks]. A sibling to [mainNightIndex] (same score, same
-     *  tie-break, same null-on-empty) that additionally returns the [MainNightReason] derived from the SAME
-     *  signals the score used, and the chosen block's asleep duration, so the UI can explain the pick without
-     *  re-deriving anything. Existing [mainNightIndex] callers are untouched.
-     *
-     *  The reason is decided exactly as the spec lays out, in this order:
-     *   1. one block            → [MainNightReason.onlyBlock];
-     *   2. the bonus flipped it  → [MainNightReason.alignedToUsual]  (the score winner differs from the
-     *      duration-only winner, so timing — not raw duration — decided the pick);
-     *   3. longest + near usual  → [MainNightReason.longestNearUsual] (the score winner IS the duration-only
-     *      winner AND a learned [habitualMidsleepSec] is present AND the chosen block earns a non-zero
-     *      alignment bonus, i.e. its midpoint is within the bonus window of the learned habitual);
-     *   4. otherwise             → [MainNightReason.longest] (incl. cold-start: no learned habitual, or the
-     *      chosen longest block earns no meaningful timing credit).
-     *
-     *  Mirrors Swift `mainNightSelection`. (#547 explainability) */
+    /** The day's MAIN night AND why it won, over [blocks]: [mainNightIndex]'s pick plus the
+     *  [MainNightReason] and the chosen block's duration, so the UI re-derives nothing. */
     fun mainNightSelection(blocks: List<NightBlock>, offsetSec: Long, habitualMidsleepSec: Long? = null): MainNightSelection? {
         val idx = mainNightIndex(blocks, offsetSec, habitualMidsleepSec) ?: return null
         val chosen = blocks[idx]
-        val asleepSec = chosen.durationS
-        val reason = if (blocks.size == 1) {
-            MainNightReason.onlyBlock
-        } else {
-            // The duration-only winner: highest asleep CLOCK SPAN, exact ties → earlier onset (the SAME
-            // tie-break the score uses), so "flipped vs duration-only" is a clean, deterministic comparison.
-            var durIdx = 0
-            for (i in 1 until blocks.size) {
-                val c = blocks[i]
-                val b = blocks[durIdx]
-                val cWins = when {
-                    c.durationS != b.durationS -> c.durationS > b.durationS
-                    else -> c.start < b.start
-                }
-                if (cWins) durIdx = i
-            }
-            val target = targetMidsleepSec(habitualMidsleepSec)
-            val chosenMidSec = localSecOfDay(chosen.midpointSec, offsetSec)
-            val chosenBonus = alignmentBonusMinutes(chosenMidSec, target)
-            when {
-                idx != durIdx -> MainNightReason.alignedToUsual                       // timing flipped the pick
-                habitualMidsleepSec != null && chosenBonus > MEANINGFUL_BONUS_EPSILON -> MainNightReason.longestNearUsual
-                else -> MainNightReason.longest                                       // incl. cold-start
-            }
+        val nearUsual = habitualMidsleepSec != null &&
+            circularDistanceSec(localSecOfDay(chosen.midpointSec, offsetSec), habitualMidsleepSec) < NEAR_USUAL_SEC
+        val reason = when {
+            blocks.size == 1 -> MainNightReason.onlyBlock
+            nearUsual -> MainNightReason.longestNearUsual
+            else -> MainNightReason.longest
         }
-        return MainNightSelection(idx, reason, asleepSec)
+        return MainNightSelection(idx, reason, chosen.durationS)
     }
 
     /** The night's daily sleep aggregate over these blocks' `stagesJSON`, or null if none decode.
@@ -512,8 +431,8 @@ object SleepStageTotals {
         // matches the Sleep tab. Mirrors Swift `onsetByStart` / `offsetSec`. (#525)
         onsetByStart: Map<Long, Long>? = null,
         offsetSec: Long = 0L,
-        // The learned habitual midsleep (local time-of-day seconds) so the scored pick aligns to the
-        // user's real bedtime, not a fixed clock band. null = cold-start. Existing callers compile
+        // The learned habitual midsleep (local time-of-day seconds) so an exact tie goes to
+        // the user's real bedtime. null = cold-start. Existing callers compile
         // unchanged. Mirrors Swift `habitualMidsleepSec`. (#547)
         habitualMidsleepSec: Long? = null,
     ): HonoredAggregate? {
@@ -582,123 +501,21 @@ object SleepStageTotals {
         return HonoredAggregate(agg, applied)
     }
 
-    /** The original-index group (ascending) of the day's MAIN night on the STAGES path: the main night plus
-     *  any adjacent fragments bridged into it (a wake gap shorter than [GAP_BRIDGE_MAX_MIN]), so the edit/
-     *  recompute seam SUMS the same fragments `analyzeDay` does for a biphasic night. Each block's effective
-     *  span is `[onset, onset + decoded in-bed]`; bridging tests the gap between one block's effective end and
-     *  the next block's onset. The bridged spans are scored by [mainNightIndexByStages] (decoded asleep
-     *  minutes + alignment), and the winning group's original indices are returned. Null only for an empty
-     *  list. A day with no bridgeable gap returns the single block [mainNightIndexByStages] would pick — no
-     *  #525 regression. Mirrors Swift `mainNightGroupIndicesByStages`. (#561) */
+    /** [mainNightGroupIndices] for blocks known by their `stagesJSON`: each spans its effective onset plus its
+     *  decoded in-bed minutes (0 when nothing decodes). One selector, so the edit/recompute seam SUMS exactly
+     *  the fragments `analyzeDay` and the Sleep tab call the main night. (#561) */
     internal fun mainNightGroupIndicesByStages(
         blocks: List<Pair<Long, String?>>,
         onsetByStart: Map<Long, Long>,
         offsetSec: Long,
         habitualMidsleepSec: Long? = null,
-    ): List<Int>? {
-        if (blocks.isEmpty()) return null
-        fun onset(b: Pair<Long, String?>): Long = onsetByStart[b.first] ?: b.first
-        fun effEnd(b: Pair<Long, String?>): Long = onset(b) + ((minutes(b.second)?.inBed ?: 0.0) * 60.0).toLong()
-        // Order by effective onset so bridging sees neighbours.
-        val order = blocks.indices.sortedBy { onset(blocks[it]) }
-        val bridgeS = GAP_BRIDGE_MAX_MIN * 60L
-        val nightTailBridgeS = NIGHT_TAIL_BRIDGE_MAX_MIN * 60L
-        val groups = ArrayList<MutableList<Int>>()
-        val groupEnd = ArrayList<Long>()     // running effective end of each bridged group
-        for (idx in order) {
-            val b = blocks[idx]
-            val last = groupEnd.lastOrNull()
-            if (last != null) {
-                val gap = onset(b) - last
-                // Same two-tier bridge as `mainNightGroupIndices` so the summed daily total folds in EXACTLY
-                // the fragments the Sleep tab folds into the main night (no nap/total divergence): the
-                // unconditional short-wake bridge (< GAP_BRIDGE_MAX_MIN), then the wider overnight night-tail
-                // bridge ([GAP_BRIDGE_MAX_MIN, NIGHT_TAIL_BRIDGE_MAX_MIN) only when the fragment's onset is
-                // still in the overnight band) that stops one night being split into a nap + a main sleep. (#861)
-                val bridges = gap >= 0 &&
-                    (gap < bridgeS ||
-                        (gap < nightTailBridgeS && isOvernightOnset(onset(b), offsetSec)))
-                if (bridges) {
-                    groups[groups.size - 1].add(idx)
-                    groupEnd[groupEnd.size - 1] = maxOf(last, effEnd(b))
-                    continue
-                }
-            }
-            groups.add(mutableListOf(idx))
-            groupEnd.add(effEnd(b))
-        }
-        // Score each bridged group by a synthesized SUMMED block anchored at the group's earliest onset, via
-        // the same per-stages scorer, so the pick matches the bare path on a single-block day.
-        val groupBlocks = ArrayList<Pair<Long, String?>>()
-        val groupOnsets = HashMap<Long, Long>()
-        for (g in groups) {
-            val anchorIdx = g.minByOrNull { onset(blocks[it]) } ?: g[0]
-            val anchorStart = blocks[anchorIdx].first
-            val summed = summedStagesJSON(g.map { blocks[it].second })
-            groupBlocks.add(anchorStart to summed)
-            groupOnsets[anchorStart] = onset(blocks[anchorIdx])
-        }
-        val winner = mainNightIndexByStages(groupBlocks, groupOnsets, offsetSec, habitualMidsleepSec)
-            ?: return null
-        return groups[winner].sorted()
-    }
-
-    /** A synthetic minute-dict `stagesJSON` whose per-stage minutes are the SUM of the inputs' decoded
-     *  minutes — used only to SCORE a bridged group as one block (decoded asleep minutes + in-bed span).
-     *  Pure; null when nothing decodes (the group then scores 0, like an undecodable block). Mirrors Swift
-     *  `summedStagesJSON`. (#561) */
-    internal fun summedStagesJSON(stagesJSONs: List<String?>): String? {
-        val total = Minutes()
-        var any = false
-        for (j in stagesJSONs) {
-            val m = minutes(j) ?: continue
-            total.awake += m.awake; total.light += m.light
-            total.deep += m.deep; total.rem += m.rem
-            any = true
-        }
-        if (!any) return null
-        // Keys alphabetical (awake, deep, light, rem) to match Swift's .sortedKeys, though the decoder is
-        // key-order-independent — this is only ever fed back into `minutes(...)` to score the group.
-        return "{\"awake\":${total.awake},\"deep\":${total.deep},\"light\":${total.light},\"rem\":${total.rem}}"
-    }
-
-    /** Index into [blocks] of the day's MAIN night, by the LEARNED-TIMING SCORE: score(block) =
-     *  asleepMinutes + alignmentBonus, where "asleepMinutes" is the block's decoded ASLEEP minutes (the
-     *  real restorative sleep, not in-bed) and the bonus credits a midpoint near [habitualMidsleepSec]
-     *  (or, cold-start, the overnight band). [onsetByStart] gives each block's effective onset; the
-     *  midpoint is `onset + (in-bed span)/2` from the decoded minutes. Blocks whose stages don't decode
-     *  are still candidates with a 0-minute score. Exact-score ties break toward the EARLIER onset (stable
-     *  across platforms). Mirrors Swift `mainNightIndexByStages`. (#525 / #547) */
-    internal fun mainNightIndexByStages(
-        blocks: List<Pair<Long, String?>>,
-        onsetByStart: Map<Long, Long>,
-        offsetSec: Long,
-        habitualMidsleepSec: Long? = null,
-    ): Int? {
-        if (blocks.isEmpty()) return null
-        val target = targetMidsleepSec(habitualMidsleepSec)
-        fun onset(b: Pair<Long, String?>): Long = onsetByStart[b.first] ?: b.first
-        fun score(b: Pair<Long, String?>): Double {
-            val m = minutes(b.second)
-            val asleepMin = m?.asleep ?: 0.0
-            val inBedSec = ((m?.inBed ?: 0.0) * 60.0).toLong()
-            val midSec = localSecOfDay(onset(b) + inBedSec / 2, offsetSec)
-            return asleepMin + alignmentBonusMinutes(midSec, target)
-        }
-        var bestIdx = 0
-        for (i in 1 until blocks.size) {
-            val cand = blocks[i]
-            val best = blocks[bestIdx]
-            val cs = score(cand)
-            val bs = score(best)
-            val candWins = when {
-                cs != bs -> cs > bs
-                else -> onset(cand) < onset(best)
-            }
-            if (candWins) bestIdx = i
-        }
-        return bestIdx
-    }
+    ): List<Int>? = mainNightGroupIndices(
+        blocks.map { (start, stages) ->
+            val onset = onsetByStart[start] ?: start
+            NightBlock(onset, onset + ((minutes(stages)?.inBed ?: 0.0) * 60.0).toLong())
+        },
+        offsetSec, habitualMidsleepSec,
+    )
 
     // ── Habitual midsleep (learned timing — non-circular dependency) ──────────────────────────────
 

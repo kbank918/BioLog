@@ -123,16 +123,14 @@ internal fun selectNight(
 
 /**
  * The day's MAIN sleep block — the night people mean by "last night" — resolved by the SINGLE shared
- * selector ([SleepStageTotals.mainNightIndex]) the analytics rollup uses: the LEARNED-TIMING score
- * (asleep span + alignment bonus on each block's EFFECTIVE onset) rather than a re-derived overnight
- * gate, so the hero, the edit affordance, the analytics total, and the Sleep tab ALL resolve to the
- * identical block (the whole point of #525/#547). Scores on each block's EFFECTIVE onset (what the user
+ * selector ([SleepStageTotals.mainNightIndex]) the analytics rollup uses: the longest block, so the hero, the edit affordance, the analytics total, and the Sleep tab ALL resolve to the
+ * identical block (the whole point of #525/#547). Measures each block from its EFFECTIVE onset (what the user
  * sees) and returns the owning session. This is the BARE single-block pick (the durable-edit anchor): the
  * HERO display and the nap split use [mainSleepGroup], which bridges the winner's adjacent fragments into
  * ONE night (#561) so a biphasic night isn't shown as phantom naps (#555). [habitualMidsleepSec] is the
  * SAME learned value the engine threads into the
  * persisted totals (loaded via `vm.repo.habitualMidsleepSec`), so a shift/late sleeper's hero and analytics
- * total resolve to the identical block; null keeps the cold-start overnight-band bonus, which matches a
+ * total resolve to the identical block; null keeps the cold-start tie rule, which matches a
  * cold-start engine run. Mirrors iOS SleepView.mainNightSession. (#518/#547)
  */
 internal fun mainSleepBlock(blocks: List<SleepSession>, habitualMidsleepSec: Long? = null): SleepSession? {

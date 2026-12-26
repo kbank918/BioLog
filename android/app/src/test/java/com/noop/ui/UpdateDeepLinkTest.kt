@@ -14,7 +14,7 @@ import org.junit.Test
  *
  * [UpdateStore.deepLinkTarget] is the rule, pulled out of the Compose row so it can be pinned here.
  * The store's own persistence is SharedPreferences + org.json and is not reachable from a plain JVM
- * test (the same constraint `NapStoreTest` documents), so this is the half of the fix that CAN be
+ * test, so this is the half of the fix that CAN be
  * tested — the seeding itself is covered by the Android build, not by a unit test.
  */
 class UpdateDeepLinkTest {
