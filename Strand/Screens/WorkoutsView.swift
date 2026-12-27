@@ -319,7 +319,8 @@ struct WorkoutsView: View {
                 cell(durationLabel(row.durationS), width: Col.duration, color: StrandPalette.textPrimary)
                 cell(row.avgHr.map(String.init), width: Col.hr, color: StrandPalette.metricRose)
                 cell(row.energyKcal.map(grouped), width: Col.kcal, color: StrandPalette.metricAmber)
-                WorkoutSourceBadge(source: row.source).frame(width: Col.source, alignment: .trailing)
+                // The stack keeps the column when there is no badge to show.
+                ZStack { WorkoutSourceBadge(source: row.source) }.frame(width: Col.source, alignment: .trailing)
                 Color.clear.frame(width: Col.menu, height: 1)
             }
             .lineLimit(1)

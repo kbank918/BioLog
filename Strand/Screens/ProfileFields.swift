@@ -62,6 +62,7 @@ struct WheelField: View {
     let options: [String]
     /// The row the wheel starts on.
     let selected: Int
+    var alignment: Alignment = .trailing
     let onSelect: (Int) -> Void
 
     @State private var open = false
@@ -73,7 +74,7 @@ struct WheelField: View {
             open = true
         } label: {
             Text(verbatim: value).font(StrandFont.bodyNumber).foregroundStyle(StrandPalette.accent)
-                .frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(Rectangle())
+                .frame(minWidth: 44, minHeight: 44, alignment: alignment).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: "\(title), \(value)"))
@@ -207,7 +208,7 @@ struct EyePrescriptionCard: View {
                 eye(String(localized: "Left eye"), $value.left)
                 Divider().overlay(StrandPalette.hairline).padding(.vertical, 8)
                 SettingsFormRow("IPD", info: String(localized: "The distance between your pupils, in millimetres.")) {
-                    wheel("IPD", EyePrescription.ipd, $value.ipd, start: 63) { "\($0) mm" }
+                    wheel("IPD", EyePrescription.ipd, $value.ipd, start: 63, alignment: .trailing) { "\($0) mm" }
                 }
             }
         }
@@ -218,9 +219,7 @@ struct EyePrescriptionCard: View {
             Text(verbatim: name).font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
             HStack {
                 column("SPH") { wheel("\(name) SPH", EyePrescription.sph, lens.sph, start: 0, dioptres) }
-                Spacer()
                 column("CYL") { wheel("\(name) CYL", EyePrescription.cyl, lens.cyl, start: 0, dioptres) }
-                Spacer()
                 column("AXIS") { wheel("\(name) AXIS", EyePrescription.axis, lens.axis, start: 90) { "\($0)°" } }
             }
         }
@@ -231,13 +230,14 @@ struct EyePrescriptionCard: View {
             Text(verbatim: name).font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
             field()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The first row of the wheel clears the value.
-    private func wheel<Step: Equatable>(_ title: String, _ steps: [Step], _ value: Binding<Step?>, start: Step,
+    private func wheel<Step: Equatable>(_ title: String, _ steps: [Step], _ value: Binding<Step?>, start: Step, alignment: Alignment = .leading,
                                         _ format: @escaping (Step) -> String) -> some View {
         WheelField(title: title, value: value.wrappedValue.map(format) ?? "–", options: [notSet] + steps.map(format),
-                   selected: (steps.firstIndex(of: value.wrappedValue ?? start) ?? -1) + 1) {
+                   selected: (steps.firstIndex(of: value.wrappedValue ?? start) ?? -1) + 1, alignment: alignment) {
             value.wrappedValue = $0 == 0 ? nil : steps[$0 - 1]
         }
     }

@@ -90,6 +90,7 @@ public struct SettingsCard<Content: View>: View {
                         .frame(minHeight: 56)
                         .contentShape(Rectangle())
                     }
+                    .layoutPriority(-1)   // it holds a Spacer, which would take half the row from the title
                     .accessibilityHidden(true)
                 }
                 .buttonStyle(.plain)
@@ -163,9 +164,9 @@ public struct SettingsFormRow<Control: View>: View {
 
     public var body: some View {
         HStack(spacing: 16) {
-            TitleWithInfo(title, info: info, font: StrandFont.body)
+            TitleWithInfo(title, info: info, font: StrandFont.body).frame(minWidth: 72, alignment: .leading)
             Spacer(minLength: 0)
-            control()
+            control().layoutPriority(1)
         }
         .frame(minHeight: 44)
     }

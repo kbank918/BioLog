@@ -20,6 +20,15 @@ enum AIProvider: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The name on the switch, where four have to fit in one row.
+    var shortName: String {
+        switch self {
+        case .gemini: return "Gemini"
+        case .custom: return "Custom"
+        default:      return displayName
+        }
+    }
+
     var defaultModel: String {
         switch self {
         case .openAI:    return "gpt-5-mini"

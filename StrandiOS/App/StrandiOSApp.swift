@@ -1,6 +1,7 @@
 #if os(iOS)
 import SwiftUI
 import StrandDesign
+import WhoopStore
 import UserNotifications
 
 /// iOS entry point. Unlike the macOS app (which adds a `MenuBarExtra` scene), iOS uses a single
@@ -547,7 +548,16 @@ enum DemoScreens {
         if name.hasPrefix("setup"), let page = Int(name.dropFirst(5)) {
             return AnyView(OnboardingWizard(onFinished: {}, startAt: page))
         }
+        // "metric-hrv" is the page a number opens.
+        if name.hasPrefix("metric-"), let metric = MetricCatalog.all.first(where: { $0.key == name.dropFirst(7) }) {
+            return AnyView(MetricDetailView(metric: metric))
+        }
         switch name {
+        case "workout":
+            return AnyView(WorkoutDetailView(row: WorkoutRow(
+                startTs: Int(Date().timeIntervalSince1970) - 7_200, endTs: Int(Date().timeIntervalSince1970) - 3_600,
+                sport: "Running", source: "manual", durationS: 3_600, energyKcal: 640, avgHr: 148, maxHr: 176,
+                strain: 62, distanceM: 10_000, zonesJSON: nil, notes: nil, steps: nil), showsDone: false))
         case "vitals":   return AnyView(VitalsPage())
         case "more":     return AnyView(MoreView())
         case "journal":  return AnyView(InsightsView())

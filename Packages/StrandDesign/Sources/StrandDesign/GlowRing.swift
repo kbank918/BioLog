@@ -61,15 +61,16 @@ public struct GlowRing: View {
             Circle()
                 .stroke(StrandPalette.textPrimary.opacity(0.10),
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .padding(lineWidth / 2)
 
             // Design Reset: NO glow. A flat, crisp solid arc only — the clean Material-style look.
             if let targetRange {
                 Circle().trim(from: targetRange.lowerBound, to: targetRange.upperBound).rotation(.degrees(-90))
                     .stroke(StrandPalette.textTertiary.opacity(0.5),
                             style: StrokeStyle(lineWidth: lineWidth * 0.6, lineCap: .round))
-                    .padding(lineWidth * 1.05)
+                    .padding(lineWidth * 1.55)
             }
-            arc.stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+            arc.stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)).padding(lineWidth / 2)
 
             // Centred rolling number.
             if showsLabel {

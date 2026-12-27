@@ -1,4 +1,4 @@
-# Tests the BioLog iPhone app: builds it, opens it on a simulated iPhone with made-up data,
+# Tests the BioLog iPhone app: builds it, opens it on simulated iPhones with made-up data,
 # and runs the Swift tests. Runs only for the iphone-app branch; what it found goes to the branch iphone-results.
 name: iPhone test
 
@@ -14,24 +14,56 @@ concurrency:
   group: iphone-app
   cancel-in-progress: true
 
+env:
+  # Homebrew has no ready-made XcodeGen for these Macs and took 8 minutes to build it.
+  GET_XCODEGEN: |
+    curl -fsSL -o xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+    echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  xcodegen.zip" | shasum -a 256 -c -
+    unzip -q xcodegen.zip -d "$RUNNER_TEMP" && rm xcodegen.zip
+    "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+
 jobs:
-  iphone:
+  build:
     runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
-      - run: brew install xcodegen && xcodegen generate
-      - name: Build
-        run: |
-          set -o pipefail
+      - run: bash -ec "$GET_XCODEGEN"
+      - run: |
           mkdir -p out
           xcodebuild -scheme NOOPiOS -configuration Debug -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath dd ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -IDEBuildingContinueBuildingAfterErrors=YES build > build.log 2>&1 \
             || { grep -E "error:|BUILD FAILED" build.log | sort -u | head -200 > out/build-errors.txt; cat out/build-errors.txt; exit 1; }
           echo "BUILD SUCCEEDED, $(grep -c 'warning:' build.log) warning lines" | tee out/build.txt
-      - name: Open every screen on a simulated iPhone
-        run: |
-          app=$(find dd/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
+          tar -czf app.tgz -C dd/Build/Products/Debug-iphonesimulator \
+            "$(basename "$(find dd/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)")"
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: app.tgz, retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone-build, path: out }
+
+  # Opens every screen and takes its picture. "sleep+" is the end of the Sleep page, "dark:sleep" is in dark mode.
+  screens:
+    needs: build
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: 1
+            list: first-run home home+ sleep sleep+ trends trends+ vitals more journal journal+ labbook workouts workouts+ workout workout+
+          - part: 2
+            list: stress live live+ alarms devices datasources backup backup+ settings settings+ automations coach addwizard dark:home dark:sleep+ dark:workout
+          - part: 3
+            list: metric-recovery metric-sleep_performance metric-strain metric-hrv metric-fitness_age metric-vitality metric-steps setup1 setup2 setup5 setup7 setup8 setup10 dark:trends dark:settings dark:metric-hrv
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: app }
+      - run: |
+          mkdir -p out && tar -xzf app.tgz
+          app=$(find . -maxdepth 1 -name '*.app' | head -1)
           id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
           read -r udid device < <(xcrun simctl list devices available -j | python3 -c '
           import json, sys
@@ -42,30 +74,34 @@ jobs:
           print(d["udid"], d["name"], newest.split(".")[-1])')
           xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b > /dev/null
           xcrun simctl install "$udid" "$app"
-          echo "$id on $device" | tee out/screens.txt
-          shot() {  # shot <name> <seconds> [launch arguments]
-            name=$1; wait=$2; shift 2
+          log=out/screens-${{ matrix.part }}.txt
+          echo "$id on $device" | tee "$log"
+          # The first start fills the made-up data; the wait keeps the later pictures from showing it half done.
+          [ ${{ matrix.part }} = 1 ] || { xcrun simctl launch "$udid" "$id" --demo-seed > /dev/null; sleep 60; }
+          for shot in ${{ matrix.list }}; do
+            screen=$shot; wait=25; args=(--demo-seed)
+            case $screen in dark:*) xcrun simctl ui "$udid" appearance dark; screen=${screen#dark:};; esac
+            case $screen in *+) args+=(--demo-bottom); screen=${screen%+};; esac
+            case $screen in
+              first-run) args=(); wait=40;;
+              home) wait=50;;
+              *) args+=(--demo-screen "$screen");;
+            esac
             xcrun simctl terminate "$udid" "$id" 2> /dev/null || true
-            pid=$(xcrun simctl launch "$udid" "$id" "$@" | awk '{print $NF}')
+            pid=$(xcrun simctl launch "$udid" "$id" "${args[@]}" | awk '{print $NF}')
             sleep "$wait"
             if [ -n "$pid" ] && kill -0 "$pid" 2> /dev/null; then state=open; else state=CRASHED; fi
-            xcrun simctl io "$udid" screenshot "out/$name.png" > /dev/null 2>&1
-            sips -Z 1100 "out/$name.png" > /dev/null
-            echo "$name $state" | tee -a out/screens.txt
-          }
-          shot first-run 40
-          shot home 60 --demo-seed
-          for s in sleep vitals trends more journal labbook workouts stress live alarms devices datasources backup \
-                   settings automations coach explore compare fitnessage vitality addwizard \
-                   setup2 setup5 setup7 setup8 setup10; do shot "$s" 25 --demo-seed --demo-screen "$s"; done
-          xcrun simctl ui "$udid" appearance dark
-          shot dark-home 40 --demo-seed
-          for s in sleep trends settings; do shot "dark-$s" 25 --demo-seed --demo-screen "$s"; done
-          cp ~/Library/Logs/DiagnosticReports/*.ips out/ 2> /dev/null || true
-          ! grep CRASHED out/screens.txt
+            png=out/$(echo "$shot" | tr ':+' '-2').png
+            xcrun simctl io "$udid" screenshot "$png" > /dev/null 2>&1
+            sips -Z 1100 "$png" > /dev/null
+            echo "$shot $state" | tee -a "$log"
+          done
+          # Only this app's own crash reports; the machine comes with old ones of other programs.
+          grep -l "$id" ~/Library/Logs/DiagnosticReports/*.ips 2> /dev/null | while read -r f; do cp "$f" out/; done
+          ! grep CRASHED "$log"
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: iphone, path: out }
+        with: { name: "iphone-${{ matrix.part }}", path: out }
 
   # The app's own logic tests are hosted in the Mac app, which shares its code with the iPhone app.
   app-tests:
@@ -73,14 +109,14 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
-      - run: brew install xcodegen && xcodegen generate
+      - run: bash -ec "$GET_XCODEGEN"
       - run: |
-          set -o pipefail
           mkdir -p out
           xcodebuild -scheme Strand -configuration Debug -destination 'platform=macOS' \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -IDEBuildingContinueBuildingAfterErrors=YES test > test.log 2>&1 && ok=0 || ok=1
-          grep -E "error:|Executed [0-9]+ tests|TEST (SUCCEEDED|FAILED)|BUILD FAILED" test.log | sort -u | head -200 > out/app-tests.txt
-          tail -5 out/app-tests.txt; exit $ok
+          { grep -E "error:|BUILD FAILED|TEST (SUCCEEDED|FAILED)" test.log | sort -u | head -200
+            grep -E "Executed [0-9]+ tests?" test.log | tail -1; } | tee out/app-tests.txt
+          exit $ok
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: app-tests, path: out }
@@ -95,7 +131,8 @@ jobs:
           for p in Packages/*/; do
             p=$(basename "$p")
             swift test --package-path "Packages/$p" > "$p.log" 2>&1 && ok=0 || { ok=1; bad=1; }
-            { echo "$p exit $ok"; grep -E "error:|Executed [0-9]+ tests|Test run with" "$p.log" | sort -u | head -120; } | tee "out/$p.txt"
+            { echo "$p exit $ok"; grep "error:" "$p.log" | sort -u | head -120
+              grep -E "Executed [0-9]+ tests?|Test run with" "$p.log" | tail -1; } | tee "out/$p.txt"
           done
           exit $bad
       - uses: actions/upload-artifact@v4
@@ -103,7 +140,7 @@ jobs:
         with: { name: packages, path: out }
 
   results:
-    needs: [iphone, app-tests, packages]
+    needs: [build, screens, app-tests, packages]
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -112,9 +149,11 @@ jobs:
       - uses: actions/checkout@v5
       - run: rm -rf ios-results && mkdir ios-results
       - uses: actions/download-artifact@v4
-        with: { path: ios-results }
+        with: { path: ios-results, pattern: "[aip]*[0-9ds]" }
       # A push made with the job's own token does not start the workflow again.
       - run: |
+          mkdir -p ios-results/iphone
+          for d in ios-results/iphone-*; do mv "$d"/* ios-results/iphone/ && rmdir "$d"; done
           git add -f ios-results
           git -c user.name=ci -c user.email=ci@local commit -q -m "iPhone test results" || exit 0
           git push -f origin HEAD:iphone-results

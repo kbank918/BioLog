@@ -111,7 +111,7 @@ final class ManualWorkoutRescoreTests: XCTestCase {
     func testAnImportedWalkGetsItsStrainFromTheStrap() throws {
         let walk = WorkoutRow(startTs: 1_000, endTs: 2_800, sport: "Walking", source: "apple-health",
                               durationS: 1_800, energyKcal: 198, avgHr: nil, maxHr: nil, strain: nil,
-                              distanceM: nil, zonesJSON: nil, notes: nil)
+                              distanceM: nil, zonesJSON: nil, notes: nil, steps: nil)
         func filled(_ n: Int) -> WorkoutRow? {
             ManualWorkoutRescore.filledImport(walk, windowSamples: (0..<n).map { HRSample(ts: 1_000 + $0, bpm: 113) },
                                               profile: profile, hrMax: 190, restingHR: 50, effortMethod: .whoop)

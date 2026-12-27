@@ -47,7 +47,7 @@ struct HealthTile: Identifiable {
         else if years < 0 { gap = String(localized: "\(-years) yr younger") }
         else { gap = String(localized: "\(years) yr older") }
         return HealthTile(card: .fitnessAge,
-                          value: "\(fitnessAgeBoundSymbol(fitnessAge))\(Int(fitnessAge.rounded()))",
+                          value: String(localized: "\(fitnessAgeBoundSymbol(fitnessAge))\(Int(fitnessAge.rounded())) yrs"),
                           verdict: Verdict.fitnessAge(fitnessAge, age: age), note: gap)
     }
 }

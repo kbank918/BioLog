@@ -49,7 +49,11 @@ struct RootTabView: View {
             page(.today, "Today", "square.grid.2x2") { TodayPage() }
             page(.sleep, "Sleep", "moon.fill") { SleepView() }
             StrandPalette.surfaceBase.ignoresSafeArea()
-                .tabItem { Label("Quick actions", systemImage: "plus.circle.fill") }
+                .tabItem {
+                    // On a phone the round button covers this tab, so a text would stick out under it.
+                    if hSizeClass == .compact { Image(systemName: "plus").accessibilityLabel("Quick actions") }
+                    else { Label("Quick actions", systemImage: "plus.circle.fill") }
+                }
                 .tag(Tab.add)
             page(.vitals, "Vitals", "waveform.path.ecg.rectangle.fill") { VitalsPage() }
             page(.trends, "Trends", "chart.line.uptrend.xyaxis") { TrendsView() }

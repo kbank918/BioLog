@@ -81,6 +81,9 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
             .ignoresSafeArea()
         }
         .modifier(RefreshableIfNeeded(onRefresh: onRefresh))
+        #if DEBUG && os(iOS)
+        .modifier(DemoOpensAtBottom())
+        #endif
         #if os(macOS)
         // The mac window toolbar's default vibrant material washed the top of the liquid day-of-sky WHITE
         // (the scroll-under-titlebar blend). Hide it so the sky reads edge-to-edge and dark, like iOS.
@@ -266,3 +269,16 @@ extension EnvironmentValues {
         set { self[ScrollToTopSignalKey.self] = newValue }
     }
 }
+
+#if DEBUG && os(iOS)
+/// `--demo-bottom` opens a page at its end, so the test pictures also show the part below the first screen.
+private struct DemoOpensAtBottom: ViewModifier {
+    func body(content: Content) -> some View {
+        if CommandLine.arguments.contains("--demo-bottom") {
+            content.defaultScrollAnchor(.bottom)
+        } else {
+            content
+        }
+    }
+}
+#endif

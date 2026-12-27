@@ -3053,17 +3053,11 @@ private extension View {
     @ViewBuilder
     func nativeLiquidGlassSyncButton() -> some View {
         #if os(iOS)
-        if #available(iOS 26.0, *) {
-            self
-                .buttonStyle(.plain)
-                .padding(NoopMetrics.syncIndicatorGlassPadding)
-                .glassEffect(.regular.interactive(), in: Capsule())
-        } else {
-            self
-                .buttonStyle(LiquidPressStyle())
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay(Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 0.8))
-        }
+        self
+            .buttonStyle(.plain)
+            .background(StrandPalette.surfaceRaised, in: Capsule())
+            .overlay(Capsule().strokeBorder(StrandPalette.hairline, lineWidth: 1))
+            .frame(minWidth: 44, minHeight: 44)
         #else
         self
             .buttonStyle(LiquidPressStyle())

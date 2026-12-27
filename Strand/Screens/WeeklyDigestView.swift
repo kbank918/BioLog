@@ -188,12 +188,12 @@ extension DigestFocalLine {
 
 // MARK: - Shared content
 
-/// "15–21 Dec", or "29 Dec – 4 Jan" across two months.
+/// "21–27 Dec" or "Dec 21 – 27", in the order of the phone's region.
 func weeklyDigestRangeLabel(_ digest: WeeklyDigest) -> String {
-    let (start, end) = (digest.weekStart, digest.weekEnd)
-    return start.prefix(7) == end.prefix(7)
-        ? "\(Int(start.suffix(2)) ?? 0)–\(ChartRange.day.axisLabel(end))"
-        : "\(ChartRange.day.axisLabel(start)) – \(ChartRange.day.axisLabel(end))"
+    guard let start = LabBookFormat.localMidnight(digest.weekStart),
+          let end = LabBookFormat.localMidnight(digest.weekEnd), start < end
+    else { return digest.weekStart }
+    return (start..<end).formatted(.interval.day().month(.abbreviated).locale(AppLanguage.activeLocale))
 }
 
 /// The week's averages against the week before. `compact` keeps to the three scores; the full page adds
