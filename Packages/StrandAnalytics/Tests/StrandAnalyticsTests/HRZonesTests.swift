@@ -69,7 +69,7 @@ final class HRZonesTests: XCTestCase {
         XCTAssertEqual(HRZones.reserveLowerBounds(maxHR: 200, restingHR: 50), [110, 140, 155, 170, 185])
         let bounds = HRZones.reserveLowerBounds(maxHR: 200, restingHR: 60)
         XCTAssertEqual(bounds, [116, 144, 158, 172, 186])
-        let zs = HRZones.zones(maxHR: 200, customLowerBounds: HRZones.reserveLowerBounds(maxHR: 200, restingHR: 50))
+        let zs = HRZones.zones(maxHR: 200, customLowerBounds: HRZones.reserveLowerBounds(maxHR: 200, restingHR: 50).map(Double.init))
         XCTAssertEqual([109.0, 110, 184, 185].map { zs.zoneNumber(forBPM: $0) }, [0, 1, 4, 5])
     }
 

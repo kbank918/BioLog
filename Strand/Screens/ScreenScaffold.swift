@@ -80,6 +80,7 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
             }
             .ignoresSafeArea()
         }
+        .statusBarCover()
         .modifier(RefreshableIfNeeded(onRefresh: onRefresh))
         #if DEBUG && os(iOS)
         .modifier(DemoOpensAtBottom())
@@ -143,6 +144,19 @@ extension ScreenScaffold where Trailing == EmptyView {
          @ViewBuilder content: @escaping () -> Content) {
         self.init(title: title, subtitle: subtitle, onRefresh: onRefresh, lazy: lazy,
                   topBackground: topBackground, trailing: { EmptyView() }, content: content)
+    }
+}
+
+private extension View {
+    /// Keeps text that scrolls up from running through the clock.
+    @ViewBuilder func statusBarCover() -> some View {
+        #if os(iOS)
+        overlay(alignment: .top) {
+            Color.clear.frame(height: 0).background(StrandPalette.surfaceBase, ignoresSafeAreaEdges: .top)
+        }
+        #else
+        self
+        #endif
     }
 }
 

@@ -38,6 +38,7 @@ public enum KnownWorkoutType: String, CaseIterable, Sendable {
     case rowing = "Rowing"
     case treadmillRun = "Treadmill run"
     case treadmillWalk = "Treadmill walk"
+    case inclineWalk = "Incline walk"
     case indoorCycle = "Indoor cycle"
     case poolSwim = "Pool swim"
     case rowMachine = "Row machine"
@@ -132,6 +133,7 @@ public enum KnownWorkoutType: String, CaseIterable, Sendable {
         let s = sport.lowercased()
         // Order matters: more specific tokens before broader ones (padel before tennis, treadmill before run).
         switch true {
+        case s.contains("incline") && s.contains("walk"):   return .inclineWalk
         case s.contains("treadmill") && s.contains("walk"): return .treadmillWalk
         case s.contains("treadmill"):                       return .treadmillRun
         case s.contains("open") && s.contains("swim"):      return .openWaterSwim
@@ -282,6 +284,8 @@ public enum WorkoutTypeIconography {
             return systemOrCustom("figure.run.treadmill", .treadmillRunBadge)
         case .treadmillWalk:
             return systemOrCustom("figure.walk.treadmill", .treadmillWalkBadge)
+        case .inclineWalk:
+            return .system("figure.stairs")
         case .indoorCycle:
             return systemOrCustom("figure.indoor.cycle", .indoorCycleBadge)
         case .poolSwim:

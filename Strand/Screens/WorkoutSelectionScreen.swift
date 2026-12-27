@@ -279,7 +279,7 @@ enum WorkoutActivityMeta {
         }
         if let type = KnownWorkoutType.exact(matching: sport.name) {
             switch type {
-            case .treadmillRun, .treadmillWalk, .indoorCycle, .poolSwim, .rowMachine, .elliptical:
+            case .treadmillRun, .treadmillWalk, .inclineWalk, .indoorCycle, .poolSwim, .rowMachine, .elliptical:
                 items.append(Item(symbol: nil, text: "Indoor"))
             case .running, .walking, .hiking, .cycling, .openWaterSwim, .rowing, .skiing, .snowboarding:
                 items.append(Item(symbol: nil, text: "Outdoor"))
