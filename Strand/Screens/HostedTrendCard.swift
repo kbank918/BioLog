@@ -7,8 +7,18 @@ import WhoopStore
 /// Extracted from `TrendsView` so the Today host cards resolve EXACTLY as the Trends tab does. It is
 /// shared rather than copied on purpose: the widening fallback is the part a wearer with two weeks of
 /// history actually depends on, and a second implementation of it would drift the moment either side
-/// was tuned. `TrendsView.resolve` calls this too.
+/// was tuned.
 enum HostedTrendData {
+    /// How far back a card looks. A window without readings gives way to the next longer one.
+    enum Range: Int {
+        case month = 30, quarter = 90, half = 180, year = 365, all = 0
+        var days: Int? { self == .all ? nil : rawValue }
+        var widening: [Range] {
+            let order: [Range] = [.month, .quarter, .half, .year, .all]
+            return Array(order[(order.firstIndex(of: self) ?? 0)...])
+        }
+    }
+
 
     /// Day strings are banked as `yyyy-MM-dd` in UTC; parsing them any other way shifts every point.
     private static let dayParser: DateFormatter = {
@@ -26,8 +36,8 @@ enum HostedTrendData {
     /// back. Falls back to all history when no window held anything, which matches what the tab shows
     /// rather than leaving a new wearer with an empty card.
     static func resolve(days: [DailyMetric],
-                        selected: TrendsView.Range,
-                        value: (DailyMetric) -> Double?) -> (points: [TrendPoint], effective: TrendsView.Range) {
+                        selected: Range,
+                        value: (DailyMetric) -> Double?) -> (points: [TrendPoint], effective: Range) {
         for r in selected.widening {
             let pts = points(window(days, r), value)
             if !pts.isEmpty { return (pts, r) }
@@ -36,7 +46,7 @@ enum HostedTrendData {
     }
 
     /// The trailing window of `days`, anchored on today's local day exactly as the tab anchors it.
-    private static func window(_ days: [DailyMetric], _ r: TrendsView.Range) -> [DailyMetric] {
+    private static func window(_ days: [DailyMetric], _ r: Range) -> [DailyMetric] {
         guard let n = r.days, n > 0 else { return days }
         let cutoff = Repository.localDayKey(
             Calendar.current.date(byAdding: .day, value: -(n - 1), to: Date()) ?? Date())

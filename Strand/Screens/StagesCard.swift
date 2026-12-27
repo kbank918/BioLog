@@ -198,8 +198,6 @@ private struct StageTimeline: View {
     @State private var selected: SleepStage?
     /// Where the finger is: 0 at bedtime, 1 at wake time. The line stays where it was let go.
     @State private var scrub: Double?
-    @State private var width: CGFloat = 1
-    @GestureState private var sliding = false
 
     private let inset: CGFloat = 10
 
@@ -227,27 +225,7 @@ private struct StageTimeline: View {
             .padding(.horizontal, inset)
             NightClockLabels(night: night, showsMiddle: false).padding(.horizontal, inset)
         }
-        .background(GeometryReader { geo in
-            Color.clear
-                .onAppear { width = geo.size.width }
-                .onChangeCompat(of: geo.size.width) { width = $0 }
-        })
-        .contentShape(Rectangle())
-        .simultaneousGesture(slide, including: hr.count >= 2 ? .all : .subviews)
-    }
-
-    /// Only a sideways drag slides along the night, so the page still scrolls up and down from here.
-    private var slide: some Gesture {
-        func sideways(_ drag: DragGesture.Value) -> Bool {
-            abs(drag.translation.width) > abs(drag.translation.height)
-        }
-        return DragGesture(minimumDistance: 8)
-            .updating($sliding) { drag, state, _ in if sideways(drag) { state = true } }
-            .onChanged { drag in
-                guard sliding || sideways(drag) else { return }
-                let x = Double((drag.location.x - inset) / max(1, width - 2 * inset))
-                scrub = min(1, max(0, x))
-            }
+        .onSlideAcross(inset: inset, isEnabled: hr.count >= 2) { scrub = $0 }
     }
 
     private func row(_ stage: SleepStage, _ parts: [SleepInterval]) -> some View {
