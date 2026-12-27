@@ -139,7 +139,7 @@ struct SleepView: View {
                                             symbol: "checkmark.circle")
                         }
                         SleepFreshnessNote(latestWakeTs: resolved.night.session.endTs)
-                        scoreCard(night)
+                        scoreCard(night, resolved)
                         ForEach(sleepVisibleSections) { section in
                             sleepSectionView(section, resolved, night)
                         }
@@ -378,12 +378,9 @@ struct SleepView: View {
     /// day. Mirrors `performanceSeries`'s per-day transform exactly (the same single source of truth
     /// the Today Rest score reads), keyed by the wake-day (sleep is filed under the day you woke) so
     /// a navigated past night reads ITS OWN score, never last night's. nil when that day has no score.
-    private func performanceScore(for night: Night) -> Double? {
+    private func performanceScore(for night: Night, in model: SleepModel) -> Double? {
         let wakeDay = Repository.localDayKey(Date(timeIntervalSince1970: TimeInterval(night.session.endTs)))
-        if let p = repo.importedSleep[wakeDay]?.performancePct { return p }
-        guard let daily = repo.days.last(where: { $0.day == wakeDay }) else { return nil }
-        return WhoopSleepModel.rest(daily, days: repo.days,
-                                    consistency: repo.importedSleep[wakeDay]?.consistencyPct.map { $0 / 100 })
+        return model.performance.days.lastIndex(of: wakeDay).map { model.performance.series[$0] }
     }
 
     /// Render one card by its section key, so the user's saved order decides the page.
@@ -424,8 +421,8 @@ struct SleepView: View {
     }
 
     /// The score of the night on screen; tapping it opens the score's history.
-    private func scoreCard(_ night: Night) -> some View {
-        let score = performanceScore(for: night)
+    private func scoreCard(_ night: Night, _ model: SleepModel) -> some View {
+        let score = performanceScore(for: night, in: model)
         let verdict = Verdict.sleep(score)
         return Button { detail = .performance } label: {
             NoopCard {
@@ -443,8 +440,7 @@ struct SleepView: View {
                             Text(nightOffset == 0 ? "asleep last night" : "asleep")
                                 .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
                         }
-                        SourceBadge(score != nil ? heroSource(for: night) : (repo.activeDeviceIsOura ? "Oura" : "On-device"),
-                                    tint: StrandPalette.restColor)
+                        if isOuraNight(night) { SourceBadge("Oura", tint: StrandPalette.restColor) }
                     }
                     Spacer(minLength: 0)
                 }
@@ -473,34 +469,10 @@ struct SleepView: View {
         }
     }
 
-    /// Whether a SPECIFIC night's sleep-performance score is WHOOP's own imported figure, an Oura
-    /// ring-provided figure, or NOOP's on-device approximation — so the hero is honest about provenance,
-    /// like Today's badges. Keyed by the night's wake-day (matching `performanceScore(for:)`) so a
-    /// navigated night's badge tracks ITS OWN score's provenance, not last night's.
-    private func heroSource(for night: Night) -> LocalizedStringKey {
-        let wakeDay = Repository.localDayKey(Date(timeIntervalSince1970: TimeInterval(night.session.endTs)))
-        if repo.importedSleep[wakeDay]?.performancePct != nil { return "Whoop" }
-        return repo.activeDeviceIsOura ? "Oura" : "On-device"
-    }
-
-    // MARK: - Provenance for the displayed night (COMPONENT 4, spec 2026-06-20)
-
-    /// The REAL per-day merge winner for the DISPLAYED night's sleep numbers, as the same brand wording the
-    /// By-Day badge / Today / Intelligence use ("On-device" / "Whoop"). A WHOOP export covering the night's
-    /// wake-day wins the dashboard merge (imports win field-by-field, Repository.mergeDaily), so the badge
-    /// says "Whoop"; otherwise the night was scored on-device by NOOP. Keyed by the night's LOCAL wake-day
-    /// (the `mergeSleep` / importer convention, sleep is filed under the day you woke), so a navigated past
-    /// night reads its OWN provenance, not last night's. Honest: never a blanket "on-device". Apple Health
-    /// carries no sleep into `importedSleep`, so the sleep merge winner is only ever Whoop vs on-device. (C4)
-    private func nightSource(_ night: Night) -> String {
-        let wakeDay = Repository.localDayKey(Date(timeIntervalSince1970: TimeInterval(night.session.endTs)))
-        if repo.importedSleep[wakeDay] != nil { return String(localized: "Whoop") }
-        // An Oura ring PROVIDES the night's stages (its own SleepNet hypnogram, banked as the imported
-        // session that wins the merge), so name it "Oura" — not the generic "On-device" that implies a
-        // NOOP computation. WHOOP import still wins above; only a night surfaced under a live Oura strap
-        // reaches here as "Oura".
-        if repo.activeDeviceIsOura { return String(localized: "Oura") }
-        return String(localized: "On-device")
+    /// WHOOP history and this phone's own scoring are the normal sources, so only a ring's night is labelled.
+    private func isOuraNight(_ night: Night) -> Bool {
+        repo.activeDeviceIsOura
+            && repo.importedSleep[Repository.localDayKey(Date(timeIntervalSince1970: TimeInterval(night.session.endTs)))] == nil
     }
 
     // MARK: - The night
@@ -685,9 +657,7 @@ struct SleepView: View {
     @ViewBuilder
     private func mainSleepFooter(_ night: Night) -> some View {
         HStack(spacing: 10) {
-            // C4 — provenance. Dynamic String into the badge slot, so wrap in "\()" (the
-            // String vs LocalizedStringKey SwiftUI footgun) to show it verbatim, not as a lookup key.
-            SourceBadge("\(nightSource(night))", tint: StrandPalette.restColor)
+            if isOuraNight(night) { SourceBadge("Oura", tint: StrandPalette.restColor) }
             Spacer(minLength: 8)
             if mainSleepReasonText(night) != nil {
                 Button { showMainSleepWhy.toggle() } label: {

@@ -1,5 +1,6 @@
 import StrandDesign
 import SwiftUI
+import WhoopStore
 
 // MARK: - TabRoute
 //
@@ -30,6 +31,7 @@ enum TabRoute: Hashable {
     case metricSourced(key: String, source: String)
     case metricExplorer
     case workouts
+    case workout(WorkoutRow)
     case dataSources
     case stress
     case sleep
@@ -70,6 +72,7 @@ extension View {
                 }
             case .metricExplorer: MetricExplorerView()
             case .workouts: WorkoutsView()
+            case .workout(let row): WorkoutDetailView(row: row, showsDone: false)
             case .dataSources: DataSourcesView()
             case .stress: StressView()
             case .sleep: SleepView()

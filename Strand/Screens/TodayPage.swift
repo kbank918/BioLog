@@ -451,7 +451,7 @@ struct TodayPage: View {
                     case .sleep(let sleep):
                         Button { router.openSleep() } label: { sleepRow(sleep) }
                     case .workout(let row):
-                        NavigationLink { WorkoutDetailView(row: row, showsDone: false) } label: { workoutRow(row) }
+                        NavigationLink(value: TabRoute.workout(row)) { workoutRow(row) }
                     }
                 }
             }

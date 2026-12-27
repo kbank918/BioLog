@@ -140,10 +140,8 @@ struct TrendsView: View {
                     Text(LabBookFormat.localMidnight(d.day)?.formatted(.dateTime.weekday().day().month()) ?? d.day)
                         .font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
                     Spacer()
-                    if repo.importedSleep[d.day] != nil {
-                        SourceBadge("Whoop", tint: StrandPalette.accent)
-                    } else {
-                        SourceBadge(repo.activeDeviceIsOura ? "Oura" : "On-device", tint: StrandPalette.chargeColor)
+                    if repo.activeDeviceIsOura, repo.importedSleep[d.day] == nil {
+                        SourceBadge("Oura", tint: StrandPalette.chargeColor)
                     }
                 }
                 HStack(spacing: 0) {
