@@ -152,6 +152,14 @@ struct Night {
     }()
 }
 
+/// One night of the two-week trend, in minutes.
+struct SleepTrendNight: Equatable {
+    let day: String
+    let asleepMin: Double
+    let needMin: Double
+    let debtMin: Double
+}
+
 /// Memoized result of every expensive SleepView derivation. Built once per data change in
 /// `SleepModel.build(_:)` and read by the subviews, so full passes over the day rows / sleep sessions
 /// and the Night.intervals reconstruction no longer run on every render.
@@ -160,7 +168,7 @@ struct SleepModel {
     /// `latestDay` is the yyyy-MM-dd the `latest` value was carried from (nil when there is no latest
     /// value, or when the latest value IS today's). #1946: a carried prior-day value is stamped with its
     /// day so it is not passed off as tonight's read.
-    typealias Metric = (latest: Double?, latestDay: String?, typical: Double?, series: [Double])
+    typealias Metric = (latest: Double?, latestDay: String?, typical: Double?, series: [Double], days: [String])
 
     /// #1946: the caption for a metric tile whose `latest` value was carried from a prior day.
     /// Returns nil when the value is NOT carried (today's own, or no value) so the caller falls through
@@ -224,7 +232,10 @@ struct SleepModel {
     let typicalRemMin: Double?
     let typicalLightMin: Double?
 
-    let trendPoints: [TrendPoint]
+    /// The last two weeks of nights, oldest first.
+    let trend: [SleepTrendNight]
+    /// When the last two weeks of main sleeps began and ended, oldest first.
+    let nightSpans: [(start: Int, end: Int)]
 
     /// Recency-weighted sleep-debt estimate across the latest 14 usable nights, with
     /// raw per-night deltas for context. Computed once per data change.
@@ -411,7 +422,7 @@ extension SleepModel {
         // no carried value, or when the carried value IS today's own (no stamp needed for today's read).
         let todayKey = BodyVitalSigns.logicalDayKey(now)
         let latestDay = (fresh != nil && fresh!.day != todayKey) ? fresh!.day : nil
-        return (fresh?.value, latestDay, mean(series), series)
+        return (fresh?.value, latestDay, mean(series), series, points.map(\.day))
     }
 
     /// Sleep performance %: the imported WHOOP figure when the export carried one for that day;
@@ -474,7 +485,7 @@ extension SleepModel {
             return (d.day, v.rounded())
         }
         let series = rows.map(\.value)
-        return (series.last, rows.last?.day, mean(series), series)
+        return (series.last, rows.last?.day, mean(series), series, rows.map(\.day))
     }
 
     /// Whether a debt metric's latest value is WHOOP's exported figure for its day. `debtSeries` lets an
@@ -486,10 +497,26 @@ extension SleepModel {
 
     // MARK: Trend points
 
-    /// Trailing total-sleep trend, plotted in HOURS. Single source of truth shared with the Today
-    /// host (`AsleepDurationCard`), so the Sleep-tab trend and the hosted copy are byte-identical.
-    static func durationTrendPoints(days: [DailyMetric]) -> [TrendPoint] {
-        AsleepDurationData.build(days: days).points
+    /// The last two weeks of nights with sleep: how long, how much was needed, and the debt each began with.
+    /// Imported WHOOP figures win for their own day.
+    static func trendNights(days: [DailyMetric], importedSleep: [String: ImportedSleepFigures],
+                            napSleepMinByDay: [String: Double] = [:]) -> [SleepTrendNight] {
+        let own = WhoopSleepModel.run(days, napMinByDay: napSleepMinByDay)
+        return days.filter { ($0.totalSleepMin ?? 0) > 0 }.suffix(14).map { d in
+            SleepTrendNight(day: d.day, asleepMin: d.totalSleepMin ?? 0,
+                            needMin: importedSleep[d.day]?.needMin ?? own[d.day]?.needMin ?? debtNeedMin(days: days),
+                            debtMin: importedSleep[d.day]?.debtMin ?? own[d.day]?.debtMin.rounded() ?? 0)
+        }
+    }
+
+    /// Bedtime and wake time of the newest `limit` main sleeps, oldest first; naps are left out.
+    static func nightSpans(navDays: [[CachedSleepSession]], habitualMidsleepSec: Int?,
+                           limit: Int = 14) -> [(start: Int, end: Int)] {
+        let newest = navDays.lazy.compactMap { day -> (start: Int, end: Int)? in
+            let group = SleepView.mainNightGroup(day, habitualMidsleepSec: habitualMidsleepSec)
+            return group.last.map { (nightOnsetTs(group), $0.endTs) }
+        }
+        return Array(newest.prefix(limit)).reversed()
     }
 
     // MARK: Sleep-debt ledger
@@ -560,7 +587,8 @@ extension SleepModel {
             typicalDeepMin: typicalStageMin(days: inputs.days, \.deepMin),
             typicalRemMin: typicalStageMin(days: inputs.days, \.remMin),
             typicalLightMin: typicalStageMin(days: inputs.days, \.lightMin),
-            trendPoints: durationTrendPoints(days: inputs.days),
+            trend: trendNights(days: inputs.days, importedSleep: inputs.importedSleep, napSleepMinByDay: napSleepMinByDay),
+            nightSpans: nightSpans(navDays: dayGroups, habitualMidsleepSec: habitual),
             sleepDebtLedger: debtLedger(days: inputs.days, napSleepMinByDay: napSleepMinByDay))
     }
 }

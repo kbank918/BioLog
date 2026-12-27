@@ -34,6 +34,8 @@ enum SleepSection: String, CaseIterable, Identifiable {
     case sleepDebt
     case stagesVsTypical
     case asleepDuration
+    case hoursVsNeeded
+    case consistency
 
     var id: String { rawValue }
 
@@ -47,15 +49,15 @@ enum SleepSection: String, CaseIterable, Identifiable {
         case .sleepDebt:       return String(localized: "Sleep-debt ledger")
         case .stagesVsTypical: return String(localized: "Stages vs typical")
         case .asleepDuration:  return String(localized: "Asleep duration")
+        case .hoursVsNeeded:   return String(localized: "Hours vs Needed")
+        case .consistency:     return String(localized: "Consistency")
         }
     }
 
-    /// The original, hard-coded card order — the default when the layout isn't customised. Matches the
-    /// pre-customisation render order in `SleepView` below the pinned Sleep-performance hero. (Naps rides
-    /// with Stages for now — it's drawn inside the stages hero; making it an independently arrangeable
-    /// card is a follow-up that requires hoisting the hero's edit/delete callbacks.)
+    /// The night first, then how it compares, then the two-week view. Same order as on Android.
     static let defaultOrder: [SleepSection] = [
-        .sleepMarks, .stages, .bodyClock, .nightDetail, .sleepDebt, .stagesVsTypical, .asleepDuration,
+        .stages, .nightDetail, .stagesVsTypical, .asleepDuration, .hoursVsNeeded, .consistency,
+        .sleepDebt, .bodyClock, .sleepMarks,
     ]
 }
 

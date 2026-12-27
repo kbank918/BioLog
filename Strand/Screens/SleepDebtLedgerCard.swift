@@ -22,7 +22,7 @@ struct SleepDebtLedgerCard: View {
     var body: some View {
         let ledger = model.sleepDebtLedger
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Sleep-debt ledger", overline: "Last 14 nights")
+            SectionHeader("Sleep debt for tonight", overline: "Last \(ledger.nightCount) nights")
             NoopCard(tint: StrandPalette.restColor) {
                 if ledger.nightCount == 0 {
                     Text("No nights with sleep data yet. Your ledger fills in as you wear the strap to bed.")
@@ -58,8 +58,7 @@ struct SleepDebtLedgerCard: View {
                         Divider().overlay(StrandPalette.hairline)
                         ChartFooter([
                             ("Balance", debtSigned(ledger.balanceMin)),
-                            ("Per-night need", durationText(ledger.needMin)),
-                            ("Nights", "\(ledger.nightCount)"),
+                            ("Tonight's need", durationText(ledger.needMin)),
                         ])
                     }
                 }
@@ -89,7 +88,7 @@ struct SleepDebtLedgerCard: View {
                     let h = max(2, frac * (midY - 2))
                     let x = slot * CGFloat(i) + slot / 2
                     RoundedRectangle(cornerRadius: 2, style: .continuous)
-                        .fill(d >= 0 ? StrandPalette.accent : StrandPalette.metricRose)
+                        .fill(Optional(d >= 0 ? Verdict.good : .bad).fill)
                         .frame(width: barW, height: h)
                         // Surplus grows upward from the centre, deficit downward.
                         .position(x: x, y: d >= 0 ? midY - h / 2 : midY + h / 2)
@@ -126,13 +125,13 @@ struct SleepDebtLedgerCard: View {
             ? String(localized: "the last night")
             : String(localized: "the last \(nights) nights")
         if ledger.magnitudeMin < SleepDebt.onTargetBandMin {
-            return String(localized: "You've effectively met your current sleep need across \(span).")
+            return String(localized: "You've met your current sleep target across \(span). No extra debt needs carrying into tonight.")
         }
         let mag = durationText(ledger.magnitudeMin)
         if ledger.isDebt {
-            return String(localized: "Add about \(mag) to your base sleep target tonight. Meeting that complete sleep need clears the displayed debt; recent shortfalls carry forward at a reduced weight.")
+            return String(localized: "Aim for about \(mag) beyond your base need tonight. Meeting that target clears the displayed sleep debt.")
         }
-        return String(localized: "You've effectively met your current sleep need across \(span).")
+        return String(localized: "You've met your current sleep target across \(span). No extra debt needs carrying into tonight.")
     }
 
     /// Color the balance by size: balanced → positive green, modest debt → warning,

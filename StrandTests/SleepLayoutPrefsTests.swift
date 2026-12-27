@@ -18,19 +18,18 @@ final class SleepLayoutPrefsTests: XCTestCase {
         ]
         let encoded = SleepLayoutPrefs.encode(reordered)
         XCTAssertEqual(encoded, "nightDetail,sleepMarks,asleepDuration,stages,sleepDebt,stagesVsTypical")
-        // `bodyClock` is absent from the saved order, so decode inserts it at its default position — the
-        // migration path every newly-added section takes for an existing customised layout.
-        XCTAssertEqual(SleepLayoutPrefs.decodeOrder(encoded), [.bodyClock] + reordered)
+        // Cards missing from a saved order come in at their default place, not at the bottom.
+        XCTAssertEqual(SleepLayoutPrefs.decodeOrder(encoded),
+                       [.nightDetail, .hoursVsNeeded, .consistency, .bodyClock] + reordered.dropFirst())
     }
 
-    /// A saved order that leads with `asleepDuration` and ends on `sleepMarks` keeps those two placements
-    /// while every card missing from the save inserts at its default position (all before asleepDuration,
-    /// since each has a lower default index).
+    /// The two saved cards keep their places; every other card comes in at its default place around them.
     func testDecodeInsertsMissingCardsAtDefaultPositionNeverHides() {
         let decoded = SleepLayoutPrefs.decodeOrder("asleepDuration,sleepMarks")
         XCTAssertEqual(decoded.count, SleepSection.allCases.count)
         XCTAssertEqual(decoded, [
-            .stages, .bodyClock, .nightDetail, .sleepDebt, .stagesVsTypical, .asleepDuration, .sleepMarks,
+            .stages, .nightDetail, .stagesVsTypical, .asleepDuration, .hoursVsNeeded, .consistency,
+            .sleepDebt, .bodyClock, .sleepMarks,
         ])
     }
 
@@ -58,7 +57,7 @@ final class SleepLayoutPrefsTests: XCTestCase {
         let order = "nightDetail,sleepMarks,asleepDuration,stages,sleepDebt,stagesVsTypical"
         XCTAssertEqual(
             SleepLayoutPrefs.visibleOrder(orderRaw: order, hiddenRaw: "asleepDuration,sleepDebt"),
-            [.bodyClock, .nightDetail, .sleepMarks, .stages, .stagesVsTypical]
+            [.nightDetail, .hoursVsNeeded, .consistency, .bodyClock, .sleepMarks, .stages, .stagesVsTypical]
         )
         XCTAssertEqual(SleepLayoutPrefs.decodeOrder(order).count, SleepSection.allCases.count)
     }
@@ -82,7 +81,7 @@ final class SleepLayoutPrefsTests: XCTestCase {
         // Pin the exact wire strings — they cross the .noopbak boundary and must match Android byte-for-byte.
         XCTAssertEqual(raws, [
             "sleepMarks", "stages", "bodyClock", "nightDetail", "sleepDebt", "stagesVsTypical",
-            "asleepDuration",
+            "asleepDuration", "hoursVsNeeded", "consistency",
         ])
     }
 }

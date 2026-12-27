@@ -2513,7 +2513,7 @@ struct TodayView: View {
                     }
                 }
             }
-        case .asleepDuration: AsleepDurationCard(data: AsleepDurationData.build(days: repo.days))
+        case .asleepDuration: AsleepDurationCard(nights: SleepModel.trendNights(days: repo.days, importedSleep: repo.importedSleep))
         case .stagesVsTypical:
             // Renders from the shared SleepModel built in loadAll() (same inputs as the Sleep tab). Until the
             // async build lands — or on a device with no usable latest night — show the graceful placeholder,
