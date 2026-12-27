@@ -5,11 +5,14 @@ import WhoopStore
 
 /// The scopes of a trend chart. A week and a year are drawn as averages, so every scope stays readable.
 enum ChartRange: String, CaseIterable, Identifiable {
-    case day, week, month, year
+    /// Only the resting-heart-rate page offers `hours`; the others show `scopes`.
+    case hours, day, week, month, year
+    static let scopes: [ChartRange] = [.day, .week, .month, .year]
     var id: String { rawValue }
 
     var label: String {
         switch self {
+        case .hours: return String(localized: "Hrs")
         case .day: return String(localized: "Day")
         case .week: return String(localized: "Week")
         case .month: return String(localized: "Month")
@@ -19,6 +22,7 @@ enum ChartRange: String, CaseIterable, Identifiable {
 
     var longLabel: String {
         switch self {
+        case .hours: return String(localized: "Heart rate, last 24 hours")
         case .day: return String(localized: "Last 7 days")
         case .week: return String(localized: "Last 8 weeks, weekly average")
         case .month: return String(localized: "Last 30 days")
@@ -29,6 +33,7 @@ enum ChartRange: String, CaseIterable, Identifiable {
     /// The first day drawn when the newest is `latest`.
     func start(_ latest: String) -> String {
         switch self {
+        case .hours: return latest
         case .day: return WeeklyDigestEngine.addDays(latest, -6)
         case .week: return WeeklyDigestEngine.addDays(bucket(latest), -49)
         case .month: return WeeklyDigestEngine.addDays(latest, -29)
@@ -39,7 +44,7 @@ enum ChartRange: String, CaseIterable, Identifiable {
     /// The first day of the week, month or day that `day` is averaged into.
     func bucket(_ day: String) -> String {
         switch self {
-        case .day, .month: return day
+        case .hours, .day, .month: return day
         case .week: return WeeklyDigestEngine.mondayOfWeek(containing: day) ?? day
         case .year: return Self.addMonths(day, 0)
         }
@@ -47,7 +52,7 @@ enum ChartRange: String, CaseIterable, Identifiable {
 
     func next(_ day: String) -> String {
         switch self {
-        case .day, .month: return WeeklyDigestEngine.addDays(day, 1)
+        case .hours, .day, .month: return WeeklyDigestEngine.addDays(day, 1)
         case .week: return WeeklyDigestEngine.addDays(day, 7)
         case .year: return Self.addMonths(day, 1)
         }
@@ -58,6 +63,20 @@ enum ChartRange: String, CaseIterable, Identifiable {
         return self == .year
             ? date.formatted(.dateTime.month(.abbreviated).year(.twoDigits))
             : date.formatted(.dateTime.day().month(.abbreviated))
+    }
+
+    /// The readings since `start` of the newest one.
+    func window(_ readings: [(day: String, value: Double)]) -> [(day: String, value: Double)] {
+        guard let latest = readings.map(\.day).max() else { return [] }
+        let from = start(latest)
+        return readings.filter { $0.day >= from }
+    }
+
+    /// One value per bucket, oldest first: the average of its readings.
+    func averaged(_ readings: [(day: String, value: Double)]) -> [(day: String, value: Double)] {
+        Dictionary(grouping: readings) { bucket($0.day) }
+            .map { (day: $0.key, value: $0.value.map(\.value).reduce(0, +) / Double($0.value.count)) }
+            .sorted { $0.day < $1.day }
     }
 
     /// The first of the month `n` months away.

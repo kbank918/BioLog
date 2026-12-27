@@ -110,7 +110,7 @@ struct TrendsView: View {
         let recent = recoveries.contains { $0 >= range.start(today) }
         let latest = recent ? today : recoveries.last ?? today
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SegmentedPillControl(ChartRange.allCases, selection: $range, fillsAvailableWidth: true) { $0.label }
+            SegmentedPillControl(ChartRange.scopes, selection: $range, fillsAvailableWidth: true) { $0.label }
             if latest != today {
                 let from = range.start(latest)
                 Text("\(recoveries.filter { $0 >= from }.count) readings · nothing recent, ends \(ChartRange.day.axisLabel(latest))")

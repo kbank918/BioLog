@@ -1,7 +1,7 @@
+#if !os(watchOS)
 import SwiftUI
-import StrandDesign
 
-extension View {
+public extension View {
     /// A sideways drag reports where the finger is: 0 at the left edge, 1 at the right. An up-or-down drag
     /// stays with the page, so it still scrolls from here.
     func onSlideAcross(inset: CGFloat = 0, isEnabled: Bool = true, _ perform: @escaping (Double) -> Void) -> some View {
@@ -39,3 +39,4 @@ private struct SlideAcross: ViewModifier {
             }
     }
 }
+#endif

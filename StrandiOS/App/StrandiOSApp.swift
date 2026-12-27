@@ -549,8 +549,12 @@ enum DemoScreens {
             return AnyView(OnboardingWizard(onFinished: {}, startAt: page))
         }
         // "metric-hrv" is the page a number opens.
-        if name.hasPrefix("metric-"), let metric = MetricCatalog.all.first(where: { $0.key == name.dropFirst(7) }) {
-            return AnyView(MetricDetailView(metric: metric))
+        if name.hasPrefix("metric-") {
+            let key = String(name.dropFirst(7))
+            let steps = MetricCatalog.metric(key: key, source: MetricCatalog.combinedStepsSource)
+            if let metric = steps ?? MetricCatalog.all.first(where: { $0.key == key }) {
+                return AnyView(MetricDetailView(metric: metric))
+            }
         }
         switch name {
         case "workout":

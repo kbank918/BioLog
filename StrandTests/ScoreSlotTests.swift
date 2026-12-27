@@ -29,6 +29,17 @@ final class ScoreSlotTests: XCTestCase {
         ])
     }
 
+    func testAMetricIsWindowedFromItsNewestReadingAndAveragedPerBucket() {
+        let readings: [(day: String, value: Double)] = [
+            ("2025-11-30", 1), ("2026-10-30", 10), ("2026-11-02", 20), ("2026-12-21", 30), ("2026-12-23", 50),
+        ]
+        XCTAssertEqual(ChartRange.month.window(readings).map(\.day), ["2026-12-21", "2026-12-23"])
+        XCTAssertEqual(ChartRange.week.averaged(ChartRange.week.window(readings)).map(\.value), [20, 40])
+        XCTAssertEqual(ChartRange.year.averaged(ChartRange.year.window(readings)).map(\.day),
+                       ["2026-10-01", "2026-11-01", "2026-12-01"])
+        XCTAssertTrue(ChartRange.month.window([]).isEmpty)
+    }
+
     func testWeeksAndMonthsAreAverages() {
         let days = [day("2026-12-14", recovery: 40), day("2026-12-20", recovery: 60), day("2026-12-21", recovery: 80)]
         XCTAssertEqual(ScoreSlot.slots(.week, latest: latest, days: days).map(\.recovery), [50, 80])

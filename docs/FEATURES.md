@@ -207,17 +207,9 @@ bond on the Live screen.
 
 `MetricExplorerView.swift` — a catalog of every signal, one tap deep. The root is a grouped list
 (by `MetricCatalog` category); a faint trailing dot marks metrics with no recorded data. Tapping a
-metric opens its **detail dossier**:
-
-- A **W / M / 3M / 6M / 1Y / ALL** range control.
-- A hero **trend chart** with the latest value and "as of *date*".
-- A uniform stat row: **Average, Min, Max, Latest, and Δ vs the previous equal-length window**
-  (tinted by whether the change is the "good" direction for that metric).
-- **What correlates** — a cross-catalog Pearson scan over the visible window (|r| ≥ 0.30,
-  n ≥ 10), top 6, each with an r-bar.
-
-Sparse metrics (weight, body fat) auto-widen the window when the selected range holds no points,
-and flag that they did, so you always see real data instead of an empty state.
+metric opens **its own page**: the latest reading with its date, one trend chart over a **Day / Week /
+Month / Year** scope (Min, Avg and Max under it), and a month calendar of every reading. Tap a day for its
+value and where it came from; slide a finger along the chart to read it.
 
 ---
 

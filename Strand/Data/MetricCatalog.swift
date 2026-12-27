@@ -76,23 +76,6 @@ struct MetricDescriptor: Identifiable, Hashable {
         }
     }
 
-    /// Like `format`, but for a DIFFERENCE between two values (e.g. the Δ StatTile). A temperature
-    /// delta scales by 9/5 with NO +32 offset; mass/distance deltas scale by their plain factor; an
-    /// Effort delta rescales 0–100→0–21 on the WHOOP scale (#268, no offset — it's a magnitude). The
-    /// caller supplies the magnitude (sign is rendered separately).
-    func formatDelta(_ v: Double, system: UnitSystem, temperature: TemperatureUnit,
-                     effortScale: EffortScale = .hundred) -> String {
-        switch unit {
-        case "kg":  return UnitFormatter.massFromKilograms(v, system: system)
-        case "°C":  return UnitFormatter.temperatureDeltaFromCelsius(v, unit: temperature, decimals: decimals)
-        default:
-            guard isEffort else { return format(v) }
-            // A delta on the 0–100 axis rescales by the same ×21/100 factor (the offset-free `effortValue`).
-            let n = UnitFormatter.effortDisplay(v, scale: effortScale)
-            return "\(n) \(displayUnit(effortScale: effortScale))"
-        }
-    }
-
     /// The unit LABEL as displayed (e.g. the trailing chip in the Metric Explorer list), mapped to the
     /// active system. Only the convertible units change; everything else returns its stored label.
     func displayUnit(system: UnitSystem, temperature: TemperatureUnit,

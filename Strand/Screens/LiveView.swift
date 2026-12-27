@@ -371,31 +371,26 @@ struct LiveView: View {
     }
 
     private var sessionActions: some View {
-        HStack(spacing: NoopMetrics.rowSpacing) {
-            // All three routed through the unified button system: a filled primary for the lead
-            // action, secondary surfaces for the supporting two — sentence-case, single line, 48pt.
-            NoopButton("Start workout", systemImage: "figure.run", kind: .primary) {
-                showStartSport = true
+        VStack(spacing: NoopMetrics.rowSpacing) {
+            HStack(spacing: NoopMetrics.rowSpacing) {
+                NoopButton("Start workout", systemImage: "figure.run", kind: .primary, fullWidth: true) {
+                    showStartSport = true
+                }
+                .help("Track a workout manually. Records heart rate and strain until you end it.")
+                NoopButton("Refresh", systemImage: "arrow.clockwise", kind: .secondary, fullWidth: true) {
+                    model.getBattery()
+                }
+                .help("Refresh strap battery and connection state.")
             }
-            .disabled(!activeConnection)
-            .help("Track a workout manually. Records heart rate and strain until you end it.")
-
-            NoopButton("Refresh", systemImage: "arrow.clockwise", kind: .secondary) {
-                model.getBattery()
-            }
-            .disabled(!activeConnection)
-            .help("Refresh strap battery and connection state.")
-
-            // Manual HRV snapshot (#127) — a still, seated 60s R-R reading. Needs the live R-R
-            // stream, so it's gated on a bonded connection just like the workout/refresh actions.
-            NoopButton("HRV reading", systemImage: "waveform.path.ecg", kind: .secondary) {
+            // Manual HRV snapshot (#127): a still, seated 60 s reading of the live R-R stream.
+            NoopButton("HRV reading", systemImage: "waveform.path.ecg", kind: .secondary, fullWidth: true) {
                 showHRVSnapshot = true
             }
-            .disabled(!activeConnection)
             .help(activeConnection
                   ? "Take a 60-second seated HRV reading from the live R-R stream."
                   : "Connect your strap first. The reading needs the live R-R stream.")
         }
+        .disabled(!activeConnection)
     }
 
     private func activeWorkoutCard(_ w: AppModel.ActiveWorkout) -> some View {

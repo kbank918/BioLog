@@ -1036,6 +1036,39 @@ func fitnessReadyLeadCopy(rhrDays: Int, hasAge: Bool, hasSex: Bool) -> String {
     }
 }
 
+/// What Fitness Age still needs, with the button that scores it now.
+struct FitnessAgeChecklist: View {
+    let reload: () async -> Void
+    @EnvironmentObject private var repo: Repository
+    @EnvironmentObject private var profile: ProfileStore
+    @EnvironmentObject private var intelligence: IntelligenceEngine
+    @EnvironmentObject private var router: NavRouter
+    @State private var refreshing = false
+
+    var body: some View {
+        let week = repo.days.suffix(7)
+        let rhrDays = week.compactMap(\.restingHr).count
+        let missing = profile.missing
+        let hasAge = !missing.contains(.birthday), hasSex = !missing.contains(.sex)
+        return ReadinessChecklistCard(
+            readiness: FitnessAgeEngine.assessReadiness(
+                hasAge: hasAge, hasSex: hasSex, rhrDays: rhrDays, activityDays: week.compactMap(\.strain).count,
+                hasHeightWeight: !missing.contains(.height) && !missing.contains(.weight), hasWaist: profile.waistCm > 0),
+            lead: fitnessReadyLeadCopy(rhrDays: rhrDays, hasAge: hasAge, hasSex: hasSex),
+            onFix: { router.openLabBook() },
+            onRefresh: {
+                guard !refreshing else { return }
+                refreshing = true
+                Task {
+                    await intelligence.recomputeWeeklyScores()
+                    await reload()
+                    refreshing = false
+                }
+            },
+            refreshing: refreshing, fixLabel: String(localized: "Fix in Lab Book"))
+    }
+}
+
 /// The readiness checklist card: an optional lead line, then the engine's `items` as ✓/⚠/○ rows with
 /// their `detail` text, GROUPED by `.role` into "Drives your Fitness Age" and "Sharpens your VO₂max".
 /// A required-but-missing input shows a "Fix in Settings" affordance (the engine's required+missing

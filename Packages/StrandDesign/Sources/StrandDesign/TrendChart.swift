@@ -138,8 +138,9 @@ public struct TrendChart: View {
     public var yAxisStep: Double?
     public var showsBarValues: Bool
     public var largeSelection: Bool
+    /// How an axis value is written; nil writes the plotted number as it is.
+    public var axisFormat: ((Double) -> String)?
     @State private var selectedPoint: TrendPoint?
-    @State private var holdingBar = false
 
     /// Optional personal-baseline reference, drawn as a dashed rule UNDER the series.
     ///
@@ -194,7 +195,8 @@ public struct TrendChart: View {
         workoutTimeAxis: ClosedRange<Date>? = nil,
         yAxisStep: Double? = nil,
         showsBarValues: Bool = false,
-        largeSelection: Bool = false
+        largeSelection: Bool = false,
+        axisFormat: ((Double) -> String)? = nil
     ) {
         let sorted = points.sorted { $0.date < $1.date }
         self.points = sorted
@@ -214,6 +216,7 @@ public struct TrendChart: View {
         self.yAxisStep = yAxisStep
         self.showsBarValues = showsBarValues
         self.largeSelection = largeSelection
+        self.axisFormat = axisFormat
         let avg = sorted.isEmpty
             ? valueRange.lowerBound
             : sorted.map(\.value).reduce(0, +) / Double(sorted.count)
@@ -268,6 +271,19 @@ public struct TrendChart: View {
         let relX = x - plot.minX
         guard let date: Date = proxy.value(atX: relX) else { return nil }
         return nearestTrendPoint(to: date, in: points)
+    }
+
+    /// Reads out the reading nearest to a touch. Touching the same one `again` puts it away.
+    private func select(_ x: CGFloat, _ proxy: ChartProxy, _ plot: CGRect, again: Bool = false) {
+        let x = min(max(x, plot.minX), plot.maxX)
+        let point = nearestPoint(toX: x, proxy: proxy, plot: plot)
+        if again, let point, point.date == selectedPoint?.date {
+            selectedPoint = nil
+            hoverX = nil
+            return
+        }
+        selectedPoint = point
+        hoverX = largeSelection ? nil : x
     }
 
     /// The days the x-axis marks, so the marks and their label format agree about which days are shown.
@@ -342,7 +358,7 @@ public struct TrendChart: View {
                     )
                     .foregroundStyle(lineStroke)
                     .cornerRadius(min(2, max(0, CGFloat(p.value / max(1, plotYDomain.upperBound)) * height * 0.2)))
-                    .opacity(holdingBar && currentSelection != nil && currentSelection?.date != p.date ? 0.3 : 1)
+                    .opacity(currentSelection != nil && currentSelection?.date != p.date ? 0.3 : 1)
                     .annotation(position: .top, spacing: 3) {
                         if showsBarValues {
                             Text(p.value.formatted(.number.precision(.fractionLength(0))))
@@ -439,16 +455,22 @@ public struct TrendChart: View {
                     }
                     AxisValueLabel {
                         if let number = value.as(Double.self) {
-                            Text(TrendChart.axisNumberLabel(number))
+                            Text(axisFormat?(number) ?? TrendChart.axisNumberLabel(number))
                                 .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
                         }
                     }
                 }
             } else {
-            AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
+            AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
                 AxisGridLine().foregroundStyle(StrandPalette.hairline.opacity(0.4))
-                AxisValueLabel().foregroundStyle(StrandPalette.textTertiary)
-                    .font(StrandFont.footnote)
+                if let axisFormat, let number = value.as(Double.self) {
+                    AxisValueLabel {
+                        Text(axisFormat(number)).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                    }
+                } else {
+                    AxisValueLabel().foregroundStyle(StrandPalette.textTertiary)
+                        .font(StrandFont.footnote)
+                }
             }
             }
         }
@@ -498,16 +520,9 @@ public struct TrendChart: View {
                 .animation(StrandMotion.fade, value: hoverX)
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                 .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        guard showsHover, showsBars else { return }
-                        let x = min(max(value.location.x, plot.minX), plot.maxX)
-                        selectedPoint = nearestPoint(toX: x, proxy: proxy, plot: plot)
-                        holdingBar = true
-                        hoverX = largeSelection ? nil : x
-                    }
-                    .onEnded { _ in holdingBar = false; hoverX = nil },
-                    including: showsHover && showsBars ? .all : .none)
+                .gesture(SpatialTapGesture().onEnded { select($0.location.x, proxy, plot, again: true) },
+                         including: showsHover ? .all : .none)
+                .onSlideAcross(isEnabled: showsHover) { select(CGFloat($0) * geo.size.width, proxy, plot) }
                 .onContinuousHover(coordinateSpace: .local) { phase in
                     guard showsHover else { return }
                     // Update the hover position in a NON-animating transaction. Otherwise entering or
@@ -544,7 +559,6 @@ public struct TrendChart: View {
         }
         .onChange(of: points.map(\.date)) { _ in
             selectedPoint = nil
-            holdingBar = false
             hoverX = nil
         }
     }

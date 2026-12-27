@@ -171,10 +171,7 @@ private struct OvernightVitals: View {
 private struct WeeklyScores: View {
     @EnvironmentObject private var repo: Repository
     @EnvironmentObject private var profile: ProfileStore
-    @EnvironmentObject private var router: NavRouter
-    @EnvironmentObject private var intelligence: IntelligenceEngine
     @State private var latest: [String: Double]?
-    @State private var refreshing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
@@ -192,7 +189,7 @@ private struct WeeklyScores: View {
                         })
                     }
                 }
-                if latest["fitness_age"] == nil { checklist }
+                if latest["fitness_age"] == nil { FitnessAgeChecklist { await load() } }
             }
         }
         .task(id: repo.refreshSeq) { await load() }
@@ -233,29 +230,6 @@ private struct WeeklyScores: View {
         if profile.waistCm <= 0 { lines.append(String(localized: "Add your waist for a more accurate VO₂max")) }
         lines.append(String(localized: "Vitality: A wellness estimate from your habits, not a clinical biological age."))
         return lines.joined(separator: "\n\n")
-    }
-
-    private var checklist: some View {
-        let week = repo.days.suffix(7)
-        let rhrDays = week.compactMap(\.restingHr).count
-        let missing = profile.missing
-        let hasAge = !missing.contains(.birthday), hasSex = !missing.contains(.sex)
-        return ReadinessChecklistCard(
-            readiness: FitnessAgeEngine.assessReadiness(
-                hasAge: hasAge, hasSex: hasSex, rhrDays: rhrDays, activityDays: week.compactMap(\.strain).count,
-                hasHeightWeight: !missing.contains(.height) && !missing.contains(.weight), hasWaist: profile.waistCm > 0),
-            lead: fitnessReadyLeadCopy(rhrDays: rhrDays, hasAge: hasAge, hasSex: hasSex),
-            onFix: { router.openLabBook() },
-            onRefresh: {
-                guard !refreshing else { return }
-                refreshing = true
-                Task {
-                    await intelligence.recomputeWeeklyScores()
-                    await load()
-                    refreshing = false
-                }
-            },
-            refreshing: refreshing, fixLabel: String(localized: "Fix in Lab Book"))
     }
 }
 #endif

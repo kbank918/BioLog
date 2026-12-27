@@ -82,7 +82,7 @@ jobs:
           log=out/screens-${{ matrix.part }}.txt
           echo "$id on $device" | tee "$log"
           # The first start fills the made-up data; the wait keeps the later pictures from showing it half done.
-          [ ${{ matrix.part }} = 1 ] || { sim 120 launch "$udid" "$id" --demo-seed > /dev/null || true; sleep 60; }
+          [ ${{ matrix.part }} = 1 ] || { sim 120 launch "$udid" "$id" --demo-seed > /dev/null || true; sleep 120; }
           for shot in ${{ matrix.list }}; do
             screen=$shot; wait=25; args=(--demo-seed)
             case $screen in dark:*) sim 60 ui "$udid" appearance dark || true; screen=${screen#dark:};; esac
@@ -102,11 +102,18 @@ jobs:
               state="NO ANSWER"; echo "$shot: no answer from the simulator, restarting it" | tee -a "$log"; restart
             done
             sips -Z 1100 "$png" > /dev/null || true
+            # A blank page is under 30 KB: the app is still starting on a slow machine, or it hangs.
+            for more in 30 60 90; do
+              [ "$state" = open ] && [ "$(wc -c < "$png")" -lt 30000 ] || break
+              echo "$shot still blank, waiting $more s more" | tee -a "$log"; sleep "$more"
+              sim 60 io "$udid" screenshot "$png" > /dev/null 2>&1 || true; sips -Z 1100 "$png" > /dev/null || true
+            done
+            [ "$state" = open ] && [ "$(wc -c < "$png")" -lt 30000 ] && state=BLANK
             echo "$shot $state" | tee -a "$log"
           done
           # Only this app's own crash reports; the machine comes with old ones of other programs.
           grep -l "$id" ~/Library/Logs/DiagnosticReports/*.ips 2> /dev/null | while read -r f; do cp "$f" out/; done
-          ! grep -E "CRASHED|NO ANSWER" "$log"
+          ! grep -E "CRASHED|NO ANSWER|BLANK" "$log"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "iphone-${{ matrix.part }}", path: out }
