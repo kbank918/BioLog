@@ -55,8 +55,12 @@ jobs:
           }
           shot first-run 40
           shot home 60 --demo-seed
-          for s in liquidtoday sleep trends health workouts stress insights explore compare live devices settings \
-                   fitnessage vitality addwizard; do shot "$s" 40 --demo-seed --demo-screen "$s"; done
+          for s in sleep vitals trends more journal labbook workouts stress live alarms devices datasources backup \
+                   settings automations coach explore compare fitnessage vitality addwizard \
+                   setup2 setup5 setup7 setup8 setup10; do shot "$s" 25 --demo-seed --demo-screen "$s"; done
+          xcrun simctl ui "$udid" appearance dark
+          shot dark-home 40 --demo-seed
+          for s in sleep trends settings; do shot "dark-$s" 25 --demo-seed --demo-screen "$s"; done
           cp ~/Library/Logs/DiagnosticReports/*.ips out/ 2> /dev/null || true
           ! grep CRASHED out/screens.txt
       - uses: actions/upload-artifact@v4

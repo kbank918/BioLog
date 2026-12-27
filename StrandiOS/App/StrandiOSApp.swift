@@ -542,7 +542,21 @@ enum DemoScreens {
     static var requested: AnyView? {
         let args = CommandLine.arguments
         guard let i = args.firstIndex(of: "--demo-screen"), i + 1 < args.count else { return nil }
-        switch args[i + 1].lowercased() {
+        let name = args[i + 1].lowercased()
+        // "setup7" is the eighth page of the first-run setup.
+        if name.hasPrefix("setup"), let page = Int(name.dropFirst(5)) {
+            return AnyView(OnboardingWizard(onFinished: {}, startAt: page))
+        }
+        switch name {
+        case "vitals":   return AnyView(VitalsPage())
+        case "more":     return AnyView(MoreView())
+        case "journal":  return AnyView(InsightsView())
+        case "labbook":  return AnyView(LabBookView())
+        case "alarms":   return AnyView(SmartAlarmView())
+        case "datasources": return AnyView(DataSourcesView())
+        case "backup":   return AnyView(BackupSyncView())
+        case "automations": return AnyView(AutomationsView())
+        case "coach":    return AnyView(CoachView())
         case "today":    return AnyView(TodayView())
         // The DEFAULT iOS Today (`noop.liquidTodayEnabled` ships true), so it needs its own entry — plain
         // "today" renders the CLASSIC screen, which is exactly the screen whose behaviour Liquid was found
@@ -555,7 +569,6 @@ enum DemoScreens {
         case "stress":   return AnyView(StressView())
         case "workouts": return AnyView(WorkoutsView())
         case "health":   return AnyView(HealthView())
-        case "insights": return AnyView(InsightsView())
         case "explore":  return AnyView(MetricExplorerView())
         case "compare":  return AnyView(CompareView())
         case "settings": return AnyView(SettingsView())

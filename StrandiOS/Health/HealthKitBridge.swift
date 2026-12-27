@@ -126,6 +126,8 @@ final class HealthKitBridge: ObservableObject {
         // Body composition — READ-ONLY (#20). Imported under the apple-health source like the file
         // importer already ingests; deliberately NOT in quantityWriteIds (we never write these back).
         .bodyMass, .bodyFatPercentage, .leanBodyMass, .bodyMassIndex,
+        // A cuff's readings, for the Lab Book. HealthKit refuses a request for the pair itself, so ask for the halves.
+        .bloodPressureSystolic, .bloodPressureDiastolic,
         // Water — READ-ONLY (#949), so drinks logged in a dedicated hydration app (or by a smart bottle)
         // show up without being typed in twice. Lands in the hydration source rather than apple-health,
         // because the hydration screen is what consumes it. Never written back.
@@ -676,6 +678,7 @@ final class HealthKitBridge: ObservableObject {
             try await store.upsertAppleDaily(appleRows, deviceId: appleDeviceId)
             try await store.upsertDailyMetrics(dmRows, deviceId: appleDeviceId)
             try await store.upsertMetricSeries(points, deviceId: appleDeviceId)
+            try await store.upsertLabMarkers(await collectBloodPressure(start: start, end: end))
             if !workoutRows.isEmpty { try await store.upsertWorkouts(workoutRows, deviceId: appleDeviceId) }
             // Imported water (#949) goes to the hydration source, not apple-health, because the hydration
             // screen is what reads it. Every day in the window is written — including the ones with no
@@ -1512,6 +1515,28 @@ final class HealthKitBridge: ObservableObject {
                     if let q { sink(HealthKitBridge.dayString(stats.startDate), q.doubleValue(for: unit)) }
                 }
                 cont.resume(returning: .read)
+            }
+            store.execute(q)
+        }
+    }
+
+    /// One Lab Book pair per cuff reading. A failed read gives none; the next sync covers the same days again.
+    private func collectBloodPressure(start: Date, end: Date) async -> [LabMarkerRow] {
+        guard let pair = HKCorrelationType.correlationType(forIdentifier: .bloodPressure),
+              let systolic = HKQuantityType.quantityType(forIdentifier: .bloodPressureSystolic),
+              let diastolic = HKQuantityType.quantityType(forIdentifier: .bloodPressureDiastolic) else { return [] }
+        let deviceId = repo.deviceId
+        return await withCheckedContinuation { (cont: CheckedContinuation<[LabMarkerRow], Never>) in
+            let q = HKSampleQuery(sampleType: pair,
+                                  predicate: HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate),
+                                  limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+                cont.resume(returning: (samples ?? []).compactMap { $0 as? HKCorrelation }.flatMap { reading in
+                    func value(_ type: HKQuantityType) -> Double? {
+                        (reading.objects(for: type).first as? HKQuantitySample)?.quantity.doubleValue(for: .millimeterOfMercury())
+                    }
+                    guard let high = value(systolic), let low = value(diastolic) else { return [LabMarkerRow]() }
+                    return bloodPressureRows(takenAt: reading.startDate, systolic: high, diastolic: low, deviceId: deviceId)
+                })
             }
             store.execute(q)
         }

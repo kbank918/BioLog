@@ -80,6 +80,17 @@ func deviceReadingRows(_ form: DeviceForm, entries: [String: String], takenAt: D
     return halfPressure ? [] : rows
 }
 
+/// The pair for one cuff reading from Apple Health. The id is fixed by its time, so a second sync adds nothing.
+func bloodPressureRows(takenAt: Date, systolic: Double, diastolic: Double, deviceId: String) -> [LabMarkerRow] {
+    let epoch = Int(takenAt.timeIntervalSince1970)
+    return [(LabBookProjection.bpSystolicKey, systolic), (LabBookProjection.bpDiastolicKey, diastolic)].map { key, value in
+        LabMarkerRow(id: "\(WorkoutSource.appleHealthSource)-\(key)-\(epoch)", deviceId: deviceId, markerKey: key,
+                     category: LabMarkerCategory.bloodPressure.rawValue, day: LabBookFormat.dayKey(takenAt),
+                     takenAt: epoch, value: value, valueText: nil, unit: "mmHg", source: WorkoutSource.appleHealthSource,
+                     note: nil, referenceText: nil)
+    }
+}
+
 /// What to add: a device, any other marker, or a file.
 struct AddReadingSheet: View {
     let onSave: ([LabMarkerRow]) async -> Void

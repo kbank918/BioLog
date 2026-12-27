@@ -14,8 +14,10 @@ public struct OnboardingWizard: View {
     /// Called when the user finishes (or skips to the end of) onboarding.
     public var onFinished: () -> Void
 
-    public init(onFinished: @escaping () -> Void) {
+    /// `startAt` lets the screenshot runs open a later page.
+    public init(onFinished: @escaping () -> Void, startAt page: Int = 0) {
         self.onFinished = onFinished
+        _step = State(initialValue: Step(rawValue: page) ?? .welcome)
     }
 
     // NOTE: the root deliberately does NOT observe the fast-updating model/live/profile
@@ -29,7 +31,7 @@ public struct OnboardingWizard: View {
         var isFirst: Bool { self == .welcome }
     }
 
-    @State private var step: Step = .welcome
+    @State private var step: Step
 
     public var body: some View {
         VStack(spacing: 0) {

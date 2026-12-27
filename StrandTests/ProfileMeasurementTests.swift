@@ -35,6 +35,13 @@ final class ProfileMeasurementTests: XCTestCase {
         XCTAssertNil(saved.first?.value ?? nil)
     }
 
+    func testSyncingACuffReadingTwiceGivesTheSameRows() {
+        let read = { bloodPressureRows(takenAt: Date(timeIntervalSince1970: 1_766_000_000), systolic: 121, diastolic: 79, deviceId: "x") }
+        XCTAssertEqual(read().map(\.id), read().map(\.id))
+        XCTAssertEqual(read().map(\.markerKey), ["bp_systolic", "bp_diastolic"])
+        XCTAssertEqual(read().map(\.value), [121, 79])
+    }
+
     func testTheProfileTakesTheNewestWeightAndATypedOneWinsItsDay() {
         func typed(_ day: String, _ kg: Double, at: Int = 0) -> LabMarkerRow {
             LabMarkerRow(id: "\(day)-\(at)", deviceId: "my-whoop", markerKey: "weight", category: "bodyMeasurement", day: day,
