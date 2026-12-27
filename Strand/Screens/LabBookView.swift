@@ -839,8 +839,8 @@ private struct MarkerDetailView: View {
         guard let signal else { pairs = []; correlation = nil; return }
         computing = true
         defer { computing = false }
-        // The marker series, read from the projected `lab-book` daily series (numeric only).
-        let markerSeries = await repo.series(key: markerKey, source: WhoopStore.labBookSourceId)
+        // In time order, and the pairing keeps the last one of a day. Readings from Apple Health count too.
+        let markerSeries = numericReadings.compactMap { row in row.value.map { (day: row.day, value: $0) } }
         // The wearable series, freshest-wins through the Explore read path.
         let wearable = await repo.exploreSeries(key: signal.key, source: signal.source)
         let built = LabBookProjection.pairMarkerToWearable(marker: markerSeries,

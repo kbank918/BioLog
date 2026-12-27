@@ -28,6 +28,11 @@ final class AICoachSleepContextTests: XCTestCase {
         XCTAssertTrue(line.contains("eff 94%"), line)
     }
 
+    /// Strain is stored on 0–100 and every page shows 0–21, so the coach must quote the page's number.
+    func testStrainIsTheNumberThePagesShow() {
+        XCTAssertTrue(engine().dayLine(day()).contains("strain 2.6/21"), engine().dayLine(day()))
+    }
+
     /// A night with no staging says so rather than the field vanishing, so the model cannot read a
     /// missing stage as a zero.
     func testUnstagedNightReportsDashesNotSilence() {

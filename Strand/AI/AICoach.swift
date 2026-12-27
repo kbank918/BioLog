@@ -268,7 +268,7 @@ final class AICoachEngine: ObservableObject {
     /// custom is stored. Editing the live prompt overrides this via `systemPromptKey`.
     static let defaultSystemPrompt = """
     You are an elite, supportive recovery and performance coach with a real training methodology. \
-    You may be given a summary of the user's own wearable data (recovery 0-100, strain 0-100, sleep 0-100, \
+    You may be given a summary of the user's own wearable data (recovery 0-100, strain with its scale, sleep 0-100, \
     sleep duration and its deep/REM/light breakdown, sleep efficiency, HRV, resting heart rate) and \
     recent workouts. Recovery is the daily recovery/readiness score, strain is the daily cardiovascular \
     load score, and sleep is the nightly sleep-quality score. A dash in the data means that value was \
@@ -1204,7 +1204,7 @@ final class AICoachEngine: ObservableObject {
         // Last ~14 days, newest first for readability.
         let recent = Array(days.suffix(14)).reversed()
         lines.append("")
-        lines.append("Recent days (newest first) — recovery(0-100), strain(0-100), sleep(h), "
+        lines.append("Recent days (newest first) — recovery(0-100), strain, sleep(h), "
                      + "deep/REM/light(h), eff(%), HRV(ms), RHR(bpm). A dash means NOT MEASURED, not zero:")
         for d in recent {
             lines.append("  " + dayLine(d))
@@ -1215,7 +1215,7 @@ final class AICoachEngine: ObservableObject {
         lines.append("")
         lines.append("30-day averages:")
         lines.append("  recovery: \(avgInt(last30.compactMap { $0.recovery }))"
-                     + ", strain: \(avgOne(last30.compactMap { $0.strain }))"
+                     + ", strain: \(Self.strainText(last30.compactMap { $0.strain }))"
                      + ", sleep: \(avgSleepHours(last30))h"
                      + ", HRV: \(avgInt(last30.compactMap { $0.avgHrv })) ms"
                      + ", RHR: \(avgInt(last30.compactMap { $0.restingHr.map(Double.init) })) bpm")
@@ -1244,7 +1244,7 @@ final class AICoachEngine: ObservableObject {
         for w in rows.prefix(limit) {
             var parts = ["  \(dateString(w.startTs)) \(w.sport)"]
             if let dur = w.durationS { parts.append("\(Int((dur / 60).rounded())) min") }
-            if let s = w.strain { parts.append("strain \(String(format: "%.1f", s))") }
+            if let s = w.strain { parts.append("strain \(Self.strainText([s]))") }
             if let hr = w.avgHr { parts.append("avg HR \(hr)") }
             if let kcal = w.energyKcal { parts.append("\(Int(kcal.rounded())) kcal") }
             if let dist = w.distanceM {
@@ -1257,6 +1257,15 @@ final class AICoachEngine: ObservableObject {
 
     // MARK: Formatting helpers
 
+    /// Strain as the screens show it, with its scale: it is stored on 0–100 and shown on 0–21 by default, so the
+    /// bare stored number would disagree with every page. The average, when given several days.
+    private static func strainText(_ stored: [Double]) -> String {
+        guard !stored.isEmpty else { return "—" }
+        let scale = UnitPrefs.resolveEffortScale(UserDefaults.standard.string(forKey: UnitPrefs.effortScaleKey) ?? "")
+        let mean = stored.reduce(0, +) / Double(stored.count)
+        return "\(UnitFormatter.effortDisplay(mean, scale: scale))/\(UnitFormatter.effortScaleMax(scale))"
+    }
+
     /// `internal`, not private, so `AICoachSleepContextTests` can assert the emitted line directly.
     /// Swift's `buildContext()` takes no arguments (it reads the repo), unlike the Kotlin twin which is
     /// handed the day list — so without this the formatter has no seam and the Swift half of a change
@@ -1264,7 +1273,7 @@ final class AICoachEngine: ObservableObject {
     func dayLine(_ d: DailyMetric) -> String {
         var parts: [String] = [d.day + ":"]
         parts.append("recovery " + (d.recovery.map { "\(Int($0.rounded()))" } ?? "—"))
-        parts.append("strain " + (d.strain.map { String(format: "%.1f", $0) } ?? "—"))
+        parts.append("strain " + Self.strainText([d.strain].compactMap { $0 }))
         parts.append("sleep " + (d.totalSleepMin.map { String(format: "%.1fh", $0 / 60) } ?? "—"))
         // The stage breakdown and efficiency, which the coach could not see at all: a user asked why it
         // said it had no access to sleep stages, and it was answering honestly — `sleep 7.8h` was every

@@ -762,7 +762,15 @@ private struct ImportStep: View {
 
     private func presentImporter(_ target: ImportTarget) {
         importTarget = target
+        #if os(iOS)
+        // As in Data Sources: the picker that copies also fetches a file still in iCloud (#179).
+        Task {
+            guard let url = await DocumentPicker.importFile(target.allowedContentTypes) else { return }
+            handleImportResult(.success([url]), for: target)
+        }
+        #else
         showingImporter = true
+        #endif
     }
 
     private func handleImportResult(_ result: Result<[URL], Error>, for target: ImportTarget) {
