@@ -1,0 +1,116 @@
+# Tests the BioLog iPhone app: builds it, opens it on a simulated iPhone with made-up data,
+# and runs the Swift tests. Runs only for the iphone-app branch; what it found goes to the branch iphone-results.
+name: iPhone test
+
+on:
+  push:
+    branches: [iphone-app]
+
+permissions:
+  contents: read
+
+# The arm64 Macs were full on the first try and no job got one, so this uses the Intel ones.
+concurrency:
+  group: iphone-app
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install xcodegen && xcodegen generate
+      - name: Build
+        run: |
+          set -o pipefail
+          mkdir -p out
+          xcodebuild -scheme NOOPiOS -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath dd ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -IDEBuildingContinueBuildingAfterErrors=YES build > build.log 2>&1 \
+            || { grep -E "error:|BUILD FAILED" build.log | sort -u | head -200 > out/build-errors.txt; cat out/build-errors.txt; exit 1; }
+          echo "BUILD SUCCEEDED, $(grep -c 'warning:' build.log) warning lines" | tee out/build.txt
+      - name: Open every screen on a simulated iPhone
+        run: |
+          app=$(find dd/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
+          id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          read -r udid device < <(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          runs = {k: v for k, v in json.load(sys.stdin)["devices"].items() if "iOS" in k}
+          newest = max((k for k in runs if any("iPhone" in d["name"] for d in runs[k])),
+                       key=lambda k: [int(n) for n in k.split("iOS-")[1].split("-")])
+          d = next(d for d in runs[newest] if "iPhone" in d["name"])
+          print(d["udid"], d["name"], newest.split(".")[-1])')
+          xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b > /dev/null
+          xcrun simctl install "$udid" "$app"
+          echo "$id on $device" | tee out/screens.txt
+          shot() {  # shot <name> <seconds> [launch arguments]
+            name=$1; wait=$2; shift 2
+            xcrun simctl terminate "$udid" "$id" 2> /dev/null || true
+            pid=$(xcrun simctl launch "$udid" "$id" "$@" | awk '{print $NF}')
+            sleep "$wait"
+            if [ -n "$pid" ] && kill -0 "$pid" 2> /dev/null; then state=open; else state=CRASHED; fi
+            xcrun simctl io "$udid" screenshot "out/$name.png" > /dev/null 2>&1
+            sips -Z 1100 "out/$name.png" > /dev/null
+            echo "$name $state" | tee -a out/screens.txt
+          }
+          shot first-run 40
+          shot home 60 --demo-seed
+          for s in liquidtoday sleep trends health workouts stress insights explore compare live devices settings \
+                   fitnessage vitality addwizard; do shot "$s" 40 --demo-seed --demo-screen "$s"; done
+          cp ~/Library/Logs/DiagnosticReports/*.ips out/ 2> /dev/null || true
+          ! grep CRASHED out/screens.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone, path: out }
+
+  # The app's own logic tests are hosted in the Mac app, which shares its code with the iPhone app.
+  app-tests:
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install xcodegen && xcodegen generate
+      - run: |
+          set -o pipefail
+          mkdir -p out
+          xcodebuild -scheme Strand -configuration Debug -destination 'platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -IDEBuildingContinueBuildingAfterErrors=YES test > test.log 2>&1 && ok=0 || ok=1
+          grep -E "error:|Executed [0-9]+ tests|TEST (SUCCEEDED|FAILED)|BUILD FAILED" test.log | sort -u | head -200 > out/app-tests.txt
+          tail -5 out/app-tests.txt; exit $ok
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: app-tests, path: out }
+
+  packages:
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          mkdir -p out; bad=0
+          for p in Packages/*/; do
+            p=$(basename "$p")
+            swift test --package-path "Packages/$p" > "$p.log" 2>&1 && ok=0 || { ok=1; bad=1; }
+            { echo "$p exit $ok"; grep -E "error:|Executed [0-9]+ tests|Test run with" "$p.log" | sort -u | head -120; } | tee "out/$p.txt"
+          done
+          exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: packages, path: out }
+
+  results:
+    needs: [iphone, app-tests, packages]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - run: rm -rf ios-results && mkdir ios-results
+      - uses: actions/download-artifact@v4
+        with: { path: ios-results }
+      # A push made with the job's own token does not start the workflow again.
+      - run: |
+          git add -f ios-results
+          git -c user.name=ci -c user.email=ci@local commit -q -m "iPhone test results" || exit 0
+          git push -f origin HEAD:iphone-results
