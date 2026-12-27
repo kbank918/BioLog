@@ -261467,66 +261467,66 @@
         }
       }
     },
-    "Cardiovascular load for the day, on a 0-100 scale (was 0-21).": {
+    "Cardiovascular load for the day.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cardiovascular load for the day, on a 0-100 scale (was 0-21)."
+            "value": "Cardiovascular load for the day."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Herz-Kreislauf-Belastung des Tages auf einer Skala von 0-100 (früher 0-21)."
+            "value": "Herz-Kreislauf-Belastung für den Tag."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carga cardiovascular del día, en una escala de 0-100 (antes 0-21)."
+            "value": "Carga cardiovascular del día."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge cardiovasculaire de la journée, sur une échelle de 0-100 (auparavant 0-21)."
+            "value": "Charge cardiovasculaire de la journée."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carico cardiovascolare della giornata, su una scala 0-100 (prima 0-21)."
+            "value": "Carico cardiovascolare della giornata."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Obciążenie sercowo-naczyniowe dnia w skali 0-100 (wcześniej 0-21)."
+            "value": "Obciążenie układu krążenia w ciągu dnia."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carga cardiovascular do dia, numa escala de 0-100 (antes 0-21)."
+            "value": "Carga cardiovascular do dia."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сердечно-сосудистая нагрузка за день по шкале 0-100 (раньше 0-21)."
+            "value": "Сердечно-сосудистая нагрузка за день."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当天的心血管负荷，0-100 分制（原为 0-21）。"
+            "value": "全天累积的心血管负荷。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "當天的心血管負荷，0-100 分制（原為 0-21）。"
+            "value": "全天累積的心血管負荷。"
           }
         }
       }

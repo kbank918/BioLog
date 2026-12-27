@@ -155,7 +155,7 @@ enum MetricCatalog {
 
         // ── Effort (was Strain)
         d("strain", String(localized: "Strain"), "Strain", "/100", "my-whoop", "flame", 1, nil,
-          String(localized: "Cardiovascular load for the day, on a 0-100 scale (was 0-21).")),
+          String(localized: "Cardiovascular load for the day.")),
         d("steps", String(localized: "Steps"), "Strain", "", "apple-health", "figure.walk", 0, true),
         // WHOOP 5.0 / MG exposes a measured daily step count. Declared AFTER apple-health on purpose:
         // the bare-key `first { key == "steps" }` resolvers (LabBookView, CompareView, the TabRoute
