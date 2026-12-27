@@ -2,6 +2,7 @@ import Foundation
 import Combine
 import SwiftUI
 import StrandAnalytics
+import WhoopStore
 
 /// User profile (age/sex/body metrics/HR-max) persisted in UserDefaults.
 /// Powers HR zones, calories and recovery baselines.
@@ -83,6 +84,9 @@ final class ProfileStore: ObservableObject {
         }
     }
 
+    /// The user's glasses prescription, for reference only. Nothing computes with it.
+    @Published var eyePrescription: EyePrescription { didSet { d.set(eyePrescription.encoded, forKey: K.eyes) } }
+
     private let d = UserDefaults.standard
     private enum K {
         static let dateOfBirth = "profile.dateOfBirth"
@@ -102,6 +106,7 @@ final class ProfileStore: ObservableObject {
         static let stepsManualCoeff = "profile.stepsManualCoefficient"
         static let stepsHasMotion = "profile.stepsHasBankedMotion"
         static let avatar = "profile.avatarImageData"
+        static let eyes = "profile.eyePrescription"
     }
 
     init() {
@@ -120,12 +125,12 @@ final class ProfileStore: ObservableObject {
             resolvedDOB = Self.dateOfBirth(forAge: 30)
         }
         dateOfBirth = resolvedDOB
-        // `didSet` doesn't fire for the initial assignment inside `init`, so persist the resolved DOB
-        // and its mirrored age explicitly — otherwise a migrated/derived DOB never reaches storage
-        // until the user next edits it. Written from the LOCAL (not `self.dateOfBirth`, which Swift
-        // forbids reading before every stored property is initialized).
-        d.set(resolvedDOB, forKey: K.dateOfBirth)
-        d.set(Self.years(from: resolvedDOB, to: Date()), forKey: K.legacyAge)
+        // Nothing entered yet: 30 stands in, and is not saved, so `missing` can still ask for it.
+        if d.object(forKey: K.dateOfBirth) != nil || d.object(forKey: K.legacyAge) != nil {
+            d.set(resolvedDOB, forKey: K.dateOfBirth)
+            d.set(Self.years(from: resolvedDOB, to: Date()), forKey: K.legacyAge)
+        }
+        eyePrescription = EyePrescription(d.string(forKey: K.eyes) ?? "")
         sex = d.string(forKey: K.sex) ?? "male"
         weightKg = d.object(forKey: K.weight) as? Double ?? 75
         heightCm = d.object(forKey: K.height) as? Double ?? 178
@@ -147,6 +152,18 @@ final class ProfileStore: ObservableObject {
     }
 
     // MARK: - Profile picture
+
+    /// The basics nobody has entered yet; until then their properties hold a stand-in.
+    var missing: Set<ProfileBasic> {
+        Set(ProfileBasic.allCases.filter { basic in
+            switch basic {
+            case .birthday: return d.object(forKey: K.dateOfBirth) == nil && d.object(forKey: K.legacyAge) == nil
+            case .sex: return d.object(forKey: K.sex) == nil
+            case .weight: return d.object(forKey: K.weight) == nil
+            case .height: return d.object(forKey: K.height) == nil
+            }
+        })
+    }
 
     /// Whether a profile photo is set.
     var hasAvatar: Bool { avatarImageData != nil }
@@ -313,5 +330,36 @@ final class ProfileStore: ObservableObject {
                        : stepScaleIncrement(for: value - 0.0001)
         let next = ((value + (up ? delta : -delta)) / delta).rounded() * delta
         return min(max(next, stepScaleRange.lowerBound), stepScaleRange.upperBound)
+    }
+}
+
+/// What the first-run setup asks for. Every score needs them.
+enum ProfileBasic: CaseIterable { case birthday, sex, weight, height }
+
+/// Keeps the profile's weight and waist on the newest measurement, typed in the Lab Book or imported, so every
+/// estimate that reads the profile (calories, workout energy, VO₂max) uses what was last measured. The profile
+/// keeps its own number while there is no measurement.
+enum MeasuredProfile {
+    /// The newest of `typed` and `imported`; a typed weight wins its day. `typed` is oldest first.
+    static func newestWeight(typed: [LabMarkerRow], imported: [AppleDaily]) -> Double? {
+        let mine = typed.last { $0.value != nil }
+        let theirs = imported.filter { $0.weightKg != nil }.max { $0.day < $1.day }
+        guard let mine else { return theirs?.weightKg }
+        guard let theirs, theirs.day > mine.day else { return mine.value }
+        return theirs.weightKg
+    }
+
+    @MainActor
+    static func sync(_ profile: ProfileStore, repo: Repository) async {
+        guard let store = await repo.storeHandle() else { return }
+        func typed(_ key: String) async -> [LabMarkerRow] {
+            ((try? await store.labMarkers(deviceId: repo.deviceId, markerKey: key)) ?? []).sorted { $0.takenAt < $1.takenAt }
+        }
+        let weight = newestWeight(typed: await typed("weight"), imported: await repo.appleDailyRows())
+        // Only a change is written: every write redraws the screens that read the profile.
+        if let weight, weight != profile.weightKg || profile.missing.contains(.weight) { profile.weightKg = weight }
+        if let waist = await typed("waist").last(where: { $0.value != nil })?.value, waist != profile.waistCm {
+            profile.waistCm = waist
+        }
     }
 }

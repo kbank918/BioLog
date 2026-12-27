@@ -130,7 +130,7 @@ private struct HealthFirstRunContent: View {
 /// copy explains itself when no strap is connected; while a sync runs it shows the in-progress pill +
 /// the live chunk count (never a fabricated percent — total pending is unknowable from the protocol);
 /// otherwise it shows when history last synced.
-private struct SyncStatusSection: View {
+struct SyncStatusSection: View {
     @EnvironmentObject var live: LiveState
     @EnvironmentObject var model: AppModel
 
@@ -1040,7 +1040,7 @@ func fitnessReadyLeadCopy(rhrDays: Int, hasAge: Bool, hasSex: Bool) -> String {
 /// their `detail` text, GROUPED by `.role` into "Drives your Fitness Age" and "Sharpens your VO₂max".
 /// A required-but-missing input shows a "Fix in Settings" affordance (the engine's required+missing
 /// rows are age/sex; resting-HR can only be earned by wearing the strap, so it gets no fix button).
-private struct ReadinessChecklistCard: View {
+struct ReadinessChecklistCard: View {
     let readiness: FitnessAgeReadiness
     /// Optional intro line shown above the groups (e.g. the "a few more days" no-value message).
     /// Already-localized text (from `fitnessReadyLead()`, which returns `String(localized:)`), so it's a
@@ -1052,6 +1052,8 @@ private struct ReadinessChecklistCard: View {
     /// `refreshing` swaps it for a spinner while the recompute runs. nil = no button.
     var onRefresh: (() -> Void)? = nil
     var refreshing: Bool = false
+    /// Where `onFix` goes, as the row's own link says it.
+    var fixLabel = String(localized: "Fix in Settings")
 
     private var drivesAge: [FitnessReadinessItem] { readiness.items.filter { $0.role == .drivesAge } }
     private var unlocksVO2: [FitnessReadinessItem] { readiness.items.filter { $0.role == .unlocksVO2max } }
@@ -1139,12 +1141,12 @@ private struct ReadinessChecklistCard: View {
             Spacer(minLength: 0)
             if fixable {
                 Button(action: onFix) {
-                    Text("Fix in Settings")
+                    Text(verbatim: fixLabel)
                         .font(StrandFont.footnote.weight(.semibold))
                         .foregroundStyle(StrandPalette.accent)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(item.label): \(item.detail). Fix in Settings.")
+                .accessibilityLabel(Text(verbatim: "\(item.label): \(item.detail). \(fixLabel)"))
             }
         }
         // When a Fix button is present keep it as its own VoiceOver stop (.contain); otherwise fold the
@@ -1455,7 +1457,7 @@ private struct LiquidVitalTile: View {
 /// result the analytics pass computed and `AppModel` publishes. Honest throughout: the heads-up only
 /// shows when the engine returns a non-quiet level; cycle awareness shows the opt-in card until the user
 /// turns it on (default OFF); the body clock shows nil-state copy until it can read a rhythm.
-private struct SkinTempSection: View {
+struct SkinTempSection: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var repo: Repository
 

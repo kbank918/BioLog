@@ -35,6 +35,12 @@ enum TabRoute: Hashable {
     case health
     case hydration
     case coupled
+    case more, journal, coach, labBook, alarms, devices, backupSync, settings, live
+    case automations, testCentre, powerSaving, appleHealth, liftLog, limitations
+    case insightsHub, fusedRecord, rhythm
+    #if os(iOS)
+    case shortcutsExport, siriShortcuts
+    #endif
 }
 
 extension View {
@@ -43,6 +49,7 @@ extension View {
     /// Today detail pane and TrendsView's own macOS wrap).
     func tabRouteDestinations() -> some View {
         navigationDestination(for: TabRoute.self) { route in
+            Group {
             switch route {
             case .fullDayChart: FullDayChartView()
             case .metric(let key):
@@ -71,7 +78,36 @@ extension View {
             case .health: HealthView()
             case .hydration: HydrationView()
             case .coupled: CoupledView()
+            case .more: MoreView()
+            case .journal: InsightsView()
+            case .coach: CoachView()
+            case .labBook: LabBookView()
+            case .alarms: SmartAlarmView()
+            case .devices: DevicesView()
+            case .backupSync: BackupSyncView()
+            case .settings: SettingsView()
+            case .live: LiveView()
+            case .automations: AutomationsView()
+            case .testCentre: TestCentreView()
+            case .powerSaving: PowerSavingView()
+            case .appleHealth: AppleHealthView()
+            case .liftLog: LiftLogView()
+            case .limitations: NoopLimitationsView()
+            case .insightsHub: InsightsHubView()
+            case .fusedRecord: FusedRecordHost()
+            case .rhythm: RhythmHost()
+            #if os(iOS)
+            case .shortcutsExport: ShortcutExportSettingsView()
+            case .siriShortcuts: SiriShortcutsSettingsView()
+            #endif
             }
+            }
+            #if os(iOS)
+            .background(StrandPalette.surfaceBase.ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbar(.visible, for: .navigationBar)
+            #endif
         }
     }
 }

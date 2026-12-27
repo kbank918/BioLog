@@ -29,6 +29,7 @@ public enum LabMarkerCategory: String, Sendable, Codable, Equatable, CaseIterabl
     case bodyMeasurement
     case imaging
     case appointmentNote
+    case deviceCheck
     case other
 }
 

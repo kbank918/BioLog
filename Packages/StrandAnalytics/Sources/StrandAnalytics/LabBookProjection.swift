@@ -1,4 +1,5 @@
 import Foundation
+import WhoopStore
 
 // MARK: - Lab Book projection (pure)
 //
@@ -108,6 +109,24 @@ public enum LabBookProjection {
     /// modelling": two keys for clean correlation, not one composite).
     public static let bpSystolicKey = "bp_systolic"
     public static let bpDiastolicKey = "bp_diastolic"
+    /// Worked out from a cuff pair when shown, never stored.
+    public static let bpMeanKey = "mean_arterial_pressure"
+
+    /// Mean arterial pressure for each complete cuff pair: diastolic + 0.40 x pulse pressure (Bos 2007,
+    /// upper-arm cuff). The classic one-third rule reads about 5 mmHg low at the upper arm.
+    public static func meanArterialRows(_ rows: [LabMarkerRow]) -> [LabMarkerRow] {
+        rows.filter { $0.markerKey == bpSystolicKey }.compactMap { sys in
+            let pair = rows.first { $0.markerKey == bpDiastolicKey && $0.takenAt == sys.takenAt && $0.source == sys.source }
+            guard let s = sys.value, let d = pair?.value, s > d else { return nil }
+            var mean = sys
+            mean.id = "\(sys.id)-map"
+            mean.markerKey = bpMeanKey
+            mean.value = (d + 0.40 * (s - d)).rounded()
+            mean.note = nil
+            mean.referenceText = nil
+            return mean
+        }
+    }
 
     /// Default trailing window (days, inclusive of the reading day) for pairing a
     /// sparse marker against a continuously-measured wearable series.

@@ -1,4 +1,5 @@
 import XCTest
+import WhoopStore
 @testable import StrandAnalytics
 
 /// Pure-logic tests for the Lab Book projection. The fixtures here are mirrored
@@ -148,5 +149,17 @@ final class LabBookProjectionTests: XCTestCase {
         XCTAssertEqual(corr!.n, 4)
         XCTAssertEqual(corr!.r, 1.0, accuracy: 1e-9)
         XCTAssertEqual(corr!.slope, 10.0, accuracy: 1e-9)
+    }
+
+    func testMeanArterialPressureNeedsACompletePair() {
+        func bp(_ key: String, _ at: Int, _ value: Double) -> LabMarkerRow {
+            LabMarkerRow(id: "\(key)-\(at)", deviceId: "d", markerKey: key, category: "bloodPressure", day: "2026-12-22",
+                         takenAt: at, value: value, valueText: nil, unit: "mmHg", source: "manual", note: nil, referenceText: nil)
+        }
+        let rows = [
+            bp("bp_systolic", 1, 120), bp("bp_diastolic", 1, 80),
+            bp("bp_systolic", 2, 130), bp("bp_diastolic", 3, 85), // two halves, not a pair
+        ]
+        XCTAssertEqual(LabBookProjection.meanArterialRows(rows).map(\.value), [96]) // 80 + 0.40 x 40
     }
 }

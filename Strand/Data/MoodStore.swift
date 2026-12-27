@@ -23,6 +23,9 @@ enum MoodStore {
     /// metricSeries key for the daily 1–5 mood scalar.
     static let moodKey = "mood"
 
+    /// Today's energy rating, 1…10. Its own series, so it never mixes with the 1…5 mood above.
+    static let energyKey = "energy"
+
     /// The check-in scale: 1 (lowest) … 5 (highest).
     static let scale: ClosedRange<Int> = 1...5
 
@@ -75,6 +78,21 @@ extension Repository {
               let store = await storeHandle() else { return }
         _ = try? await store.upsertMetricSeries(
             [MetricPoint(day: day, key: MoodStore.moodKey, value: Double(value))],
+            deviceId: MoodStore.moodDeviceId)
+    }
+
+    /// The energy rated for a local day (1…10), or nil if none.
+    func energy(day: String) async -> Int? {
+        guard let store = await storeHandle() else { return nil }
+        let pts = (try? await store.metricSeries(deviceId: MoodStore.moodDeviceId, key: MoodStore.energyKey,
+                                                 from: day, to: day)) ?? []
+        return pts.last.map { min(max(Int($0.value.rounded()), 1), 10) }
+    }
+
+    func saveEnergy(day: String, value: Int) async {
+        guard let store = await storeHandle() else { return }
+        _ = try? await store.upsertMetricSeries(
+            [MetricPoint(day: day, key: MoodStore.energyKey, value: Double(min(max(value, 1), 10)))],
             deviceId: MoodStore.moodDeviceId)
     }
 }

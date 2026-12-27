@@ -109,9 +109,11 @@ struct MarkerEditorView: View {
 
     private var filteredCatalog: [MarkerDefinition] {
         let q = search.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !q.isEmpty else { return MarkerCatalog.builtIn }
+        // This form takes a number; the ECG result is words and has its own form. Height is in the profile.
         return MarkerCatalog.builtIn.filter {
-            $0.displayName.lowercased().contains(q) || $0.key.contains(q)
+            $0.key != MarkerCatalog.ecgResultKey && $0.key != "height"
+                && (q.isEmpty || $0.displayName.lowercased().contains(q) || $0.key.contains(q)
+                    || $0.category.displayName.lowercased().contains(q))
         }
     }
 
@@ -443,7 +445,7 @@ struct MarkerEditorView: View {
     }
 
     private func parsed(_ s: String) -> Double? {
-        Double(s.trimmingCharacters(in: .whitespaces))
+        Double(s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "."))
     }
 
     private func save() {

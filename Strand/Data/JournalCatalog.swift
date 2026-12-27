@@ -39,7 +39,31 @@ final class JournalCatalogStore: ObservableObject {
         "Did you feel sick or ill?",
         "Did you take magnesium?",
         "Did you read before bed?",
+        "Did you travel?",
+        "Did you stay hydrated?",
+        "Did you feel fatigued?",
+        "Did you have a headache?",
     ]
+
+    /// The starter questions a WHOOP export asks in other words, as worded in the export.
+    private nonisolated static let whoopWordings: [String: String] = [
+        "Did you drink any alcohol?": "Have any alcoholic drinks?",
+        "Did you view a screen in bed?": "Viewed a screen device in bed?",
+        "Did you eat close to bedtime?": "Ate food close to bedtime?",
+        "Did you use a sauna?": "Used a sauna?",
+        "Did you feel sick or ill?": "Feeling sick or ill?",
+        "Did you read before bed?": "Read (non-screened device) while in bed?",
+        "Did you stay hydrated?": "Hydrated sufficiently?",
+        "Did you feel fatigued?": "Experienced fatigue?",
+        "Did you have a headache?": "Experienced a headache?",
+    ]
+
+    /// `starter` as the `imported` WHOOP history asks it, so an answer continues that history instead of starting
+    /// a second question with the same meaning; `starter` itself when the export never asked it.
+    nonisolated static func whoopWording(_ starter: String, imported: some Sequence<String>) -> String {
+        guard let whoop = whoopWordings[starter], imported.contains(whoop) else { return starter }
+        return whoop
+    }
 
     /// The default group for each starter question (canonical → group). Mirrors Android
     /// STARTER_JOURNAL_GROUPS value-for-value. Anything not listed falls to `.other`.

@@ -12,7 +12,7 @@ enum HomeScreenQuickAction: String, CaseIterable {
     case liveHeartRate = "com.noop.quick-action.live-heart-rate"
     case startWorkout = "com.noop.quick-action.start-workout"
     case logJournal = "com.noop.quick-action.log-journal"
-    case breathe = "com.noop.quick-action.breathe"
+    case addReading = "com.noop.quick-action.add-reading"
 
     init?(shortcutItem: UIApplicationShortcutItem) {
         self.init(rawValue: shortcutItem.type)
@@ -23,7 +23,7 @@ enum HomeScreenQuickAction: String, CaseIterable {
         case .liveHeartRate: String(localized: "Live HR")
         case .startWorkout: String(localized: "Start workout")
         case .logJournal: String(localized: "Log journal")
-        case .breathe: String(localized: "Breathe")
+        case .addReading: String(localized: "Add a health reading")
         }
     }
 
@@ -32,7 +32,7 @@ enum HomeScreenQuickAction: String, CaseIterable {
         case .liveHeartRate: "waveform.path.ecg"
         case .startWorkout: "figure.run"
         case .logJournal: "square.and.pencil"
-        case .breathe: "wind"
+        case .addReading: "waveform.path.ecg.rectangle.fill"
         }
     }
 

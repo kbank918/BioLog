@@ -31,6 +31,8 @@ import WhoopStore
 struct LabBookView: View {
     @EnvironmentObject var repo: Repository
     @EnvironmentObject var live: LiveState
+    @EnvironmentObject var profile: ProfileStore
+    @EnvironmentObject var intelligence: IntelligenceEngine
 
     /// All readings, grouped + ordered for display. Loaded off the store on appear/refresh.
     @State private var markers: [LabMarkerRow] = []
@@ -42,6 +44,10 @@ struct LabBookView: View {
     @State private var showingEditor = false
     /// Whether the first-use disclaimer sheet is open.
     @State private var showingDisclaimer = false
+    /// Set by "Import readings"; the file picker opens once the sheet has gone.
+    @State private var importAfterSheet = false
+    /// The profile when the page opened. Leaving with other numbers scores the recent days again.
+    @State private var profileAtOpen: String?
 
     // Markers CSV import (LabMarkerCsvImport, Phase 2).
     @State private var showingCsvImporter = false   // macOS .fileImporter presentation
@@ -50,50 +56,81 @@ struct LabBookView: View {
     @State private var csvFailed = false
 
     var body: some View {
-        ScreenScaffold(
-            title: "Lab Book",
-            subtitle: "Your bloods, BP and body numbers. Kept private, on \(Platform.deviceNounPhrase).",
-            onRefresh: { await load() },
-            // PERF: the column ends in one `categorySection` per marker category (bloods / BP / body / …),
-            // each carrying its own sparkline-bearing cards. The LazyVStack path builds the off-screen
-            // categories on demand — byte-identical layout — so a logbook with many categories doesn't
-            // render every section + sparkline up-front.
-            lazy: true,
-            // Liquid finish: the day-of-sky backdrop, so Lab Book sits in the same liquid atmosphere as
-            // Today and the other analysis screens.
-            topBackground: liquidScaffoldSky()
-        ) {
+        ScreenScaffold(title: "Lab Book", onRefresh: { await load() }, lazy: true, trailing: {
+            Button { showingDisclaimer = true } label: {
+                Image(systemName: "info.circle").font(.system(size: 18)).foregroundStyle(StrandPalette.textTertiary)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("What Lab Book is (and isn't)")
+        }) {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
-                headerCard
-                importCard
-                if !loaded {
-                    ComingSoon(what: "Reading your logbook…", symbol: "books.vertical")
-                } else if markers.isEmpty {
-                    emptyState
-                } else {
-                    ForEach(orderedCategories, id: \.self) { category in
-                        categorySection(category)
+                VStack(alignment: .leading, spacing: 10) {
+                    NoopButton(csvImporting ? "Importing…" : "Add a reading", systemImage: "plus", kind: .primary,
+                               fullWidth: true) { showingEditor = true }
+                        .disabled(csvImporting)
+                    if let csvSummary {
+                        Text(csvSummary).font(StrandFont.subhead)
+                            .foregroundStyle(csvFailed ? StrandPalette.statusWarning : StrandPalette.statusPositive)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                disclaimerNote
+                if loaded {
+                    #if os(iOS)
+                    section("Profile") {
+                        NoopCard(padding: 16) {
+                            ProfileBasicsRows(profile: profile) {
+                                if readings(for: "weight").isEmpty { WeightRow(profile: profile) } else { markerRow("weight") }
+                            }
+                        }
+                    }
+                    #endif
+                    ForEach(orderedCategories, id: \.self) { category in
+                        section(LocalizedStringKey(category.displayName)) {
+                            NoopCard(padding: 16) {
+                                VStack(spacing: 0) {
+                                    let keys = markerKeys(in: category)
+                                    ForEach(keys, id: \.self) { key in
+                                        if key != keys.first { Divider().overlay(StrandPalette.hairline) }
+                                        markerRow(key)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    #if os(iOS)
+                    section("Eye prescription",
+                            info: String(localized: "Copy the numbers from your glasses prescription. Kept for reference only.")) {
+                        EyePrescriptionCard(value: $profile.eyePrescription)
+                    }
+                    #endif
+                }
             }
         }
         .task(id: repo.refreshSeq) { await load() }
-        .sheet(isPresented: $showingEditor) {
-            MarkerEditorView { drafts in
+        .onAppear { profileAtOpen = profileKey }
+        .onDisappear(perform: rescoreIfProfileChanged)
+        .sheet(isPresented: $showingEditor, onDismiss: {
+            guard importAfterSheet else { return }
+            importAfterSheet = false
+            presentCsvImporter()
+        }) {
+            AddReadingSheet(onSave: { drafts in
                 await save(drafts)
-            }
+                showingEditor = false
+            }, onImport: {
+                importAfterSheet = true
+                showingEditor = false
+            })
         }
         .sheet(item: detailBinding) { key in
             MarkerDetailView(markerKey: key.id,
                              readings: readings(for: key.id),
-                             onDelete: { id in await delete(id) })
+                             onDelete: { id in await delete(id, key: key.id) })
         }
         .sheet(isPresented: $showingDisclaimer) {
             LabBookDisclaimerView()
         }
-        // macOS picker for the markers CSV; iOS goes through DocumentPicker (see
-        // presentCsvImporter) for the iCloud download-on-pick behaviour (#179).
         .fileImporter(isPresented: $showingCsvImporter,
                       allowedContentTypes: [.commaSeparatedText, .plainText],
                       allowsMultipleSelection: false) { result in
@@ -106,101 +143,25 @@ struct LabBookView: View {
         }
     }
 
-    // MARK: - Header (count + scope + actions)
-
-    private var headerCard: some View {
-        NoopCard(tint: StrandPalette.metricCyan) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 10) {
-                    Image(systemName: "books.vertical.fill")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(StrandPalette.metricCyan)
-                        .frame(width: 30, height: 30)
-                        .background(StrandPalette.metricCyan.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(countLine).font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
-                        Text("All stays on \(Platform.deviceNounPhrase). Nothing is sent anywhere.")
-                            .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                    }
-                    Spacer(minLength: 8)
-                    Button {
-                        showingDisclaimer = true
-                    } label: {
-                        Image(systemName: "info.circle")
-                            .font(.system(size: 16, weight: .regular))
-                            .foregroundStyle(StrandPalette.textTertiary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("What Lab Book is (and isn't)")
-                }
-                Text("It's a notebook, not a lab. BioLog lines up the numbers you enter. It doesn't test, read, or judge them. Not medical advice.")
-                    .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button {
-                    showingEditor = true
-                } label: {
-                    Label("Add a reading", systemImage: "plus")
-                }
-                .buttonStyle(.noopPrimary)
-                .accessibilityLabel("Add a marker reading")
-            }
+    private func section<Content: View>(_ title: LocalizedStringKey, info: String? = nil,
+                                        @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title, info: info)
+            content()
         }
     }
 
-    /// Whole-phrase variants per count so translators see complete phrases (never stitched plurals).
-    private var countLine: String {
-        let keys = Set(markers.map(\.markerKey)).count
-        switch (keys == 1, markers.count == 1) {
-        case (true, true):   return String(localized: "1 marker tracked · 1 reading")
-        case (true, false):  return String(localized: "1 marker tracked · \(markers.count) readings")
-        case (false, true):  return String(localized: "\(keys) markers tracked · 1 reading")
-        case (false, false): return String(localized: "\(keys) markers tracked · \(markers.count) readings")
-        }
+    private var profileKey: String {
+        "\(profile.dateOfBirth.timeIntervalSince1970)|\(profile.sex)|\(profile.heightCm)|\(profile.weightKg)|\(profile.waistCm)"
     }
 
-    // MARK: - Import entry (the Phase-2 markers CSV importer, LabMarkerCsvImport)
-    //
-    // The cross-platform floor is manual entry (above). The bulk markers CSV import is the
-    // Phase-2 engine (LabMarkerCsvImport, spec §"Phasing"): (date, marker, value, unit) rows
-    // with tolerant headers, catalog + custom marker mapping, and skip-and-count on anything
-    // unreadable. The picker follows the Data Sources idiom (DocumentPicker on iOS,
-    // .fileImporter on macOS).
-
-    private var importCard: some View {
-        NoopCard(padding: 18, tint: StrandPalette.metricAmber) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    Image(systemName: "tray.and.arrow.down.fill")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(StrandPalette.metricAmber)
-                        .frame(width: 30, height: 30)
-                        .background(StrandPalette.metricAmber.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .accessibilityHidden(true)
-                    Text("Import readings").font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
-                    Spacer(minLength: 8)
-                }
-                Text("Bring in a markers CSV (date, marker, value, unit). Names that match the catalog fold onto your existing markers; anything else comes in as a custom marker. Rows that can't be read are skipped and counted, never guessed. Everything you import stays on \(Platform.deviceNounPhrase).")
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 10) {
-                    Button {
-                        presentCsvImporter()
-                    } label: {
-                        Label(csvImporting ? "Importing…" : "Choose CSV…", systemImage: "tray.and.arrow.down")
-                    }
-                    .buttonStyle(.noopPrimary)
-                    .disabled(csvImporting)
-                    .accessibilityLabel("Choose a markers CSV file to import")
-                    if csvImporting { ProgressView().controlSize(.small) }
-                }
-                if let s = csvSummary {
-                    Text(s).font(StrandFont.subhead)
-                        .foregroundStyle(csvFailed ? StrandPalette.statusWarning : StrandPalette.statusPositive)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
+    private func rescoreIfProfileChanged() {
+        guard let profileAtOpen, profileAtOpen != profileKey else { return }
+        self.profileAtOpen = profileKey
+        Task { [intelligence, repo] in
+            await intelligence.analyzeRecent()
+            await intelligence.recomputeWeeklyScores()
+            await repo.refresh()
         }
     }
 
@@ -313,54 +274,31 @@ struct LabBookView: View {
         live.append(log: "[\(AppModel.logTimeFormatter.string(from: Date()))] Import \(line)")
     }
 
-    // MARK: - Empty state (honest)
-
-    private var emptyState: some View {
-        NoopCard {
-            VStack(alignment: .leading, spacing: 10) {
-                Image(systemName: "square.and.pencil")
-                    .font(StrandFont.headline)
-                    .foregroundStyle(StrandPalette.metricCyan)
-                    .accessibilityHidden(true)
-                Text("Keep your own numbers here")
-                    .font(StrandFont.headline)
-                    .foregroundStyle(StrandPalette.textPrimary)
-                Text("Type in a blood-pressure reading or a cholesterol value from your last appointment. It stays on \(Platform.deviceNounPhrase), and over time you'll see how it lines up with your sleep, heart rate and recovery.")
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    // MARK: - Category sections
+    // MARK: - Categories
 
     /// Categories present in the data, in the spec's display order.
     private var orderedCategories: [LabMarkerCategory] {
-        let present = Set(markers.compactMap { LabMarkerCategory(rawValue: $0.category) })
+        let present = Set(markers.filter { !Self.inProfileCard.contains($0.markerKey) }
+            .compactMap { LabMarkerCategory(rawValue: $0.category) })
         return LabBookView.categoryOrder.filter { present.contains($0) }
     }
 
-    private static let categoryOrder: [LabMarkerCategory] = [
-        .bloodPanel, .bloodPressure, .bodyMeasurement, .imaging, .appointmentNote, .other,
-    ]
+    #if os(iOS)
+    private static let inProfileCard: Set<String> = ["weight"]
+    #else
+    private static let inProfileCard: Set<String> = []
+    #endif
 
-    @ViewBuilder
-    private func categorySection(_ category: LabMarkerCategory) -> some View {
-        let keys = markerKeys(in: category)
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader(LocalizedStringKey(category.displayName),
-                          overline: keys.count == 1 ? "1 marker" : "\(keys.count) markers")
-            ForEach(keys, id: \.self) { key in
-                markerRow(key)
-            }
-        }
-    }
+    private static let categoryOrder: [LabMarkerCategory] = [
+        .bodyMeasurement, .bloodPressure, .bloodPanel, .deviceCheck, .imaging, .appointmentNote, .other,
+    ]
 
     /// Distinct marker keys in a category, alphabetised by display name.
     private func markerKeys(in category: LabMarkerCategory) -> [String] {
-        let keys = Set(markers.filter { $0.category == category.rawValue }.map(\.markerKey))
-        return keys.sorted { displayName(for: $0) < displayName(for: $1) }
+        let keys = Set(markers.filter { $0.category == category.rawValue }.map(\.markerKey)).subtracting(Self.inProfileCard)
+        return keys.sorted {
+            (MarkerCatalog.position($0), displayName(for: $0)) < (MarkerCatalog.position($1), displayName(for: $1))
+        }
     }
 
     /// One marker as a tappable card: name, latest reading + unit, a tiny sparkline, last-taken date.
@@ -371,34 +309,33 @@ struct LabBookView: View {
         return Button {
             detailKey = key
         } label: {
-            NoopCard {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(displayName(for: key))
-                            .font(StrandFont.headline)
-                            .foregroundStyle(StrandPalette.textPrimary)
-                            .lineLimit(1)
-                        Text(lastTakenCaption(latest))
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textTertiary)
-                    }
-                    Spacer(minLength: 8)
-                    if numeric.count > 1 {
-                        Sparkline(values: numeric, gradient: Gradient(colors: [StrandPalette.metricCyan.opacity(0.5), StrandPalette.metricCyan]),
-                                  showsHover: false)
-                            .frame(width: 64, height: 28)
-                            .accessibilityHidden(true)
-                    }
-                    Text(latestLabel(latest, key: key))
-                        .font(StrandFont.number(18))
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(displayName(for: key))
+                        .font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
                         .lineLimit(1)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
+                    Text(lastTakenCaption(latest))
+                        .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
+                }
+                Spacer(minLength: 8)
+                if numeric.count > 1 {
+                    Sparkline(values: numeric, gradient: Gradient(colors: [StrandPalette.metricCyan.opacity(0.5), StrandPalette.metricCyan]),
+                              showsHover: false)
+                        .frame(width: 64, height: 28)
                         .accessibilityHidden(true)
                 }
+                Text(latestLabel(latest, key: key))
+                    .font(StrandFont.number(18))
+                    .foregroundStyle(StrandPalette.textPrimary)
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .accessibilityHidden(true)
             }
+            .frame(minHeight: 60).contentShape(Rectangle())
         }
         // Liquid press language: the settle-inward LiquidPressStyle the Today / batch-1 rows use, so
         // opening a marker's detail feels physical (replaces the flat .plain style).
@@ -407,28 +344,10 @@ struct LabBookView: View {
         .accessibilityLabel("\(displayName(for: key)), latest \(latestLabel(latest, key: key)), \(series.count) readings")
     }
 
-    // MARK: - Disclaimer (always visible footnote + link)
-
-    private var disclaimerNote: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Lab Book is a private notebook, not a medical service. BioLog stores and lines up the numbers you enter. It doesn't test, read, diagnose, or advise. Your records never leave \(Platform.deviceNounPhrase); there's no account or cloud, so it isn't \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results.")
-                .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            Button("Read the full note") { showingDisclaimer = true }
-                .buttonStyle(.plain)
-                .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.accent)
-                .accessibilityLabel("Read the full Lab Book note")
-        }
-    }
-
-    // MARK: - Data helpers
-
     /// Marker definition lookup → display name (catalog, else the key humanised).
     private func displayName(for key: String) -> String {
         if let def = MarkerCatalog.definition(for: key) { return def.displayName }
-        return LabBookView.humanise(key)
+        return key == LabBookProjection.bpMeanKey ? String(localized: "Mean pressure") : LabBookView.humanise(key)
     }
 
     static func humanise(_ key: String) -> String {
@@ -448,7 +367,8 @@ struct LabBookView: View {
 
     private func lastTakenCaption(_ row: LabMarkerRow?) -> String {
         guard let row else { return String(localized: "no readings yet") }
-        return String(localized: "last taken \(LabBookFormat.day(row.takenAt))")
+        let day = LabBookFormat.day(row.takenAt)
+        return row.id.hasPrefix(Self.pulledPrefix) ? "\(day) · Apple Health" : day
     }
 
     private var detailBinding: Binding<MarkerKeyID?> {
@@ -468,7 +388,14 @@ struct LabBookView: View {
             let rows = (try? await store.labMarkers(deviceId: repo.deviceId, category: category.rawValue)) ?? []
             all.append(contentsOf: rows)
         }
-        markers = all.sorted { $0.takenAt < $1.takenAt }
+        var pulled: [LabMarkerRow] = []
+        for key in ["weight", "body_fat"] {
+            pulled += Self.pulledRows(key, await repo.series(key: key, source: Repository.appleHealthSource, fullHistory: true))
+        }
+        markers = (all + LabBookProjection.meanArterialRows(all) + pulled).sorted { $0.takenAt < $1.takenAt }
+        await MeasuredProfile.sync(profile, repo: repo)
+        // What the page read is not a change the wearer made here.
+        if !loaded { profileAtOpen = profileKey }
         loaded = true
     }
 
@@ -479,9 +406,28 @@ struct LabBookView: View {
         await load()
     }
 
-    private func delete(_ id: String) async {
+    /// Marks a row made for showing only: it has no stored reading behind it to delete.
+    static let pulledPrefix = "pulled-"
+
+    /// Apple Health's daily numbers as Lab Book rows. They carry a day but no time, so they sit at its start and
+    /// a reading typed that day comes after.
+    static func pulledRows(_ key: String, _ points: [(day: String, value: Double)]) -> [LabMarkerRow] {
+        guard let marker = MarkerCatalog.definition(for: key) else { return [] }
+        return points.compactMap { point in
+            guard let start = LabBookFormat.localMidnight(point.day) else { return nil }
+            return LabMarkerRow(id: "\(pulledPrefix)\(key)-\(point.day)", deviceId: Repository.appleHealthSource,
+                                markerKey: key, category: marker.category.rawValue, day: point.day,
+                                takenAt: Int(start.timeIntervalSince1970), value: point.value, valueText: nil,
+                                unit: marker.canonicalUnit, source: Repository.appleHealthSource, note: nil,
+                                referenceText: nil)
+        }
+    }
+
+    private func delete(_ id: String, key: String) async {
         guard let store = await repo.storeHandle() else { return }
         _ = try? await store.deleteLabMarker(id: id)
+        // The estimates must not keep using a waist that is gone.
+        if key == "waist" { profile.waistCm = 0 }
         await repo.refresh()
         await load()
     }
@@ -502,6 +448,7 @@ extension LabMarkerCategory {
         case .bodyMeasurement: return String(localized: "Body")
         case .imaging:         return String(localized: "Imaging")
         case .appointmentNote: return String(localized: "Notes")
+        case .deviceCheck:     return String(localized: "ECG & nerve check")
         case .other:           return String(localized: "Custom")
         }
     }
@@ -569,6 +516,8 @@ enum LabBookFormat {
         return f
     }()
     static func dayKey(_ date: Date) -> String { keyFormatter.string(from: date) }
+    /// The start of a `yyyy-MM-dd` day where the user is.
+    static func localMidnight(_ day: String) -> Date? { keyFormatter.date(from: day) }
 
     /// A `yyyy-MM-dd` parser PINNED to UTC, so a day string always maps to the same instant regardless
     /// of the device zone. The local-zone `keyFormatter` above returns nil for a day whose LOCAL midnight
@@ -613,29 +562,19 @@ private struct MarkerDetailView: View {
     @State private var computing = false
 
     private var displayName: String {
-        MarkerCatalog.definition(for: markerKey)?.displayName ?? LabBookView.humanise(markerKey)
+        MarkerCatalog.definition(for: markerKey)?.displayName
+            ?? (isMean ? String(localized: "Mean pressure") : LabBookView.humanise(markerKey))
     }
     private var unit: String { readings.last?.unit ?? MarkerCatalog.definition(for: markerKey)?.canonicalUnit ?? "" }
     private var numericReadings: [LabMarkerRow] { readings.filter { $0.value != nil } }
+    private var isMean: Bool { markerKey == LabBookProjection.bpMeanKey }
 
     var body: some View {
-        ScreenScaffold(title: LocalizedStringKey(displayName),
-                       // Whole-phrase variants per count (never a stitched plural).
-                       subtitle: readings.count == 1 ? "1 reading · your own entries"
-                                                     : "\(readings.count) readings · your own entries",
-                       // PERF: chart + full-history column (a trend Sparkline, the compare card, then a
-                       // row-per-reading history list). The LazyVStack path builds the off-screen history
-                       // rows on demand — byte-identical layout — so a marker with many readings doesn't
-                       // materialise its whole list before the trend chart is on screen.
-                       lazy: true) {
+        ScreenScaffold(title: LocalizedStringKey(displayName), lazy: true) {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                 trendSection
-                if !numericReadings.isEmpty { compareSection }
+                if !numericReadings.isEmpty, !isMean { compareSection }
                 historySection
-                Text("These are your own numbers shown back to you. BioLog doesn't decide whether any value is normal, high or low.")
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         #if os(iOS)
@@ -652,7 +591,7 @@ private struct MarkerDetailView: View {
 
     private var trendSection: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Trend", overline: "your readings over time")
+            SectionHeader("Trend")
             NoopCard(tint: StrandPalette.metricCyan) {
                 VStack(alignment: .leading, spacing: 10) {
                     let nums = numericReadings.compactMap { $0.value }
@@ -709,7 +648,7 @@ private struct MarkerDetailView: View {
 
     private var compareSection: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Compare with a signal", overline: "side by side · \(window.phrase) before each reading")
+            SectionHeader("Compare with a signal", info: String(localized: "Pick a wearable signal (resting HR, HRV, sleep, Recovery, weight…) to line it up against this marker. BioLog averages the signal over the \(window.phrase) before each reading."))
             NoopCard {
                 VStack(alignment: .leading, spacing: 12) {
                     // Signal picker + window control.
@@ -727,14 +666,7 @@ private struct MarkerDetailView: View {
                         }
                     }
 
-                    if signal == nil {
-                        Text("Pick a wearable signal (resting HR, HRV, sleep, Recovery, weight…) to line it up against this marker. BioLog averages the signal over the \(window.phrase) before each reading.")
-                            .font(StrandFont.subhead)
-                            .foregroundStyle(StrandPalette.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        resultBlock
-                    }
+                    if signal != nil { resultBlock }
                 }
             }
         }
@@ -839,14 +771,22 @@ private struct MarkerDetailView: View {
     // MARK: - History table
 
     private var historySection: some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("History", overline: "every reading you've entered")
-            NoopCard {
-                VStack(spacing: 0) {
-                    ForEach(Array(readings.reversed().enumerated()), id: \.element.id) { idx, row in
-                        historyRow(row)
-                        if idx < readings.count - 1 {
-                            Divider().overlay(StrandPalette.hairline)
+        let byDay = Dictionary(grouping: readings, by: \.day)
+        // Oldest first: the day's last reading is the one the cell shows.
+        let marks = byDay.mapValues { rows in
+            DayMark(text: rows.last?.value.map { v in
+                MonthDays.cellValue(v) { LabBookFormat.value($0, key: markerKey) }
+            } ?? "•", color: StrandPalette.metricCyan)
+        }
+        return VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+            SectionHeader("History")
+            MonthCalendar(marks: marks) { day in
+                NoopCard {
+                    VStack(spacing: 0) {
+                        let rows = Array((byDay[day] ?? []).reversed())
+                        ForEach(rows, id: \.id) { row in
+                            if row.id != rows.first?.id { Divider().overlay(StrandPalette.hairline) }
+                            historyRow(row)
                         }
                     }
                 }
@@ -871,15 +811,18 @@ private struct MarkerDetailView: View {
                 }
             }
             Spacer(minLength: 8)
-            Button(role: .destructive) {
-                Task { await onDelete(row.id) }
-            } label: {
-                Image(systemName: "trash")
-                    .font(.system(size: 13))
-                    .foregroundStyle(StrandPalette.statusCritical)
+            // A worked-out or imported number has no stored reading behind it.
+            if !isMean, !row.id.hasPrefix(LabBookView.pulledPrefix) {
+                Button(role: .destructive) {
+                    Task { await onDelete(row.id) }
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 13))
+                        .foregroundStyle(StrandPalette.statusCritical)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Delete this reading")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Delete this reading")
         }
         .padding(.vertical, 9)
         .accessibilityElement(children: .combine)
@@ -997,8 +940,8 @@ enum LabBookSignals {
     }
 
     static func correlationColor(_ r: Double) -> Color {
-        let base = r >= 0 ? StrandPalette.statusPositive : StrandPalette.statusCritical
-        return base.opacity(0.55 + 0.45 * min(abs(r), 1.0))
+        // A direction is neither good nor bad.
+        return StrandPalette.accent.opacity(0.55 + 0.45 * min(abs(r), 1.0))
     }
 }
 
@@ -1055,6 +998,8 @@ private func labBookPreviewRepo() -> Repository {
     LabBookView()
         .environmentObject(labBookPreviewRepo())
         .environmentObject(LiveState())
+        .environmentObject(ProfileStore())
+        .environmentObject(IntelligenceEngine(repo: labBookPreviewRepo(), profile: ProfileStore(), deviceId: "preview"))
         .frame(width: 920, height: 860)
         .preferredColorScheme(.dark)
 }

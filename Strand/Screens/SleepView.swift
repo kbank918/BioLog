@@ -2497,6 +2497,7 @@ private struct SleepPerformanceNightScene: View {
 /// shared `repo`/`live` environment objects, both present on Today too.
 struct SleepMarkCard: View {
     @EnvironmentObject private var repo: Repository
+    @EnvironmentObject private var ble: BLEManager
     @EnvironmentObject private var live: LiveState
 
     /// The most recent sleep-mark the user tapped, shown as a transient confirmation line under the
@@ -2548,6 +2549,8 @@ struct SleepMarkCard: View {
         withAnimation(.easeOut(duration: 0.2)) { lastMark = mark }
         // The shareable strap log is the human-readable surface that lands in a debug export.
         live.append(log: mark.logLine)
+        SleepTaps.record(type)
+        if type == .wake { ble.syncNow() }
         Task {
             guard let store = await repo.storeHandle() else { return }
             try? await store.upsertMetricSeries([mark.metricPoint], deviceId: repo.deviceId)

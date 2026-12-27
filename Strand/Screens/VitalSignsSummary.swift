@@ -67,6 +67,18 @@ struct BodyVitalReading: Identifiable {
         return parts.joined(separator: " · ")
     }
 
+    /// The one line under a tile: why it is empty, or what the number alone would hide (out of range, an estimate,
+    /// older than the rest). Nil when the number says it all.
+    func note(newest: String?) -> String? {
+        guard value != nil else { return missingCaption }
+        var parts: [String] = []
+        if banding.band == .outOfRange || key == "spo2raw" { parts.append(stateText) }
+        if key == "spo2", source == .noopComputed { parts.append(String(localized: "Estimate (unverified)")) }
+        if let caveat { parts.append(caveat) }
+        if let day, day != newest { parts.append(Self.dayLabel(day)) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     var accessibilityText: String {
         guard let v = formattedValue else { return String(localized: "\(label): no data") }
         return String(localized: "\(label): \(v), \(stateCaption)")

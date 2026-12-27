@@ -66,6 +66,9 @@ public enum MarkerCatalog {
 
     /// A neutral hint shown in the range field — the user copies their own report's
     /// range here; NOOP ships none.
+    /// The one text marker: the words the device showed, stored as `valueText`.
+    public static let ecgResultKey = "ecg_result"
+
     private static let fromReport = "From your own report (optional)"
 
     /// ~30 common markers across the categories. Order is the suggested picker order.
@@ -104,14 +107,26 @@ public enum MarkerCatalog {
         .init(key: "sodium", displayName: "Sodium", category: .bloodPanel, canonicalUnit: "mmol/L", decimals: 0, referenceTextHint: fromReport),
         .init(key: "potassium", displayName: "Potassium", category: .bloodPanel, canonicalUnit: "mmol/L", decimals: 1, referenceTextHint: fromReport),
         // Blood pressure (the paired marker — see LabBookProjection.bpSystolicKey/bpDiastolicKey)
-        .init(key: "bp_systolic", displayName: "Blood pressure (systolic)", category: .bloodPressure, canonicalUnit: "mmHg", decimals: 0, referenceTextHint: fromReport),
-        .init(key: "bp_diastolic", displayName: "Blood pressure (diastolic)", category: .bloodPressure, canonicalUnit: "mmHg", decimals: 0, referenceTextHint: fromReport),
+        .init(key: "bp_systolic", displayName: "Systolic", category: .bloodPressure, canonicalUnit: "mmHg", decimals: 0, referenceTextHint: fromReport),
+        .init(key: "bp_diastolic", displayName: "Diastolic", category: .bloodPressure, canonicalUnit: "mmHg", decimals: 0, referenceTextHint: fromReport),
         .init(key: "resting_pulse", displayName: "Resting pulse", category: .bloodPressure, canonicalUnit: "bpm", decimals: 0, referenceTextHint: fromReport),
         // Body measurements
         .init(key: "weight", displayName: "Weight", category: .bodyMeasurement, canonicalUnit: "kg", decimals: 1),
         .init(key: "body_fat", displayName: "Body fat", category: .bodyMeasurement, canonicalUnit: "%", decimals: 1),
-        .init(key: "waist", displayName: "Waist circumference", category: .bodyMeasurement, canonicalUnit: "cm", decimals: 1),
+        // Smart scale
+        .init(key: "muscle_mass", displayName: "Muscle mass", category: .bodyMeasurement, canonicalUnit: "kg", decimals: 1),
+        .init(key: "body_water", displayName: "Body water", category: .bodyMeasurement, canonicalUnit: "%", decimals: 1),
+        .init(key: "visceral_fat", displayName: "Visceral fat", category: .bodyMeasurement, canonicalUnit: "index", decimals: 1),
+        .init(key: "bone_mass", displayName: "Bone mass", category: .bodyMeasurement, canonicalUnit: "kg", decimals: 1),
+        // Tape measure
+        .init(key: "bicep", displayName: "Bicep", category: .bodyMeasurement, canonicalUnit: "cm", decimals: 1),
+        .init(key: "chest", displayName: "Chest", category: .bodyMeasurement, canonicalUnit: "cm", decimals: 1),
+        .init(key: "waist", displayName: "Waist", category: .bodyMeasurement, canonicalUnit: "cm", decimals: 1),
         .init(key: "height", displayName: "Height", category: .bodyMeasurement, canonicalUnit: "cm", decimals: 1),
+        // What a small ECG or nerve checker shows
+        .init(key: "ecg_heart_rate", displayName: "ECG heart rate", category: .deviceCheck, canonicalUnit: "bpm", decimals: 0),
+        .init(key: ecgResultKey, displayName: "ECG result", category: .deviceCheck, canonicalUnit: "", decimals: 0),
+        .init(key: "nerve_score", displayName: "Nerve score", category: .deviceCheck, canonicalUnit: "/100", decimals: 0),
     ]
 
     /// Fast lookup by key. Built once from `builtIn`.
@@ -120,6 +135,9 @@ public enum MarkerCatalog {
         for d in builtIn { m[d.key] = d }
         return m
     }()
+
+    /// `key`'s place in the catalogue; a custom marker sorts after them all.
+    public static func position(_ key: String) -> Int { builtIn.firstIndex { $0.key == key } ?? .max }
 
     /// The built-in definition for `key`, or `nil` if it's a custom marker.
     public static func definition(for key: String) -> MarkerDefinition? {

@@ -2841,7 +2841,7 @@ extension LiquidTodayView {
 /// Active-device battery ring: the strap's charge under an active strap, the ring's own under an active
 /// ring. At sync start it briefly expands within the trailing control row, then settles into an in-place
 /// spinner; the layered header keeps either state from moving the Today content. Tap → Devices.
-private struct LiquidBatteryButton: View {
+struct LiquidBatteryButton: View {
     @EnvironmentObject var live: LiveState
     @EnvironmentObject var router: NavRouter
 
