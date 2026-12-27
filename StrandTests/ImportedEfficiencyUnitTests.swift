@@ -78,9 +78,9 @@ final class ImportedEfficiencyUnitTests: XCTestCase {
         let stored = try await day(store, "oura-import")
         let rest = try XCTUnwrap(AnalyticsEngine.Rest.composite(daily: stored))
         let asPercent = try XCTUnwrap(AnalyticsEngine.Rest.composite(daily: stored.withEfficiency(92)))
-        // 50% x 0.875 of need + 20% x 0.92 + 20% x restorative + 10% x neutral consistency.
-        XCTAssertEqual(rest, 85.25)
-        XCTAssertEqual(asPercent - rest, 1.6, accuracy: 0.011, "20% of the missing 8 points of efficiency")
+        // WHOOP-style Sleep: -23.72 + 51.6 x 0.875 of need + 38.78 x 0.92 + 35.51 x typical 0.79.
+        XCTAssertEqual(rest, 85.16)
+        XCTAssertEqual(asPercent - rest, 3.10, accuracy: 0.011, "38.78 x the missing 0.08 of efficiency")
     }
 
     func testMiBandEfficiencyIsAFraction() {

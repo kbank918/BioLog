@@ -55,7 +55,7 @@ final class InsightsRestOutcomeTests: XCTestCase {
         let repo = await repository(active: strap, store: store)
         let rest = await repo.insightsOutcomeDays(key: restKey, mergedDays: repo.days)
 
-        let expectedDerived = try XCTUnwrap(AnalyticsEngine.Rest.composite(daily: daily(derived)))
+        let expectedDerived = try XCTUnwrap(WhoopSleepModel.rest(daily(derived), days: repo.days))
         XCTAssertGreaterThan(expectedDerived, 1.5, "the derived Sleep is on the 0–100 scale")
         XCTAssertEqual(rest, [imported: 83, computed: 77, derived: expectedDerived])
     }
@@ -132,7 +132,7 @@ final class InsightsRestOutcomeTests: XCTestCase {
         let repo = await repository(active: canonical, store: store)
         let seq = repo.refreshSeq
         let before = await repo.insightsOutcomeDays(key: restKey, mergedDays: repo.days)
-        XCTAssertEqual(before[night], AnalyticsEngine.Rest.composite(daily: first))
+        XCTAssertEqual(before[night], WhoopSleepModel.rest(first, days: [first]))
 
         let rescored = daily(night, totalSleepMin: 360)
         _ = try await store.upsertDailyMetrics([rescored], deviceId: canonical + "-noop")
@@ -140,7 +140,7 @@ final class InsightsRestOutcomeTests: XCTestCase {
 
         XCTAssertGreaterThan(repo.refreshSeq, seq, "a re-scored night must drop the cached Insights snapshot")
         let after = await repo.insightsOutcomeDays(key: restKey, mergedDays: repo.days)
-        XCTAssertEqual(after[night], AnalyticsEngine.Rest.composite(daily: rescored))
+        XCTAssertEqual(after[night], WhoopSleepModel.rest(rescored, days: [rescored]))
         XCTAssertNotEqual(after[night], before[night])
     }
 

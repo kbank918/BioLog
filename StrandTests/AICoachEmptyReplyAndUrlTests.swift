@@ -46,6 +46,16 @@ final class AICoachEmptyReplyAndUrlTests: XCTestCase {
                        "https://api.deepseek.com/v1")
     }
 
+    // MARK: - Claude replies
+
+    /// Current Claude models answer with a thinking block first; only the text is the reply.
+    func testClaudeReplySkipsTheThinkingBlock() {
+        let json: [String: Any] = ["content": [["type": "thinking", "thinking": "hmm"],
+                                               ["type": "text", "text": " Sleep "], ["type": "text", "text": "more. "]]]
+        XCTAssertEqual(AnthropicClient.text(json), "Sleep more.")
+        XCTAssertEqual(AnthropicClient.text(["content": [["type": "thinking", "thinking": "hmm"]]]), "")
+    }
+
     // MARK: - emptyReplyError (parity with Android AiCoachEmptyReplyTest)
 
     func testEmptyReplySurfacesProviderErrorMessage() {

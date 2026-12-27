@@ -10,12 +10,15 @@ final class SleepModelDebtTests: XCTestCase {
                     exerciseCount: nil, spo2Pct: nil, skinTempDevC: nil, respRateBpm: nil)
     }
 
-    func testLocalFallbackLatestAgreesWithLedger() {
-        let days = [day("2026-06-01", sleep: 360), day("2026-06-02", sleep: 480)]
+    /// The tile shows the debt carried INTO its night; the ledger is tonight's, so it adds that night's shortfall.
+    func testTileIsTheNightsDebtAndLedgerIsTonights() {
+        let days = [day("2026-06-01", sleep: 360), day("2026-06-02", sleep: 400)]
         let metric = SleepModel.sleepDebtSeries(
             days: days, importedSleep: [:], napSleepMinByDay: [:])
+        XCTAssertEqual(metric.latest ?? -1, 41, accuracy: 1e-9, "0.53 x (438 - 360)")
         let ledger = SleepModel.debtLedger(days: days, napSleepMinByDay: [:])
-        XCTAssertEqual(metric.latest ?? -1, ledger.magnitudeMin, accuracy: 1e-9)
+        XCTAssertEqual(ledger.magnitudeMin, 42, accuracy: 1e-9, "0.53 x (438 + 41.34 - 400)")
+        XCTAssertEqual(ledger.needMin, 438 + 0.53 * 79.34, accuracy: 1e-9)
     }
 
     func testImportedWhoopDebtRemainsVerbatim() {

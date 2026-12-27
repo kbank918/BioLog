@@ -5,10 +5,9 @@ import WhoopStore
 import StrandAnalytics
 @testable import Strand
 
-/// #1735/#2187: the analytics detector may enrich workouts the user already logged, but the opt-in
-/// confirmation card is the only path that creates a new visible automatic workout. A scoring pass must
-/// therefore preserve legacy `sport="detected"` history verbatim, avoid inserting a fresh generic row,
-/// and keep the useful overlap backfill for real manual/imported sessions.
+/// #1735/#2187: a scoring pass may enrich workouts the user already logged, but only `autoSaveWorkouts` creates a new
+/// one. A scoring pass must therefore preserve `sport="detected"` history verbatim, avoid inserting a fresh generic
+/// row, and keep the useful overlap backfill for real manual/imported sessions.
 @MainActor
 final class DetectedWorkoutReconciliationTests: XCTestCase {
     private let deviceId = "my-whoop"
@@ -49,36 +48,6 @@ final class DetectedWorkoutReconciliationTests: XCTestCase {
             GravitySample(ts: start + second, x: second.isMultiple(of: 2) ? -0.6 : 0.6, y: 0, z: 1)
         }
         return (hr, gravity)
-    }
-
-    func testCandidateSelectionHonorsBothLegacyDismissalStores() {
-        let older = DetectedWorkout(startSec: 1_000, endSec: 1_900,
-                                    avgBpm: 130, peakBpm: 155, durationMin: 15)
-        let newer = DetectedWorkout(startSec: 3_000, endSec: 3_900,
-                                    avgBpm: 140, peakBpm: 165, durationMin: 15)
-
-        XCTAssertEqual(
-            Repository.selectAutoDetectCandidate(
-                [older, newer],
-                autoDismissedTokens: ["3000:3900"],
-                detectedDismissedTokens: []),
-            older,
-            "an exact dismissal from the confirmation-card store must still suppress its candidate")
-
-        XCTAssertEqual(
-            Repository.selectAutoDetectCandidate(
-                [older, newer],
-                autoDismissedTokens: [],
-                detectedDismissedTokens: ["2990:3910"]),
-            older,
-            "an overlapping legacy engine dismissal must suppress a boundary-shifted candidate")
-
-        XCTAssertNil(
-            Repository.selectAutoDetectCandidate(
-                [older, newer],
-                autoDismissedTokens: ["3000:3900"],
-                detectedDismissedTokens: ["990:1910"]),
-            "a candidate dismissed through either historical contract must never reappear")
     }
 
     func testLegacyRowsAreRemovedFromTheirArchivedComputedOwner() async throws {
@@ -162,42 +131,6 @@ final class DetectedWorkoutReconciliationTests: XCTestCase {
 
         let rows = try await store.workouts(deviceId: deviceId, from: 0, to: 10_000, limit: 100)
         XCTAssertEqual(rows, [merged], "a successful merge must leave only the durable replacement")
-    }
-
-    func testOptInCandidatePublishesTwelveMinutesAndOnlyLogsTenFifteenMinuteShadows() async throws {
-        try await withPreferences {
-            UserDefaults.standard.set(true, forKey: PuffinExperiment.autoDetectWorkoutsKey)
-            let store = try await WhoopStore.inMemory()
-            let start = Int(Date().timeIntervalSince1970) - 2 * 3_600
-            let hr = (0...(13 * 60)).map { HRSample(ts: start + $0, bpm: 120) }
-            _ = try await store.insert(Streams(hr: hr), deviceId: deviceId)
-
-            let repo = Repository(deviceId: deviceId)
-            repo.setStoreForTesting(store)
-            var diagnostics: [String] = []
-            repo.workoutsLog = { diagnostics.append($0) }
-
-            let candidate = await repo.autoDetectCandidate(daysBack: 1)
-
-            XCTAssertEqual(candidate?.startSec, start)
-            XCTAssertEqual(candidate?.durationMin, 13,
-                           "the visible card must keep the published 12-minute policy")
-            XCTAssertTrue(diagnostics.contains { $0.contains("minSustainedMin=12.0") })
-            XCTAssertTrue(diagnostics.contains {
-                $0.contains("workout shadow policy=10min candidates=1")
-            }, "10-minute evaluation must remain a local diagnostic: \(diagnostics)")
-            XCTAssertTrue(diagnostics.contains {
-                $0.contains("workout shadow policy=15min candidates=0")
-            }, "15-minute evaluation must remain a local diagnostic: \(diagnostics)")
-
-            let importedRows = try await store.workouts(
-                deviceId: deviceId, from: start - 1, to: start + 86_400, limit: 100)
-            let computedRows = try await store.workouts(
-                deviceId: deviceId + "-noop", from: start - 1, to: start + 86_400, limit: 100)
-            XCTAssertTrue(importedRows.isEmpty)
-            XCTAssertTrue(computedRows.isEmpty,
-                          "published and shadow detection must stay read-only until Save")
-        }
     }
 
     func testScoringPreservesLegacyDetectionsCreatesNoNewRowsAndBackfillsRealOverlap() async throws {
