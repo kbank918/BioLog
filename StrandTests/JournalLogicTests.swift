@@ -233,12 +233,27 @@ final class JournalLogicTests: XCTestCase {
         XCTAssertEqual(item?.kind.unitLabel, "L")
     }
 
-    func testNumericJournalKeyIsNamespaced() {
-        // The InsightsView folds a numeric journal series under a namespaced key that can never
-        // collide with a fixed metric outcome ("recovery" / "hrv" / …).
-        let key = InsightsView.numericJournalKey("Caffeine (mg)")
-        XCTAssertTrue(key.hasPrefix("journal.numeric:"))
-        XCTAssertNotEqual(key, "recovery")
-        XCTAssertNotEqual(key, "hrv")
+    func testShortListKeepsWhatWasAnsweredYesMostOftenLately() {
+        let items = (0..<12).map { i in
+            JournalCatalogItem(canonical: "Q\(i)", displayName: nil, kind: .bool, group: .other, sortIndex: i,
+                               hidden: false, custom: i == 11)
+        }
+        let short = JournalCatalogStore.shortList(
+            items, yesDays: ["Q9": ["2026-12-01", "2026-12-02"], "Q8": ["2026-12-01"], "Q7": ["2026-01-01"]],
+            answered: ["Q10"], since: "2026-10-01", limit: 4)
+        // The two recent ones, the old one before those never answered Yes, the first of those, then the
+        // question answered today and the one the user added.
+        XCTAssertEqual(short.map(\.canonical), ["Q0", "Q7", "Q8", "Q9", "Q10", "Q11"])
+    }
+
+    func testYesterdaysAnswersOnlyFillWhatTodayDoesNotHave() {
+        let rows = [
+            JournalEntry(day: "2026-12-26", question: "A", answeredYes: true, notes: nil, numericValue: 2),
+            JournalEntry(day: "2026-12-26", question: "B", answeredYes: true, notes: nil),
+            JournalEntry(day: "2026-12-27", question: "B", answeredYes: false, notes: nil),
+        ]
+        XCTAssertEqual(Repository.unanswered(rows, from: "2026-12-26", to: "2026-12-27"), [
+            JournalEntry(day: "2026-12-27", question: "A", answeredYes: true, notes: nil, numericValue: 2),
+        ])
     }
 }

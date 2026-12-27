@@ -227,6 +227,18 @@ final class JournalCatalogStore: ObservableObject {
 
     // MARK: - Item lookup / edits (v2)
 
+    /// The rows the journal opens with: the `limit` questions answered Yes most often since `since` (older Yes
+    /// answers break ties), plus whatever the user added and whatever the open day already answers.
+    nonisolated static func shortList(_ items: [JournalCatalogItem], yesDays: [String: Set<String>],
+                                      answered: Set<String>, since: String, limit: Int = 8) -> [JournalCatalogItem] {
+        let ranked = items.enumerated().map { place, item in
+            let days = yesDays[item.canonical] ?? []
+            return (days.filter { $0 >= since }.count, days.count, -place, item.canonical)
+        }
+        let top = Set(ranked.sorted { ($0.0, $0.1, $0.2) > ($1.0, $1.1, $1.2) }.prefix(limit).map { $0.3 })
+        return items.filter { top.contains($0.canonical) || $0.custom || answered.contains($0.canonical) }
+    }
+
     /// The saved item for a canonical key, if the user has customised it.
     func item(for canonical: String) -> JournalCatalogItem? {
         let key = Self.norm(canonical)

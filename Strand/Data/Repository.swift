@@ -2764,6 +2764,26 @@ final class Repository: ObservableObject {
             deviceId: Self.journalDeviceId)
     }
 
+    /// The in-app answers of `from` that `to` does not have yet, moved to `to`.
+    func unansweredJournal(from: String, to: String) async -> [JournalEntry] {
+        guard let store = await ensureStore() else { return [] }
+        let rows = (try? await store.journalEntries(deviceId: Self.journalDeviceId, from: from, to: to)) ?? []
+        return Self.unanswered(rows, from: from, to: to)
+    }
+
+    nonisolated static func unanswered(_ rows: [JournalEntry], from: String, to: String) -> [JournalEntry] {
+        let answered = Set(rows.filter { $0.day == to }.map(\.question))
+        return rows.filter { $0.day == from && !answered.contains($0.question) }.map {
+            JournalEntry(day: to, question: $0.question, answeredYes: $0.answeredYes, notes: $0.notes,
+                         numericValue: $0.numericValue)
+        }
+    }
+
+    func saveJournal(_ rows: [JournalEntry]) async {
+        guard let store = await ensureStore() else { return }
+        _ = try? await store.upsertJournal(rows, deviceId: Self.journalDeviceId)
+    }
+
     /// Write one native NUMERIC answer (#322): stores the value AND answeredYes=true, so the existing
     /// BehaviorInsights with/without split treats a numeric log as "behaviour occurred" unchanged,
     /// while the value is carried for dose-response. Day per the importer's wake-day convention.

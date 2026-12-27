@@ -1,44 +1,28 @@
 import SwiftUI
 import StrandDesign
+import WhoopStore
 
-/// Native journal logging, yes/no chips and numeric fields for the merged behaviour catalog plus a
-/// custom-question field, hosted at the top of Insights. Answers write under
-/// `Repository.journalDeviceId` ("noop-journal"), NEVER the imported source, so a CSV re-import can't
-/// clobber them and clearing is safe (imported rows are never touched). Tri-state: tapping the selected
-/// chip again clears the answer. Day attribution follows the importer's wake-day convention, answers
-/// describe the night and day leading into the selected morning, so logged days line up with imported
-/// history.
-///
-/// v2 (#322): items sit under collapsible groups (Nutrition / Supplements / …); an item can be a
-/// numeric value (with a unit) instead of a toggle; and custom items can be renamed / regrouped /
-/// converted / reordered in edit mode. The stored KEY (`canonical`) never changes on a rename, so all
-/// history, logged and imported, stays joined under the original question.
+/// The journal's questions for one day: Yes/No, or a number. It opens with the questions answered Yes most
+/// often; the rest are one tap away. Tapping the chosen answer again clears it. Answers are kept apart from
+/// imported ones, so another import cannot overwrite them, and a renamed question keeps its history.
 struct JournalLogCard: View {
     @EnvironmentObject var repo: Repository
     /// The journal catalog is single-user state owned here (UserDefaults-backed), so hosting the card
     /// needs no app-level injection.
     @StateObject private var catalog = JournalCatalogStore()
 
-    /// Distinct imported question strings (from InsightsView's load), adopted into the catalog so
-    /// logged answers and imported history group under the same behaviour.
     let importedQuestions: [String]
-    /// question → answeredYes for the selected day, native rows only (drives the chip state).
+    /// The days each question was answered Yes.
+    let yesDays: [String: Set<String>]
     let answers: [String: Bool]
-    /// question → numeric value for the selected day, native rows only (drives the numeric fields).
     let numericAnswers: [String: Double]
-    @Binding var dayOffset: Int            // -1 = tomorrow, 0 = today, 1 = yesterday
-    let onChanged: () -> Void              // parent re-runs load() after a write
+    /// Yesterday's answers that today does not have yet.
+    let fromYesterday: [JournalEntry]
+    @Binding var dayOffset: Int
+    let onChanged: () -> Void
 
-    init(importedQuestions: [String], answers: [String: Bool],
-         numericAnswers: [String: Double] = [:], dayOffset: Binding<Int>,
-         onChanged: @escaping () -> Void) {
-        self.importedQuestions = importedQuestions
-        self.answers = answers
-        self.numericAnswers = numericAnswers
-        self._dayOffset = dayOffset
-        self.onChanged = onChanged
-    }
-
+    @State private var showAll = false
+    @FocusState private var focused: String?
     @State private var customDraft = ""
     @State private var customIsNumeric = false
     @State private var customGroup: JournalGroup = .other
@@ -55,18 +39,6 @@ struct JournalLogCard: View {
             Calendar.current.date(byAdding: .day, value: -dayOffset, to: Date()) ?? Date())
     }
 
-    /// The resolved, grouped catalog for the current imported set. Hidden items included only while
-    /// editing (so they can be restored in place).
-    private var resolved: [JournalCatalogItem] {
-        catalog.resolvedItems(imported: importedQuestions, includeHidden: editing)
-    }
-
-    /// Items grouped by their group, each group ordered by sortIndex then display.
-    private func items(in group: JournalGroup) -> [JournalCatalogItem] {
-        resolved.filter { $0.group == group }
-            .sorted { ($0.sortIndex, $0.display) < ($1.sortIndex, $1.display) }
-    }
-
     private var collapsedGroups: Set<String> {
         Set(collapsedGroupsRaw.split(separator: ",").map(String.init))
     }
@@ -78,90 +50,90 @@ struct JournalLogCard: View {
     }
 
     var body: some View {
+        let items = catalog.resolvedItems(imported: importedQuestions, includeHidden: editing)
+        let since = Repository.localDayKey(Calendar.current.date(byAdding: .day, value: -90, to: Date()) ?? Date())
+        let short = JournalCatalogStore.shortList(items, yesDays: yesDays, answered: Set(answers.keys), since: since)
+        let known = Set(items.map(\.canonical))
+        let copyable = fromYesterday.filter { known.contains($0.question) }
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            HStack(alignment: .center) {
-                SectionHeader("Journal", overline: "Log")
+            HStack {
+                TitleWithInfo(editing ? "Edit questions" : "Questions", info: info, font: StrandFont.title2)
                 Spacer()
-                if editing {
-                    pillButton("Done", selected: true) { editing = false }
-                } else {
-                    pillButton("Edit", selected: false) { editing = true }
-                }
+                chip(editing ? "Done" : "Edit", selected: editing) { editing.toggle() }
             }
-            // Day picker (#656): a bounded, scrollable range — Tomorrow back through the last 7 days — so
-            // any recent day can be backfilled (was Yesterday/Today/Tomorrow only). Chronological
-            // left→right; snaps to the selected day, so a deep-link from the Today journal widget lands on
-            // that day's pill. Only when not editing.
-            if !editing {
-                ScrollViewReader { proxy in
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            ForEach(Self.journalDayOffsets, id: \.self) { off in
-                                dayPill(journalDayLabel(off), offset: off).id(off)
-                            }
-                        }
-                        .padding(.horizontal, 1)   // don't clip the selected pill's ring
-                    }
-                    // Defer the initial scroll a tick: scrollTo in onAppear can no-op before the pills lay
-                    // out, which would leave the picker on the oldest day instead of the selected one.
-                    .onAppear { DispatchQueue.main.async { proxy.scrollTo(dayOffset, anchor: .center) } }
-                    // onChangeCompat, not onChange: the zero/two-arg onChange is macOS 14+, and this card
-                    // is shared with the macOS 13 target.
-                    .onChangeCompat(of: dayOffset) { _ in proxy.scrollTo(dayOffset, anchor: .center) }
-                }
-            }
-            NoopCard(tint: StrandPalette.restColor) {
+            if !editing { dayChips }
+            NoopCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(editing
-                         ? "Rename, regroup, or remove an item to tidy your list. Renaming keeps the original question behind the scenes, so a WHOOP import still lines up. Custom items are deleted; built-in ones are hidden and can be restored below."
-                         : dayOffset == -1
-                         ? "Logging ahead for tomorrow: today's activities inform tomorrow's recovery, just as yesterday's are reflected in today's. Tomorrow's answers line up with tomorrow's morning."
-                         : "Answers are about the night and day leading into this morning, the same attribution a WHOOP export uses, so logged and imported days line up.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    ForEach(JournalGroup.displayOrder, id: \.self) { group in
-                        groupBlock(group)
+                    if !editing, !copyable.isEmpty {
+                        chip("Use yesterday's answers", selected: false) {
+                            Task { await repo.saveJournal(copyable); onChanged() }
+                        }
                     }
-
+                    ForEach(JournalGroup.displayOrder, id: \.self) { group in
+                        groupBlock(group, (editing || showAll ? items : short).filter { $0.group == group }
+                            .sorted { ($0.sortIndex, $0.display) < ($1.sortIndex, $1.display) })
+                    }
+                    if !editing, short.count < items.count {
+                        chip(showAll ? "Show fewer" : "Show all \(items.count) questions", selected: false) {
+                            showAll.toggle()
+                        }
+                    }
                     Divider().overlay(StrandPalette.hairline)
                     addRow
                 }
             }
         }
+        .keyboardDoneToolbar($focused)
         .sheet(item: $renaming) { item in renameSheet(item) }
     }
 
-    // MARK: - Group block
+    private var info: String {
+        if editing {
+            return String(localized: "Rename, regroup, or remove an item to tidy your list. Renaming keeps the original question behind the scenes, so a WHOOP import still lines up. Custom items are deleted; built-in ones are hidden and can be restored below.")
+        }
+        return dayOffset == -1
+            ? String(localized: "Logging ahead for tomorrow: today's activities inform tomorrow's recovery, just as yesterday's are reflected in today's. Tomorrow's answers line up with tomorrow's morning.")
+            : String(localized: "Answers are about the night and day leading into this morning, the same attribution a WHOOP export uses, so logged and imported days line up.")
+    }
 
-    @ViewBuilder private func groupBlock(_ group: JournalGroup) -> some View {
-        let groupItems = items(in: group)
-        // Empty groups hidden outside edit mode; in edit mode all six show so items can be moved in.
-        if !groupItems.isEmpty || editing {
-            let collapsed = collapsedGroups.contains(group.rawValue)
-            VStack(alignment: .leading, spacing: 8) {
-                Button { toggleCollapsed(group) } label: {
-                    HStack(spacing: 6) {
-                        Text(group.title.uppercased())
-                            .font(StrandFont.overline)
-                            .tracking(StrandFont.overlineTracking)
-                            .foregroundStyle(StrandPalette.textTertiary)
-                        Text("\(groupItems.count)")
-                            .font(StrandFont.caption)
-                            .foregroundStyle(StrandPalette.textTertiary)
-                        Spacer()
-                        Image(systemName: collapsed ? "chevron.right" : "chevron.down")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(StrandPalette.textTertiary)
+    private var dayChips: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(Self.journalDayOffsets, id: \.self) { offset in
+                        chip(journalDayLabel(offset), selected: dayOffset == offset) {
+                            dayOffset = offset
+                            onChanged()
+                        }
+                        .id(offset)
                     }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(group.title), \(groupItems.count) items, \(collapsed ? "collapsed" : "expanded")")
+                .padding(.horizontal, 1)
+            }
+            // The row is laid out one turn after it appears.
+            .onAppear { DispatchQueue.main.async { proxy.scrollTo(dayOffset, anchor: .center) } }
+            .onChangeCompat(of: dayOffset) { _ in proxy.scrollTo(dayOffset, anchor: .center) }
+        }
+    }
 
-                if !collapsed {
-                    ForEach(groupItems) { item in itemRow(item) }
+    @ViewBuilder private func groupBlock(_ group: JournalGroup, _ items: [JournalCatalogItem]) -> some View {
+        if !items.isEmpty || editing {
+            let collapsed = collapsedGroups.contains(group.rawValue)
+            VStack(alignment: .leading, spacing: 0) {
+                Button { toggleCollapsed(group) } label: {
+                    HStack(spacing: 6) {
+                        Text(verbatim: group.title.uppercased()).font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+                        Text(verbatim: "\(items.count)").font(StrandFont.caption)
+                        Spacer()
+                        Image(systemName: collapsed ? "chevron.right" : "chevron.down").font(.system(size: 10, weight: .semibold))
+                    }
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .frame(minHeight: 32)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(group.title), \(items.count) items, \(collapsed ? "collapsed" : "expanded")")
+                if !collapsed { ForEach(items) { item in itemRow(item) } }
             }
         }
     }
@@ -185,30 +157,24 @@ struct JournalLogCard: View {
         }
     }
 
-    // MARK: - Numeric field
-
     private func numericField(_ item: JournalCatalogItem) -> some View {
         let current = numericAnswers[item.canonical]
-        return HStack(spacing: 6) {
+        return HStack(spacing: 2) {
             stepperButton("minus", q: item.canonical, current: current)
-            NumericLogField(
-                value: current,
-                placeholder: "—",
-                onCommit: { v in commitNumeric(item.canonical, value: v) })
-            .frame(width: 64)
+            NumericLogField(value: current, key: item.canonical, focused: $focused) { commitNumeric(item.canonical, value: $0) }
+                .id("\(dayKey) \(item.canonical)")
+                .frame(width: 64)
             if let unit = item.kind.unitLabel, !unit.isEmpty {
-                Text(verbatim: unit)
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                Text(verbatim: unit).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
             }
             stepperButton("plus", q: item.canonical, current: current)
             if current != nil {
                 Button {
-                    Task { await repo.clearJournalAnswer(day: dayKey, question: item.canonical); onChanged() }
+                    let day = dayKey
+                    Task { await repo.clearJournalAnswer(day: day, question: item.canonical); onChanged() }
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(StrandPalette.textTertiary)
+                        .frame(width: 32, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear \(item.display)")
@@ -223,16 +189,19 @@ struct JournalLogCard: View {
             commitNumeric(q, value: next)
         } label: {
             Image(systemName: "\(symbol).circle")
-                .font(StrandFont.body)
+                .font(StrandFont.title2)
                 .foregroundStyle(StrandPalette.textSecondary)
+                .frame(width: 36, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(symbol == "plus" ? "Increase" : "Decrease")
     }
 
     private func commitNumeric(_ q: String, value: Double) {
+        let day = dayKey
         Task {
-            await repo.saveJournalNumeric(day: dayKey, question: q, value: value)
+            await repo.saveJournalNumeric(day: day, question: q, value: value)
             onChanged()
         }
     }
@@ -242,7 +211,7 @@ struct JournalLogCard: View {
     private func editControls(_ item: JournalCatalogItem) -> some View {
         HStack(spacing: 10) {
             if item.hidden {
-                pillButton("Restore", selected: false) { catalog.restore(item.canonical) }
+                chip("Restore", selected: false) { catalog.restore(item.canonical) }
             } else {
                 Menu {
                     Button("Rename…") { startRename(item) }
@@ -313,26 +282,25 @@ struct JournalLogCard: View {
         .frame(minWidth: 320)
     }
 
-    // MARK: - Add row
-
     private var addRow: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
+        let draft = customDraft.trimmingCharacters(in: .whitespaces)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
                 TextField("Add a custom item…", text: $customDraft)
-                    .textFieldStyle(.roundedBorder)
-                pillButton(customIsNumeric ? "Number" : "Yes/No", selected: customIsNumeric) {
-                    customIsNumeric.toggle()
-                }
-                Button("Add") {
-                    let t = customDraft.trimmingCharacters(in: .whitespaces)
-                    guard !t.isEmpty else { return }
-                    catalog.addCustom(t,
-                                      kind: customIsNumeric ? .numeric(unitLabel: nil) : .bool,
-                                      group: customGroup)
+                    .textFieldStyle(.plain)
+                    .font(StrandFont.body)
+                    .focused($focused, equals: Self.addField)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .background(StrandPalette.surfaceInset, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(StrandPalette.hairline, lineWidth: 1))
+                chip(customIsNumeric ? "Number" : "Yes/No", selected: customIsNumeric) { customIsNumeric.toggle() }
+                chip("Add", selected: !draft.isEmpty) {
+                    catalog.addCustom(draft, kind: customIsNumeric ? .numeric(unitLabel: nil) : .bool, group: customGroup)
                     customDraft = ""
+                    focused = nil
                 }
-                .buttonStyle(.bordered)
-                .disabled(customDraft.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(draft.isEmpty)
             }
             Picker("Group", selection: $customGroup) {
                 ForEach(JournalGroup.displayOrder, id: \.self) { g in
@@ -345,14 +313,8 @@ struct JournalLogCard: View {
         }
     }
 
-    // MARK: - Controls
-
-    private func dayPill(_ label: LocalizedStringKey, offset: Int) -> some View {
-        pillButton(label, selected: dayOffset == offset) {
-            dayOffset = offset
-            onChanged()   // reload the selected day's answers
-        }
-    }
+    /// The focus name of the field for a new question; the number fields use their question.
+    private static let addField = " add"
 
     /// The bounded day-picker range (#656): Tomorrow (-1) plus today and the 6 prior days, chronological
     /// oldest → newest left-to-right. Bounded on purpose — journal answers feed the correlation engine, so
@@ -372,7 +334,7 @@ struct JournalLogCard: View {
 
     private func answerPill(_ label: LocalizedStringKey, q: String, value: Bool) -> some View {
         let selected = answers[q] == value
-        return pillButton(label, selected: selected) {
+        return chip(label, selected: selected) {
             Task {
                 // Tri-state: re-tapping the filled chip clears the answer (natural-key delete,
                 // scoped to "noop-journal", imported rows can never be removed this way).
@@ -386,51 +348,55 @@ struct JournalLogCard: View {
         }
     }
 
-    private func pillButton(_ label: LocalizedStringKey, selected: Bool,
-                            action: @escaping () -> Void) -> some View {
+    private func chip(_ label: LocalizedStringKey, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
-                .font(StrandFont.footnote)
-                .foregroundStyle(selected ? StrandPalette.surfaceBase : StrandPalette.textSecondary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 5)
-                .background(selected ? StrandPalette.restColor : StrandPalette.surfaceInset,
-                            in: Capsule())
-                .overlay(Capsule().stroke(selected ? StrandPalette.restColor : StrandPalette.hairline,
-                                          lineWidth: 1))
+                .font(StrandFont.caption)
+                .foregroundStyle(selected ? StrandPalette.goldDeepText : StrandPalette.textSecondary)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 36)
+                .background(selected ? StrandPalette.accent : StrandPalette.surfaceInset, in: Capsule())
+                .overlay(Capsule().stroke(selected ? StrandPalette.accent : StrandPalette.hairline, lineWidth: 1))
+                .fixedSize()
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
-/// A compact numeric log field: shows the current value or a ghost placeholder, commits a Double on
-/// return / focus-out. Kept small so the numeric row reads like the yes/no pills.
+/// A number that is saved while it is typed, since a number pad has no return key. The field keeps what the
+/// user types: the saved value only replaces it once they have left it.
 private struct NumericLogField: View {
     let value: Double?
-    let placeholder: String
+    let key: String
+    let focused: FocusState<String?>.Binding
     let onCommit: (Double) -> Void
 
     @State private var text = ""
+    private var isFocused: Bool { focused.wrappedValue == key }
 
     var body: some View {
-        TextField(placeholder, text: $text)
+        TextField("—", text: $text)
             .textFieldStyle(.roundedBorder)
             .multilineTextAlignment(.center)
             .font(StrandFont.number(15))
-            .onAppear { text = value.map(Self.format) ?? "" }
-            .onChangeCompat(of: value) { v in text = v.map(Self.format) ?? "" }
-            .onSubmit { commit() }
+            .focused(focused, equals: key)
+            .onAppear { show() }
+            .onChangeCompat(of: value) { _ in if !isFocused { show() } }
+            .onChangeCompat(of: isFocused) { if !$0 { show() } }
+            .onChangeCompat(of: text) { typed in
+                guard isFocused, let v = Double(typed.replacingOccurrences(of: ",", with: ".")), v.isFinite,
+                      v >= 0, v != value else { return }
+                onCommit(v)
+            }
         #if os(iOS)
             .keyboardType(.decimalPad)
         #endif
     }
 
-    private func commit() {
-        let cleaned = text.replacingOccurrences(of: ",", with: ".")
-        if let v = Double(cleaned) { onCommit(v) }
-    }
-
-    private static func format(_ v: Double) -> String {
-        v == v.rounded() ? String(Int(v)) : String(format: "%.1f", v)
+    private func show() {
+        text = value.map { $0 == $0.rounded() ? String(format: "%.0f", $0) : String(format: "%.1f", $0) } ?? ""
     }
 }
