@@ -17,7 +17,7 @@ final class StrandDesignTests: XCTestCase {
     }
 
     func testRecoveryGradientStops() {
-        XCTAssertEqual(StrandPalette.recoveryStops.count, 5)
+        XCTAssertEqual(StrandPalette.recoveryStops.count, 6)
         XCTAssertEqual(StrandPalette.recoveryStops.first?.location, 0.0)
         XCTAssertEqual(StrandPalette.recoveryStops.last?.location, 1.0)
     }
@@ -48,11 +48,10 @@ final class StrandDesignTests: XCTestCase {
     }
 
     func testRecoveryStateWords() {
-        XCTAssertEqual(StrandPalette.recoveryState(10), "DEPLETED")
-        XCTAssertEqual(StrandPalette.recoveryState(40), "LOW")
-        XCTAssertEqual(StrandPalette.recoveryState(60), "MODERATE")
-        XCTAssertEqual(StrandPalette.recoveryState(80), "PRIMED")
-        XCTAssertEqual(StrandPalette.recoveryState(95), "PEAK")
+        XCTAssertEqual(StrandPalette.recoveryState(33), "REST ADVISED")
+        XCTAssertEqual(StrandPalette.recoveryState(34), "BALANCED")
+        XCTAssertEqual(StrandPalette.recoveryState(66), "BALANCED")
+        XCTAssertEqual(StrandPalette.recoveryState(67), "PEAK READINESS")
     }
 
     func testStrainColorScaleAndEndpoints() {
@@ -70,7 +69,9 @@ final class StrandDesignTests: XCTestCase {
                        StrandPalette.zone1.rgbaComponents.b, accuracy: 0.001)
         XCTAssertEqual(StrandPalette.hrZoneColor(5).rgbaComponents.r,
                        StrandPalette.zone5.rgbaComponents.r, accuracy: 0.001)
-        // Clamps out-of-range.
+        // Zone 0 has its own colour; anything past 5 clamps.
+        XCTAssertEqual(StrandPalette.hrZoneColor(0).rgbaComponents.r,
+                       StrandPalette.sleepAwake.rgbaComponents.r, accuracy: 0.001)
         XCTAssertEqual(StrandPalette.hrZoneColor(99).rgbaComponents.r,
                        StrandPalette.zone5.rgbaComponents.r, accuracy: 0.001)
     }

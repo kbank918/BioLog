@@ -96,12 +96,12 @@ public enum AccentColor: String, CaseIterable, Identifiable, Sendable {
     public static let storageKey = "accent.color"
     /// The custom colour's hex, kept separate so switching away from `.custom` and back keeps the choice.
     public static let customHexKey = "accent.customHex"
-    /// Seeds the custom picker (mint) so a fresh `.custom` selection is not black.
-    public static let defaultCustomHex = "#149A78"
+    /// Seeds the custom picker so a fresh `.custom` selection is not black.
+    public static let defaultCustomHex = "#E11D48"
 
     public var label: String {
         switch self {
-        case .mint:      return String(localized: "Mint", bundle: .module)
+        case .mint:      return "BioLog blue"
         case .whoopBlue: return String(localized: "WHOOP Blue", bundle: .module)
         case .custom:    return String(localized: "Custom", bundle: .module)
         }
@@ -131,7 +131,7 @@ public enum AccentColor: String, CaseIterable, Identifiable, Sendable {
     /// composites over whatever surface is behind it — the same 0.18 the mint world uses.
     public var accentMuted: Color {
         switch self {
-        case .mint:      return NoopVisualStyle.mintDeep.opacity(0.18)
+        case .mint:      return Color(light: "#E6EEFD", dark: "#16233F")
         case .whoopBlue: return Color(light: "#234F9E", dark: "#60A0E0").opacity(0.18)
         case .custom:    return Color(hex: StrandPalette.customAccentHex).opacity(0.18)
         }
@@ -177,10 +177,10 @@ public enum ThemePreset: String, CaseIterable, Identifiable, Sendable {
 
     public var label: String {
         switch self {
-        case .mint:     return String(localized: "Mint", bundle: .module)
+        case .mint:     return "BioLog"
         case .ocean:    return String(localized: "Ocean", bundle: .module)
         case .classic:  return String(localized: "Classic", bundle: .module)
-        case .midnight: return String(localized: "Midnight", bundle: .module)
+        case .midnight: return "Day sky"
         case .frosted:  return String(localized: "Frosted", bundle: .module)
         case .custom:   return String(localized: "Custom", bundle: .module)
         }
@@ -198,10 +198,10 @@ public enum ThemePreset: String, CaseIterable, Identifiable, Sendable {
 
     public var recipe: Recipe? {
         switch self {
-        case .mint:     return Recipe(accent: .mint,      chart: .titanium, backdrop: true,  cardOpacity: 100)
+        case .mint:     return Recipe(accent: .mint,      chart: .titanium, backdrop: false, cardOpacity: 100)
         case .ocean:    return Recipe(accent: .whoopBlue, chart: .titanium, backdrop: true,  cardOpacity: 100)
         case .classic:  return Recipe(accent: .whoopBlue, chart: .classic,  backdrop: true,  cardOpacity: 100)
-        case .midnight: return Recipe(accent: .mint,      chart: .titanium, backdrop: false, cardOpacity: 100)
+        case .midnight: return Recipe(accent: .mint,      chart: .titanium, backdrop: true,  cardOpacity: 100)
         case .frosted:  return Recipe(accent: .mint,      chart: .titanium, backdrop: true,  cardOpacity: 85)
         case .custom:   return nil
         }
@@ -290,8 +290,9 @@ public enum AppearanceMode: String, CaseIterable, Identifiable, Sendable {
 /// they stay perfectly readable. Read in `TodayView` via `@AppStorage(SceneBackgroundPrefs.enabledKey)`
 /// and toggled from Settings → Appearance. Mirror in Kotlin via `NoopPrefs.showDayCycleBackground`.
 public enum SceneBackgroundPrefs {
-    /// The @AppStorage key shared by TodayView and the Settings toggle. Default value is `true`.
+    /// The @AppStorage key shared by every reader. BioLog starts with the plain canvas.
     public static let enabledKey = "noop.showDayCycleBackground"
+    public static let defaultOn = false
 }
 
 /// Card-surface opacity as a PERCENT (0 = fully see-through, 100 = solid; default 100). `FrostedCardSurface`

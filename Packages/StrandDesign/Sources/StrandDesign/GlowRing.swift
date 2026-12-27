@@ -21,14 +21,22 @@ public struct GlowRing: View {
     public var diameter: CGFloat
     public var lineWidth: CGFloat
 
+    /// Off when the caller draws its own words in the middle ("No data", "Calibrating").
+    public var showsLabel: Bool
+    /// Where the value should land today, as a band just inside the track (0...1).
+    public var targetRange: ClosedRange<Double>?
+
     public init(fraction: Double, value: Double, format: @escaping (Double) -> String,
-                color: Color, diameter: CGFloat, lineWidth: CGFloat) {
+                color: Color, diameter: CGFloat, lineWidth: CGFloat,
+                showsLabel: Bool = true, targetRange: ClosedRange<Double>? = nil) {
         self.fraction = fraction
         self.value = value
         self.format = format
         self.color = color
         self.diameter = diameter
         self.lineWidth = lineWidth
+        self.showsLabel = showsLabel
+        self.targetRange = targetRange
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -55,9 +63,16 @@ public struct GlowRing: View {
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
 
             // Design Reset: NO glow. A flat, crisp solid arc only — the clean Material-style look.
+            if let targetRange {
+                Circle().trim(from: targetRange.lowerBound, to: targetRange.upperBound).rotation(.degrees(-90))
+                    .stroke(StrandPalette.textTertiary.opacity(0.5),
+                            style: StrokeStyle(lineWidth: lineWidth * 0.6, lineCap: .round))
+                    .padding(lineWidth * 1.05)
+            }
             arc.stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
 
             // Centred rolling number.
+            if showsLabel {
             Text(format(shown))
                 .font(Self.centerFont(diameter: diameter))
                 .foregroundStyle(StrandPalette.textPrimary)
@@ -67,6 +82,7 @@ public struct GlowRing: View {
                 .contentTransition(.numericText())
                 .padding(.horizontal, lineWidth + 4)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.85), value: shown)
+            }
         }
         .frame(width: diameter, height: diameter)
         .animation(reduceMotion ? nil : drawSpring, value: filled)

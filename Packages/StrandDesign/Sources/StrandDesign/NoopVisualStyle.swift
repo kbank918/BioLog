@@ -7,32 +7,35 @@ import SwiftUI
 // bindings, while cards, gauges, typography, and chrome share one maintainable source of truth.
 
 public enum NoopVisualStyle {
-    // Neutral, low-chroma surfaces sampled from the supplied dark-mode reference.
-    public static let canvas = Color(light: "#F3F4F6", dark: "#1D1E23")
-    public static let surface = Color(light: "#FFFFFF", dark: "#2A2C34")
-    public static let surfaceTop = Color(light: "#FFFFFF", dark: "#30323B")
-    public static let surfaceBottom = Color(light: "#F4F5F7", dark: "#282A31")
-    public static let inset = Color(light: "#E8E9ED", dark: "#23252C")
+    // BioLog: Light Clean canvas with white cards, Dark Pro canvas with navy cards. Same hexes as the
+    // Android `PaletteTokens.kt`.
+    public static let canvas = Color(light: "#F6F7FA", dark: "#0B0E14")
+    public static let surface = Color(light: "#FFFFFF", dark: "#141923")
+    public static let surfaceTop = Color(light: "#FFFFFF", dark: "#1B2130")
+    public static let surfaceBottom = Color(light: "#FFFFFF", dark: "#141923")
+    public static let inset = Color(light: "#ECEEF3", dark: "#232A39")
 
-    public static let border = Color(light: "#D8DAE0", dark: "#373A44")
-    public static let borderHighlight = Color(light: "#FFFFFF", dark: "#4B4E59")
-    public static let divider = Color(light: "#E4E5E9", dark: "#383A43")
+    // 8 digits = RRGGBBAA.
+    public static let border = Color(light: "#0F172A14", dark: "#FFFFFF14")
+    public static let borderHighlight = Color(light: "#0F172A33", dark: "#FFFFFF33")
+    public static let divider = Color(light: "#0F172A14", dark: "#FFFFFF14")
 
-    public static let primaryText = Color(light: "#17181C", dark: "#F7F7FA")
-    public static let secondaryText = Color(light: "#555861", dark: "#C3C4CA")
-    public static let tertiaryText = Color(light: "#7D808A", dark: "#7D7F88")
+    public static let primaryText = Color(light: "#0F172A", dark: "#F1F4F9")
+    public static let secondaryText = Color(light: "#475063", dark: "#C3CBD8")
+    public static let tertiaryText = Color(light: "#5B6474", dark: "#9AA5B6")
 
-    public static let mint = Color(light: "#149A78", dark: "#69DDB8")
-    public static let mintDeep = Color(light: "#0D765C", dark: "#13A982")
-    public static let mintGlow = Color(light: "#38C99E", dark: "#54E6BD")
+    // The names are kept from before the re-skin; the values are BioLog's blue.
+    public static let mint = Color(light: "#2563EB", dark: "#60A5FA")
+    public static let mintDeep = Color(light: "#1D4ED8", dark: "#1D4ED8")
+    public static let mintGlow = Color(light: "#1D4ED8", dark: "#93C5FD")
 
-    public static let cardRadius: CGFloat = 22
+    public static let cardRadius: CGFloat = 24
     public static let compactRadius: CGFloat = 16
     public static let pillRadius: CGFloat = 999
     public static let pagePadding: CGFloat = 16
     public static let cardPadding: CGFloat = 16
     public static let itemGap: CGFloat = 12
-    public static let sectionGap: CGFloat = 26
+    public static let sectionGap: CGFloat = 16
 }
 
 /// Shared card/panel treatment: a solid surface on iOS, gradient and soft elevation elsewhere.
@@ -42,9 +45,7 @@ public struct NoopPanelSurface: View {
     public var cornerRadius: CGFloat
     public var elevated: Bool
     public var surfaceOpacity: Double
-    #if !os(iOS)
     @Environment(\.colorScheme) private var scheme
-    #endif
 
     public init(
         tint: Color? = nil,
@@ -61,15 +62,12 @@ public struct NoopPanelSurface: View {
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         #if os(iOS)
-        // Scrolling stacks contain many panels. Layered translucent gradients and blurred shadows
-        // multiply their compositing work, so iOS uses one theme-aware fill and a thin tinted rim.
-        // This changes decorative depth only; card geometry and the design-system colors stay the same.
+        // BioLog card: one flat fill, a hairline, and a soft shadow in light mode only. The tint is ignored
+        // on purpose, so a metric's colour never colours its card.
         shape
             .fill(NoopVisualStyle.surface)
-            .overlay(shape.strokeBorder(
-                tint?.opacity(0.14) ?? NoopVisualStyle.borderHighlight.opacity(elevated ? 0.9 : 0.65),
-                lineWidth: 0.8
-            ))
+            .shadow(color: scheme == .light ? Color(hex: "#0F172A").opacity(0.05) : .clear, radius: 6, x: 0, y: 2)
+            .overlay(shape.strokeBorder(NoopVisualStyle.border, lineWidth: 1))
             .opacity(surfaceOpacity)
         #else
         shape
