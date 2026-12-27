@@ -1,49 +1,84 @@
 import SwiftUI
 import StrandDesign
 
-/// #459: "Start Workout" used to live ONLY on the Live screen, so a user reaching Workouts (via the
-/// Quick-action FAB or the tab) had no way to begin one from the obvious place. This button starts a live
-/// session and presents the in-exercise view directly.
+/// Start, watch, pause and end a live workout, or add a past one.
 ///
-/// PERF (chart-invalidation): this is the ONE place `WorkoutsView` needs live `AppModel` state
-/// (`activeWorkout`) — everything else it needs (`hrMax`, `analyzeRecent()`) lives on sub-objects that
-/// don't publish at live-tick frequency. `AppModel` publishes `bpm` at ~1 Hz (AppModel.swift:202), and
-/// `@EnvironmentObject` subscribes to the WHOLE object's `objectWillChange`, so if `WorkoutsView` itself
-/// held `model: AppModel`, every tick would re-evaluate its entire ~1900-line body (chart + grids +
-/// sorting) even though only this button's label and its two sheets read `model`. Isolating it here
-/// (mirroring `HealthView`'s live-observing-leaf pattern, HealthView.swift:17-22, 44-46) means a tick
-/// re-renders only this small leaf. Owns its own sheet-presentation state so nothing about it needs to
-/// live on the parent either.
+/// `AppModel` publishes about once a second, so this small view is the only part of the Workouts page that
+/// observes it.
 struct WorkoutStartControl: View {
+    let onAdd: () -> Void
+
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var live: LiveState
     @State private var showLiveWorkout = false
     @State private var showStartSport = false
+    @State private var confirmingEnd = false
 
     var body: some View {
-        NoopButton(model.activeWorkout == nil ? "Start workout" : "View active workout",
-                   systemImage: model.activeWorkout == nil ? "figure.run" : "timer",
-                   kind: .primary,
-                   fullWidth: true) {
-            // No active session → pick a named sport first (#519), then the sheet's onStart begins it
-            // and opens the in-exercise view. Already active → jump straight back into the live view.
-            if model.activeWorkout == nil { showStartSport = true }
-            else { showLiveWorkout = true }
+        VStack(alignment: .leading, spacing: 10) {
+            if let workout = model.activeWorkout {
+                activeCard(workout)
+                addButton(.secondary)
+            } else if live.bonded {
+                HStack(spacing: 10) {
+                    NoopButton("Start workout", kind: .primary, fullWidth: true) { showStartSport = true }
+                    addButton(.secondary)
+                }
+            } else {
+                addButton(.primary)
+                Text("Connect your strap to start a live workout.")
+                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+            }
         }
-        .accessibilityLabel(model.activeWorkout == nil ? "Start a workout" : "View the active workout")
-        // #459: the in-exercise view, presented when Start Workout is tapped here (same screen LiveView
-        // shows). activeWorkout is global on AppModel, so ending it from either surface stays in sync.
+        // Closing the live view only hides it: the workout keeps recording.
         .sheet(isPresented: $showLiveWorkout) {
             LiveWorkoutView(onClose: { showLiveWorkout = false })
-                // Inject the shared live snapshot so the in-exercise sensor readout (speed/cadence/power)
-                // resolves here too, matching how LiveView presents the same screen.
+                .environmentObject(model)
                 .environmentObject(model.live)
         }
-        // #519: name the sport before a live session starts, then open the in-exercise view directly
-        // (same direct present as the button's already-active path — no cross-view auto-present race).
         .workoutSelectionCover(isPresented: $showStartSport) {
             StartWorkoutSheet { name in
                 model.startWorkout(sport: name)
                 showLiveWorkout = true
+            }
+        }
+        .alert("End this workout?", isPresented: $confirmingEnd) {
+            Button("Cancel", role: .cancel) { }
+            Button("End workout", role: .destructive) { model.endWorkout() }
+        } message: {
+            Text("This stops recording and saves what's captured so far. It can't be resumed.")
+        }
+    }
+
+    private func addButton(_ kind: NoopButtonKind) -> some View {
+        NoopButton("Add workout", systemImage: "plus", kind: kind, fullWidth: true, action: onAdd)
+    }
+
+    private func activeCard(_ workout: AppModel.ActiveWorkout) -> some View {
+        NoopCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    Circle().fill(workout.isPaused ? StrandPalette.textTertiary : StrandPalette.statusCritical)
+                        .frame(width: 8, height: 8).accessibilityHidden(true)
+                    Text(WorkoutSource.displaySport(workout.sport)).font(StrandFont.headline)
+                        .foregroundStyle(StrandPalette.textPrimary).lineLimit(1)
+                    if workout.isPaused {
+                        Text("Paused").font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+                    }
+                    Spacer(minLength: 8)
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text(ActiveWorkoutClock.clock(Int(workout.elapsed(at: context.date))))
+                            .font(StrandFont.number(20)).monospacedDigit()
+                            .foregroundStyle(StrandPalette.textPrimary)
+                    }
+                }
+                HStack(spacing: 8) {
+                    NoopButton(workout.isPaused ? "Resume" : "Pause", kind: .secondary, fullWidth: true) {
+                        model.toggleWorkoutPause()
+                    }
+                    NoopButton("Open", kind: .secondary, fullWidth: true) { showLiveWorkout = true }
+                    NoopButton("End", kind: .destructive, fullWidth: true) { confirmingEnd = true }
+                }
             }
         }
     }

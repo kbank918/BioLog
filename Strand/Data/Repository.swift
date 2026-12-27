@@ -3240,7 +3240,7 @@ final class Repository: ObservableObject {
         return await hrBuckets(deviceIds: ids, from: from, to: to, bucketSeconds: bucket)
     }
 
-    /// Raw HR samples binned into per-zone MINUTES for a workout window, using the age-derived
+    /// Raw HR samples binned into MINUTES in zone 0…5 for a workout window, using the age-derived
     /// (Tanaka) %HRmax zones , the same display zone model `WorkoutsView` already uses for imported
     /// zone percentages, but computed here from the strap's own samples so a session WITHOUT imported
     /// `zonesJSON` still gets a real time-in-zone split. Returns nil when the window carries no HR (so
@@ -3257,7 +3257,7 @@ final class Repository: ObservableObject {
         let samples = await hrSamples(deviceIds: ids, from: from, to: to)
         guard !samples.isEmpty else { return nil }
         let tiz = HRZones.timeInZone(samples, zoneSet: zoneSet)
-        let minutes = tiz.seconds.map { $0 / 60.0 }
+        let minutes = ([tiz.belowZone1] + tiz.seconds).map { $0 / 60.0 }
         return minutes.contains(where: { $0 > 0 }) ? minutes : nil
     }
 

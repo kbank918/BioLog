@@ -352,8 +352,6 @@ final class WorkoutSourceTests: XCTestCase {
         XCTAssertEqual(WorkoutSource.preservingCaptured(rebuilt, from: nil), rebuilt)
     }
 
-    // MARK: - Filter predicate (#64)
-
     private func fullRow(start: Int, end: Int, sport: String, source: String,
                          avgHr: Int? = nil, kcal: Double? = nil, dist: Double? = nil,
                          strain: Double? = nil, maxHr: Int? = nil, notes: String? = nil,
@@ -361,36 +359,6 @@ final class WorkoutSourceTests: XCTestCase {
         WorkoutRow(startTs: start, endTs: end, sport: sport, source: source,
                    durationS: Double(end - start), energyKcal: kcal, avgHr: avgHr, maxHr: maxHr,
                    strain: strain, distanceM: dist, zonesJSON: nil, notes: notes, steps: steps)
-    }
-
-    func testFilterInactiveWhenEmptyPassesEverythingUntouched() {
-        let rows = [fullRow(start: 100, end: 3700, sport: "Running", source: "whoop"),
-                    fullRow(start: 5000, end: 8600, sport: "Cycling", source: "manual")]
-        let f = WorkoutFilter()
-        XCTAssertFalse(f.isActive)
-        XCTAssertEqual(f.apply(rows), rows)
-    }
-
-    func testFilterSportSourceAndSearchCompose() {
-        let run = fullRow(start: 100, end: 3700, sport: "Running", source: "whoop")
-        let manualRun = fullRow(start: 5000, end: 8600, sport: "Running", source: "manual")
-        let cycle = fullRow(start: 9000, end: 12000, sport: "Cycling", source: "manual")
-        let detected = fullRow(start: 13000, end: 14000, sport: "detected", source: "my-whoop-noop")
-        let rows = [run, manualRun, cycle, detected]
-
-        // Sport filter uses the DISPLAYED name.
-        XCTAssertEqual(WorkoutFilter(sport: "Running").apply(rows), [run, manualRun])
-        // "detected" folds to "Activity" for the sport facet.
-        XCTAssertEqual(WorkoutFilter(sport: "Activity").apply(rows), [detected])
-        // Source filter uses classify.
-        XCTAssertEqual(WorkoutFilter(sourceClass: .manual).apply(rows), [manualRun, cycle])
-        // Sport AND source compose (Running that is manual only).
-        XCTAssertEqual(WorkoutFilter(sport: "Running", sourceClass: .manual).apply(rows), [manualRun])
-        // Search is a case-insensitive substring of the displayed sport.
-        XCTAssertEqual(WorkoutFilter(search: "cyc").apply(rows), [cycle])
-        XCTAssertEqual(WorkoutFilter(search: "  RUN ").apply(rows), [run, manualRun])
-        // All three compose.
-        XCTAssertEqual(WorkoutFilter(sport: "Running", sourceClass: .whoop, search: "run").apply(rows), [run])
     }
 
     // MARK: - Merge (#64)

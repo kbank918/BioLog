@@ -8,27 +8,15 @@ import Foundation
 import MapKit
 #endif
 
-// MARK: - Workout detail (#410)
+// MARK: - Workout detail
 //
-// A READ-ONLY drill-down for one tapped session, built ONLY from the locked Noop component system
-// (NoopCard / ChartCard / SectionHeader / StatTile / SegmentBar idiom) so it sits in the same
-// instrument-grade, Effort-amber colour world as the Workouts list it opens from.
-//
-//   • a header (sport displayName · date · duration) with the source badge,
-//   • a 3-up StatTile strip (avg HR · max HR · calories / distance),
-//   • a GPS route map when the session recorded one on-device (#524) — a MapKit map of the captured
-//     polyline with start/end markers, shown only when points were actually captured,
-//   • an HR-curve ChartCard fed the workout's 5-min-ish HR buckets over [startTs, endTs],
-//   • an HR-zones bar — imported per-workout zones when the row carries them, else the window's raw
-//     HR samples binned into age-derived %HRmax zone-minutes (honestly labelled as approximate),
-//   • the session's Effort/strain contribution when one was captured.
-//
-// Presented as a `.sheet` wrapped in a NavigationStack by WorkoutsView — these screens aren't hosted in
-// a per-screen NavigationStack, so a sheet is the in-app drill-down idiom (mirrors HealthView opening
-// MetricDetailView, StressView opening Breathe).
+// Read-only page for one session: its numbers, Strain, heart rate, time in zones 0-5, heart-rate recovery,
+// and for a GPS workout the map, climb and kilometre splits.
 
 struct WorkoutDetailView: View {
     let row: WorkoutRow
+    /// Off when the page is pushed: the back button already closes it.
+    var showsDone = true
 
     @EnvironmentObject private var repo: Repository
     @StateObject private var profile = ProfileStore()
@@ -60,6 +48,7 @@ struct WorkoutDetailView: View {
     /// The GPS route captured for this session on-device (#524), if any. Decoded from `RouteStore` by the
     /// row's natural key. nil = no route was recorded (honest — the map only shows when points exist).
     @State private var route: [RouteMath.LatLng] = []
+    @State private var splits: RouteSplits.Summary?
 
     /// Drives the GPX/FIT export chooser for the recorded route.
     @State private var showRouteExport = false
@@ -73,30 +62,21 @@ struct WorkoutDetailView: View {
     var body: some View {
         ScreenScaffold(title: "\(WorkoutSource.displaySport(row.sport))",
                        subtitle: "\(dateLabel(row.startTs))",
-                       // PERF: chart/map-heavy column (a MapKit route map, the session HR curve, the
-                       // zone-split chart and the effort card). The LazyVStack path builds the off-screen
-                       // ones on demand — byte-identical layout — so a tall detail doesn't materialise the
-                       // map + both charts before the header is even on screen.
                        lazy: true,
-                       // The day-of-sky liquid backdrop, matching the Workouts list this detail opens from
-                       // and every other liquid screen. Fixed and full-bleed; it does not scroll. This
-                       // screen is presented in a sheet wrapped in a NavigationStack by WorkoutsView, so it
-                       // needs no extra macOS NavigationStack of its own.
-                       topBackground: liquidScaffoldSky()) {
-            headerCard
-            statStrip
-            routeCard
-            hrCurveCard
-            zonesCard
-            heartRateRecoveryCard
+                       trailing: { WorkoutSourceBadge(source: row.source) }) {
+            detailsCard
             if let strain = row.strain {
                 effortCard(strain: strain)
             }
+            hrCurveCard
+            zonesCard
+            heartRateRecoveryCard
+            routeCard
+            splitsCard
         }
         .toolbar {
-            // A Done affordance for the sheet on both platforms (iOS gets the grabber too).
             ToolbarItem(placement: .cancellationAction) {
-                Button("Done") { dismiss() }
+                if showsDone { Button("Done") { dismiss() } }
             }
         }
         .task { await load() }
@@ -113,6 +93,8 @@ struct WorkoutDetailView: View {
             let pts = RouteMath.decode(r.polyline)
             return pts.count >= 2 ? pts : []
         }()
+
+        let recorded = RoutePointStore.load(for: RouteStore.key(startTs: row.startTs, sport: row.sport)) ?? []
 
         // HR curve over the exact session window — a finer bucket than the 24h chart so a short run
         // still reads as a curve, not a handful of points.
@@ -159,6 +141,7 @@ struct WorkoutDetailView: View {
 
         await MainActor.run {
             self.route = routePoints
+            self.splits = RouteSplits.compute(recorded)
             self.hrPoints = points
             self.zoneMinutes = minutes
             self.zonesFromImport = fromImport
@@ -211,70 +194,34 @@ struct WorkoutDetailView: View {
                             ?? String(localized: "Heart rate recovery at \(label), not available"))
     }
 
-    // MARK: - Header
+    // MARK: - Details
 
-    private var headerCard: some View {
-        NoopCard(tint: StrandPalette.effortColor) {
-            HStack(alignment: .center, spacing: 14) {
-                Image(systemName: sportSymbol(row.sport))
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(StrandPalette.effortColor)
-                    .frame(width: 44, height: 44)
-                    .background(StrandPalette.effortColor.opacity(0.14),
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(WorkoutSource.displaySport(row.sport))
-                        .font(StrandFont.title2)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                        .lineLimit(1)
-                    Text("\(dateLabel(row.startTs)) · \(timeRangeLabel(row.startTs, row.endTs))")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+    private var detailsCard: some View {
+        NoopCard {
+            VStack(spacing: 14) {
+                detailRow("Time", timeRangeLabel(row.startTs, row.endTs))
+                detailRow("Duration", durationLabel(row.durationS))
+                if let hr = row.avgHr { detailRow("Avg HR", String(localized: "\(hr) bpm")) }
+                if let hr = row.maxHr { detailRow("Max HR", String(localized: "\(hr) bpm")) }
+                if let kcal = row.energyKcal { detailRow("Calories", String(localized: "\(grouped(kcal)) kcal")) }
+                if row.distanceM != nil { detailRow("Distance", distanceLabel(row.distanceM)) }
+                if let steps {
+                    detailRow("Steps", grouped(Double(steps.count)) + " · "
+                              + (steps.fromStrap ? String(localized: "strap") : String(localized: "phone")))
                 }
-                Spacer(minLength: 0)
-                sourceBadge(row.source)
+                if let notes = row.notes, !notes.isEmpty { detailRow("Notes", notes) }
             }
         }
     }
 
-    // MARK: - Stat strip
-
-    @ViewBuilder private var statStrip: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: NoopMetrics.gap)],
-                  alignment: .leading, spacing: NoopMetrics.gap) {
-            StatTile(label: "Duration",
-                     value: durationLabel(row.durationS),
-                     caption: String(localized: "active"),
-                     accent: StrandPalette.effortColor)
-            StatTile(label: "Avg HR",
-                     value: row.avgHr.map { "\($0)" } ?? "–",
-                     caption: row.avgHr != nil ? "bpm" : nil,
-                     accent: row.avgHr != nil ? StrandPalette.metricRose : StrandPalette.textTertiary)
-            StatTile(label: "Max HR",
-                     value: row.maxHr.map { "\($0)" } ?? "–",
-                     caption: row.maxHr != nil ? "bpm" : nil,
-                     accent: row.maxHr != nil ? StrandPalette.metricRose : StrandPalette.textTertiary)
-            StatTile(label: "Calories",
-                     value: row.energyKcal.map { grouped($0) } ?? "–",
-                     caption: row.energyKcal != nil ? "kcal" : nil,
-                     accent: row.energyKcal != nil ? StrandPalette.metricAmber : StrandPalette.textTertiary)
-            if row.distanceM != nil {
-                StatTile(label: "Distance",
-                         value: distanceLabel(row.distanceM),
-                         caption: String(localized: "covered"),
-                         accent: StrandPalette.metricCyan)
-            }
-            // Steps for an on-foot sport (#398). Shown for the on-foot set even before the value lands, so
-            // the tile doesn't pop in; "–" until a source has data. Caption is honest about the source.
-            if WorkoutCatalog.isOnFoot(row.sport) {
-                StatTile(label: "Steps",
-                         value: steps.map { grouped(Double($0.count)) } ?? "–",
-                         caption: steps.map { $0.fromStrap ? String(localized: "strap")
-                                                          : String(localized: "phone") },
-                         accent: steps != nil ? StrandPalette.metricCyan : StrandPalette.textTertiary)
-            }
+    private func detailRow(_ label: LocalizedStringKey, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            Text(label).strandOverline()
+            Spacer(minLength: 0)
+            Text(value).font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
+                .multilineTextAlignment(.trailing).lineLimit(3)
         }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - GPS route (#524)
@@ -335,7 +282,7 @@ struct WorkoutDetailView: View {
         guard route.count >= 2 else { return }
         let points = route.map { RoutePoint(lat: $0.lat, lon: $0.lon) }
         // Name the file by the workout's start (not export time) so it's stable + matches the Android twin.
-        let name = "noop-route-\(row.startTs).\(format.ext)"
+        let name = "biolog-route-\(row.startTs).\(format.ext)"
         let startTs = row.startTs, endTs = row.endTs, sport = row.sport
         let distanceM = row.distanceM, energyKcal = row.energyKcal, avgHr = row.avgHr, maxHr = row.maxHr
         Task.detached(priority: .userInitiated) {
@@ -402,6 +349,47 @@ struct WorkoutDetailView: View {
         }
     }
 
+    // MARK: - Elevation and splits
+
+    @ViewBuilder private var splitsCard: some View {
+        if let splits, splits.gainM != nil || !splits.splits.isEmpty {
+            NoopCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let gain = splits.gainM, let loss = splits.lossM {
+                        HStack(spacing: 0) {
+                            routeStat(String(localized: "Gain"), metres(gain), tint: StrandPalette.textPrimary)
+                            routeStat(String(localized: "Loss"), metres(-loss), tint: StrandPalette.textPrimary)
+                            routeStat(String(localized: "High"), splits.maxAltM.map { "\(Int($0.rounded())) m" } ?? "–",
+                                      tint: StrandPalette.textPrimary)
+                        }
+                    }
+                    if !splits.splits.isEmpty {
+                        let fastest = splits.splits.filter(\.isFull).map(\.paceSecPerKm).min()
+                        Text("Splits").strandOverline()
+                        ForEach(splits.splits, id: \.index) { split in
+                            HStack(spacing: 0) {
+                                Text(verbatim: split.isFull ? "Km \(split.index)" : String(format: "%.2f km", split.distanceM / 1000))
+                                    .foregroundStyle(StrandPalette.textSecondary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                // Splits are per kilometre, so the pace is too, whatever the distance unit.
+                                Text(verbatim: UnitFormatter.paceFromSecPerKm(split.paceSecPerKm, system: .metric))
+                                    .foregroundStyle(split.paceSecPerKm == fastest ? StrandPalette.accent : StrandPalette.textPrimary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Text(verbatim: split.elevDeltaM.map(metres) ?? "")
+                                    .foregroundStyle(StrandPalette.textTertiary)
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                            }
+                            .font(StrandFont.captionNumber)
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func metres(_ x: Double) -> String { "\(x >= 0 ? "+" : "−")\(Int(abs(x).rounded())) m" }
+
     // MARK: - HR curve
 
     @ViewBuilder private var hrCurveCard: some View {
@@ -413,8 +401,7 @@ struct WorkoutDetailView: View {
                 ChartCard(
                     title: "HEART RATE",
                     subtitle: String(localized: "Beats per minute across the session"),
-                    trailing: row.avgHr.map { String(localized: "avg \($0)") },
-                    tint: StrandPalette.effortColor
+                        tint: StrandPalette.effortColor
                 ) {
                     TrendChart(
                         points: hrPoints,
@@ -474,9 +461,9 @@ struct WorkoutDetailView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         GeometryReader { geo in
                             HStack(spacing: 2) {
-                                ForEach(0..<5, id: \.self) { i in
+                                ForEach(z.indices, id: \.self) { i in
                                     Rectangle()
-                                        .fill(StrandPalette.hrZoneColor(i + 1))
+                                        .fill(StrandPalette.hrZoneColor(i))
                                         .frame(width: max(0, CGFloat(z[i] / total) * geo.size.width))
                                         .overlay {
                                             if i == busiest {
@@ -490,16 +477,16 @@ struct WorkoutDetailView: View {
                         .frame(height: 34)
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(String(localized: "Heart-rate zone split: \((1...5).map { String(localized: "zone \($0) \(Int((z[$0 - 1] / total * 100).rounded())) percent") }.joined(separator: ", "))"))
+                        .accessibilityLabel(String(localized: "Heart-rate zone split: \(z.indices.map { String(localized: "zone \($0) \(Int((z[$0] / total * 100).rounded())) percent") }.joined(separator: ", "))"))
                         Divider().overlay(StrandPalette.hairline)
                         HStack(spacing: 0) {
-                            ForEach(0..<5, id: \.self) { i in
-                                zoneStat(i + 1, minutes: z[i], total: total)
+                            ForEach(z.indices, id: \.self) { i in
+                                zoneStat(i, minutes: z[i], total: total)
                             }
                         }
                         Text(zonesFromImport
                              ? "WHOOP's imported per-zone split for this session."
-                             : "Time in each %HRmax zone, derived from the strap's heart rate over this window (approximate).")
+                             : "Time in each zone, from the strap's heart rate.")
                             .font(StrandFont.footnote)
                             .foregroundStyle(StrandPalette.textTertiary)
                     }
@@ -529,44 +516,25 @@ struct WorkoutDetailView: View {
     // MARK: - Effort contribution
 
     private func effortCard(strain: Double) -> some View {
-        // The session's Effort as the signature liquid gauge: a `LiquidVessel` tinted Effort, filled to the
-        // session's contribution on the user's selected scale, with the value counting up over it — the
-        // same hero language as the Workouts list's Typical Effort gauge and the Sleep Rest hero. The
-        // explanatory sentence keeps its place beside the gauge.
-        let displayValue = UnitFormatter.effortValue(strain, scale: effortScale)
-        let scaleMax: Double = effortScale == .whoop ? 21 : 100
-        let fraction = max(0, min(1, displayValue / scaleMax))
-        return VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Strain", overline: "This session")
-            NoopCard(tint: StrandPalette.effortColor) {
+            NoopCard {
                 HStack(alignment: .center, spacing: 18) {
-                    ZStack {
-                        // Static (posed) vessel — a compact liquid gauge inside a card, so it costs a single
-                        // cached frame rather than a live canvas (same call as Trends' pip vessels).
-                        LiquidVessel(value: fraction, tint: StrandPalette.effortColor, animated: false)
-                            .frame(width: 88, height: 88)
-                        VStack(spacing: 0) {
-                            // The session's Effort contribution ticks up to its value — the NOOP signature.
-                            CountUpText(value: displayValue,
-                                        format: { String(format: "%.1f", $0) },
-                                        font: StrandFont.rounded(28),
-                                        color: StrandPalette.textPrimary)
-                                .shadow(color: .black.opacity(0.5), radius: 5, y: 1)
-                            Text(effortScale == .whoop ? "of 21" : "of 100")
-                                .font(StrandFont.caption)
-                                .foregroundStyle(StrandPalette.textSecondary)
-                        }
-                        .allowsHitTesting(false)
+                    VStack(alignment: .leading, spacing: 2) {
+                        CountUpText(value: UnitFormatter.effortValue(strain, scale: effortScale),
+                                    format: { String(format: "%.1f", $0) },
+                                    font: StrandFont.number(34),
+                                    color: StrandPalette.effortBright)
+                        Text(effortScale == .whoop ? "of 21" : "of 100")
+                            .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(String(localized: "Strain \(UnitFormatter.effortDisplay(strain, scale: effortScale)) \(effortScale == .whoop ? "of 21" : "of 100")"))
-                    Spacer(minLength: 0)
                     Text("This session's contribution to the day's Strain, as captured during the workout.")
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: 240, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .accessibilityElement(children: .combine)
             }
         }
     }
@@ -578,20 +546,6 @@ struct WorkoutDetailView: View {
             .font(StrandFont.subhead)
             .foregroundStyle(StrandPalette.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func sourceBadge(_ source: String) -> some View {
-        let (label, tint): (String, Color) = {
-            switch WorkoutSource.classify(source) {
-            case .whoop:    return (String(localized: "Whoop"), StrandPalette.accent)
-            case .apple:    return (String(localized: "Apple"), StrandPalette.metricCyan)
-            case .detected: return (String(localized: "Detected"), StrandPalette.metricPurple)
-            case .manual:   return (String(localized: "Manual"), StrandPalette.statusWarning)
-            case .lifting:  return (String(localized: "Lifting"), StrandPalette.zone2)
-            case .activityFile: return (String(localized: "File"), StrandPalette.metricAmber)
-            }
-        }()
-        return SourceBadge("\(label)", tint: tint)
     }
 
     // MARK: - Formatting (kept local, matching WorkoutsView's rhythm)
@@ -722,9 +676,9 @@ struct WorkoutRouteMap: RouteMapRepresentable {
 /// Effort-amber so it reads in the same colour world as the rest of the screen on both platforms.
 private enum RoutePlatformColor {
     #if canImport(UIKit)
-    static let effort = UIColor(red: 0.98, green: 0.62, blue: 0.16, alpha: 1.0)
+    static let effort = UIColor(red: 0.145, green: 0.388, blue: 0.922, alpha: 1.0)
     #elseif canImport(AppKit)
-    static let effort = NSColor(red: 0.98, green: 0.62, blue: 0.16, alpha: 1.0)
+    static let effort = NSColor(red: 0.145, green: 0.388, blue: 0.922, alpha: 1.0)
     #endif
 }
 #else

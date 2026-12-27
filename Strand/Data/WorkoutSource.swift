@@ -436,55 +436,6 @@ enum WorkoutSource: Equatable {
     }
 }
 
-// MARK: - Filter predicate (#64)
-//
-// The Workouts list filters beyond the time range: a SPORT filter (a specific displayed sport, or all)
-// and a SOURCE filter (Whoop / Apple / Detected / Manual / Lifting / File, or all), plus a free-text
-// SEARCH over the displayed sport name. All three are pure and compose with the time-range window the
-// screen already computes, so the whole screen (hero, tiles, breakdown, zones, list) reads one filtered
-// set. Kept alongside `WorkoutSource` so both platforms share one rule and the unit test pins it.
-
-/// One workout-list filter state. `sport` is a displayed-sport key (`WorkoutSource.displaySport`), nil =
-/// all sports. `sourceClass` is the origin class, nil = all sources. `search` is a free-text query over
-/// the displayed sport name (trimmed, case-insensitive; empty = no search).
-struct WorkoutFilter: Equatable {
-    var sport: String?
-    var sourceClass: WorkoutSource?
-    var search: String
-
-    init(sport: String? = nil, sourceClass: WorkoutSource? = nil, search: String = "") {
-        self.sport = sport
-        self.sourceClass = sourceClass
-        self.search = search
-    }
-
-    /// True when no facet is active — the caller can skip the walk and keep the input verbatim.
-    var isActive: Bool {
-        sport != nil || sourceClass != nil
-            || !search.trimmingCharacters(in: .whitespaces).isEmpty
-    }
-
-    /// Does one row pass every active facet? Sport matches on the DISPLAYED name (so "detected" folds to
-    /// "Activity", camelCase splits) exactly as the picker lists it; source matches on `classify`; search
-    /// is a case-insensitive substring of the displayed sport.
-    func matches(_ row: WorkoutRow) -> Bool {
-        if let sport, WorkoutSource.displaySport(row.sport) != sport { return false }
-        if let sourceClass, WorkoutSource.classify(row.source) != sourceClass { return false }
-        let q = search.trimmingCharacters(in: .whitespaces)
-        if !q.isEmpty,
-           WorkoutSource.displaySport(row.sport).range(of: q, options: .caseInsensitive) == nil {
-            return false
-        }
-        return true
-    }
-
-    /// Apply the filter to a windowed list, preserving order. A no-op when nothing is active.
-    func apply(_ rows: [WorkoutRow]) -> [WorkoutRow] {
-        guard isActive else { return rows }
-        return rows.filter(matches)
-    }
-}
-
 // MARK: - Merge (#64)
 //
 // Merge two or more overlapping / adjacent MANUAL or DETECTED sessions into one, keeping the richer
