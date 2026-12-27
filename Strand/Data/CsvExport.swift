@@ -237,6 +237,6 @@ enum CsvExport {
     // called from `run`, which already is.
     @MainActor
     private static func defaultName() -> String {
-        "noop-export-\(Repository.localDayKey(Date())).zip"
+        "biolog-export-\(Repository.localDayKey(Date())).zip"
     }
 }

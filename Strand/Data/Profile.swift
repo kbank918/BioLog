@@ -334,7 +334,18 @@ final class ProfileStore: ObservableObject {
 }
 
 /// What the first-run setup asks for. Every score needs them.
-enum ProfileBasic: CaseIterable { case birthday, sex, weight, height }
+enum ProfileBasic: CaseIterable {
+    case birthday, sex, weight, height
+
+    var label: String {
+        switch self {
+        case .birthday: return String(localized: "Birthday")
+        case .sex: return String(localized: "Sex")
+        case .weight: return String(localized: "Weight")
+        case .height: return String(localized: "Height")
+        }
+    }
+}
 
 /// Keeps the profile's weight and waist on the newest measurement, typed in the Lab Book or imported, so every
 /// estimate that reads the profile (calories, workout energy, VO₂max) uses what was last measured. The profile

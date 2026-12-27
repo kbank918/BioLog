@@ -593,12 +593,12 @@ enum DataBackup {
         }
     }
 
-    /// "NOOP-backup-2026-06-07.noopbak"
+    /// "biolog-backup-2026-06-07.biologbak"
     private static func defaultBackupName() -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd"
-        return "BioLog-backup-\(f.string(from: Date())).noopbak"
+        return "biolog-backup-\(f.string(from: Date())).biologbak"
     }
 
     private static func timestamp() -> String {
@@ -608,11 +608,11 @@ enum DataBackup {
         return f.string(from: Date())
     }
 
-    /// Content types accepted by the export/import panels. Includes the new `.noopbak` (ZIP),
+    /// Content types accepted by the export/import panels. Includes NOOP's `.noopbak` (ZIP),
     /// generic ZIP, and legacy `.sqlite` / `.database` types so older backups keep working.
     private static func backupContentTypes() -> [UTType] {
         var types: [UTType] = []
-        if let noopbak = UTType(filenameExtension: "noopbak") { types.append(noopbak) }
+        types += ["biologbak", "noopbak"].compactMap { UTType(filenameExtension: $0) }
         types.append(.zip)
         if let sqlite = UTType(filenameExtension: "sqlite") { types.append(sqlite) }
         types.append(.database)

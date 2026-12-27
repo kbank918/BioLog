@@ -3142,21 +3142,7 @@ private struct LiquidStrapBatteryRow: View {
         return base
     }
 
-    /// #992: the v8 Liquid redesign dropped the "~X days left" estimate the classic Today showed (#713).
-    /// Reproduced verbatim from `TodayView.estimateText`: under 48 h show hours, at two days or more round to
-    /// days; nil (no banked discharge yet, or charging) hides it, so the row only ever shows an estimate we trust.
-    private var estimateText: String? {
-        guard live.charging != true, let est = live.batteryEstimate else { return nil }
-        let hours = est.hoursRemaining
-        guard hours.isFinite, hours > 0 else { return nil }
-        if hours < 48 {
-            return String(localized: "~\(Int(hours.rounded()))h left")
-        }
-        let days = Int((hours / 24).rounded())
-        return days == 1
-            ? String(localized: "~1 day left")
-            : String(localized: "~\(days) days left")
-    }
+    private var estimateText: String? { live.batteryTimeLeft }
 }
 
 // MARK: - Cross-platform chrome helpers

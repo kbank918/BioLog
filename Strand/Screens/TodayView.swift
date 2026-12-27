@@ -5726,21 +5726,7 @@ private struct StrapBatteryRow: View {
         }
     }
 
-    /// #713: "~X left" runtime from `live.batteryEstimate`. Under 48 hours we show hours so a nearly-flat
-    /// strap reads honestly ("~6h left"); at two days or more we round to days ("~9 days left"). nil (no
-    /// banked discharge yet, or charging) hides it, so the badge only ever shows an estimate we trust.
-    private var estimateText: String? {
-        guard live.charging != true, let est = live.batteryEstimate else { return nil }
-        let hours = est.hoursRemaining
-        guard hours.isFinite, hours > 0 else { return nil }
-        if hours < 48 {
-            return String(localized: "~\(Int(hours.rounded()))h left")
-        }
-        let days = Int((hours / 24).rounded())
-        return days == 1
-            ? String(localized: "~1 day left")
-            : String(localized: "~\(days) days left")
-    }
+    private var estimateText: String? { live.batteryTimeLeft }
 
     var body: some View {
         // #2208: the strap's charge only when the strap is the active device.

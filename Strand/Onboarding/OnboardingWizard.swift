@@ -6,22 +6,8 @@ import UserNotifications
 
 // MARK: - OnboardingWizard
 //
-// A full-screen, paged onboarding + pairing flow for NOOP. Cinematic and calm:
-// a dark surfaceBase substrate with a slow ambient glow, a bottom progress "thread"
-// that fills as you advance, Back always available, and a forward CTA per step.
-//
-// Steps:
-//  1 Welcome           — NOOP + "all your data, none of the cloud"
-//  2 What it does      — 3 calm value slides
-//  3 Bluetooth priming — explain BEFORE the OS prompt
-//  4 Wear & wake       — put your strap on, make sure it's charged
-//  5 Scan              — radar sweep; auto-scans, Scan retries via model.scan()
-//  6 Bonding           — celebration when live.bonded (a RecoveryRing blooms in)
-//  7 Profile           — age / sex / weight / height bound to ProfileStore
-//  8 Import (optional)  — WHOOP / Apple Health import from the wizard
-//  9 Done              — "Your thread starts here." → onFinished()
-//
-// Presentation is wired centrally; this view only calls onFinished() when complete.
+// The first-run setup: what the app does, the strap, the four basics every score needs, and an optional import of
+// earlier history. Presentation is wired centrally; this view only calls onFinished().
 
 public struct OnboardingWizard: View {
 
@@ -41,63 +27,41 @@ public struct OnboardingWizard: View {
         case welcome, what, expectations, bluetooth, wear, scan, bonded, profile, importData, notifications, appearance, done
 
         var isFirst: Bool { self == .welcome }
-        var isLast: Bool { self == .done }
     }
 
     @State private var step: Step = .welcome
-    @State private var glow = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Low Power Mode / "Reduce motion in NOOP" pose these looping glows still too. Onboarding is
-    /// first-run only, but a `repeatForever` is a `repeatForever` wherever it lives.
-    @ObservedObject private var motion = NoopMotionState.shared
-    private var poseStill: Bool { motion.poseStill(reduceMotion) }
 
     public var body: some View {
-        ZStack {
-            background
-
-            VStack(spacing: 0) {
-                // Top chrome: a small back affordance + a step counter.
-                topBar
-                    .padding(.horizontal, 36)
-                    .padding(.top, 42)
-
-                // The paged content.
-                ZStack {
-                    switch step {
-                    case .welcome:    WelcomeStep()
-                    case .what:       WhatItDoesStep()
-                    case .expectations: ExpectationsStep()
-                    case .bluetooth:  BluetoothStep()
-                    case .wear:       WearStep()
-                    case .scan:       ScanStep(advance: advance)
-                    case .bonded:     BondedStep()
-                    case .profile:    ProfileStep()
-                    case .importData: ImportStep()
-                    case .notifications: NotificationsStep()
-                    case .appearance: AppearanceStep()
-                    case .done:       DoneStep()
-                    }
+        VStack(spacing: 0) {
+            topBar
+            ZStack {
+                switch step {
+                case .welcome: WelcomeStep()
+                case .what:    WhatItDoesStep()
+                case .expectations: ExpectationsStep()
+                case .bluetooth:  BluetoothStep()
+                case .wear:    WearStep()
+                case .scan:    ScanStep()
+                case .bonded:  BondedStep()
+                case .profile: ProfileStep()
+                case .importData: ImportStep()
+                case .notifications: NotificationsStep()
+                case .appearance: AppearanceStep()
+                case .done:    DoneStep()
                 }
-                .frame(maxWidth: 620, maxHeight: .infinity)
-                .transition(stepTransition)
-                .id(step)                       // re-runs the transition per step
-                .padding(.horizontal, 40)
-
-                // Bottom: the thread (progress) + the forward CTA.
-                bottomBar
-                    .padding(.horizontal, 40)
-                    .padding(.top, 24)
-                    .padding(.bottom, 36)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .transition(stepTransition)
+            .id(step)
+            WizardFooter(asksForProfile: step == .profile, canGoBack: !step.isFirst, title: ctaTitle,
+                         onBack: back, onNext: next)
         }
+        .frame(maxWidth: 620)
+        .padding(.horizontal, NoopMetrics.screenPadding)
+        .padding(.vertical, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(StrandPalette.surfaceBase.ignoresSafeArea())
-        // Reduce Motion: leave the ambient bloom at its resting frame (no breathing).
-        .onAppear { if !poseStill { glow = true } }
-        // Isolated live observation — a hidden watcher slides Scan → celebration on bond
-        // without subscribing the whole wizard to per-tick updates.
+        // Isolated so the ~1 Hz live ticks never re-evaluate the wizard while a permission prompt is up.
         .background(BondWatcher(onBonded: handleBond))
     }
 
@@ -105,150 +69,60 @@ public struct OnboardingWizard: View {
         if step == .scan { withAnimation(StrandMotion.hero) { step = .bonded } }
     }
 
-    // MARK: Backgrounds
-
-    private var background: some View {
-        ZStack {
-            StrandPalette.surfaceBase
-            // A slow ambient bloom that breathes — the substrate feels alive. Kept subtle
-            // (≈⅓ the old gold opacity) so it's a minimal gold hint, not a wash.
-            RadialGradient(
-                colors: [StrandPalette.glowAmbient.opacity(0.18), .clear],
-                center: .center,
-                startRadius: 40,
-                endRadius: glow ? 620 : 480
-            )
-            .blendMode(.plusLighter)
-            .opacity(glow ? 0.4 : 0.28)
-            .animation(StrandMotion.breathe(reduced: poseStill), value: glow)
-            .ignoresSafeArea()
-
-            // A faint indigo wash from the top — instrument-grade depth.
-            LinearGradient(
-                colors: [StrandPalette.accentMuted.opacity(0.20), .clear],
-                startPoint: .top,
-                endPoint: .center
-            )
-            .ignoresSafeArea()
-        }
-    }
-
-    // MARK: Top bar
-
     private var topBar: some View {
-        HStack {
-            if step.isFirst {
-                Color.clear.frame(width: 64, height: 28)
-            } else {
-                Button(action: back) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "chevron.left")
-                        Text("Back")
-                    }
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Back")
+        VStack(spacing: 14) {
+            HStack {
+                Text(verbatim: "BioLog").strandOverline().foregroundStyle(StrandPalette.accent)
+                Spacer()
+                Text(verbatim: "\(step.rawValue + 1) / \(Step.allCases.count)")
+                    .font(StrandFont.captionNumber)
+                    .foregroundStyle(StrandPalette.textTertiary)
             }
-
-            Spacer()
-
-            Text("\(step.rawValue + 1) / \(Step.allCases.count)")
-                .font(StrandFont.captionNumber)
-                .foregroundStyle(StrandPalette.textTertiary)
+            ProgressView(value: Double(step.rawValue + 1), total: Double(Step.allCases.count))
+                .tint(StrandPalette.accent)
+                .accessibilityHidden(true)
         }
     }
 
-    // MARK: Bottom bar (the thread + CTA)
-
-    @ViewBuilder
-    private var bottomBar: some View {
-        VStack(spacing: 28) {
-            ThreadProgress(progress: progress)
-                .frame(height: 3)
-                .frame(maxWidth: 620)
-
-            HStack(spacing: 14) {
-                PrimaryButton(title: ctaTitle, systemImage: ctaIcon, action: primaryAction)
-                    .frame(maxWidth: .infinity)
-            }
-            .frame(maxWidth: 620)
-        }
-    }
-
-    private var progress: Double {
-        guard Step.allCases.count > 1 else { return 1 }
-        return Double(step.rawValue) / Double(Step.allCases.count - 1)
-    }
-
-    private var ctaTitle: String {
+    private var ctaTitle: LocalizedStringKey {
         switch step {
-        case .welcome:    return String(localized: "Get Started")
-        case .what:       return String(localized: "Continue")
-        case .expectations: return String(localized: "I understand")
-        case .bluetooth:  return String(localized: "Continue")
-        case .wear:       return String(localized: "I'm wearing it")
-        case .scan:       return String(localized: "Continue")
-        case .bonded:     return String(localized: "Continue")
-        case .profile:    return String(localized: "Save & Continue")
-        case .importData: return String(localized: "Continue")
-        case .notifications: return String(localized: "Continue")
-        case .appearance: return String(localized: "Continue")
-        case .done:       return String(localized: "Enter BioLog")
-        }
-    }
-
-    private var ctaIcon: String? {
-        switch step {
-        case .done:    return "arrow.right"
-        case .bonded:  return "checkmark"
-        default:       return nil
-        }
-    }
-
-    private func primaryAction() {
-        if step.isLast {
-            onFinished()
-        } else {
-            advance()
+        case .welcome: return "Begin"
+        case .profile: return "Save & Continue"
+        case .done:    return "Enter BioLog"
+        default:       return "Continue"
         }
     }
 
     // MARK: Navigation
 
-    /// Leaving the Notifications step is the one point in onboarding where we actually ask the OS for
-    /// notification permission — everything before this only explained why (the `NotificationsStep`
-    /// card). Without this, NOOP never showed up under Settings → Notifications at all unless a user
-    /// later found and enabled one of the opt-in automations (wind-down, battery, illness) buried in
-    /// More → Alarms/Automations, each of which lazily requests on its own toggle. Mirrors the Android
-    /// onboarding's `OnboardingPage.Notifications` step (`OnboardingScreen.kt`): request only if not
-    /// already determined (so a re-run/upgrade doesn't re-prompt), and advance once the OS dialog is
-    /// dismissed either way — the per-feature toggles still handle a later denial on their own.
-    private func advance() {
-        guard step != .notifications else {
+    /// Leaving the Notifications step is where iOS is asked for permission, once. The step moves on whatever the answer.
+    private func next(bonded: Bool) {
+        switch step {
+        case .scan where !bonded:
+            show(.profile)
+        case .notifications:
             UNUserNotificationCenter.current().getNotificationSettings { settings in
                 guard settings.authorizationStatus == .notDetermined else {
-                    Task { @MainActor in advanceStep() }
+                    Task { @MainActor in show(.appearance) }
                     return
                 }
                 UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in
-                    Task { @MainActor in advanceStep() }
+                    Task { @MainActor in show(.appearance) }
                 }
             }
-            return
+        case .done:
+            onFinished()
+        default:
+            if let following = Step(rawValue: step.rawValue + 1) { show(following) }
         }
-        advanceStep()
     }
 
-    private func advanceStep() {
-        guard let next = Step(rawValue: step.rawValue + 1) else { onFinished(); return }
-        withAnimation(StrandMotion.gentle) { step = next }
+    private func back(bonded: Bool) {
+        show(step == .profile && !bonded ? .scan : Step(rawValue: step.rawValue - 1) ?? .welcome)
     }
 
-    private func back() {
-        guard let prev = Step(rawValue: step.rawValue - 1) else { return }
-        withAnimation(StrandMotion.gentle) { step = prev }
+    private func show(_ target: Step) {
+        withAnimation(StrandMotion.gentle) { step = target }
     }
 
     private var stepTransition: AnyTransition {
@@ -256,6 +130,43 @@ public struct OnboardingWizard: View {
             insertion: .move(edge: .trailing).combined(with: .opacity),
             removal: .move(edge: .leading).combined(with: .opacity)
         )
+    }
+}
+
+/// Back and Continue. Continue waits for the basics every score needs, and both wait for a running import.
+private struct WizardFooter: View {
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var profile: ProfileStore
+    let asksForProfile: Bool
+    let canGoBack: Bool
+    let title: LocalizedStringKey
+    let onBack: (_ bonded: Bool) -> Void
+    let onNext: (_ bonded: Bool) -> Void
+
+    private var missing: [ProfileBasic] {
+        #if os(iOS)
+        return asksForProfile ? ProfileBasic.allCases.filter(profile.missing.contains) : []
+        #else
+        return []
+        #endif
+    }
+
+    var body: some View {
+        VStack(spacing: NoopMetrics.gap) {
+            if !missing.isEmpty {
+                Text("Still needed: \(missing.map(\.label).joined(separator: ", "))")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
+            HStack(spacing: NoopMetrics.gap) {
+                NoopButton("Back", kind: .secondary, fullWidth: true) { onBack(model.live.bonded) }
+                    .disabled(!canGoBack || model.hasActiveImport)
+                NoopButton(title, kind: .primary, fullWidth: true) { onNext(model.live.bonded) }
+                    .disabled(!missing.isEmpty || model.hasActiveImport)
+            }
+        }
+        .padding(.top, NoopMetrics.gap)
     }
 }
 
@@ -449,30 +360,11 @@ private struct ExpectationsStep: View {
 // MARK: - Step 3 · Bluetooth priming
 
 private struct BluetoothStep: View {
-    @State private var pulse = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Low Power Mode / "Reduce motion in NOOP" pose these looping glows still too. Onboarding is
-    /// first-run only, but a `repeatForever` is a `repeatForever` wherever it lives.
-    @ObservedObject private var motion = NoopMotionState.shared
-    private var poseStill: Bool { motion.poseStill(reduceMotion) }
     var body: some View {
         StepShell(title: String(localized: "A quick word before we connect"),
                   subtitle: String(localized: "\(Platform.deviceNoun) will ask for Bluetooth in a moment.")) {
             VStack(spacing: 24) {
-                ZStack {
-                    Circle()
-                        .stroke(StrandPalette.accent.opacity(0.25), lineWidth: 2)
-                        .frame(width: 120, height: 120)
-                        .scaleEffect(pulse ? 1.25 : 0.9)
-                        .opacity(pulse ? 0 : 0.8)
-                    Circle()
-                        .fill(StrandPalette.accentMuted.opacity(0.5))
-                        .frame(width: 86, height: 86)
-                    Image(systemName: "wave.3.right")
-                        .font(.system(size: 34, weight: .semibold))
-                        .foregroundStyle(StrandPalette.accent)
-                }
-                .frame(height: 130)
+                IconBadge(icon: "wave.3.right")
 
                 InfoCard(
                     icon: "lock.fill",
@@ -488,7 +380,6 @@ private struct BluetoothStep: View {
                     .frame(maxWidth: 460)
             }
         }
-        .onAppear { if !poseStill { withAnimation(StrandMotion.breathe) { pulse = true } } }
     }
 }
 
@@ -499,16 +390,7 @@ private struct WearStep: View {
         StepShell(title: String(localized: "Put your strap on"),
                   subtitle: String(localized: "And make sure it's charged.")) {
             VStack(spacing: 22) {
-                ZStack {
-                    Circle()
-                        .fill(StrandPalette.accent.opacity(0.16))
-                        .frame(width: 130, height: 130)
-                        .blur(radius: 24)
-                    Image(systemName: "applewatch.side.right")
-                        .font(.system(size: 58, weight: .regular))
-                        .foregroundStyle(StrandPalette.textPrimary)
-                }
-                .frame(height: 140)
+                IconBadge(icon: "applewatch.side.right")
 
                 VStack(spacing: 12) {
                     Checkline(text: String(localized: "Wear it snug on your wrist or bicep, sensor against skin."))
@@ -521,10 +403,9 @@ private struct WearStep: View {
     }
 }
 
-// MARK: - Step 5 · Scan (radar sweep + reassurance)
+// MARK: - Step 5 · Scan
 
 private struct ScanStep: View {
-    let advance: () -> Void
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var live: LiveState
 
@@ -539,8 +420,8 @@ private struct ScanStep: View {
         StepShell(title: String(localized: "Find your strap"),
                   subtitle: live.bonded ? String(localized: "Bonded. You're set.") : String(localized: "Pick your strap below, then tap Scan. BioLog will find it.")) {
             VStack(spacing: 24) {
-                RadarSweep(active: scanning && !live.bonded, bonded: live.bonded)
-                    .frame(width: 220, height: 220)
+                IconBadge(icon: live.bonded ? "checkmark" : "dot.radiowaves.left.and.right",
+                          tint: live.bonded ? StrandPalette.statusPositive : StrandPalette.accent)
 
                 statusLine
 
@@ -675,30 +556,17 @@ private struct ScanStep: View {
 
 private struct BondedStep: View {
     @EnvironmentObject private var live: LiveState
-    @State private var bloom = false
+
     var body: some View {
         StepShell {
-            VStack(spacing: 26) {
-                Spacer()
+            VStack(spacing: 24) {
                 ZStack {
-                    Circle()
-                        .fill(StrandPalette.statusPositive)
-                        .frame(width: 160, height: 160)
-                        .blur(radius: 70)
-                        .opacity(bloom ? 0.5 : 0.0)
-                        .blendMode(.plusLighter)
-                    // A ring materialises — a taste of the signature component.
                     RecoveryRing(score: 100, supporting: nil, diameter: 200, lineWidth: 14, showsLabel: false)
-                        .scaleEffect(bloom ? 1 : 0.7)
-                        .opacity(bloom ? 1 : 0)
                     Image(systemName: "checkmark")
                         .font(.system(size: 44, weight: .bold))
                         .foregroundStyle(StrandPalette.statusPositive)
-                        .scaleEffect(bloom ? 1 : 0.4)
-                        .opacity(bloom ? 1 : 0)
                 }
-                .frame(height: 210)
-
+                .accessibilityHidden(true)
                 VStack(spacing: 8) {
                     Text("You're connected.")
                         .font(StrandFont.title1)
@@ -707,15 +575,12 @@ private struct BondedStep: View {
                         .font(StrandFont.body)
                         .foregroundStyle(StrandPalette.textSecondary)
                 }
-                .opacity(bloom ? 1 : 0)
-                Spacer()
             }
+            .padding(.top, 60)
         }
-        .onAppear { withAnimation(StrandMotion.hero) { bloom = true } }
     }
 
     private var batteryLine: String {
-        // Rounded through the shared seam so onboarding and the Devices card agree on one charge.
         if let pct = LiveConsoleReadout.batteryPercent(activeIsWhoop: true, whoopPct: live.batteryPct, ringPct: nil) {
             return String(localized: "Your strap is bonded · \(pct)% battery.")
         }
@@ -727,7 +592,6 @@ private struct BondedStep: View {
 
 private struct ProfileStep: View {
     @EnvironmentObject private var profile: ProfileStore
-
     // The stored profile is always SI. Body measurements and exercise distance can follow the regional
     // conventions independently; an unset distance choice follows the body choice for compatibility.
     @AppStorage(UnitPrefs.systemKey) private var unitSystemRaw = UnitSystem.metric.rawValue
@@ -736,104 +600,82 @@ private struct ProfileStep: View {
     private var distanceUnitSystem: UnitSystem {
         UnitPrefs.resolveDistance(system: unitSystem, override: distanceSystemRaw)
     }
-    private var distanceSystemBinding: Binding<String> {
-        Binding(get: { distanceUnitSystem.rawValue }, set: { distanceSystemRaw = $0 })
-    }
-
-    private let sexes: [(String, String)] = [
-        ("male", String(localized: "Male")), ("female", String(localized: "Female")),
-        ("nonbinary", String(localized: "Other"))
-    ]
 
     var body: some View {
         StepShell(title: String(localized: "About you"),
-                  subtitle: String(localized: "So your zones, calories and baselines are accurate.")) {
+                  subtitle: String(localized: "So your zones, calories and on-device scoring start from the right numbers.")) {
             VStack(spacing: 16) {
-                StrandCard {
-                    VStack(spacing: 18) {
-                        // #146: capture a date of birth so age advances on its own instead of going stale.
-                        DatePicker(selection: $profile.dateOfBirth,
-                                   in: ProfileStore.dateOfBirthRange,
-                                   displayedComponents: .date) {
-                            FieldRow(label: String(localized: "Date of birth"),
-                                     value: String(localized: "\(profile.age) yrs"))
+                NoopCard(padding: 18) {
+                    #if os(iOS)
+                    ProfileBasicsRows(profile: profile) { WeightRow(profile: profile) }
+                    #else
+                    macRows
+                    #endif
+                }
+                NoopCard(padding: 18) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        units("Body measurements", metric: String(localized: "Metric"), imperial: String(localized: "Imperial"), unitSystem) {
+                            unitSystemRaw = $0.rawValue
                         }
-                        .tint(StrandPalette.accent)
-
                         Divider().overlay(StrandPalette.hairline)
-
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Sex").strandOverline()
-                            Picker("Sex", selection: $profile.sex) {
-                                ForEach(sexes, id: \.0) { key, label in
-                                    Text(label).tag(key)
-                                }
-                            }
-                            .pickerStyle(.segmented)
-                            .labelsHidden()
-                        }
-
-                        Divider().overlay(StrandPalette.hairline)
-
-                        // Keep the two choices explicit here: "Metric/Imperial" alone cannot describe
-                        // common mixed conventions such as Canadian pounds with kilometres.
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Body measurements").strandOverline()
-                            Picker("Body measurements", selection: $unitSystemRaw) {
-                                Text("Metric").tag(UnitSystem.metric.rawValue)
-                                Text("Imperial").tag(UnitSystem.imperial.rawValue)
-                            }
-                            .pickerStyle(.segmented)
-                            .labelsHidden()
-                        }
-
-                        Divider().overlay(StrandPalette.hairline)
-
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Exercise distance & pace").strandOverline()
-                            Picker("Exercise distance & pace", selection: distanceSystemBinding) {
-                                Text("Kilometres").tag(UnitSystem.metric.rawValue)
-                                Text("Miles").tag(UnitSystem.imperial.rawValue)
-                            }
-                            .pickerStyle(.segmented)
-                            .labelsHidden()
-                        }
-
-                        Divider().overlay(StrandPalette.hairline)
-
-                        // Steppers, not sliders — matches the Age row above and the macOS Settings
-                        // profile editor (same ranges/steps), so every numeric profile field is
-                        // consistent across onboarding and Settings on both platforms.
-                        Stepper(value: $profile.weightKg, in: 30...250, step: 0.5) {
-                            FieldRow(label: String(localized: "Weight"),
-                                     value: UnitFormatter.massFromKilograms(profile.weightKg, system: unitSystem))
-                        }
-
-                        Divider().overlay(StrandPalette.hairline)
-
-                        Stepper(value: $profile.heightCm, in: 120...230, step: 1) {
-                            FieldRow(label: String(localized: "Height"),
-                                     value: UnitFormatter.heightFromCentimeters(profile.heightCm, system: unitSystem))
+                        units("Exercise distance & pace", metric: String(localized: "Kilometres"), imperial: String(localized: "Miles"), distanceUnitSystem) {
+                            distanceSystemRaw = $0.rawValue
                         }
                     }
                 }
-
-                HStack(spacing: 8) {
-                    Image(systemName: "bolt.heart")
-                        .foregroundStyle(StrandPalette.accent)
-                    Text("Estimated max heart rate · \(profile.hrMax) bpm")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                if !profile.missing.contains(.birthday) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "heart").foregroundStyle(StrandPalette.accent).accessibilityHidden(true)
+                        Text("Estimated max heart rate · \(profile.hrMax) bpm")
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.textTertiary)
+                    }
                 }
             }
         }
     }
+
+    private func units(_ title: LocalizedStringKey, metric: String, imperial: String, _ value: UnitSystem,
+                       _ onPick: @escaping (UnitSystem) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).strandOverline()
+            SegmentedPillControl([UnitSystem.metric, .imperial], selection: Binding(get: { value }, set: onPick),
+                                 fillsAvailableWidth: true) { $0 == .metric ? metric : imperial }
+        }
+    }
+
+    #if os(macOS)
+    private var macRows: some View {
+        VStack(spacing: 18) {
+            DatePicker(selection: $profile.dateOfBirth, in: ProfileStore.dateOfBirthRange, displayedComponents: .date) {
+                FieldRow(label: String(localized: "Date of birth"), value: String(localized: "\(profile.age) yrs"))
+            }
+            Picker("Sex", selection: $profile.sex) {
+                Text("Male").tag("male")
+                Text("Female").tag("female")
+                Text("Other").tag("nonbinary")
+            }
+            .pickerStyle(.segmented)
+            Stepper(value: $profile.weightKg, in: 30...250, step: 0.5) {
+                FieldRow(label: String(localized: "Weight"),
+                         value: UnitFormatter.massFromKilograms(profile.weightKg, system: unitSystem))
+            }
+            Stepper(value: $profile.heightCm, in: 120...230, step: 1) {
+                FieldRow(label: String(localized: "Height"),
+                         value: UnitFormatter.heightFromCentimeters(profile.heightCm, system: unitSystem))
+            }
+        }
+    }
+    #endif
 }
 
 // MARK: - Step 8 · Import (optional)
 
 private struct ImportStep: View {
     @EnvironmentObject private var model: AppModel
+    #if os(iOS)
+    @EnvironmentObject private var health: HealthKitBridge
+    #endif
     @State private var showingImporter = false
     @State private var importTarget: ImportTarget = .whoop
 
@@ -841,14 +683,7 @@ private struct ImportStep: View {
         StepShell(title: String(localized: "Bring your history"),
                   subtitle: String(localized: "Optional: import now, or continue and return to Data Sources later.")) {
             VStack(spacing: 18) {
-                ZStack {
-                    Circle()
-                        .fill(StrandPalette.accentMuted.opacity(0.45))
-                        .frame(width: 96, height: 96)
-                    Image(systemName: "square.and.arrow.down")
-                        .font(.system(size: 40, weight: .regular))
-                        .foregroundStyle(StrandPalette.accent)
-                }
+                IconBadge(icon: "square.and.arrow.down")
 
                 InfoCard(
                     icon: "clock.arrow.circlepath",
@@ -876,6 +711,10 @@ private struct ImportStep: View {
                     }
                 }
                 .frame(maxWidth: 480)
+
+                #if os(iOS)
+                if health.auth != .unavailable && health.auth != .entitlementMissing { AppleHealthSyncCard() }
+                #endif
 
                 if model.hasActiveImport {
                     ProgressView()
@@ -963,30 +802,11 @@ private struct ImportStep: View {
 // MARK: - Step 9 · Notifications (wrist alerts priming)
 
 private struct NotificationsStep: View {
-    @State private var pulse = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Low Power Mode / "Reduce motion in NOOP" pose these looping glows still too. Onboarding is
-    /// first-run only, but a `repeatForever` is a `repeatForever` wherever it lives.
-    @ObservedObject private var motion = NoopMotionState.shared
-    private var poseStill: Bool { motion.poseStill(reduceMotion) }
     var body: some View {
         StepShell(title: String(localized: "Stay in the loop"),
                   subtitle: String(localized: "BioLog can tap your wrist when your \(Platform.deviceNoun) needs you. No glance at the screen required.")) {
             VStack(spacing: 24) {
-                ZStack {
-                    Circle()
-                        .stroke(StrandPalette.accent.opacity(0.25), lineWidth: 2)
-                        .frame(width: 120, height: 120)
-                        .scaleEffect(pulse ? 1.2 : 0.9)
-                        .opacity(pulse ? 0 : 0.8)
-                    Circle()
-                        .fill(StrandPalette.accentMuted.opacity(0.5))
-                        .frame(width: 86, height: 86)
-                    Image(systemName: "bell.badge")
-                        .font(.system(size: 32, weight: .semibold))
-                        .foregroundStyle(StrandPalette.accent)
-                }
-                .frame(height: 130)
+                IconBadge(icon: "bell.badge")
 
                 #if os(iOS)
                 // iOS gives an app no way to observe *other* apps' notifications, and the per-app picker
@@ -1021,36 +841,16 @@ private struct NotificationsStep: View {
                 #endif
             }
         }
-        .onAppear { if !poseStill { withAnimation(StrandMotion.breathe) { pulse = true } } }
     }
 }
 
 // MARK: - Step 10 · Done
 
 private struct DoneStep: View {
-    @State private var appear = false
     var body: some View {
         StepShell {
             VStack(spacing: 22) {
-                Spacer()
-                ZStack {
-                    Circle()
-                        .fill(StrandPalette.recovery100)
-                        .frame(width: 120, height: 120)
-                        .blur(radius: 64)
-                        .opacity(appear ? 0.5 : 0)
-                        .blendMode(.plusLighter)
-                    Image(systemName: "point.topleft.down.curvedto.point.bottomright.up")
-                        .font(.system(size: 52, weight: .light))
-                        .foregroundStyle(
-                            LinearGradient(gradient: StrandPalette.recoveryGradient,
-                                           startPoint: .topLeading, endPoint: .bottomTrailing)
-                        )
-                        .scaleEffect(appear ? 1 : 0.8)
-                        .opacity(appear ? 1 : 0)
-                }
-                .frame(height: 130)
-
+                IconBadge(icon: "checkmark", tint: StrandPalette.statusPositive)
                 VStack(spacing: 10) {
                     Text("Your thread starts here.")
                         .font(StrandFont.title1)
@@ -1059,13 +859,10 @@ private struct DoneStep: View {
                         .font(StrandFont.body)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .multilineTextAlignment(.center)
-                        .frame(maxWidth: 420)
                 }
-                .opacity(appear ? 1 : 0)
-                Spacer()
             }
+            .padding(.top, 120)
         }
-        .onAppear { withAnimation(StrandMotion.hero) { appear = true } }
     }
 }
 
@@ -1077,27 +874,61 @@ private struct DoneStep: View {
 /// the wizard itself IS the preview.
 private struct AppearanceStep: View {
     @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
+    @Environment(\.colorScheme) private var scheme
     private var binding: Binding<AppearanceMode> {
         Binding(get: { AppearanceMode(rawValue: appearanceRaw) ?? .system },
                 set: { appearanceRaw = $0.rawValue })
     }
+
     var body: some View {
         StepShell(title: String(localized: "Make it yours"),
-                  subtitle: String(localized: "Choose how BioLog looks. The whole app updates as you tap. You can change this any time in Settings → Appearance.")) {
-            VStack(spacing: 28) {
-                Image(systemName: "circle.lefthalf.filled")
-                    .font(.system(size: 56, weight: .light))
-                    .foregroundStyle(StrandPalette.accent)
-                    .frame(height: 96)
-                SegmentedPillControl(AppearanceMode.allCases, selection: binding) { $0.label }
-                    .frame(maxWidth: 320)
-                Text("System follows your \(Platform.deviceNoun)'s light or dark setting.")
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .multilineTextAlignment(.center)
+                  subtitle: String(localized: "BioLog follows your system by default, or pick Light or Dark. You can change this any time in Settings → Appearance.")) {
+            VStack(spacing: 18) {
+                HStack(spacing: NoopMetrics.gap) {
+                    ThemeSwatch(title: "Light", scheme: .light, selected: scheme == .light) { binding.wrappedValue = .light }
+                    ThemeSwatch(title: "Dark", scheme: .dark, selected: scheme == .dark) { binding.wrappedValue = .dark }
+                }
+                NoopCard(padding: 18) {
+                    SettingsFormRow("Theme") {
+                        SegmentedPillControl(AppearanceMode.allCases, selection: binding) { $0.label }
+                    }
+                }
             }
-            .frame(maxWidth: 460)
         }
+    }
+}
+
+/// A small sample of the light or the dark look. Tap to choose it.
+private struct ThemeSwatch: View {
+    let title: LocalizedStringKey
+    let scheme: ColorScheme
+    let selected: Bool
+    let onPick: () -> Void
+
+    var body: some View {
+        Button(action: onPick) {
+            VStack(spacing: 6) {
+                HStack(spacing: 10) {
+                    Circle().fill(StrandPalette.accent).frame(width: 26, height: 26)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Capsule().fill(StrandPalette.surfaceRaised).frame(width: 46, height: 7)
+                        Capsule().fill(StrandPalette.hairlineStrong).frame(width: 32, height: 7)
+                    }
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+                .background(StrandPalette.surfaceBase, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(selected ? StrandPalette.accent : StrandPalette.hairline, lineWidth: selected ? 2 : 1))
+                .environment(\.colorScheme, scheme)
+                Text(title)
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(selected ? StrandPalette.accent : StrandPalette.textTertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -1139,125 +970,20 @@ private struct StepShell<Content: View>: View {
     }
 }
 
-// MARK: - Radar sweep
-
-private struct RadarSweep: View {
-    var active: Bool
-    var bonded: Bool
-    @State private var angle: Double = 0
-    @State private var ping = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Low Power Mode / "Reduce motion in NOOP" pose these looping glows still too. Onboarding is
-    /// first-run only, but a `repeatForever` is a `repeatForever` wherever it lives.
-    @ObservedObject private var motion = NoopMotionState.shared
-    private var poseStill: Bool { motion.poseStill(reduceMotion) }
-
-    var body: some View {
-        GeometryReader { geo in
-            let size = min(geo.size.width, geo.size.height)
-            ZStack {
-                // Concentric rings.
-                ForEach(1...3, id: \.self) { i in
-                    Circle()
-                        .stroke(StrandPalette.hairline.opacity(0.7), lineWidth: 1)
-                        .frame(width: size * Double(i) / 3, height: size * Double(i) / 3)
-                }
-                // Cross hairs.
-                Path { p in
-                    p.move(to: CGPoint(x: size / 2, y: 0)); p.addLine(to: CGPoint(x: size / 2, y: size))
-                    p.move(to: CGPoint(x: 0, y: size / 2)); p.addLine(to: CGPoint(x: size, y: size / 2))
-                }
-                .stroke(StrandPalette.hairline.opacity(0.5), lineWidth: 1)
-
-                // The sweeping wedge.
-                if active {
-                    sweepWedge(size: size)
-                        .rotationEffect(.degrees(angle))
-                }
-
-                // Center node — accent while searching, mint when bonded.
-                Circle()
-                    .fill(bonded ? StrandPalette.recovery100 : StrandPalette.accent)
-                    .frame(width: 14, height: 14)
-                    .shadow(color: (bonded ? StrandPalette.recovery100 : StrandPalette.accent).opacity(0.8),
-                            radius: ping ? 10 : 4)
-
-                // A discovered "blip" once bonded.
-                if bonded {
-                    Circle()
-                        .fill(StrandPalette.statusPositive)
-                        .frame(width: 12, height: 12)
-                        .shadow(color: StrandPalette.statusPositive.opacity(0.9), radius: 8)
-                        .position(x: size * 0.70, y: size * 0.36)
-                        .transition(.scale.combined(with: .opacity))
-                }
-            }
-            .frame(width: size, height: size)
-        }
-        .onAppear {
-            if active { startSweep() }
-            ping = true
-        }
-        .onChangeCompat(of: active) { isActive in
-            if isActive { startSweep() }
-        }
-        .animation(StrandMotion.breathe(reduced: poseStill), value: ping)
-    }
-
-    private func sweepWedge(size: CGFloat) -> some View {
-        let radius = size / 2
-        return AngularGradient(
-            gradient: Gradient(colors: [StrandPalette.accent.opacity(0.0),
-                                        StrandPalette.accent.opacity(0.45)]),
-            center: .center,
-            startAngle: .degrees(-50),
-            endAngle: .degrees(0)
-        )
-        .mask(
-            Path { p in
-                let c = CGPoint(x: radius, y: radius)
-                p.move(to: c)
-                p.addArc(center: c, radius: radius,
-                         startAngle: .degrees(-50), endAngle: .degrees(0), clockwise: false)
-                p.closeSubpath()
-            }
-        )
-        .frame(width: size, height: size)
-        .blendMode(.plusLighter)
-    }
-
-    private func startSweep() {
-        // Reduce Motion: keep the wedge still (the static rings/crosshairs/blip
-        // still convey "searching" / "found") instead of spinning forever.
-        guard !poseStill else { return }
-        angle = 0
-        withAnimation(.linear(duration: 2.4).repeatForever(autoreverses: false)) {
-            angle = 360
-        }
-    }
-}
-
-// MARK: - The bottom "thread" progress
-
-private struct ThreadProgress: View {
-    var progress: Double           // 0...1
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(StrandPalette.hairline)
-                Capsule()
-                    .fill(LinearGradient(gradient: StrandPalette.recoveryGradient,
-                                         startPoint: .leading, endPoint: .trailing))
-                    .frame(width: max(6, geo.size.width * progress))
-                    .shadow(color: StrandPalette.recovery078.opacity(0.6), radius: 6)
-                    .animation(StrandMotion.gentle, value: progress)
-            }
-        }
-    }
-}
-
 // MARK: - Reusable pieces
+
+private struct IconBadge: View {
+    let icon: String
+    var tint = StrandPalette.accent
+    var body: some View {
+        Image(systemName: icon)
+            .font(.system(size: 34, weight: .semibold))
+            .foregroundStyle(tint)
+            .frame(width: 86, height: 86)
+            .background(tint.opacity(0.14), in: Circle())
+            .accessibilityHidden(true)
+    }
+}
 
 private struct InfoCard: View {
     let icon: String
@@ -1368,40 +1094,6 @@ private struct ImportActionButton: View {
 }
 
 // MARK: - Button styles
-
-private struct PrimaryButton: View {
-    let title: String
-    var systemImage: String? = nil
-    let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Text(title).font(StrandFont.headline)
-                if let systemImage {
-                    Image(systemName: systemImage).font(.system(size: 14, weight: .semibold))
-                }
-            }
-        }
-        .buttonStyle(PrimaryButtonStyle())
-    }
-}
-
-private struct PrimaryButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .frame(maxWidth: .infinity)
-            .foregroundStyle(Color.white)
-            .padding(.vertical, 14)
-            .padding(.horizontal, 20)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(configuration.isPressed ? StrandPalette.accentHover : StrandPalette.accent)
-            )
-            .shadow(color: StrandPalette.accent.opacity(0.4), radius: 12, y: 4)
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(StrandMotion.interactive, value: configuration.isPressed)
-    }
-}
 
 private struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {

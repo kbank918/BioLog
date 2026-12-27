@@ -21,11 +21,7 @@ struct DevicesView: View {
     // for `DevicesContent` and the Add-device wizard, so nothing downstream loses its live readout.
 
     var body: some View {
-        ScreenScaffold(title: "Devices",
-                       subtitle: "Pair and manage the bands BioLog reads from.",
-                       // The day-of-sky liquid backdrop, matching Today / Health / Sleep / Trends: a fixed,
-                       // full-bleed time-of-day sky behind the scroll content (it does not scroll).
-                       topBackground: liquidScaffoldSky()) {
+        ScreenScaffold(title: "Devices") {
             if let registry = model.deviceRegistry {
                 DevicesContent(registry: registry)
             } else {
@@ -198,6 +194,8 @@ private struct DevicesContent: View {
                             activeIsWhoop: SourceCoordinator.isWhoop(device),
                             whoopPct: live.batteryPct, ringPct: live.ouraBatteryPct)
                         : nil,
+                    batteryTimeLeft: (device.status == .active && live.connected && SourceCoordinator.isWhoop(device))
+                        ? live.batteryTimeLeft : nil,
                     liveBatteryMv: (device.status == .active && live.connected) ? live.batteryMv : nil,
                     livePackSocPct: (device.status == .active && live.connected
                                      && DeviceFamily.isWhoop5Registry(model: device.model,
@@ -281,8 +279,6 @@ private struct DevicesContent: View {
             if let strapCompare { compareCard(strapCompare) }
 
             if !removedDevices.isEmpty { removedSection }
-
-            whoopFirstFooter
         }
         // Add a device — guided, branching wizard (asks the device TYPE first, then runs the right
         // scan/register path: WHOOP present-scan for WHOOP families, StandardHRSource for HR straps).
@@ -448,18 +444,6 @@ private struct DevicesContent: View {
                     onDeleteData: { deleteDataTarget = device },
                     onForget: { forgetTarget = device })
             }
-        }
-    }
-
-    private var whoopFirstFooter: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "info.circle")
-                .foregroundStyle(StrandPalette.textTertiary)
-                .accessibilityHidden(true)
-            Text("WHOOP is BioLog's primary, fully-supported band. Other heart-rate straps are an early, in-development addition: they stream live heart rate and HRV, but not WHOOP's deeper sleep and recovery data.")
-                .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -750,6 +734,8 @@ private struct DeviceCard: View {
     /// for WHOOP, a generic strap, or an FTMS machine. nil when not the active/connected device or
     /// the source hasn't reported a battery (e.g. a strap/machine without the 0x180F service).
     var liveBatteryPct: Int? = nil
+    /// "~9 days left" for the connected WHOOP.
+    var batteryTimeLeft: String? = nil
     /// #592: strap pack voltage (mV) for the active+connected strap; nil otherwise. Shown beside the percent.
     var liveBatteryMv: Int? = nil
     /// The attached WHOOP 5/MG battery pack's own charge. nil before its pushed pack-info event arrives,
@@ -799,7 +785,7 @@ private struct DeviceCard: View {
     /// The card's visible content. The required `body` wraps this in the whole-card liquid press button +
     /// the ⋮ menu overlay.
     private var cardContent: some View {
-        StrandCard(padding: 18, tint: isActive ? StrandPalette.accent : nil) {
+        StrandCard(padding: 18) {
             VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
                 HStack(alignment: .top, spacing: NoopMetrics.space3) {
                     Image(systemName: icon)
@@ -857,10 +843,8 @@ private struct DeviceCard: View {
                         .accessibilityLabel(hint)
                 }
 
-                // Live battery for the active+connected device, shown as a liquid tube that fills to the
-                // charge — same surface for WHOOP / strap / FTMS. The tube reads the charge band's colour.
                 if let pct = liveBatteryPct {
-                    batteryTube(pct)
+                    batteryRow(pct)
                 }
 
                 // #987: strap clock state for the active+connected strap - "clock latched" + frame
@@ -975,22 +959,19 @@ private struct DeviceCard: View {
         return nil
     }
 
-    /// The live battery as a liquid tube (fills to the charge, coloured by band) with a trailing percent.
-    /// Static-posed so it costs nothing per frame — one of many small liquid elements on the screen.
-    private func batteryTube(_ pct: Int) -> some View {
+    private func batteryRow(_ pct: Int) -> some View {
         HStack(spacing: 10) {
             Image(systemName: batterySymbol(pct))
                 .font(StrandFont.caption)
                 .foregroundStyle(batteryTint(pct))
                 .frame(width: 18)
-                .accessibilityHidden(true)
-            LiquidTube(frac: Double(pct) / 100, tint: batteryTint(pct), height: 8, animated: false)
-            Text("\(pct)%")
+            SleepBar(fraction: Double(pct) / 100, color: batteryTint(pct), height: 8)
+            Text(verbatim: ["\(pct)%", batteryTimeLeft].compactMap { $0 }.joined(separator: " · "))
                 .font(StrandFont.captionNumber)
                 .foregroundStyle(StrandPalette.textSecondary)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Battery \(pct) percent")
+        .accessibilityLabel(["Battery \(pct) percent", batteryTimeLeft].compactMap { $0 }.joined(separator: ", "))
     }
 
     /// The charge-band colour for the battery tube/icon (mirrors the menu-bar battery buckets).

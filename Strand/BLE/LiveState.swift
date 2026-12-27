@@ -226,6 +226,14 @@ public final class LiveState: ObservableObject {
         BatteryEstimator.estimate(samples: batterySamples, ratedHours: batteryRatedHours)
     }
 
+    /// "~9 days left", or "~6h left" under two days. nil while charging and until enough discharge is banked.
+    public var batteryTimeLeft: String? {
+        guard charging != true, let hours = batteryEstimate?.hoursRemaining, hours.isFinite, hours > 0 else { return nil }
+        if hours < 48 { return String(localized: "~\(Int(hours.rounded()))h left") }
+        let days = Int((hours / 24).rounded())
+        return days == 1 ? String(localized: "~1 day left") : String(localized: "~\(days) days left")
+    }
+
     /// The discharge-run / fitted-slope / gate trace for the banked SoC series (#713, Test Centre Battery
     /// mode). Pure: delegates to BatteryEstimator.estimateTrace, which returns the SAME Estimate as
     /// batteryEstimate plus the trace lines, so reading this never changes any displayed number.

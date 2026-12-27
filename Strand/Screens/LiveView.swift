@@ -1374,7 +1374,7 @@ private struct LiveLogCard: View {
             // which button someone pressed changed what a triager received.
             let extra = await DebugDataDiagnostics.dynamicLines(repo: model.repo)
             FileExport.exportText(live.exportableLogText(extraHeaderLines: extra),
-                                  suggestedName: FileExport.timestampedName("noop-strap-log", ext: "txt"))
+                                  suggestedName: FileExport.timestampedName("biolog-strap-log", ext: "txt"))
         }
     }
 }
