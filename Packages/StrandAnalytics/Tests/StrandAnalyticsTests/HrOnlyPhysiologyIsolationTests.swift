@@ -61,11 +61,11 @@ final class HrOnlyPhysiologyIsolationTests: XCTestCase {
     /// has to be deliberate rather than accidental.
     func testPhysiologySetPrefersMotionBackedNightsAndFallsBackRatherThanEmptying() throws {
         let src = try engineSource()
-        XCTAssertTrue(src.contains("let physiologyOnly = matched.filter { !$0.hrOnly }"),
-                      "the hrOnly filter must survive the fallback")
+        XCTAssertTrue(src.contains("let motionBacked = withMotion.isEmpty ? matched : withMotion"),
+                      "motion-backed sessions first, falling back rather than emptying")
         XCTAssertTrue(
-            src.contains("let physiologySessions = physiologyOnly.isEmpty ? matched : physiologyOnly"),
-            "physiologySessions must PREFER motion-backed sessions and fall back rather than emptying")
+            src.contains("let physiologySessions = mainNight.isEmpty ? motionBacked : mainNight"),
+            "physiologySessions must be the main night's sessions and fall back rather than emptying")
     }
 
     /// The four aggregates built from a night's physiology must read the preferred set. `matched` still

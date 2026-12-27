@@ -2,8 +2,8 @@ import XCTest
 @testable import StrandAnalytics
 import WhoopProtocol
 
-/// #2522: the daily RHR takes the primary night's five-minute floor, while the #2358 nap
-/// selection and #804 provided-value precedence remain intact. Kotlin has the same fixtures.
+/// The daily resting HR is the main night's mean, the figure that lines up with imported WHOOP nights.
+/// Kotlin has the same fixtures.
 final class PrimaryNightRestingHRDailyTests: XCTestCase {
     private let day = "2026-07-27"
     private var nightStart: Int { AnalyticsEngine.dayStartUtcSeconds(day) - 4 * 3600 }
@@ -31,13 +31,12 @@ final class PrimaryNightRestingHRDailyTests: XCTestCase {
         return night + nap
     }
 
-    func testMainNightFloorWinsOverItsMeanAndALowerNap() {
+    func testMainNightMeanWinsOverItsFloorAndALowerNap() {
         let hr = heartRate()
         XCTAssertEqual(SleepStager.sessionRestingHR(start: nightStart, end: nightStart + 600 * 60, hr: hr), 55)
-        XCTAssertGreaterThan(AnalyticsEngine.primarySessionRestingHR(sessions: sessions(), hr: hr) ?? 0, 69)
         let result = AnalyticsEngine.analyzeDay(day: day, hr: hr, rr: [], profile: profile,
                                                 providedSleep: sessions())
-        XCTAssertEqual(result.daily.restingHr, 55)
+        XCTAssertEqual(result.daily.restingHr, 70)
     }
 
     func testProvidedPrimaryValueStillWins() {
@@ -50,5 +49,30 @@ final class PrimaryNightRestingHRDailyTests: XCTestCase {
         let result = AnalyticsEngine.analyzeDay(day: day, hr: heartRate(includeNight: false), rr: [],
                                                 profile: profile, providedSleep: sessions())
         XCTAssertNil(result.daily.restingHr)
+    }
+
+    /// A short night, then a shorter and calmer morning sleep: every recovery input is the night's.
+    func testASecondSleepChangesNoneOfTheNightsNumbers() {
+        func sleep(_ start: Int, minutes: Int, hrv: Double) -> SleepSession {
+            let end = start + minutes * 60
+            return SleepSession(start: start, end: end, efficiency: 0.9,
+                                stages: [StageSegment(start: start, end: end, stage: "light")],
+                                restingHR: nil, avgHRV: hrv)
+        }
+        let dayStart = AnalyticsEngine.dayStartUtcSeconds(day)
+        let night = sleep(dayStart - 1_800, minutes: 260, hrv: 45)
+        let morning = sleep(dayStart + 24_300, minutes: 200, hrv: 80)
+        let hr = [(night, 65), (morning, 52)].flatMap { s, bpm in
+            stride(from: s.start, to: s.end, by: 30).map { HRSample(ts: $0, bpm: bpm) }
+        }
+        func result(_ sleeps: [SleepSession]) -> AnalyticsEngine.DayResult {
+            AnalyticsEngine.analyzeDay(day: day, hr: hr, rr: [], profile: profile,
+                                       providedSleep: sleeps, habitualMidsleepSec: 8 * 3_600)
+        }
+        let split = result([night, morning])
+        XCTAssertEqual(split.sleepSessions.count, 2)
+        XCTAssertEqual(split.daily, result([night]).daily)
+        XCTAssertEqual(split.daily.restingHr, 65)
+        XCTAssertEqual(split.daily.avgHrv ?? -1, 45, accuracy: 1e-9)
     }
 }

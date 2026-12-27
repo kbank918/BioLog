@@ -2,26 +2,21 @@ import XCTest
 @testable import StrandAnalytics
 
 /// Behavioral validation of SL1/T1: score the SAME night for different sleeper HISTORIES and show
-/// how Rest moves once real regularity + personalized need replace neutral-0.5 / fixed-8h. Prints an
+/// how Rest moves once real regularity + personalized need replace the typical-night / fixed-8h defaults. Prints an
 /// old→new table for eyeballing magnitude/direction, and pins the load-bearing directions.
 final class RestWiringImpactTests: XCTestCase {
     private typealias Rest = AnalyticsEngine.Rest
 
-    // One fixed scored night so only (need, consistency) vary: 7h TST, 90% eff, 1h deep, 1.5h REM.
-    private let tst = 7.0 * 3600, inbed = 7.0 * 3600 / 0.9, eff = 0.90
-    private let deep = 1.0 * 3600, rem = 1.5 * 3600
+    // One fixed scored night so only (need, consistency) vary: 7h asleep, 90% efficiency.
+    private let tst = 7.0 * 3600, eff = 0.90
 
     private func restOld() -> Double {
-        Rest.composite(tstSeconds: tst, inBedSeconds: inbed, efficiency: eff,
-                       restorativeSeconds: deep + rem, needHours: Rest.defaultNeedHours,
-                       consistency: nil, deepSeconds: deep)   // nil → neutral 0.5
+        Rest.composite(tstSeconds: tst, efficiency: eff, needHours: Rest.defaultNeedHours, consistency: nil)
     }
     private func restNew(history: [Double], age: Int?) -> (rest: Double, need: Double, cons: Double) {
         let need = Rest.personalizedNeedHours(nightlyHours: history, age: age)
         let cons = VitalityEngine.sleepConsistency(nightlyHours: Array(history.suffix(28)))
-        let rest = Rest.composite(tstSeconds: tst, inBedSeconds: inbed, efficiency: eff,
-                                  restorativeSeconds: deep + rem, needHours: need,
-                                  consistency: cons, deepSeconds: deep)
+        let rest = Rest.composite(tstSeconds: tst, efficiency: eff, needHours: need, consistency: cons)
         return (rest, need, cons ?? -1)
     }
 
@@ -37,7 +32,7 @@ final class RestWiringImpactTests: XCTestCase {
         let shortS = restNew(history: chronicShort, age: 30)
         let longS = restNew(history: longSleeper, age: 30)
 
-        print(String(format: "OLD (neutral 0.5, need 8h):            Sleep %5.1f", old))
+        print(String(format: "No history (need 8h):                  Sleep %5.1f", old))
         print(String(format: "regular good sleeper:  need %.1f cons %.2f  Sleep %5.1f", reg.need, reg.cons, reg.rest))
         print(String(format: "irregular sleeper:     need %.1f cons %.2f  Sleep %5.1f", irr.need, irr.cons, irr.rest))
         print(String(format: "chronic short (5.5h):  need %.1f cons %.2f  Sleep %5.1f", shortS.need, shortS.cons, shortS.rest))

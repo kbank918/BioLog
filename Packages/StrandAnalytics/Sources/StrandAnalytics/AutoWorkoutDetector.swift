@@ -59,9 +59,6 @@ public enum AutoWorkoutDetector {
     public static let elevatedMarginBPM = 30
     /// A candidate must hold the elevated gate for a contiguous span of at least this long (12 min).
     public static let minSustainedMin: Double = 12.0
-    /// Candidate duration policies evaluated only by local Test Centre shadow diagnostics.
-    /// The published confirmation path continues to use `minSustainedMin` (12 minutes).
-    public static let shadowSustainedMinutes: [Double] = [10.0, 15.0]
     /// A drop below the gate no longer than this does NOT end the activity (a red light, a drink).
     public static let maxDipS = 180
     /// Heart rate is averaged over this long, so one quick beat above the gate cannot keep an activity open.
@@ -130,8 +127,7 @@ public enum AutoWorkoutDetector {
     ///   - motion: OPTIONAL continuous motion series for confirmation; nil/empty → HR-only.
     ///   - savedSpans: already-saved workout windows to exclude by overlap.
     ///   - elevatedMargin: bpm above resting that counts as working.
-    ///   - minimumSustainedMinutes: duration policy. The default is the published 12-minute policy;
-    ///     callers may pass values from `shadowSustainedMinutes` only for local shadow diagnostics.
+    ///   - minimumSustainedMinutes: how long the heart rate must hold; the default is the 12-minute rule.
     public static func detect(hr: [(ts: Int, bpm: Int)],
                               restingBpm: Int?,
                               motion: [MotionPoint]? = nil,

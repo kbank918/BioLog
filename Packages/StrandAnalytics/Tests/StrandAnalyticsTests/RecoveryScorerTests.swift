@@ -12,7 +12,7 @@ final class RecoveryScorerTests: XCTestCase {
     }
 
     func testRecoveryAtBaselineNearPopulationMean() {
-        // HRV at baseline, RHR at baseline, no resp, sleepPerf at center → Z≈0 → ~58%.
+        // HRV at baseline, RHR at baseline, no resp, sleepPerf at center → Z≈0 → ~70%.
         let r = RecoveryScorer.recovery(
             hrv: 50, rhr: 55, resp: nil,
             hrvBaseline: baseline(mean: 50, sigma: 6),
@@ -20,7 +20,7 @@ final class RecoveryScorerTests: XCTestCase {
             respBaseline: nil,
             sleepPerf: RecoveryScorer.sleepPerfCenter)
         XCTAssertNotNil(r)
-        XCTAssertEqual(r!, 57.93, accuracy: 0.5)
+        XCTAssertEqual(r!, 69.95, accuracy: 0.01)
     }
 
     func testRecoveryHigherWhenHRVAboveAndRHRBelow() {
@@ -37,8 +37,8 @@ final class RecoveryScorerTests: XCTestCase {
             respBaseline: nil,
             sleepPerf: 0.70)!
         XCTAssertGreaterThan(good, bad)
-        XCTAssertGreaterThan(good, 90)   // matches Python golden ~97
-        XCTAssertLessThan(bad, 15)       // matches Python golden ~7
+        XCTAssertGreaterThan(good, 90)
+        XCTAssertLessThan(bad, RecoveryScorer.bandRedMax)
     }
 
     func testRecoveryClampedToRange() {
@@ -332,13 +332,11 @@ final class RecoveryScorerTests: XCTestCase {
             hrv: 50, rhr: 60, resp: nil,
             hrvBaseline: hrvB, rhrBaseline: nil, respBaseline: nil,
             sleepPerf: 0.85, hrvBaselineUsable: false))
-        // A present, usable baseline scores exactly as before. Expected literal from the
-        // standalone Swift oracle whose source is kept in the Kotlin twin's comment
-        // (RecoveryRequiredHrvBaselineTest.kt) — the same literal both sides pin.
+        // A present, usable baseline with every driver at its centre scores the curve's midpoint.
         let scored = RecoveryScorer.recovery(
             hrv: 50, rhr: 60, resp: nil,
             hrvBaseline: hrvB, rhrBaseline: nil, respBaseline: nil,
             sleepPerf: 0.85)
-        XCTAssertEqual(scored!, 57.932425214874954, accuracy: 1e-12)
+        XCTAssertEqual(scored!, RecoveryScorer.logisticScore(compositeZ: 0), accuracy: 1e-12)
     }
 }

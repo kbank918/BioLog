@@ -38,9 +38,9 @@ final class DayCaloriesTests: XCTestCase {
         XCTAssertEqual(day, bout, accuracy: 1e-9)
     }
 
-    func testGaplessOneHzDayMatchesLegacyTotal() {
-        // Pin the pre-change 1 Hz result so the sparse-cadence fix cannot silently move WHOOP 4
-        // totals. This mixed full day exercises both the resting floor and gross active rate.
+    func testGaplessOneHzDayTotal() {
+        // Pin the 1 Hz result so a cadence change cannot silently move WHOOP 4 totals.
+        // This mixed full day exercises both the resting floor and the active line.
         let profile = UserProfile(weightKg: 80, heightCm: 180, age: 35, sex: "male")
         let block = 8 * 3_600
         let day = hrDay(bpm: 55, n: block)
@@ -48,17 +48,14 @@ final class DayCaloriesTests: XCTestCase {
             + hrDay(bpm: 70, n: block, start: 2 * block)
         let total = Calories.estimateDayCalories(day, profile: profile,
                                                  hrmax: 185.0, restingHR: 55.0)
-        // Measured from the legacy estimator on main. Its per-sample summation differs from the
-        // new R × N association by ~6.6e-9 kcal, so keep tolerance above that rounding noise.
-        XCTAssertEqual(total, 6_774.323772067612, accuracy: 1e-6,
-                       "a gapless 1 Hz day must remain equal to the legacy estimator")
+        XCTAssertEqual(total, 5310.224719, accuracy: 1e-5)
     }
 
     func testDayCaloriesRestingDayIsLowerThanActiveDay() {
         // A whole day at resting HR burns far less than the same length all-active day,
         // and the resting-day total is positive (BMR floor).
         let profile = UserProfile(weightKg: 70, heightCm: 170, age: 30, sex: "nonbinary")
-        // Day activeThreshold = 55 + 0.50*(185-55) = 120 bpm; 60 < 120 (resting), 150 >= 120 (active).
+        // Burn rises above resting from 55 + 0.26*(185-55) = 89 bpm; 60 is resting, 150 is active.
         let restingDay = Calories.estimateDayCalories(hrDay(bpm: 60, n: 3600), profile: profile,
                                                       hrmax: 185.0, restingHR: 55.0)
         let activeDay = Calories.estimateDayCalories(hrDay(bpm: 150, n: 3600), profile: profile,
@@ -81,11 +78,8 @@ final class DayCaloriesTests: XCTestCase {
     }
 
     func testLightActivityDayIsFarBelowOldInflatedTotal() {
-        // The bug: at the OLD 30% day gate (~94 bpm for this subject) ordinary low-intensity
-        // daytime HR (~100 bpm walking/standing) was credited the FULL Keytel gross-exercise
-        // rate, inflating the day total by ~1000+ kcal. The 50% day gate (120 bpm) now treats
-        // that HR as resting, so a realistic mixed light day (8 h sleep @55, 8 h sedentary @70,
-        // 8 h light activity @100) collapses toward BMR instead of the old runaway figure.
+        // Keytel's exercise rate on ordinary daytime HR (~100 bpm walking and standing) once put this day near
+        // 4768 kcal. The line gives those hours a little more than resting: 8 h sleep @55, 8 h sitting @70, 8 h @100.
         let profile = UserProfile(weightKg: 80, heightCm: 180, age: 35, sex: "male")
         let block = 8 * 3_600
         let lightDay = hrDay(bpm: 55, n: block)
@@ -93,14 +87,17 @@ final class DayCaloriesTests: XCTestCase {
             + hrDay(bpm: 100, n: block, start: 2 * block)
         let total = Calories.estimateDayCalories(lightDay, profile: profile,
                                                  hrmax: 185.0, restingHR: 55.0)
-        // NEW total ≈ 1825 kcal (every second below the 120 bpm gate → BMR floor).
-        XCTAssertEqual(total, 1825.25, accuracy: 1.0,
-                       "a light-activity day must land near BMR, not the old inflated total")
-        // Teeth: the OLD 30%-gate model credited the 8 h @100 bpm block at the full Keytel
-        // active rate (~3551 kcal for that block alone), so the old day total was ≈ 4768 kcal.
-        // Pin that we are now WELL below it (more than 2000 kcal lower).
-        XCTAssertLessThan(total, 4768.0 - 2000.0,
-                          "the light-activity day must drop far below the old inflated ~4768 kcal")
+        XCTAssertEqual(total, 2329.60, accuracy: 1.0)
+    }
+
+    /// One hour each at easy-walk, brisk and hard HR, against WHOOP's median at those averages.
+    func testActivityCaloriesFollowWhoopFromWalkToRun() {
+        let profile = UserProfile(weightKg: 80, heightCm: 180, age: 30, sex: "male")
+        for (bpm, whoopPerMin) in [(115, 5.47), (135, 9.78), (155, 13.42)] {
+            let perMin = Calories.estimateBoutCalories(hrDay(bpm: bpm, n: 3600), profile: profile,
+                                                       hrmax: 190.0, restingHR: 55.0).0 / 60
+            XCTAssertEqual(perMin, whoopPerMin, accuracy: whoopPerMin * 0.1, "at \(bpm) bpm")
+        }
     }
 
     func testSparseHRTracksElapsedTimeNotSampleCount() {
@@ -143,12 +140,12 @@ final class DayCaloriesTests: XCTestCase {
             stride(from: 0, to: 600, by: 30).map { HRSample(ts: $0, bpm: 130) },
             [HRSample(ts: 0, bpm: 130), HRSample(ts: 3600, bpm: 130)],
         ].map { Calories.estimateDayEnergy($0, profile: profile, hrmax: 185, restingHR: 55) }
-        // Generated from the Swift implementation and copied verbatim to Android's parity test.
+        // Worked out by hand from the published coefficients; the Android test pins the same numbers.
         let expected: [(resting: Double, active: Double, total: Double, seconds: Double)] = [
             (1825.247000000000, 0.000000000000, 1825.247000000000, 86_400.0),
-            (12.675326388889, 103.105766084605, 115.781092473494, 600.0),
-            (12.675326388889, 103.105766084603, 115.781092473492, 600.0),
-            (2.535065277778, 20.621153216921, 23.156218494699, 120.0),
+            (12.675326388889, 72.603702486220, 85.279028875109, 600.0),
+            (12.675326388889, 72.603702486220, 85.279028875109, 600.0),
+            (2.535065277778, 14.520740497244, 17.055805775022, 120.0),
         ]
         for (value, oracle) in zip(vectors, expected) {
             XCTAssertEqual(value.restingKcal, oracle.resting, accuracy: 1e-9)

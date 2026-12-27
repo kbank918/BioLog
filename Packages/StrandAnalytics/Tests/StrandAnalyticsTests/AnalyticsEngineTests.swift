@@ -369,39 +369,24 @@ final class AnalyticsEngineTests: XCTestCase {
 
     // MARK: - Rest composite (Charge/Effort/Rest)
 
-    func testRestCompositePerfectNight() {
-        // 8 h asleep over 8 h in bed (eff 1.0), 4 h deep+REM (50% restorative), perfect
-        // consistency, need 8 h → every sub-score saturates → 100.
-        let r = AnalyticsEngine.Rest.composite(
-            tstSeconds: 8 * 3600, inBedSeconds: 8 * 3600, efficiency: 1.0,
-            restorativeSeconds: 4 * 3600, needHours: 8.0, consistency: 1.0)
-        XCTAssertEqual(r, 100.0, accuracy: 1e-9)
+    private func rest(_ hours: Double, eff: Double, cons: Double?) -> Double {
+        AnalyticsEngine.Rest.composite(tstSeconds: hours * 3600, efficiency: eff, needHours: 8.0, consistency: cons)
     }
 
-    func testRestCompositeDurationDominatedAndClamped() {
-        // Duration term alone: 8 h asleep vs 8 h need → 1.0 × 0.50 weight = 50, all other
-        // sub-scores 0. Confirms the 0.50 duration weight and that over-need clamps at 1.0.
-        let r = AnalyticsEngine.Rest.composite(
-            tstSeconds: 8 * 3600, inBedSeconds: 99_999, efficiency: 0.0,
-            restorativeSeconds: 0.0, needHours: 8.0, consistency: 0.0)
-        XCTAssertEqual(r, 50.0, accuracy: 1e-9)
-        // Sleeping well over need does not push duration past 1.0.
-        let over = AnalyticsEngine.Rest.composite(
-            tstSeconds: 12 * 3600, inBedSeconds: 12 * 3600, efficiency: 1.0,
-            restorativeSeconds: 6 * 3600, needHours: 8.0, consistency: 1.0)
-        XCTAssertEqual(over, 100.0, accuracy: 1e-9)
+    func testRestCompositeIsTheFittedLineClampedToAHundred() {
+        XCTAssertEqual(rest(8, eff: 1.0, cons: 1.0), 100.0, accuracy: 1e-9)
+        // -23.72 + 51.6 x (6/8) + 38.78 x 0.9 + 35.51 x 0.8
+        XCTAssertEqual(rest(6, eff: 0.9, cons: 0.8), 78.29, accuracy: 0.011)
+        XCTAssertEqual(rest(0, eff: 0.0, cons: 0.0), 0.0, accuracy: 1e-9)
     }
 
-    func testRestCompositeNilConsistencyIsNeutral() {
-        // A single day carries no regularity signal → nil consistency scores the neutral 0.5.
-        let withNil = AnalyticsEngine.Rest.composite(
-            tstSeconds: 4 * 3600, inBedSeconds: 5 * 3600, efficiency: 0.8,
-            restorativeSeconds: 1 * 3600, needHours: 8.0, consistency: nil)
-        let withHalf = AnalyticsEngine.Rest.composite(
-            tstSeconds: 4 * 3600, inBedSeconds: 5 * 3600, efficiency: 0.8,
-            restorativeSeconds: 1 * 3600, needHours: 8.0, consistency: 0.5)
-        XCTAssertEqual(withNil, withHalf, accuracy: 1e-9)
-        XCTAssertEqual(withNil, 56.0, accuracy: 1e-9)
+    func testRestCompositeSleepingPastTheNeedAddsNothing() {
+        XCTAssertEqual(rest(12, eff: 0.7, cons: 0.5), rest(8, eff: 0.7, cons: 0.5), accuracy: 1e-9)
+    }
+
+    func testRestCompositeWithoutConsistencyUsesTheTypicalOne() {
+        XCTAssertEqual(rest(4, eff: 0.8, cons: nil),
+                       rest(4, eff: 0.8, cons: AnalyticsEngine.Rest.typicalConsistency), accuracy: 1e-9)
     }
 
     func testAnalyzeDayPopulatesRestAndConfidence() {

@@ -26,20 +26,17 @@ final class WorkoutDetectorTests: XCTestCase {
     // MARK: - Calories
 
     func testCaloriesActiveAndRestingMale() {
-        // 600 active samples at 150 bpm, male 80 kg 30 y, hrmax 190, RHR 60. With a resting HR known,
-        // the Keytel FITNESS-adjusted model runs (Uth VO2max = 15.3·190/60 = 48.45): 58.5503 kJ/min ×
-        // 600 s / 251.04 = 139.9386 kcal. (The base fitness-blind model gave 146.972.) MUST match the
-        // Kotlin twin Vo2maxCaloriesTest.caloriesActiveAndRestingMale_matchesSwiftGolden.
+        // 600 s at 150 bpm, male 80 kg 30 y, hrmax 190, RHR 60: Uth VO2max 48.45, so 20.055 kcal/min at HRmax;
+        // 150 is 69.2% of reserve, 58.4% of the way up the line. The Android test pins the same number.
         let hr = (0..<600).map { HRSample(ts: $0, bpm: 150) }
         let profile = UserProfile(weightKg: 80, heightCm: 180, age: 30, sex: "male")
         let (kcal, kj) = Calories.estimateBoutCalories(hr, profile: profile, hrmax: 190, restingHR: 60)
-        XCTAssertEqual(kcal, 139.9386, accuracy: 0.1)
+        XCTAssertEqual(kcal, 117.1615, accuracy: 0.001)
         XCTAssertEqual(kj, kcal * 4.184, accuracy: 1e-6)
     }
 
     func testCaloriesRestingBelowThreshold() {
-        // HR below the 30% HRR active threshold → BMR rate (small per-sample).
-        // Threshold = 60 + 0.30*(190-60) = 99. bpm 80 < 99 → resting.
+        // HR below the point where burn rises, 60 + 0.26*(190-60) = 93.8 bpm → BMR rate.
         let hr = (0..<86400).map { HRSample(ts: $0, bpm: 80) }  // a full "day" of resting
         let profile = UserProfile(weightKg: 80, heightCm: 180, age: 30, sex: "male")
         let (kcal, _) = Calories.estimateBoutCalories(hr, profile: profile, hrmax: 190, restingHR: 60)

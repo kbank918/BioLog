@@ -6,8 +6,8 @@ import WhoopProtocol
 /// android/.../AutoWorkoutDetectorTest.kt case-for-case so the two platforms stay byte-parity on
 /// the detection logic.
 ///
-/// Cases: elevated span detected; brief dip tolerated; short/low spans rejected; near windows
-/// merged; window overlapping a saved workout excluded.
+/// Cases: elevated span detected; a drop of up to three minutes tolerated; short/low spans rejected;
+/// window overlapping a saved workout excluded.
 final class AutoWorkoutDetectorTests: XCTestCase {
 
     /// A flat 1 Hz HR block [start, start+durS) at `bpm`.
@@ -37,11 +37,11 @@ final class AutoWorkoutDetectorTests: XCTestCase {
         XCTAssertEqual(w.avgBpm, 120)
         XCTAssertEqual(w.peakBpm, 120)
         XCTAssertGreaterThanOrEqual(w.durationMin, 19)
-        XCTAssertEqual(w.startSec, start)
+        XCTAssertEqual(Double(w.startSec), Double(start), accuracy: 30, "averaging moves an edge by seconds")
     }
 
     func testBriefDipIsTolerated() {
-        // 10 min at 120, a 60 s dip to 70 (below floor, but <= 90 s), then 10 min at 120.
+        // 10 min at 120, a 60 s dip to 70 (below floor, but <= 3 min), then 10 min at 120.
         // The dip must NOT split the span → one ~21 min workout.
         let start = 2_000_000
         let first = block(start, 600, 120)
@@ -67,29 +67,32 @@ final class AutoWorkoutDetectorTests: XCTestCase {
         XCTAssertTrue(AutoWorkoutDetector.detect(hr: hr, restingBpm: 60).isEmpty)
     }
 
-    func testNearWindowsAreMerged() {
-        // Two 15 min bouts at 120 separated by a 3 min true rest at 65 (< 5 min merge gap, but the rest
-        // is > 90 s so it CLOSES each span). The two closed spans are then MERGED into one (gap < 5 min).
+    /// Two 15 min bouts at 120 with `restS` at 65 between them: the length of each activity found.
+    private func twoBouts(restS: Int) -> [Int] {
         let start = 5_000_000
-        let a = block(start, 15 * 60, 120)
-        let gap = block(start + 900, 3 * 60, 65)   // 180 s rest > maxDipS → span closes
-        let b = block(start + 1080, 15 * 60, 120)
-        let hr = block(start - 300, 300, 65) + a + gap + b + block(start + 1980, 300, 65)
-        let out = AutoWorkoutDetector.detect(hr: hr, restingBpm: 60)
-        XCTAssertEqual(out.count, 1, "near windows not merged: \(out.count)")
-        // Merged span runs from the first bout's start to the second bout's end (~33 min).
-        XCTAssertGreaterThanOrEqual(out[0].durationMin, 30, "merged span too short: \(out[0].durationMin) min")
+        let second = start + 900 + restS
+        let hr = block(start - 300, 300, 65) + block(start, 900, 120) + block(start + 900, restS, 65)
+            + block(second, 900, 120) + block(second + 900, 600, 65)
+        return AutoWorkoutDetector.detect(hr: hr, restingBpm: 60).map(\.durationMin)
     }
 
-    func testFarWindowsStaySeparate() {
-        // Two 15 min bouts at 120 separated by a 10 min rest (>= 5 min merge gap) → two workouts.
+    func testADropOfUpToThreeMinutesDoesNotEndIt() {
+        XCTAssertEqual(twoBouts(restS: 180), [33])
+        XCTAssertEqual(twoBouts(restS: 240), [15, 15])
+    }
+
+    func testAHoleInTheDataEndsIt() {
         let start = 6_000_000
-        let a = block(start, 15 * 60, 120)
-        let gap = block(start + 900, 10 * 60, 65)
-        let b = block(start + 1500, 15 * 60, 120)
-        let hr = block(start - 300, 300, 65) + a + gap + b + block(start + 2400, 300, 65)
-        let out = AutoWorkoutDetector.detect(hr: hr, restingBpm: 60)
-        XCTAssertEqual(out.count, 2)
+        let hr = block(start, 900, 120) + block(start + 4500, 900, 120)
+        XCTAssertEqual(AutoWorkoutDetector.detect(hr: hr, restingBpm: 60).count, 2)
+    }
+
+    func testQuickSpikesDoNotKeepItOpen() {
+        // A 15 min walk, then an hour at 85 bpm where every other minute has two seconds at 110.
+        let start = 6_500_000
+        let after = block(start + 900, 3600, 85).map { (ts: $0.ts, bpm: ($0.ts - start) % 120 < 2 ? 110 : $0.bpm) }
+        XCTAssertEqual(AutoWorkoutDetector.detect(hr: block(start, 900, 120) + after, restingBpm: 60)
+            .map(\.durationMin), [15])
     }
 
     func testWindowOverlappingSavedWorkoutIsExcluded() {
@@ -128,7 +131,7 @@ final class AutoWorkoutDetectorTests: XCTestCase {
         XCTAssertEqual(AutoWorkoutDetector.detect(hr: hr, restingBpm: nil).count, 1)
     }
 
-    func testTenMinuteShadowPolicyBoundary() {
+    func testTenMinuteRuleBoundary() {
         let start = 10_000_000
         let below = elapsedSpan(start, 10 * 60 - 1, 120)
         let exact = elapsedSpan(start, 10 * 60, 120)
@@ -147,12 +150,11 @@ final class AutoWorkoutDetectorTests: XCTestCase {
         let exact = elapsedSpan(start, 12 * 60, 120)
 
         XCTAssertEqual(AutoWorkoutDetector.minSustainedMin, 12.0)
-        XCTAssertEqual(AutoWorkoutDetector.shadowSustainedMinutes, [10.0, 15.0])
         XCTAssertTrue(AutoWorkoutDetector.detect(hr: below, restingBpm: 60).isEmpty)
         XCTAssertEqual(AutoWorkoutDetector.detect(hr: exact, restingBpm: 60).count, 1)
     }
 
-    func testFifteenMinuteShadowPolicyBoundary() {
+    func testFifteenMinuteRuleBoundary() {
         let start = 11_000_000
         let below = elapsedSpan(start, 15 * 60 - 1, 120)
         let exact = elapsedSpan(start, 15 * 60, 120)

@@ -39,11 +39,11 @@ final class Vo2maxCaloriesTests: XCTestCase {
     }
 
     func testBoutThreadsVo2maxWhenRestingHRKnown() {
-        // Dense 1 Hz bout, 60 s all at HR 150 (well above the 92 bpm active gate for RHR 50 / HRmax 190),
-        // male 80 kg / age 30. Every second is billed the fitness active rate → total = 60 × that rate.
+        // Dense 1 Hz bout, 60 s at HRmax, male 80 kg / age 30: every second is billed the fitness-adjusted
+        // rate the line ends on.
         let profile = UserProfile(weightKg: 80, heightCm: 180, age: 30, sex: "male")
-        let hr = (0..<60).map { HRSample(ts: $0, bpm: 150) }
+        let hr = (0..<60).map { HRSample(ts: $0, bpm: 190) }
         let kcal = Calories.estimateBoutCalories(hr, profile: profile, hrmax: 190.0, restingHR: 50.0).0
-        XCTAssertEqual(kcal, 0.248825127469726 * 60, accuracy: 1e-9)
+        XCTAssertEqual(kcal, 20.990693117, accuracy: 1e-8)
     }
 }

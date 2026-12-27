@@ -57,6 +57,25 @@ final class RespRateRsaTests: XCTestCase {
         XCTAssertLessThan(est, 16.0, "resp estimate must not be doubled toward ~22 (#958)")
     }
 
+    /// A fast breather used to read low: a fixed 2.5 s peak spacing merged neighbouring breaths.
+    func testRespRateFromRRFastBreatherIsNotReadLow() {
+        let start = 1_700_000_000
+        var seed: UInt64 = 7
+        func uniform() -> Double {   // a small fixed-seed generator, so every run sees the same noise
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Double(seed >> 11) / Double(1 << 53)
+        }
+        var rows: [RRInterval] = []
+        var tSec = 0.0
+        while tSec < 900.0 {
+            let gauss = (0..<12).reduce(-6.0) { sum, _ in sum + uniform() }
+            let rrMs = 950.0 + 40.0 * sin(2.0 * Double.pi * (21.0 / 60.0) * tSec) + 8.0 * gauss
+            tSec += rrMs / 1000.0
+            rows.append(RRInterval(ts: start + Int(tSec), rrMs: Int(rrMs)))
+        }
+        XCTAssertEqual(SleepStager.respRateFromRR(rows, start: start, end: start + Int(tSec)), 21.0, accuracy: 1.0)
+    }
+
     /// A banked/batched R-R stream whose timestamps are NOT beat-accurate (an Oura overnight IBI stamps
     /// many beats at one coarse ring-time) must return NaN — RSA is a frequency-domain method and cannot
     /// recover breathing from a corrupted time axis, so the honest answer is no-data, not a wrong ~8 bpm.

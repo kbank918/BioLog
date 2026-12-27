@@ -1,5 +1,6 @@
 import XCTest
 import WhoopProtocol
+import WhoopStore
 @testable import StrandAnalytics
 
 /// #137 — the pure re-score logic: recompute an under-sampled manual workout's metrics from the denser
@@ -105,5 +106,21 @@ final class ManualWorkoutRescoreTests: XCTestCase {
         XCTAssertTrue(ManualWorkoutRescore.improves(s, over: stored))
         // And it's idempotent: re-running over the now-good value is a no-op.
         XCTAssertFalse(ManualWorkoutRescore.improves(s, over: s.kcal))
+    }
+
+    func testAnImportedWalkGetsItsStrainFromTheStrap() throws {
+        let walk = WorkoutRow(startTs: 1_000, endTs: 2_800, sport: "Walking", source: "apple-health",
+                              durationS: 1_800, energyKcal: 198, avgHr: nil, maxHr: nil, strain: nil,
+                              distanceM: nil, zonesJSON: nil, notes: nil)
+        func filled(_ n: Int) -> WorkoutRow? {
+            ManualWorkoutRescore.filledImport(walk, windowSamples: (0..<n).map { HRSample(ts: 1_000 + $0, bpm: 113) },
+                                              profile: profile, hrMax: 190, restingHR: 50, effortMethod: .whoop)
+        }
+        let row = try XCTUnwrap(filled(1_800))
+        XCTAssertEqual(row.avgHr, 113)
+        XCTAssertEqual(row.energyKcal, 198, "the other app's energy stays")
+        XCTAssertGreaterThan(row.strain ?? 0, 20)
+        XCTAssertNil(filled(1_500), "the strap has not synced to the end yet")
+        XCTAssertNil(filled(0))
     }
 }
