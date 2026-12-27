@@ -18,7 +18,7 @@ import Foundation
 //   • `TrendsReportPage` — the laid-out SwiftUI page (the thing rendered to PDF),
 //     built ENTIRELY from the locked StrandDesign component system (NoopCard,
 //     SectionHeader, Sparkline, the colour worlds) so it matches every other surface.
-//   • `TrendsReportSheet` — the in-app range picker + "Export" CTA presented from Trends.
+//   • `TrendsReportCard` — the range picker + "Export" button on Backup & Sync.
 //
 // Honesty: an empty range (no metric carried a reading) renders a friendly
 // "not enough data in this range yet" state, never a blank or fabricated page.
@@ -438,10 +438,9 @@ struct TrendsReportPage: View {
 
 /// The in-app sheet: pick a range, preview the page, export to PDF. Presented from the
 /// Trends screen's "Export trends report" button.
-struct TrendsReportSheet: View {
+struct TrendsReportCard: View {
     let days: [DailyMetric]
     @EnvironmentObject private var repo: Repository
-    @Environment(\.dismiss) private var dismiss
     @State private var range: ReportRange = .days90
     @State private var exporting = false
     /// Stored daily stress series ("yyyy-MM-dd" → 0–3), for the Stress row (#457). Loaded
@@ -498,67 +497,19 @@ struct TrendsReportSheet: View {
     }
 
     var body: some View {
-        let rpt = report
-        ScrollView {
-            VStack(alignment: .leading, spacing: NoopMetrics.sectionSpacing) {
-                VStack(alignment: .leading, spacing: NoopMetrics.space2) {
-                    Text("Export trends report")
-                        .font(StrandFont.title2)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                    Text("A clean, shareable one-page PDF of your recovery, sleep, HRV, resting heart rate and strain over a date range. Saved on your \(Platform.deviceNoun). Nothing leaves the device.")
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                VStack(alignment: .leading, spacing: NoopMetrics.space2) {
-                    Text("Range").strandOverline()
-                    SegmentedPillControl(ReportRange.allCases, selection: $range) { $0.label }
-                    Text(range.longName)
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                }
-
-                // A scaled-down live preview of the page so the user sees exactly what
-                // they'll get before exporting.
-                VStack(alignment: .leading, spacing: NoopMetrics.space2) {
-                    Text("Preview").strandOverline()
-                    page(for: rpt)
-                        .scaleEffect(0.46, anchor: .topLeading)
-                        .frame(width: TrendsReportPage.pageWidth * 0.46,
-                               height: 760 * 0.46, alignment: .topLeading)
-                        .clipped()
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .strokeBorder(StrandPalette.hairline, lineWidth: 1)
-                        )
-                }
-
-                // WHOOP primary action — routed through the unified button system (filled blue accent,
-                // white ink, no glow). The label swaps to "Preparing…" while a PDF is being written.
+        NoopCard {
+            VStack(alignment: .leading, spacing: NoopMetrics.space4) {
+                TitleWithInfo("Trends report (PDF)",
+                              info: String(localized: "A clean, shareable one-page PDF of your recovery, sleep, HRV, resting heart rate and strain over a date range. Saved on your \(Platform.deviceNoun). Nothing leaves the device."),
+                              font: StrandFont.headline)
+                SegmentedPillControl(ReportRange.allCases, selection: $range, fillsAvailableWidth: true) { $0.label }
                 NoopButton(exporting ? "Preparing…" : "Export PDF",
                            systemImage: "square.and.arrow.up", kind: .primary, fullWidth: true) {
-                    export(rpt)
+                    export(report)
                 }
                 .disabled(exporting)
-
-                Text("Tip: the share sheet can save the PDF to Files, AirDrop it, or send it on.")
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
             }
-            .screenPadding()
-            .padding(.vertical, NoopMetrics.space6)
         }
-        #if os(iOS)
-        // #697/#horizontal-swipe parity, see ScreenScaffold.
-        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        #endif
-        .background(StrandPalette.surfaceBase)
-        .frame(width: 460, height: 640)
-        #if os(iOS)
-        .noopSheetPresentation(largeFirst: true)
-        #endif
         // Load the stored daily stress series for the Stress row (#457). The same
         // "my-whoop" series the Stress screen prioritises; the report never re-derives it.
         .task {
@@ -574,13 +525,6 @@ struct TrendsReportSheet: View {
         let name = "BioLog-trends-\(report.start)_to_\(report.end).pdf"
         TrendsReportRenderer.exportPDF(page: page(for: report), suggestedName: name)
         exporting = false
-        #if os(macOS)
-        // macOS NSSavePanel is modal and has already returned by now, so closing the report sheet is fine.
-        dismiss()
-        #endif
-        // iOS (#455): do NOT dismiss here. The share sheet is presented ON TOP of this report sheet; calling
-        // dismiss() would tear this sheet — and the share sheet with it — straight back down, so the user
-        // saw nothing. Leave the report up; the share sheet sits over it and returns here when closed.
     }
 }
 
@@ -632,8 +576,8 @@ private func previewDays() -> [DailyMetric] {
     .preferredColorScheme(.dark)
 }
 
-#Preview("Trends report — sheet") {
-    TrendsReportSheet(days: previewDays())
+#Preview("Trends report — card") {
+    TrendsReportCard(days: previewDays())
         .environmentObject(Repository(deviceId: "preview"))
         .frame(width: 480, height: 640)
         .preferredColorScheme(.dark)

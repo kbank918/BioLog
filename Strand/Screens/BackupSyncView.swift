@@ -14,88 +14,84 @@ struct BackupSyncView: View {
     @State private var keep = FolderBackup.keepCount
     @State private var busy = false
 
-    // Result alert (backup outcome / restore outcome).
     @State private var alertTitle = ""
     @State private var alertMessage = ""
     @State private var showAlert = false
 
-    // Restore-from-folder flow (must-fix #1 + #2): a sheet lists the folder's snapshots; choosing one
-    // arms a destructive confirmation; only confirming runs the overwrite.
+    // Restore flow: pick a snapshot from the folder (or any file), then confirm before it replaces all data.
     @State private var showRestoreSheet = false
     @State private var snapshots: [FolderBackup.Snapshot] = []
     @State private var pendingRestore: FolderBackup.Snapshot?
     @State private var confirmRestore = false
+    @State private var confirmFileRestore = false
+    @State private var confirmOversizeRestore = false
+    @State private var oversizeMessage = ""
 
     var body: some View {
-        ScreenScaffold(
-            title: "Backup & Sync",
-            subtitle: "Save a full backup to a folder you choose - point it at Google Drive, iCloud or Dropbox for off-device sync."
-        ) {
-            VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
+        ScreenScaffold(title: "Backup & Sync") {
+            VStack(alignment: .leading, spacing: NoopMetrics.gap) {
                 folderCard
                 autoCard
                 restoreCard
+                TrendsReportCard(days: model.repo.days)
+                NoopButton("Export CSV…", systemImage: "tablecells", kind: .secondary, fullWidth: true) { exportCsv() }
+                    .disabled(busy)
             }
         }
-        // Result of a backup or a restore.
         .alert(alertTitle, isPresented: $showAlert) {
             Button("OK", role: .cancel) {}
         } message: { Text(alertMessage) }
-        // Pick which snapshot to restore - the folder's own snapshots, newest first (must-fix #1).
         .sheet(isPresented: $showRestoreSheet) {
-            RestorePickerSheet(snapshots: snapshots) { chosen in
+            RestorePickerSheet(snapshots: snapshots, onChoose: { chosen in
                 showRestoreSheet = false
                 pendingRestore = chosen
                 if chosen != nil { confirmRestore = true }
-            }
+            }, onOtherFile: {
+                showRestoreSheet = false
+                confirmFileRestore = true
+            })
         }
-        // Explicit in-app destructive confirmation BEFORE any overwrite (must-fix #2).
         .alert("Restore this backup?", isPresented: $confirmRestore, presenting: pendingRestore) { snap in
             Button("Replace all data", role: .destructive) { runRestore(snap) }
             Button("Cancel", role: .cancel) { pendingRestore = nil }
         } message: { snap in
-            // A hand-named file with no resolved date (timeMs 0) confirms by NAME, not "1 Jan 1970".
+            // A name-only snapshot (timeMs 0) has no real date, so name the file instead of "1 Jan 1970".
             Text(snap.timeMs > 0
-                ? "Replace all current data with the backup from \(absoluteTime(snap.timeMs))? This cannot be undone."
-                : "Replace all current data with the backup \(snap.name)? This cannot be undone.")
+                 ? "Replace all current data with the backup from \(absoluteTime(snap.timeMs))? This cannot be undone."
+                 : "Replace all current data with the backup \(snap.name)? This cannot be undone.")
         }
+        .alert("Restore from a file?", isPresented: $confirmFileRestore) {
+            Button("Choose a file", role: .destructive) { restoreFile() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The backup you choose replaces all current data on \(Platform.deviceNounPhrase). This cannot be undone.")
+        }
+        .alert("Backup problem", isPresented: $confirmOversizeRestore) {
+            Button("Restore", role: .destructive) { restoreFile(allowOversize: true) }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text(oversizeMessage) }
     }
 
     // MARK: - Cards
 
     private var folderCard: some View {
-        StrandCard(padding: 20) {
+        NoopCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Backup folder")
-                    .font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
+                TitleWithInfo("Backup folder", info: [
+                    String(localized: "Tip: choose a folder in iCloud Drive and your backups sync to all your Apple devices automatically, no account setup needed."),
+                    String(localized: "These backups are unencrypted too. If this folder syncs to Drive, Dropbox or iCloud, the readable file goes there as well — only point it at a service you trust."),
+                ].joined(separator: "\n\n"), font: StrandFont.headline)
                 Text(folderLabel.map { String(localized: "Saving to: \($0)") }
                      ?? String(localized: "No folder chosen yet. Pick one your cloud app already syncs, or any local folder."))
                     .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Tip: choose a folder in iCloud Drive and your backups sync to all your Apple devices automatically, no account setup needed.")
-                    .font(StrandFont.caption).foregroundStyle(StrandPalette.accent)
-                    .fixedSize(horizontal: false, vertical: true)
-                // #644: these .noopbak snapshots are a plain, unencrypted ZIP — pointing this folder at
-                // a cloud sync app (per the tip above) also uploads that readable file there. Say so
-                // plainly next to the folder picker, before anyone turns auto-backup on.
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(StrandPalette.statusWarning)
-                        .font(.system(size: 12))
-                        .accessibilityHidden(true)
-                    Text("These backups are unencrypted too. If this folder syncs to Drive, Dropbox or iCloud, the readable file goes there as well — only point it at a service you trust.")
-                        .font(StrandFont.caption).foregroundStyle(StrandPalette.statusWarning)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
                 NoopButton(folderLabel == nil ? "Choose folder" : "Change folder",
                            systemImage: "folder", kind: .secondary) { chooseFolder() }
                     .disabled(busy)
                 #if os(iOS)
-                // #52: some iOS 26 users can't select a folder in the system picker (its "Open" button
-                // never fires). This backs up inside NOOP's own Files-visible folder instead — no picker.
+                // #52: the system picker can refuse to turn on its Select button. This needs no picker.
                 if !FolderBackup.useInternalFolder {
-                    NoopButton("Use BioLog's own folder (browse in Files)",
-                               systemImage: "iphone", kind: .tertiary) { useNoopFolder() }
+                    NoopButton("Use BioLog's own folder", systemImage: "iphone", kind: .tertiary) { useNoopFolder() }
                         .disabled(busy)
                 }
                 #endif
@@ -104,58 +100,31 @@ struct BackupSyncView: View {
     }
 
     private var autoCard: some View {
-        StrandCard(padding: 20, tint: auto && folderLabel != nil ? StrandPalette.accent : nil) {
+        NoopCard {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .center, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Daily auto-backup")
-                            .font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
-                        Text("Backs up to your folder about once a day and keeps the latest \(keep). On this platform it runs when you next open BioLog.")
-                            .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                    Toggle("Daily auto-backup", isOn: $auto)
-                        .labelsHidden().toggleStyle(.switch).tint(StrandPalette.accent)
-                        .disabled(folderLabel == nil)
-                        .onChangeCompat(of: auto) { on in FolderBackup.autoEnabled = on }
-                }
-                // Retention: how many dated snapshots to keep. Wired to FolderBackup.keepCount; the next
-                // backup prunes the oldest beyond this count (BackupSync.snapshotsToPrune, unchanged).
-                HStack(alignment: .center, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Keep last snapshots")
-                            .font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
-                        Text("Older backups beyond this many are pruned, oldest first (≈ that many days). If data ever corrupts, restore the newest.")
-                            .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
+                SettingsToggleRow("Daily auto-backup",
+                                  info: String(localized: "Backs up to your folder about once a day and keeps the latest \(keep). On this platform it runs when you next open BioLog."),
+                                  isOn: $auto)
+                    .disabled(folderLabel == nil || busy)
+                    .onChangeCompat(of: auto) { FolderBackup.autoEnabled = $0 }
+                SettingsFormRow("Keep last snapshots",
+                                info: String(localized: "Older backups beyond this many are pruned, oldest first (≈ that many days). If data ever corrupts, restore the newest.")) {
                     Picker("Keep last snapshots", selection: $keep) {
-                        ForEach(FolderBackup.keepOptions, id: \.self) { n in Text("\(n)").tag(n) }
+                        ForEach(FolderBackup.keepOptions, id: \.self) { n in Text(verbatim: "\(n)").tag(n) }
                     }
                     .labelsHidden().pickerStyle(.menu).tint(StrandPalette.accent)
-                    .onChangeCompat(of: keep) { n in FolderBackup.keepCount = n }
+                    .onChangeCompat(of: keep) { FolderBackup.keepCount = $0 }
                 }
                 Text(lastMs > 0 ? "Last backup: \(relativeTime(lastMs))" : "No backup yet.")
                     .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
-                // Auto is ON but the last SUCCESSFUL backup is stale — the on-launch catch-up isn't landing
-                // (a moved/disconnected cloud folder stops backups silently, or NOOP hasn't been opened).
-                // Surface it so a silently-failing auto-backup is visible, not discovered only at restore.
-                // `lastMs > 0` excludes the never-backed-up state (the "No backup yet." line above owns that,
-                // and it would otherwise false-fire the moment auto is switched on, before the first backup).
+                // #1097: auto-backup can stop without a word (folder moved, cloud disconnected).
                 if auto, folderLabel != nil, lastMs > 0,
                    BackupSync.isBackupStale(lastBackupMs: lastMs,
                                             nowMs: Int(Date().timeIntervalSince1970 * 1000.0)) {
-                    HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(StrandPalette.statusWarning)
-                            .font(.system(size: 12))
-                            .accessibilityHidden(true)
-                        Text("Auto-backup hasn't run in a few days. Check the backup folder is still available — a moved or disconnected cloud folder stops backups silently.")
-                            .font(StrandFont.caption).foregroundStyle(StrandPalette.statusWarning)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    Label("Auto-backup hasn't run in a few days. Check the backup folder is still available — a moved or disconnected cloud folder stops backups silently.",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .font(StrandFont.caption).foregroundStyle(StrandPalette.statusWarning)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 NoopButton(busy ? "Working…" : "Back up now",
                            systemImage: "icloud.and.arrow.up", kind: .primary, fullWidth: true) { backupNow() }
@@ -165,17 +134,15 @@ struct BackupSyncView: View {
     }
 
     private var restoreCard: some View {
-        StrandCard(padding: 20) {
+        NoopCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Restore")
-                    .font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
-                Text("Replace this device's data with one of the backups in your folder. This overwrites current data, so back up first if you're unsure.")
-                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
+                TitleWithInfo("Restore",
+                              info: String(localized: "Replace this device's data with one of your backups. This overwrites current data, so back up first if unsure."),
+                              font: StrandFont.headline)
                 NoopButton("Restore from a backup…", systemImage: "arrow.uturn.backward", kind: .secondary) {
                     openRestorePicker()
                 }
-                .disabled(folderLabel == nil || busy)
+                .disabled(busy)
             }
         }
     }
@@ -244,15 +211,51 @@ struct BackupSyncView: View {
         }
     }
 
+    /// Offers the folder's snapshots. With no folder, or none in it yet, goes straight to picking a file.
     private func openRestorePicker() {
-        snapshots = FolderBackup.listSnapshots()
-        if snapshots.isEmpty {
-            alertTitle = String(localized: "No backups found")
-            alertMessage = String(localized: "There are no BioLog backups in your folder yet. Use Back up now first.")
-            showAlert = true
-        } else {
-            showRestoreSheet = true
+        snapshots = folderLabel == nil ? [] : FolderBackup.listSnapshots()
+        if snapshots.isEmpty { confirmFileRestore = true } else { showRestoreSheet = true }
+    }
+
+    private func restoreFile(allowOversize: Bool = false) {
+        busy = true
+        Task {
+            defer { busy = false }
+            switch await DataBackup.runImport(allowOversize: allowOversize) {
+            case .imported:
+                report(String(localized: "Restored"), String(localized: "Fully quit and reopen BioLog to load it."))
+            case .failure(let message):
+                report(String(localized: "Restore problem"), message)
+            case .restoreTooLarge(let name, let limit):
+                let cap = ByteCountFormatter.string(fromByteCount: limit, countStyle: .file)
+                oversizeMessage = String(localized: "\(name) is larger than the \(cap) BioLog restores without asking. That limit guards against a malicious archive expanding to fill this \(Platform.deviceNoun) — a backup you exported yourself is not that. Restoring it needs the space the database will take. You'll be asked to choose the file again.")
+                confirmOversizeRestore = true
+            case .cancelled, .exported, .exportedOversize:
+                break
+            }
         }
+    }
+
+    private func exportCsv() {
+        busy = true
+        Task {
+            defer { busy = false }
+            switch await CsvExport.run(repo: model.repo) {
+            case .cancelled:
+                break
+            case .exported(let url):
+                report(String(localized: "CSV exported"),
+                       String(localized: "Saved to \(url.lastPathComponent). The zip re-imports into BioLog (Data Sources → WHOOP Export) on any Mac, iPhone, or Android device."))
+            case .failure(let message):
+                report(String(localized: "Export problem"), message)
+            }
+        }
+    }
+
+    private func report(_ title: String, _ message: String) {
+        alertTitle = title
+        alertMessage = message
+        showAlert = true
     }
 
     private func runRestore(_ snap: FolderBackup.Snapshot) {
@@ -278,7 +281,7 @@ struct BackupSyncView: View {
                     // than leaving the user with a refusal and nowhere to go.
                     let cap = ByteCountFormatter.string(fromByteCount: limit, countStyle: .file)
                     alertTitle = String(localized: "Backup problem")
-                    alertMessage = String(localized: "\(name) is larger than the \(cap) BioLog restores without asking. You can still restore it from Settings → Backup & restore → Import, which will ask you to confirm.")
+                    alertMessage = String(localized: "\(name) is larger than the \(cap) BioLog restores without asking. You can still restore it with Restore from a backup → Another file, which will ask you to confirm.")
                 case .cancelled, .exported, .exportedOversize:
                     alertTitle = String(localized: "Restore problem"); alertMessage = String(localized: "Couldn't restore that backup.")
                 }
@@ -310,6 +313,7 @@ struct BackupSyncView: View {
 private struct RestorePickerSheet: View {
     let snapshots: [FolderBackup.Snapshot]
     let onChoose: (FolderBackup.Snapshot?) -> Void
+    let onOtherFile: () -> Void
 
     var body: some View {
         NavigationStack {
@@ -338,6 +342,9 @@ private struct RestorePickerSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { onChoose(nil) }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Another file…", action: onOtherFile)
                 }
             }
         }

@@ -154,7 +154,7 @@ final class SyncLiveActivityController {
             return
         }
         guard UnitPrefs.syncLiveActivityEnabled() else {
-            live?.append(log: "Sync activity: not started — \"Strap sync\" is off in BioLog Settings → Live notifications")
+            live?.append(log: "Sync activity: not started — \"Strap sync\" is off in BioLog Settings → Notifications")
             return
         }
         if let activity { push(activity, state); return }
