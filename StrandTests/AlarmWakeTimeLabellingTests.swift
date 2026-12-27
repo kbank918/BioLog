@@ -61,40 +61,26 @@ final class AlarmWakeTimeLabellingTests: XCTestCase {
                       "the untouched-day explainer must name the reminder's fallback too")
     }
 
-    /// The line naming what wakes you must resolve the NEXT fire, not print `smartAlarmMinutes`.
-    ///
-    /// The first draft of this very change printed the base time, which is wrong on exactly the days the
-    /// reporter had changed: their Saturday override is 20:30 while the base is 10:00. A screen built to
-    /// stop people misreading which time wakes them cannot itself state a time that will not.
-    func testTheWakesYouLineResolvesTheNextFireRatherThanTheBaseTime() throws {
+    /// The line naming when it buzzes must resolve the NEXT fire, not print `smartAlarmMinutes`: on a day
+    /// with its own time the base time is wrong.
+    func testTheStampResolvesTheNextFireRatherThanTheBaseTime() throws {
         let src = try Self.alarmViewSource()
         XCTAssertTrue(src.contains("AppModel.nextSmartAlarmDate("),
                       "the answer line must come from the same resolver applySmartAlarm arms the strap from")
-        guard let range = src.range(of: "private var nextStrapAlarmLabel: String? {") else {
-            return XCTFail("nextStrapAlarmLabel not found")
-        }
-        // Bounded at the property's own closing brace, not a character budget: a fixed prefix would run
-        // on into the next declaration and scan code this test is not talking about.
-        let after = src[range.upperBound...]
-        let close = try XCTUnwrap(after.range(of: "\n    }"), "nextStrapAlarmLabel's closing brace not found")
-        let body = String(after[..<close.lowerBound])
-        XCTAssertTrue(body.contains("nextStrapAlarm()"),
+        let body = try Self.body(of: "private func nextStrapAlarmStamp(from now: Date = Date()) -> String? {", in: src)
+        XCTAssertTrue(body.contains("nextStrapAlarm(from: now)"),
                       "it must resolve through the funnel, which is what passes the per-day overrides in")
         XCTAssertFalse(body.contains("timeLabel("),
                        "timeLabel is 24-hour regardless of locale; this line uses a localised template")
     }
 
-    /// The strap alarm card must disclose that per-day overrides re-time it.
-    ///
-    /// Those overrides are edited under the wind-down card, so this card can read "10:00" during a week
-    /// whose Saturday fires at 20:30, and checking your alarm is the one thing someone opens this card to
-    /// do. The disclosure is gated on an override existing, so it stays absent for the common case.
+    /// The strap alarm card must disclose that per-day times re-time it: it can read "10:00" during a week
+    /// whose Saturday fires at 20:30. The line stays away while no day has its own time.
     func testTheAlarmCardDisclosesPerDayOverrides() throws {
-        let src = try Self.alarmViewSource()
-        XCTAssertTrue(src.contains("Some days have a time of their own"),
+        let body = try Self.body(of: "private var strapAlarmCard: some View {", in: try Self.alarmViewSource())
+        XCTAssertTrue(body.contains("if !overrides.isEmpty {"))
+        XCTAssertTrue(body.contains("Some days have a time of their own"),
                       "the alarm card must say when a per-day time will override the picker above it")
-        XCTAssertTrue(src.contains("if !overrides.isEmpty, let next = nextStrapAlarmLabel {"),
-                      "the disclosure must be gated on an override existing, and name the real next fire")
     }
 
     /// No countdown, and no hero alarm figure, for an alarm that will not arm.
@@ -123,35 +109,13 @@ final class AlarmWakeTimeLabellingTests: XCTestCase {
                       "the funnel is where the gate belongs, so no readout can skip it")
     }
 
-    /// The hero is the first figure on the screen and it must not call the reminder's input "Wake".
-    ///
-    /// It sat above both cards, in the largest type on the page, labelling `wakeMinutes` as "Wake". A
-    /// reader looking for their alarm met that number first, which is where the reported confusion starts.
-    func testTheHeroDoesNotCallTheReminderInputWake() throws {
-        let src = try Self.alarmViewSource()
-        XCTAssertFalse(src.contains("heroTime(label: \"Wake\","),
-                       "the hero's wake figure is the wind-down input, so it cannot be labelled \"Wake\"")
-        XCTAssertTrue(src.contains("heroTime(label: \"Usual wake\","),
-                      "name it for what it is")
-    }
-
-    /// The alarm may join the hero row, but never on the arrow.
-    ///
-    /// The arrow is an arithmetic pair: the nudge is DERIVED from the usual wake time. The alarm is not
-    /// part of that derivation, so chaining it would claim the nudge is timed for the alarm, which is the
-    /// one thing this screen must stop implying.
-    func testTheHeroShowsTheAlarmSeparatelyFromTheDerivedPair() throws {
-        let src = try Self.alarmViewSource()
-        XCTAssertFalse(src.contains("heroTime(label: \"Alarm\""),
-                       "the alarm is the countdown block, not a third figure repeating its own time")
-        // Both lines must read the SAME clock. `nextSmartAlarmDate` returns the next strictly-future
-        // fire, so a countdown on `tick.date` beside a stamp on its own `Date()` can straddle the fire
-        // moment and print "less than a minute" above tomorrow's date.
-        XCTAssertTrue(try Self.windowHeroBody(in: src).contains("nextStrapAlarmStamp(from: tick.date)"),
-                      "the stamp must resolve from the tick the countdown used, not its own Date()")
-        let body = try Self.windowHeroBody(in: src)
-        let arrows = body.components(separatedBy: "systemName: \"arrow.right\"").count - 1
-        XCTAssertEqual(arrows, 1, "exactly one arrow: it joins the derived pair, and the alarm is not in it")
+    /// The first card is the alarm only, and both its lines read the SAME clock. `nextSmartAlarmDate`
+    /// returns the next strictly-future fire, so a countdown on `tick.date` beside a stamp on its own
+    /// `Date()` can print "less than a minute" above tomorrow's date.
+    func testTheFirstCardIsTheAlarmAndReadsOneClock() throws {
+        let body = try Self.nextAlarmBody(in: try Self.alarmViewSource())
+        XCTAssertTrue(body.contains("nextStrapAlarmStamp(from: tick.date)"))
+        XCTAssertFalse(body.contains("wakeMinutes"), "the reminder's input is not an alarm")
     }
 
     /// The countdown must tick and must resolve the same next fire as everything else on the card.
@@ -165,8 +129,8 @@ final class AlarmWakeTimeLabellingTests: XCTestCase {
                       "the countdown must re-render on a clock, not freeze at the time the screen opened")
         XCTAssertEqual(src.components(separatedBy: "TimelineView(.periodic(from: .now, by: 60))").count - 1, 1,
                        "exactly one live countdown: two start the \"which one is real\" question again")
-        XCTAssertTrue(try Self.windowHeroBody(in: src).contains("strapAlarmCountdown(from: tick.date)"),
-                      "the countdown belongs in the hero, where a glance lands, not six rows into a card")
+        XCTAssertTrue(try Self.nextAlarmBody(in: src).contains("strapAlarmCountdown(from: tick.date)"),
+                      "the countdown belongs in the first card, where a glance lands")
         guard let range = src.range(of: "private func strapAlarmCountdown(from now: Date) -> String? {") else {
             return XCTFail("strapAlarmCountdown not found")
         }
@@ -221,17 +185,19 @@ final class AlarmWakeTimeLabellingTests: XCTestCase {
         return out
     }
 
-    /// The body of `windowHero`, bounded at its own closing brace.
-    ///
-    /// The brace is matched at four-space indent, which is the property's own level. Every brace nested
-    /// inside it sits deeper, so this cannot stop early on a closure.
-    private static func windowHeroBody(in src: String) throws -> String {
-        guard let start = src.range(of: "private var windowHero: some View {") else {
-            throw SourceNotReachable(path: "windowHero not found in SmartAlarmView.swift")
+    private static func nextAlarmBody(in src: String) throws -> String {
+        try body(of: "private var nextAlarmCard: some View {", in: src)
+    }
+
+    /// The body of one member, ended by its own closing brace. The brace is matched at four-space indent,
+    /// so nothing nested inside can stop it early.
+    private static func body(of signature: String, in src: String) throws -> String {
+        guard let start = src.range(of: signature) else {
+            throw SourceNotReachable(path: "\(signature) not found in SmartAlarmView.swift")
         }
         let after = src[start.upperBound...]
         guard let end = after.range(of: "\n    }") else {
-            throw SourceNotReachable(path: "windowHero's closing brace not found")
+            throw SourceNotReachable(path: "closing brace of \(signature) not found")
         }
         return String(after[..<end.lowerBound])
     }

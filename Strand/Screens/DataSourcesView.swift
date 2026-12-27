@@ -12,6 +12,12 @@ struct DataSourcesView: View {
     @EnvironmentObject var live: LiveState
     @State private var showingImporter = false
     @State private var importTarget: ImportTarget = .whoop
+    @State private var showOther = false
+    #if os(iOS)
+    @State private var showWatchSetup = false
+    #endif
+    /// nil while counting.
+    @State private var workoutCount: Int?
     // Nutrition CSV import state — local to this screen (the import is a quick, self-contained
     // metric-series write; it doesn't need AppModel's heavyweight import pipeline).
     @State private var nutritionImporting = false
@@ -80,31 +86,54 @@ struct DataSourcesView: View {
 
     var body: some View {
         ScreenScaffold(title: "Data Sources",
-                       subtitle: "Everything stays on \(Platform.deviceNounPhrase). Bring your history in once, then it's yours.",
                        onRefresh: { await repo.refresh() },
-                       // PERF: a ten-card import/source column (WHOOP, Apple Health, Xiaomi, nutrition,
-                       // lifting, activity files, wearables, Oura cloud, broadcast-out, live strap). The LazyVStack
-                       // path is byte-identical layout. The cards stay in their inner VStack(sectionSpacing)
-                       // for pixel-identical spacing, so the lazy win is partial until they're promoted to
-                       // direct children. NOTE: this screen still observes `LiveState` for the broadcaster
-                       // lifecycle binding in onAppear/onDisappear, so a ~1 Hz tick still re-evaluates the
-                       // built cards — that observation can't be removed here (see the lane-B2 note).
+                       // Lazy (#868): with a multi-year import, measuring every card at once stalled the page.
                        lazy: true) {
-            VStack(alignment: .leading, spacing: NoopMetrics.sectionSpacing) {
-                whoopCard.staggeredAppear(index: 0)
-                appleHealthCard.staggeredAppear(index: 1)
-                xiaomiCard.staggeredAppear(index: 2)
-                nutritionCard.staggeredAppear(index: 3)
-                liftingCard.staggeredAppear(index: 4)
-                activityFileCard.staggeredAppear(index: 5)
-                wearableCard.staggeredAppear(index: 6)
-                #if OURA_CLOUD_IMPORT
-                ouraCloudCard.staggeredAppear(index: 7)
+            VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+                whoopCard
+                #if os(iOS)
+                AppleHealthSyncCard()
                 #endif
-                broadcastHrCard.staggeredAppear(index: 8)
-                liveCard.staggeredAppear(index: 9)
+                NoopCard(padding: 0) {
+                    Button { showOther.toggle() } label: {
+                        SettingsLinkLabel(showOther ? "Hide other sources" : "Other sources",
+                                          icon: "square.and.arrow.down")
+                    }
+                    .buttonStyle(.plain)
+                }
+                if showOther {
+                    appleHealthCard
+                    nutritionCard
+                    xiaomiCard
+                    liftingCard
+                    activityFileCard
+                    wearableCard
+                    #if OURA_CLOUD_IMPORT
+                    ouraCloudCard
+                    #endif
+                    #if os(iOS)
+                    NoopCard(padding: 0) {
+                        NavigationLink { ShortcutExportSettingsView() } label: {
+                            SettingsLinkLabel("Shortcuts Export", icon: "square.and.arrow.up.on.square")
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    NoopCard(padding: 0) {
+                        NavigationLink { AppleWatchAboutView(onStartSetup: { showWatchSetup = true }) } label: {
+                            SettingsLinkLabel("Apple Watch", icon: "applewatch")
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    #endif
+                    broadcastHrCard
+                    liveCard
+                }
             }
         }
+        .task(id: repo.refreshSeq) { workoutCount = await repo.workoutRows().count }
+        #if os(iOS)
+        .sheet(isPresented: $showWatchSetup) { AppleWatchSetupView(onClose: { showWatchSetup = false }) }
+        #endif
         .onAppear {
             // Point the broadcaster's diagnostic sink at this screen's `live` so its broadcast-out
             // lifecycle lines land in the same exported strap log the WHOOP path uses (issue #421 parity).
@@ -133,166 +162,96 @@ struct DataSourcesView: View {
         }
     }
 
+    private var anyImportRunning: Bool {
+        model.hasActiveImport || nutritionImporting || liftingImporting || activityFileImporting
+            || wearableImporting || appleHealthDeleting
+    }
+
     private var whoopCard: some View {
-        let hasWhoop = !repo.days.isEmpty
-        return card(title: String(localized: "WHOOP Export"), icon: "square.and.arrow.down.fill",
-             tint: StrandPalette.accent,
-             status: StatePill(hasWhoop ? "Imported" : "Nothing imported",
-                               tone: hasWhoop ? .accent : .neutral),
-             subtitle: String(localized: "Import your full WHOOP history (recovery, strain, sleep, workouts) from a data export (.zip). Works for WHOOP 4.0, 5.0 and MG. Get one at app.whoop.com → Data Management.")) {
-            let importingWhoop = model.isImporting(.whoop)
-            HStack(spacing: NoopMetrics.space3) {
-                Button {
-                    presentImporter(.whoop)
-                } label: {
-                    Label(importingWhoop ? "Importing…" : "Choose export…",
-                          systemImage: "tray.and.arrow.down")
-                }
-                .buttonStyle(NoopButtonStyle(.primary))
-                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting || activityFileImporting)
-                if importingWhoop { ProgressView().controlSize(.small) }
-            }
-            if let s = model.whoopImportSummary {
-                Text(s).font(StrandFont.subhead)
-                    .foregroundStyle(model.whoopImportFailed ? StrandPalette.statusWarning : StrandPalette.statusPositive)
-            }
-            Text("\(repo.days.count) days · \(repo.sleeps.count) sleeps stored")
+        let stored = !repo.days.isEmpty
+        return card(title: "WHOOP History", icon: "waveform.path.ecg",
+                    info: String(localized: "Recovery, strain, sleep and workouts, stored on \(Platform.deviceNounPhrase). Import a full WHOOP data export (.zip) from app.whoop.com → Data Management and it fills in your whole history. Works for WHOOP 4.0, 5.0 and MG.")) {
+            StatePill(stored ? "Stored locally" : "Nothing stored yet", tone: stored ? .positive : .neutral)
+            Text("\(repo.days.count) days · \(workoutCount.map(String.init) ?? "—") workouts stored")
                 .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+            importButton("Import WHOOP export (.zip)", .whoop, busy: model.isImporting(.whoop),
+                         summary: model.whoopImportSummary, failed: model.whoopImportFailed)
         }
     }
 
     private var appleHealthCard: some View {
-        card(title: "Apple Health", icon: "heart.fill",
-             tint: StrandPalette.metricCyan,
-             subtitle: String(localized: "Import an Apple Health export (Health app → profile → Export All Health Data → export.zip). 7 years of HR, HRV, sleep, SpO₂, steps and more, streamed locally. Large exports take a minute or two.")) {
-            let importingAppleHealth = model.isImporting(.appleHealth)
-            HStack(spacing: NoopMetrics.space3) {
-                Button { presentImporter(.appleHealth) } label: {
-                    Label(importingAppleHealth ? "Working…" : "Choose export.zip…", systemImage: "tray.and.arrow.down")
-                }
-                .buttonStyle(NoopButtonStyle(.primary))
-                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting || activityFileImporting || appleHealthDeleting)
-                if importingAppleHealth { ProgressView().controlSize(.small) }
-            }
-            if let s = model.appleHealthImportSummary {
-                Text(s).font(StrandFont.subhead)
-                    .foregroundStyle(model.appleHealthImportFailed ? StrandPalette.statusWarning : StrandPalette.statusPositive)
-            }
-            // ah-delete (#616): a destructive "Remove imported data" action wired to
-            // DeviceRegistryStore.deleteAllData(deviceId: "apple-health"). Always offered (the user may
-            // have imported in a prior session, so we don't gate on this run's summary), with a
-            // confirmation step since it permanently clears every Apple-Health-sourced row.
-            HStack(spacing: NoopMetrics.space3) {
-                Button(role: .destructive) {
-                    confirmDeleteAppleHealth = true
-                } label: {
-                    Label(appleHealthDeleting ? "Removing…" : "Remove imported data", systemImage: "trash")
-                }
-                .buttonStyle(NoopButtonStyle(.destructive))
-                .disabled(model.hasActiveImport || appleHealthDeleting)
+        card(title: "Apple Health export", icon: "heart.fill",
+             info: String(localized: "Import an Apple Health export (Health app → profile → Export All Health Data → export.zip). Years of HR, HRV, sleep, SpO₂, steps and more, read on \(Platform.deviceNounPhrase). Large exports take a minute or two.")) {
+            importButton("Import Apple Health export…", .appleHealth, busy: model.isImporting(.appleHealth),
+                         summary: model.appleHealthImportSummary, failed: model.appleHealthImportFailed)
+            NoopButton(appleHealthDeleting ? "Removing…" : "Remove imported data", systemImage: "trash",
+                       kind: .destructive, fullWidth: true) { confirmDeleteAppleHealth = true }
+                .disabled(anyImportRunning)
                 .accessibilityLabel("Remove Apple Health imported data")
-                if appleHealthDeleting { ProgressView().controlSize(.small) }
-            }
             if let s = appleHealthDeletedSummary {
-                Text(s).font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.statusPositive)
-            }
-        }
-    }
-
-    private var xiaomiCard: some View {
-        card(title: "Xiaomi Smart Band (Mi Band)", icon: "figure.walk.motion",
-             tint: StrandPalette.metricAmber,
-             subtitle: String(localized: "Import your Mi Band history (steps, heart rate, resting HR, sleep stages, SpO₂, stress and sleep score) straight from the Mi Fitness app. On your iPhone: Files → On My iPhone → Mi Fitness, long-press the folder → Compress, then choose the .zip here. Fully offline; no Xiaomi account or Bluetooth needed. Smart Band 8/9/10.")) {
-            let importingXiaomi = model.isImporting(.xiaomi)
-            HStack(spacing: NoopMetrics.space3) {
-                Button { presentImporter(.xiaomi) } label: {
-                    Label(importingXiaomi ? "Importing…" : "Choose Mi Fitness export…", systemImage: "tray.and.arrow.down")
-                }
-                .buttonStyle(NoopButtonStyle(.primary))
-                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting || activityFileImporting)
-                if importingXiaomi { ProgressView().controlSize(.small) }
-            }
-            if let s = model.xiaomiImportSummary {
-                Text(s).font(StrandFont.subhead)
-                    .foregroundStyle(model.xiaomiImportFailed ? StrandPalette.statusWarning : StrandPalette.statusPositive)
+                Text(verbatim: s).font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
             }
         }
     }
 
     private var nutritionCard: some View {
-        card(title: String(localized: "Nutrition (.csv)"), icon: "fork.knife",
-             tint: StrandPalette.metricAmber,
-             subtitle: String(localized: "Import daily nutrition totals from a Cronometer or MacroFactor CSV export: calories in, protein, carbs, fat (and weight if present). Other trackers work too if the file has a date column and daily totals.")) {
-            HStack(spacing: NoopMetrics.space3) {
-                Button { presentImporter(.nutrition) } label: {
-                    Label(nutritionImporting ? "Importing…" : "Choose .csv…", systemImage: "tray.and.arrow.down")
-                }
-                .buttonStyle(NoopButtonStyle(.primary))
-                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting || activityFileImporting)
-                if nutritionImporting { ProgressView().controlSize(.small) }
-            }
-            if let s = nutritionSummary {
-                Text(s).font(StrandFont.subhead)
-                    .foregroundStyle(nutritionFailed ? StrandPalette.statusWarning : StrandPalette.statusPositive)
-            }
+        card(title: "Nutrition (CSV)", icon: "fork.knife",
+             info: String(localized: "Import daily nutrition totals from a Cronometer or MacroFactor CSV export: calories in, protein, carbs, fat (and weight if present). Other trackers work too if the file has a date column and daily totals.")) {
+            importButton("Import nutrition CSV…", .nutrition, busy: nutritionImporting,
+                         summary: nutritionSummary, failed: nutritionFailed)
+        }
+    }
+
+    private var xiaomiCard: some View {
+        card(title: "Xiaomi Mi Band", icon: "figure.walk.motion",
+             info: String(localized: "Import your Mi Band history (steps, heart rate, resting HR, sleep stages, SpO₂, stress and sleep score) straight from the Mi Fitness app. On your iPhone: Files → On My iPhone → Mi Fitness, long-press the folder → Compress, then choose the .zip here. Fully offline; no Xiaomi account or Bluetooth needed. Smart Band 8/9/10.")) {
+            importButton("Import Mi Band export…", .xiaomi, busy: model.isImporting(.xiaomi),
+                         summary: model.xiaomiImportSummary, failed: model.xiaomiImportFailed)
         }
     }
 
     private var liftingCard: some View {
-        card(title: String(localized: "Lifting log (Hevy / Liftosaur)"), icon: "dumbbell.fill",
-             tint: DomainTheme.effort.color,
-             subtitle: String(localized: "Import your strength-training history from a Hevy CSV export or a Liftosaur JSON export. Each workout becomes a Strength session with a training-volume estimate (weight × reps). It's a volume figure, not a measured strain. It never changes your Strain.")) {
-            HStack(spacing: NoopMetrics.space3) {
-                Button { presentImporter(.lifting) } label: {
-                    Label(liftingImporting ? "Importing…" : "Choose export…", systemImage: "tray.and.arrow.down")
-                }
-                .buttonStyle(NoopButtonStyle(.primary))
-                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting || activityFileImporting)
-                if liftingImporting { ProgressView().controlSize(.small) }
-            }
-            if let s = liftingSummary {
-                Text(s).font(StrandFont.subhead)
-                    .foregroundStyle(liftingFailed ? StrandPalette.statusWarning : StrandPalette.statusPositive)
-            }
+        card(title: "Lifting log (Hevy / Liftosaur)", icon: "dumbbell.fill",
+             info: String(localized: "Import your strength-training history from a Hevy CSV export or a Liftosaur JSON export. Each workout becomes a Strength session with a training-volume estimate (weight × reps). It's a volume figure, not a measured strain. It never changes your Strain.")) {
+            importButton("Import lifting log…", .lifting, busy: liftingImporting,
+                         summary: liftingSummary, failed: liftingFailed)
         }
     }
 
     private var activityFileCard: some View {
-        card(title: String(localized: "Workout file (GPX / TCX / FIT)"), icon: "point.topleft.down.curvedto.point.bottomright.up",
-             tint: StrandPalette.metricAmber,
-             subtitle: String(localized: "Import a single exported workout file from any brand (Garmin, Coros, Suunto, Wahoo, Polar, Strava, Apple) straight off your device. GPS route, distance, heart rate and calories come in where the file has them. Fully offline; nothing leaves \(Platform.deviceNounPhrase).")) {
-            HStack(spacing: NoopMetrics.space3) {
-                Button { presentImporter(.activityFile) } label: {
-                    Label(activityFileImporting ? "Importing…" : "Choose .gpx / .tcx / .fit…", systemImage: "tray.and.arrow.down")
-                }
-                .buttonStyle(NoopButtonStyle(.primary))
-                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting || activityFileImporting)
-                if activityFileImporting { ProgressView().controlSize(.small) }
-            }
-            if let s = activityFileSummary {
-                Text(s).font(StrandFont.subhead)
-                    .foregroundStyle(activityFileFailed ? StrandPalette.statusWarning : StrandPalette.statusPositive)
-            }
+        card(title: "Workout file (GPX / TCX / FIT)", icon: "map",
+             info: String(localized: "Import a single exported workout file from any brand (Garmin, Coros, Suunto, Wahoo, Polar, Strava, Apple) straight off your device. GPS route, distance, heart rate and calories come in where the file has them. Fully offline; nothing leaves \(Platform.deviceNounPhrase).")) {
+            importButton("Import workout file…", .activityFile, busy: activityFileImporting,
+                         summary: activityFileSummary, failed: activityFileFailed)
         }
     }
 
     private var wearableCard: some View {
-        card(title: String(localized: "Oura / Fitbit / Garmin export"), icon: "figure.mind.and.body",
-             tint: StrandPalette.metricPurple,
-             subtitle: String(localized: "Import your own data export from Oura, Fitbit or Garmin: sleep, resting heart rate, HRV, steps and more, where the export has them. Download it from the brand's app (Oura: Account → Export Data; Fitbit: Google Takeout; Garmin: Export Your Data), then choose the file here. Fully offline; nothing leaves \(Platform.deviceNounPhrase). Each brand's own readiness or sleep score is kept for reference only. Your scores stay yours.")) {
-            HStack(spacing: NoopMetrics.space3) {
-                Button { presentImporter(.wearable) } label: {
-                    Label(wearableImporting ? "Importing…" : "Choose export…", systemImage: "tray.and.arrow.down")
-                }
-                .buttonStyle(NoopButtonStyle(.primary))
-                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting || activityFileImporting || wearableImporting)
-                if wearableImporting { ProgressView().controlSize(.small) }
+        card(title: "Oura / Fitbit / Garmin export", icon: "applewatch.side.right",
+             info: String(localized: "Import your own data export from Oura, Fitbit or Garmin: sleep, resting heart rate, HRV, steps and more, where the export has them. Download it from the brand's app (Oura: Account → Export Data; Fitbit: Google Takeout; Garmin: Export Your Data), then choose the file here. Fully offline; nothing leaves \(Platform.deviceNounPhrase). Each brand's own readiness or sleep score is kept for reference only. Your scores stay yours.")) {
+            importButton("Import wearable export…", .wearable, busy: wearableImporting,
+                         summary: wearableSummary, failed: wearableFailed)
+        }
+    }
+
+    /// One import: the button, then what came of the last file.
+    @ViewBuilder
+    private func importButton(_ title: LocalizedStringKey, _ target: ImportTarget, busy: Bool,
+                              summary: String?, failed: Bool) -> some View {
+        NoopButton(busy ? "Importing…" : title, systemImage: "tray.and.arrow.down", kind: .secondary, fullWidth: true) {
+            presentImporter(target)
+        }
+        .disabled(anyImportRunning)
+        if busy { ProgressView().controlSize(.small) }
+        if let summary {
+            Label {
+                Text(verbatim: summary)
+            } icon: {
+                Image(systemName: failed ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
             }
-            if let s = wearableSummary {
-                Text(s).font(StrandFont.subhead)
-                    .foregroundStyle(wearableFailed ? StrandPalette.statusWarning : StrandPalette.statusPositive)
-            }
+            .font(StrandFont.footnote)
+            .foregroundStyle(failed ? StrandPalette.statusWarning : StrandPalette.statusPositive)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -303,8 +262,8 @@ struct DataSourcesView: View {
     /// `disconnect(repo:)` take `repo` at call time (see the `@StateObject` declaration's note)
     /// rather than storing it in `OuraConnectModel` at construction.
     private var ouraCloudCard: some View {
-        card(title: String(localized: "Oura history import"), icon: "circle.circle", tint: StrandPalette.metricPurple,
-             subtitle: String(localized: "A one-time import of your own Oura history over the Oura API. Runs only when you tap it.")) {
+        card(title: "Oura history import", icon: "circle.circle",
+             info: String(localized: "A one-time import of your own Oura history over the Oura API. Runs only when you tap it.")) {
             VStack(alignment: .leading, spacing: 8) {
                 if oura.isConnected {
                     HStack {
@@ -811,171 +770,62 @@ struct DataSourcesView: View {
         }
     }
     private var broadcastHrCard: some View {
-        // Status pill reflects the real broadcast state once it's on: advertising vs starting up.
-        let status: StatePill? = broadcastHrEnabled
-            ? StatePill(hrBroadcaster.advertising ? "Broadcasting" : "Starting…",
-                        tone: hrBroadcaster.advertising ? .positive : .warning,
-                        pulsing: !hrBroadcaster.advertising)
-            : nil
-        return card(title: String(localized: "Broadcast HR from this phone"), icon: "dot.radiowaves.up.forward",
-             tint: DomainTheme.effort.color,
-             status: status ?? StatePill("Off", tone: .neutral, showsDot: false),
-             subtitle: String(localized: "Re-share your live strap heart rate over Bluetooth as a standard heart-rate sensor, so a gym treadmill, bike, Zwift, Peloton or any fitness app nearby can read it. Local Bluetooth only. Nothing leaves \(Platform.deviceNounPhrase). Off by default.")) {
-            Toggle(isOn: $broadcastHrEnabled) {
-                Text("Broadcast HR from this phone")
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textPrimary)
-            }
-            .toggleStyle(.switch)
-            .tint(DomainTheme.effort.color)
-            .accessibilityLabel("Broadcast heart rate as a Bluetooth sensor")
-            .onChangeCompat(of: broadcastHrEnabled) { on in
-                if on { hrBroadcaster.start() } else { hrBroadcaster.stop() }
-            }
-            Text("Acts as a standard Bluetooth heart-rate strap. Pair BioLog from your treadmill, bike or app to see your strap's heart rate there.")
-                .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            // FI-2 (#490) — the 4.0-vs-5.0 explainer. Broadcast works for BOTH strap generations because it
-            // re-shares whatever LIVE heart rate NOOP already has off the strap; it doesn't depend on the
-            // 5/MG-only deep-data path. Both generations re-share the strap's own live HR (the standard
-            // 0x2A37 characteristic / REALTIME_DATA); NOOP's PPG-derived HR only fills gaps in stored
-            // history and never reaches the broadcaster. Stated plainly so a 4.0 owner knows this is for
-            // them too.
-            generationExplainer
-
-            // Honest live status only while it's on: a warning note if the radio can't run, else either
-            // who's reading it or that we're waiting (never a fabricated "connected").
+        card(title: "Broadcast HR from this phone", icon: "dot.radiowaves.up.forward",
+             info: String(localized: "Re-share your live strap heart rate over Bluetooth as a standard heart-rate sensor, so a gym treadmill, bike, Zwift, Peloton or any fitness app nearby can read it. Works with WHOOP 4.0, 5.0 and MG while this page is open. Local Bluetooth only. Nothing leaves \(Platform.deviceNounPhrase). Off by default.")) {
+            SettingsToggleRow("Broadcast heart rate", isOn: $broadcastHrEnabled)
+                .onChangeCompat(of: broadcastHrEnabled) { on in
+                    if on { hrBroadcaster.start() } else { hrBroadcaster.stop() }
+                }
             if broadcastHrEnabled {
+                StatePill(hrBroadcaster.advertising ? "Broadcasting" : "Starting…",
+                          tone: hrBroadcaster.advertising ? .positive : .warning,
+                          pulsing: !hrBroadcaster.advertising)
                 if let note = hrBroadcaster.statusNote {
-                    Text(note)
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.statusWarning)
+                    Text(note).font(StrandFont.footnote).foregroundStyle(StrandPalette.statusWarning)
                         .fixedSize(horizontal: false, vertical: true)
-                } else if hrBroadcaster.subscriberCount > 0 {
-                    let n = hrBroadcaster.subscriberCount
-                    // Whole-phrase variants per count so translators never see a stitched plural.
-                    Text(n == 1 ? "1 device reading your heart rate"
-                                : "\(n) devices reading your heart rate")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                } else if let hr = live.heartRate {
-                    Text("Sharing \(hr) bpm. Waiting for a device to pair.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
                 } else {
-                    Text("No live heart rate yet. Open Live to pair your strap.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                    Text(broadcastStatus).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
                 }
             }
         }
     }
 
-    /// FI-2 (#490) — a compact, honest "works with both strap generations" explainer under the broadcast
-    /// toggle. One short line frames that the live HR is the strap's own on both generations, so a WHOOP
-    /// 4.0 owner knows broadcast is for them — without over-promising. Plain copy, no claim that either
-    /// generation is "better".
-    private var generationExplainer: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            generationRow(title: "WHOOP 4.0, 5.0 & MG",
-                          detail: String(localized: "Broadcasts the strap's own live heart rate over Bluetooth."))
-        }
-        .padding(.top, 2)
-        .padding(.horizontal, 10).padding(.vertical, 8)
-        .background(DomainTheme.effort.color.opacity(0.08),
-                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-    }
-
-    private func generationRow(title: String, detail: String) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(DomainTheme.effort.color)
-                .padding(.top, 1)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(StrandFont.footnote.weight(.semibold))
-                    .foregroundStyle(StrandPalette.textSecondary)
-                Text(detail)
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title): \(detail)")
+    private var broadcastStatus: LocalizedStringKey {
+        let readers = hrBroadcaster.subscriberCount
+        if readers == 1 { return "1 device reading your heart rate" }
+        if readers > 1 { return "\(readers) devices reading your heart rate" }
+        if let hr = live.heartRate { return "Sharing \(hr) bpm. Waiting for a device to pair." }
+        return "No live heart rate yet. Open Live to pair your strap."
     }
 
     private var liveCard: some View {
-        // Three-state, consistent with the Live screen's connection pill — a connected-but-
-        // not-yet-streaming strap (e.g. an experimental WHOOP 5/MG link) no longer reads as
-        // "Not connected" on one screen and "Connected" on another (issue #8).
-        // Written as statements rather than a ternary chain: five arms of (StrandTone,
-        // LocalizedStringKey) tuples is the shape that pushes this expression past the iOS type-check
-        // budget, and it fails in CI rather than here.
-        let tone: StrandTone
-        let label: LocalizedStringKey
-        if live.encryptedBond {
-            tone = .positive; label = "Bonded, streaming."
-        } else if live.bonded {
-            tone = .warning; label = "Live HR (not fully paired)"
-        } else if live.connected {
-            tone = .warning; label = "Connected."
-        } else {
-            tone = .critical; label = "Not connected. Open Live to pair."
-        }
-        return card(title: String(localized: "WHOOP Strap (Live BLE)"), icon: "antenna.radiowaves.left.and.right",
-             tint: StrandPalette.accent,
-             status: StatePill(label, tone: tone, pulsing: live.connected && !live.bonded),
-             subtitle: String(localized: "Pairs directly with your strap over Bluetooth: no WHOOP app, no cloud.")) {
-            Toggle(isOn: $strapBroadcastHrEnabled) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Broadcast heart rate from the strap")
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                    Text("Broadcasts the strap's own live heart rate over Bluetooth.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                }
-            }
-            .toggleStyle(.switch)
-            .tint(StrandPalette.accent)
-            .accessibilityLabel("Broadcast heart rate from the strap")
-            .onChangeCompat(of: strapBroadcastHrEnabled) { model.ble.setBroadcastHr($0) }
+        // encryptedBond, not bonded: a live-heart-rate link is not a full pairing, so it must not read as one.
+        let tone: StrandTone = live.encryptedBond ? .positive : (live.bonded || live.connected) ? .warning : .critical
+        let label: LocalizedStringKey = live.encryptedBond ? "Bonded, streaming."
+            : live.bonded ? "Live HR (not fully paired)"
+            : live.connected ? "Connected, pairing…" : "Not connected. Open Live to pair."
+        return card(title: "WHOOP Strap (Live BLE)", icon: "antenna.radiowaves.left.and.right",
+                    info: String(localized: "Pairs directly with your strap over Bluetooth: no WHOOP app, no cloud.")) {
+            StatePill(label, tone: tone, pulsing: live.connected && !live.bonded)
+            SettingsToggleRow("Broadcast heart rate from the strap",
+                              info: String(localized: "Broadcasts the strap's own live heart rate over Bluetooth for Garmin, Zwift or gym equipment."),
+                              isOn: $strapBroadcastHrEnabled)
+                .onChangeCompat(of: strapBroadcastHrEnabled) { model.ble.setBroadcastHr($0) }
         }
     }
 
-    /// One source as a frosted, domain-tinted NoopCard: a tinted source glyph + title, an optional
-    /// status pill on the trailing edge, the explainer line, then the connect/import action(s). The
-    /// glyph + accents take the card's `tint` (its colour world); the status pill carries connection
-    /// state. Replaces the old flat surfaceRaised rectangle with the shared Bevel card surface.
-    @ViewBuilder
-    private func card<C: View, S: View>(title: String, icon: String,
-                              tint: Color = StrandPalette.accent,
-                              status: S = EmptyView(),
-                              subtitle: String,
-                              @ViewBuilder content: @escaping () -> C) -> some View {
-        NoopCard(padding: 18, tint: tint) {
+    private func card<C: View>(title: LocalizedStringKey, icon: String, info: String,
+                               @ViewBuilder content: () -> C) -> some View {
+        NoopCard(padding: 18) {
             VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
-                HStack(spacing: NoopMetrics.space2 + 2) {
-                    Image(systemName: icon)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(tint)
-                        .frame(width: 30, height: 30)
-                        .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .accessibilityHidden(true)
-                    Text(title).font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
-                    Spacer(minLength: 8)
-                    status
+                HStack(spacing: 10) {
+                    Image(systemName: icon).font(.system(size: 18)).foregroundStyle(StrandPalette.accent)
+                        .frame(width: 24).accessibilityHidden(true)
+                    TitleWithInfo(title, info: info, font: StrandFont.headline)
                 }
-                Text(subtitle).font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
                 content()
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

@@ -36,11 +36,8 @@ enum TabRoute: Hashable {
     case hydration
     case coupled
     case more, journal, coach, labBook, alarms, devices, backupSync, settings, live
-    case testCentre, appleHealth, liftLog
+    case testCentre, liftLog
     case insightsHub, fusedRecord, rhythm
-    #if os(iOS)
-    case shortcutsExport, siriShortcuts
-    #endif
 }
 
 extension View {
@@ -88,15 +85,10 @@ extension View {
             case .settings: SettingsView()
             case .live: LiveView()
             case .testCentre: TestCentreView()
-            case .appleHealth: AppleHealthView()
             case .liftLog: LiftLogView()
             case .insightsHub: InsightsHubView()
             case .fusedRecord: FusedRecordHost()
             case .rhythm: RhythmHost()
-            #if os(iOS)
-            case .shortcutsExport: ShortcutExportSettingsView()
-            case .siriShortcuts: SiriShortcutsSettingsView()
-            #endif
             }
             }
             #if os(iOS)

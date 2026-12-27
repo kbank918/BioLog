@@ -12,7 +12,7 @@ import StrandDesign
 //
 // This is content only: it reads from no store and holds no live state, so it renders the
 // SAME on macOS and iOS. The actual permission request lives in the setup flow
-// (AppleWatchSetupView), which this page links to. Reachable from Settings → About.
+// (AppleWatchSetupView), which this page links to. Reachable from Data Sources → Other sources.
 //
 // Honest tone, plain voice, no fabricated numbers. Every confidence label here is the same
 // honest "Great / Good / Calibrating / Not available" stance the scores use on Today.

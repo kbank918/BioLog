@@ -245,7 +245,7 @@ struct BackupSyncView: View {
                 break
             case .exported(let url):
                 report(String(localized: "CSV exported"),
-                       String(localized: "Saved to \(url.lastPathComponent). The zip re-imports into BioLog (Data Sources → WHOOP Export) on any Mac, iPhone, or Android device."))
+                       String(localized: "Saved to \(url.lastPathComponent). The zip re-imports into BioLog (Data Sources → WHOOP History) on any Mac, iPhone, or Android device."))
             case .failure(let message):
                 report(String(localized: "Export problem"), message)
             }
