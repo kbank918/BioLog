@@ -1,0 +1,8 @@
+NoopLocalAccess exit 0
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.145 (0.153) seconds
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.145 (0.171) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.022 (0.023) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.016 (0.017) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.006 (0.008) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.102 (0.105) seconds
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
