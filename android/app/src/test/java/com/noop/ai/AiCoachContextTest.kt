@@ -112,13 +112,13 @@ class AiCoachContextTest {
 
         // Real figures, exactly as buildContext formats them.
         assertTrue("daily recovery", ctx.contains("recovery 67%"))
-        assertTrue("daily strain", ctx.contains("strain 12.3"))
+        assertTrue("daily strain", ctx.contains("strain 2.6/21"))
         assertTrue("daily sleep", ctx.contains("sleep 7.5h"))
         assertTrue("daily HRV", ctx.contains("HRV 65ms"))
         assertTrue("daily RHR", ctx.contains("RHR 52bpm"))
         assertTrue(
             "latest snapshot",
-            ctx.contains("Most recent day (${june(14)}): recovery 67%, strain 12.3."),
+            ctx.contains("Most recent day (${june(14)}): recovery 67%, strain 2.6/21."),
         )
         // The #124 symptom: with data present the no-data sentinel must NOT appear.
         assertFalse("no-data sentinel leaked", ctx.contains("No wearable data is available yet"))

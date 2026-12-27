@@ -14,6 +14,7 @@ import com.noop.data.LabMarkerRow
 import com.noop.data.WhoopRepository
 import com.noop.ingest.ActivityFileImporter
 import com.noop.ingest.LiftingImporter
+import com.noop.ui.EffortScale
 import com.noop.ui.NoopPrefs
 import com.noop.data.WorkoutRow
 import com.noop.ui.UnitFormatter
@@ -130,7 +131,7 @@ class AiCoach(
             // failing the send. Matches where Swift appends it in `buildFullContext`.
             val workouts = runCatching { recentWorkoutsBlock(ctx) }.getOrNull()
             val full = buildString {
-                append(buildContext(days))
+                append(buildContext(days, UnitPrefs.effortScale(ctx)))
                 if (!workouts.isNullOrBlank()) append("\n\n").append(workouts)
                 if (!stress.isNullOrBlank()) append("\n\n").append(stress)
                 if (!signals.isNullOrBlank()) append("\n\n").append(signals)
@@ -212,7 +213,7 @@ class AiCoach(
             // failing the send. Matches where Swift appends it in `buildFullContext`.
             val workouts = runCatching { recentWorkoutsBlock(ctx) }.getOrNull()
             val full = buildString {
-                append(buildContext(days))
+                append(buildContext(days, UnitPrefs.effortScale(ctx)))
                 if (!workouts.isNullOrBlank()) append("\n\n").append(workouts)
                 if (!stress.isNullOrBlank()) append("\n\n").append(stress)
                 if (!signals.isNullOrBlank()) append("\n\n").append(signals)
@@ -403,7 +404,7 @@ class AiCoach(
      * Kept well under ~1500 tokens. If there is no data at all, says so explicitly so the
      * model doesn't invent numbers.
      */
-    fun buildContext(days: List<DailyMetric>): String {
+    fun buildContext(days: List<DailyMetric>, scale: EffortScale = EffortScale.WHOOP): String {
         if (days.isEmpty()) {
             return "USER DATA: No wearable data is available yet (no synced days). " +
                 "Do not invent specific numbers; give general guidance and encourage the user " +
@@ -421,7 +422,7 @@ class AiCoach(
         sb.append("Last ${last14.size} days:\n")
         for (d in last14.reversed()) {
             val recovery = d.recovery?.let { "${it.roundToInt()}%" } ?: "-"
-            val strain = d.strain?.let { fmt1(it) } ?: "-"
+            val strain = d.strain?.let { strainText(it, scale) } ?: "-"
             val sleepH = d.totalSleepMin?.let { fmt1(it / 60.0) + "h" } ?: "-"
             val hrv = d.avgHrv?.let { "${it.roundToInt()}ms" } ?: "-"
             val rhr = d.restingHr?.let { "${it}bpm" } ?: "-"
@@ -444,7 +445,8 @@ class AiCoach(
         // --- 30-day averages ---
         sb.append("\n30-day averages (over ${last30.size} days):\n")
         sb.append("  recovery ${avgInt(last30) { it.recovery }}%, ")
-        sb.append("strain ${avg1(last30) { it.strain }}, ")
+        val strains = last30.mapNotNull { it.strain }
+        sb.append("strain ${if (strains.isEmpty()) "-" else strainText(strains.average(), scale)}, ")
         sb.append("sleep ${avg1(last30) { d -> d.totalSleepMin?.div(60.0) }}h, ")
         sb.append("HRV ${avgInt(last30) { it.avgHrv }}ms, ")
         sb.append("RHR ${avgInt(last30) { d -> d.restingHr?.toDouble() }}bpm\n")
@@ -464,7 +466,7 @@ class AiCoach(
             for (d in workoutDays.reversed()) {
                 val n = d.exerciseCount ?: 0
                 val label = if (n == 1) "1 workout" else "$n workouts"
-                val strain = d.strain?.let { ", strain ${fmt1(it)}" } ?: ""
+                val strain = d.strain?.let { ", strain ${strainText(it, scale)}" } ?: ""
                 sb.append("  ${d.day}: $label$strain\n")
             }
         }
@@ -472,7 +474,7 @@ class AiCoach(
         // Latest snapshot line, handy single reference for the model.
         days.lastOrNull()?.let { latest ->
             val r = latest.recovery?.let { "${it.roundToInt()}%" } ?: "n/a"
-            val s = latest.strain?.let { fmt1(it) } ?: "n/a"
+            val s = latest.strain?.let { strainText(it, scale) } ?: "n/a"
             sb.append("\nMost recent day (${latest.day}): recovery $r, strain $s.\n")
         }
 
@@ -516,7 +518,7 @@ class AiCoach(
         val now = System.currentTimeMillis() / 1000L
         val from = now - 30L * 86_400L
         val rows = runCatching { visibleWorkoutRows(from, now) }.getOrDefault(emptyList())
-        return formatWorkoutsBlock(rows, UnitPrefs.distanceSystem(ctx), limit)
+        return formatWorkoutsBlock(rows, UnitPrefs.distanceSystem(ctx), limit, UnitPrefs.effortScale(ctx))
     }
 
     /**
@@ -557,13 +559,14 @@ class AiCoach(
         rows: List<WorkoutRow>,
         distanceSystem: UnitSystem,
         limit: Int = 6,
+        scale: EffortScale = EffortScale.WHOOP,
     ): String {
         if (rows.isEmpty()) return "Recent workouts: none recorded in the last 30 days."
         val sb = StringBuilder("Recent workouts (newest first):")
         for (w in rows.take(limit)) {
             val parts = mutableListOf("  ${workoutDay(w.startTs)} ${w.sport}")
             w.durationS?.let { parts.add("${(it / 60.0).roundToInt()} min") }
-            w.strain?.let { parts.add("strain ${fmt1(it)}") }
+            w.strain?.let { parts.add("strain ${strainText(it, scale)}") }
             w.avgHr?.let { parts.add("avg HR $it") }
             w.energyKcal?.let { parts.add("${it.roundToInt()} kcal") }
             w.distanceM?.let { parts.add(UnitFormatter.distanceFromMeters(it, distanceSystem)) }
@@ -1172,6 +1175,11 @@ class AiCoach(
         return "${(e * 100).roundToInt()}%"
     }
 
+    /** Strain as the screens show it, with its scale: it is stored on 0-100 and shown on 0-21 by default, so
+     *  the bare stored number would disagree with every page. */
+    private fun strainText(stored: Double, scale: EffortScale): String =
+        "${UnitFormatter.effortDisplay(stored, scale)}/${UnitFormatter.effortScaleMax(scale)}"
+
     /** `Locale.US` is load-bearing, not tidiness. This text is a PROMPT, read by a model, not a label
      *  read by a person: on a German or French device the default locale emits `12,4`, which Swift never
      *  does, so the two platforms would hand the same effort figure to the same model in two notations
@@ -1393,7 +1401,7 @@ class AiCoach(
         const val DEFAULT_SYSTEM_PROMPT =
             "You are an elite, supportive recovery and performance coach with a real training " +
                 "methodology. You may be given a summary of the user's own wearable data (recovery " +
-                "0-100, strain 0-100, sleep and its deep/REM/light breakdown, sleep " +
+                "0-100, strain with its scale, sleep and its deep/REM/light breakdown, sleep " +
                 "efficiency, HRV, resting heart rate) and recent workouts. " +
                 "Recovery is the daily recovery/readiness score; strain is the day's cardiovascular " +
                 "load. Coach using autoregulation: recovery 67-100 = green light to build/push, " +
