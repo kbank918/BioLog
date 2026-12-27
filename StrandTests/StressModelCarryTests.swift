@@ -43,19 +43,14 @@ final class StressModelCarryTests: XCTestCase {
         let hr = (0..<DaytimeStress.minHourHRSamples).map { HRSample(ts: 7 * 3_600 + $0, bpm: 65) }
         let daytime = DaytimeStress.analyze(hr: hr, rr: [])
         XCTAssertFalse(daytime.scored.isEmpty)
-        XCTAssertEqual(StressDaytimeState.resolve(daytime: daytime, hasDailyModel: daily != nil,
-                                                 hasAdvancedReadouts: false), .timeline)
+        XCTAssertEqual(StressDaytimeState.resolve(daytime: daytime, hasDailyModel: daily != nil), .timeline)
     }
 
-    func testIntradayLoadingAndEmptyStatesRespectIndependentReadouts() {
+    func testIntradayLoadingAndEmptyStates() {
         for hasDaily in [false, true] {
-            for hasAdvanced in [false, true] {
-                XCTAssertEqual(StressDaytimeState.resolve(daytime: nil, hasDailyModel: hasDaily,
-                                                         hasAdvancedReadouts: hasAdvanced), .loading)
-                XCTAssertEqual(StressDaytimeState.resolve(daytime: .empty, hasDailyModel: hasDaily,
-                                                         hasAdvancedReadouts: hasAdvanced),
-                               hasDaily || hasAdvanced ? .hidden : .empty)
-            }
+            XCTAssertEqual(StressDaytimeState.resolve(daytime: nil, hasDailyModel: hasDaily), .loading)
+            XCTAssertEqual(StressDaytimeState.resolve(daytime: .empty, hasDailyModel: hasDaily),
+                           hasDaily ? .hidden : .empty)
         }
     }
 
