@@ -225,7 +225,7 @@ struct LiveWorkoutView: View {
             .accessibilityLabel(effortAccessibilityLabel)
             .accessibilityValue(Text(StrainGauge.stateLabel(forFraction: fraction)))
 
-            Text("EFFORT BUILDING")
+            Text("STRAIN BUILDING")
                 .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.effortColor)
             Text(StrainGauge.stateLabel(forFraction: fraction))

@@ -177,7 +177,7 @@ struct IntelligenceView: View {
                             .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Text("Estimate from today's effort, your typical sleep and your \(f.nights)-night recovery baseline, not a measurement. Your real Recovery is scored from tomorrow's HRV when you wake.")
+                        Text("Estimate from today's strain, your typical sleep and your \(f.nights)-night recovery baseline, not a measurement. Your real Recovery is scored from tomorrow's HRV when you wake.")
                             .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)

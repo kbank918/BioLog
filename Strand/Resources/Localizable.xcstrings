@@ -25584,7 +25584,7 @@
         }
       }
     },
-    " EFFORT": {
+    " STRAIN": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -25601,7 +25601,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": " EFFORT"
+            "value": " STRAIN"
           }
         },
         "it": {
@@ -25613,7 +25613,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": " EFFORT"
+            "value": " STRAIN"
           }
         },
         "ru": {
@@ -46815,7 +46815,7 @@
         }
       }
     },
-    "A lower resting heart rate usually means a higher charge.": {
+    "A lower resting heart rate usually means a higher recovery.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -48394,7 +48394,7 @@
         }
       }
     },
-    "A simple goal that adjusts to your effort. General wellness guidance, not medical advice.": {
+    "A simple goal that adjusts to your strain. General wellness guidance, not medical advice.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -52173,12 +52173,12 @@
         }
       }
     },
-    "Adds a fluid log and an effort-adjusted daily goal. Log a sip, cup or bottle to fill your progress ring. Data stays on this device.": {
+    "Adds a fluid log and a strain-adjusted daily goal. Log a sip, cup or bottle to fill your progress ring. Data stays on this device.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adds a fluid log and an effort-adjusted daily goal. Log a sip, cup or bottle to fill your progress ring. Data stays on this device."
+            "value": "Adds a fluid log and a strain-adjusted daily goal. Log a sip, cup or bottle to fill your progress ring. Data stays on this device."
           }
         },
         "de": {
@@ -56405,64 +56405,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zapytaj Coacha o Twoje dane…"
-          }
-        }
-      }
-    },
-    "Ask about your charge, effort, rest and workouts, grounded in your own numbers.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Frage nach deiner Energie, Belastung, Erholung und deinen Workouts, basierend auf deinen eigenen Zahlen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pregunta sobre tu carga, esfuerzo, descanso y entrenamientos, basados en tus propios números."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Posez des questions sur votre charge, votre effort, votre repos et vos entraînements, basées sur vos propres chiffres."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chiedi della tua carica, dello sforzo, del riposo e degli allenamenti, basandoti sui tuoi numeri."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pergunte sobre a tua carga, esforço, descanso e treinos, com base nos teus próprios números."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Спрашивайте о вашем заряде, усилии, отдыхе и тренировках — на основе ваших собственных данных."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "询问你的能量、消耗、休息和锻炼，一切都基于你自己的数据。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "詢問你的能量、消耗、休息和鍛鍊，一切都基於你自己的數據。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zapytaj o obciążenie, wysiłek, odpoczynek i treningi na podstawie własnych liczb."
           }
         }
       }
@@ -87918,7 +87860,7 @@
         }
       }
     },
-    "EFFORT BUILDING": {
+    "STRAIN BUILDING": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -91221,7 +91163,7 @@
         }
       }
     },
-    "Estimate from today's effort, your typical sleep and your %lld-night recovery baseline, not a measurement. Your real Recovery is scored from tomorrow's HRV when you wake.": {
+    "Estimate from today's strain, your typical sleep and your %lld-night recovery baseline, not a measurement. Your real Recovery is scored from tomorrow's HRV when you wake.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -103822,7 +103764,7 @@
         }
       }
     },
-    "Heart-rate variability as the engine behind your charge score.": {
+    "Heart-rate variability as the engine behind your recovery score.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -106145,7 +106087,7 @@
         }
       }
     },
-    "How closely a good night tracks next-morning charge.": {
+    "How closely a good night tracks next-morning recovery.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -106203,7 +106145,7 @@
         }
       }
     },
-    "How much one day's charge carries into the next.": {
+    "How much one day's recovery carries into the next.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -107143,7 +107085,7 @@
         }
       }
     },
-    "How's my charge trending?": {
+    "How's my recovery trending?": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -119676,7 +119618,7 @@
         }
       }
     },
-    "Log behaviours above. After a few days of answers, BioLog ranks how each one moves your charge, HRV and rest. Importing a WHOOP export (which includes its journal) backfills history instantly.": {
+    "Log behaviours above. After a few days of answers, BioLog ranks how each one moves your recovery, HRV and sleep. Importing a WHOOP export (which includes its journal) backfills history instantly.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -132436,64 +132378,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie zarejestrowano żadnej kofeiny. Zarejestruj spożycie, aby zobaczyć oszacowanie."
-          }
-        }
-      }
-    },
-    "No cardio load yet. Strain builds once your heart rate climbs into your effort zone (around 50% of your heart-rate reserve). A calm day honestly reads near zero.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch keine Cardio-Last. Belastung baut sich auf, sobald deine Herzfrequenz in deine Belastungszone steigt (etwa 50 % deiner Herzfrequenzreserve). Ein ruhiger Tag liest sich ehrlich nahe null."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no hay carga cardiovascular. El Esfuerzo se acumula cuando tu frecuencia cardíaca sube a tu zona de esfuerzo (alrededor del 50% de tu reserva de frecuencia cardíaca). Un día tranquilo, honestamente, marca cerca de cero."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas encore de charge cardio. L'Effort s'accumule une fois que votre fréquence cardiaque grimpe dans votre zone d'effort (environ 50 % de votre réserve de fréquence cardiaque). Une journée calme affiche honnêtement une valeur proche de zéro."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ancora nessun carico cardio. Lo Sforzo si accumula quando la tua frequenza cardiaca sale nella tua zona di sforzo (circa il 50% della tua riserva di frequenza cardiaca). Una giornata tranquilla, onestamente, resta vicino allo zero."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sem carga cardiovascular ainda. O esforço aumenta quando a frequência cardíaca atinge a zona de esforço (cerca de 50% da reserva de frequência cardíaca). Um dia calmo parece honestamente próximo de zero."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Кардионагрузки пока нет. Усилие начинает расти, когда пульс поднимается в зону усилия (около 50% резерва пульса). В спокойный день значение честно будет близко к нулю."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没有心肺负荷。心率进入你的消耗区间（约储备心率的 50%）后，消耗才会累积。平静的一天读数接近零，这很正常。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "尚無心肺負荷。當你的心率進入消耗區間（約為心率儲備的 50%）後，消耗才會累積。平靜的一天老實說接近零。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nie ma jeszcze obciążenia kardio. Wysiłek zwiększa się, gdy tętno osiągnie strefę wysiłku (około 50% of rezerwy tętna). Spokojny dzień szczerze odczytuje się w pobliżu zera."
           }
         }
       }
@@ -175163,7 +175047,7 @@
         }
       }
     },
-    "Start a workout when the stream matters. BioLog records the interval, HR, peak, average and effort from the same live feed.": {
+    "Start a workout when the stream matters. BioLog records the interval, HR, peak, average and strain from the same live feed.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -183261,7 +183145,7 @@
         }
       }
     },
-    "TYPICAL EFFORT": {
+    "TYPICAL STRAIN": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -191923,7 +191807,7 @@
         }
       }
     },
-    "Track a workout manually. Records heart rate and effort until you end it.": {
+    "Track a workout manually. Records heart rate and strain until you end it.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -207849,64 +207733,6 @@
         }
       }
     },
-    "Your live heart rate is working from the strap, and charge, effort and rest build from it over your next few nights of wear, sharpening as it learns your baseline. Want your full history instantly? Import your WHOOP export in Data Sources and it backfills in about a minute.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine Live-Herzfrequenz funktioniert bereits vom Strap, und Energie, Belastung und Erholung bauen sich daraus über die nächsten Nächte am Handgelenk auf und werden genauer, während er deine Basislinie lernt. Willst du deinen vollen Verlauf sofort? Importiere deinen WHOOP-Export unter „Datenquellen“, und er füllt sich in etwa einer Minute rückwirkend."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu frecuencia cardíaca en vivo ya funciona desde la pulsera, y carga, esfuerzo y descanso se construyen a partir de ella durante tus próximas noches de uso, afinándose mientras aprende tu línea base. ¿Quieres tu historial completo al instante? Importa tu exportación de WHOOP en Fuentes de datos y se rellena en aproximadamente un minuto."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre fréquence cardiaque en direct fonctionne déjà depuis le bracelet, et la charge, l'effort et le repos s'en construisent au fil de vos prochaines nuits de port, s'affinant à mesure qu'ils apprennent votre référence. Vous voulez tout votre historique instantanément ? Importez votre export WHOOP dans Sources de données et il se remplit rétroactivement en environ une minute."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La tua frequenza cardiaca in diretta funziona dalla fascia, e carica, sforzo e riposo si costruiscono a partire da essa nelle prossime notti di utilizzo, affinandosi man mano che impara la tua linea di base. Vuoi tutta la tua cronologia all'istante? Importa la tua esportazione WHOOP nelle Sorgenti dati e la completerà in circa un minuto."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A tua frequência cardíaca em direto está a trabalhar a partir da bracelete, e a carga, o esforço e o descanso aumentam a partir dela durante as próximas noites de utilização, aumentando à medida que aprende a tua linha de base. Quer o teu histórico completo instantaneamente? Importe a tua exportação WHOOP em fontes de dados e esta será preenchida em cerca de um minuto."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пульс в реальном времени уже работает от браслета, а заряд, усилие и отдых будут формироваться на его основе в течение следующих нескольких ночей ношения, становясь точнее по мере изучения вашей нормы. Хотите всю историю сразу? Импортируйте экспорт WHOOP в разделе «Источники данных» — он заполнится примерно за минуту."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的实时心率正通过手环工作，而能量、消耗和休息会在你接下来几晚的佩戴中逐步建立，并随着它学习你的基线而愈发精准。想立即获得完整历史？请在「数据来源」中导入你的 WHOOP 导出文件，约一分钟即可回填。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的即時心率正透過手環工作，而能量、消耗和休息會在你接下來幾晚的佩戴中逐步建立，並隨著它學習你的基線而愈發精準。想立即獲得完整歷史？請在「資料來源」中匯入你的 WHOOP 匯出檔案，約一分鐘即可回填。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Twoje tętno na żywo obliczane jest na podstawie paska, a ładowanie, wysiłek i odpoczynek są na tej podstawie obliczane przez kilka kolejnych nocy noszenia i wyostrzają się w miarę uczenia się linii bazowej. Chcesz natychmiast uzyskać pełną historię? Zaimportuj eksport WHOOP do źródeł danych, a jego uzupełnienie zajmie około minuty."
-          }
-        }
-      }
-    },
     "Your live heart rate is working from the strap, and recovery, strain and sleep build from it over your next few nights of wear, sharpening as it learns your baseline. Want your full history instantly? Import your WHOOP export in Data Sources and it backfills in about a minute.": {
       "extractionState": "stale",
       "localizations": {
@@ -213001,7 +212827,7 @@
         }
       }
     },
-    "effort %@": {
+    "strain %@": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -213018,7 +212844,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "effort %@"
+            "value": "strain %@"
           }
         },
         "it": {
@@ -246234,7 +246060,7 @@
         }
       }
     },
-    "On: your charge, rest, HRV and workouts are sent to the provider, each workout with its sport, duration, distance and heart rate.": {
+    "On: your recovery, sleep, HRV and workouts are sent to the provider, each workout with its sport, duration, distance and heart rate.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -246245,7 +246071,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On: your charge, rest, HRV and workouts are sent to the provider, each workout with its sport, duration, distance and heart rate."
+            "value": "On: your recovery, sleep, HRV and workouts are sent to the provider, each workout with its sport, duration, distance and heart rate."
           }
         },
         "es": {
@@ -274185,12 +274011,12 @@
         }
       }
     },
-    "Pick an activity to begin recording heart rate, effort, peak, and average.": {
+    "Pick an activity to begin recording heart rate, strain, peak, and average.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick an activity to begin recording heart rate, effort, peak, and average."
+            "value": "Pick an activity to begin recording heart rate, strain, peak, and average."
           }
         },
         "de": {
@@ -275721,12 +275547,12 @@
         }
       }
     },
-    "Typical effort %@": {
+    "Typical strain %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Typical effort %@"
+            "value": "Typical strain %@"
           }
         },
         "de": {
@@ -275785,12 +275611,12 @@
         }
       }
     },
-    "Typical effort, no data": {
+    "Typical strain, no data": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Typical effort, no data"
+            "value": "Typical strain, no data"
           }
         },
         "de": {

@@ -59,7 +59,7 @@ struct HydrationView: View {
                 entriesSection
                 historySection
                 todayTotalSection
-                Text("A simple goal that adjusts to your effort. General wellness guidance, not medical advice.")
+                Text("A simple goal that adjusts to your strain. General wellness guidance, not medical advice.")
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)

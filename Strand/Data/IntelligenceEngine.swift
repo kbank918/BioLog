@@ -579,7 +579,7 @@ final class IntelligenceEngine: ObservableObject {
 
     private var weeklyProfile: WeeklyProfile {
         WeeklyProfile(age: Double(profile.age), sex: profile.sex, waistCm: profile.waistCm,
-                      heightCm: profile.heightCm, weightKg: profile.weightKg, hrMaxOverride: profile.hrMaxOverride)
+                      heightCm: profile.heightCm, weightKg: profile.weightKg, hrMaxOverride: profile.hrMaxKnown ?? 0)
     }
 
     /// Assess Fitness Age readiness from `gateDays` (the merged last-7 the readiness card counts) and, when
@@ -3070,7 +3070,7 @@ final class IntelligenceEngine: ObservableObject {
 
         results = out
         note = out.isEmpty
-            ? "No scored nights yet. Wear the strap with BioLog connected overnight and the engine will score your charge, effort and rest itself, no WHOOP cloud required."
+            ? "No scored nights yet. Wear the strap with BioLog connected overnight and the engine will score your recovery, strain and sleep itself, no WHOOP cloud required."
             : nil
 
         // Reload the dashboard caches so the freshly computed scores show up immediately. A heal-only
