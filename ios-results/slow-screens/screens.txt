@@ -1,0 +1,13 @@
+com.noopapp.noop on iPhone 17 Pro iOS-26-5
+first-run 10 s open cpu  80.4
+first-run 40 s open cpu  72.3
+first-run 100 s open cpu  12.3
+home 10 s open cpu 111.2
+home 40 s open cpu   0.0
+home 100 s open cpu   0.0
+trends 10 s open cpu   0.0
+trends 40 s open cpu   0.0
+trends 100 s open cpu   0.0
+health 10 s open cpu  13.9
+health 40 s open cpu   0.0
+health 100 s open cpu   0.0
