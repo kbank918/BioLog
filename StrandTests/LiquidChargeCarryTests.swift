@@ -106,7 +106,7 @@ final class LiquidChargeCarryTests: XCTestCase {
     func testStatesWithNoHonestNumberDrawNothing() {
         XCTAssertNil(Display.calibrating(nights: 2).pct)
         XCTAssertNil(Display.noData.pct)
-        XCTAssertNotEqual(Display.noData.pct, 0, "an absent Charge is not a Charge of zero")
+        XCTAssertNotEqual(Display.noData.pct, 0, "an absent Recovery is not a Recovery of zero")
     }
 
     /// The label half of the bug: only a genuinely calibrating baseline may say "Calibrating".

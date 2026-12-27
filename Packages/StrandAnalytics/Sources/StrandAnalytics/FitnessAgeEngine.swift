@@ -64,6 +64,39 @@ public enum FitnessAgeEngine {
         return intercept - ageC*age + paiC*paIndex - wcC*waistCm - rhrC*restingHR
     }
 
+    /// Jurca 2005 (NASA/JSC sample, R 0.81, SEE ~5.1 ml/kg/min): VO₂max without a waist measurement. The
+    /// paper asks for a 1–5 activity level; `activeDaysPerWeek` stands in for it.
+    /// shortcut: active days are not the paper's weekly aerobic minutes, map minutes if a level looks off.
+    public static func estimateVO2maxJurca(age: Double, sex: String, bmi: Double, restingHR: Double,
+                                           activeDaysPerWeek: Int) -> Double {
+        let activity: Double
+        switch activeDaysPerWeek {
+        case ...0: activity = 0.0
+        case 1: activity = 0.32
+        case 2: activity = 1.06
+        case 3, 4: activity = 1.76
+        default: activity = 3.03
+        }
+        let man = isFemale(sex) ? 0.0 : 2.77
+        let mets = 18.07 + man - 0.10 * age - 0.17 * bmi - 0.03 * restingHR + activity
+        return mets * 3.5
+    }
+
+    /// VO₂max from one steady run: the ACSM running cost of the pace, scaled up by the share of heart-rate
+    /// reserve it took (%HRR ≈ %VO₂ reserve). Nil when the run cannot support it: under 15 min, slower than
+    /// ACSM's running range (134 m/min), faster than a GPS run plausibly is, or effort outside 50–100 % of
+    /// reserve.
+    /// shortcut: hills are ignored, add 0.9·speed·grade from the splits if hilly routes read low.
+    public static func runVO2max(distanceM: Double, durationS: Double, avgHr: Double, hrMax: Double,
+                                 restingHR: Double) -> Double? {
+        guard durationS >= 900, restingHR > 0, hrMax > restingHR else { return nil }
+        let speed = distanceM / (durationS / 60.0)
+        let effort = (avgHr - restingHR) / (hrMax - restingHR)
+        guard (134.0...350.0).contains(speed), (0.5...1.0).contains(effort) else { return nil }
+        let vo2 = 3.5 + 0.2 * speed / effort
+        return (20.0...85.0).contains(vo2) ? vo2 : nil
+    }
+
     /// Self-consistent Fitness Age (years, clamped [20,80]). The waist term cancels, so this needs only
     /// age, sex, resting HR and the PA-index: `FA = age + (rhrC·(RHR−RHRref) − paiC·(PAI−PAIref)) / ageC`.
     public static func fitnessAge(age: Double, sex: String, restingHR: Double, paIndex: Double) -> Double {

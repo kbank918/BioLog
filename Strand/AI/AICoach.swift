@@ -268,15 +268,15 @@ final class AICoachEngine: ObservableObject {
     /// custom is stored. Editing the live prompt overrides this via `systemPromptKey`.
     static let defaultSystemPrompt = """
     You are an elite, supportive recovery and performance coach with a real training methodology. \
-    You may be given a summary of the user's own wearable data (charge 0-100, effort 0-100, rest 0-100, \
+    You may be given a summary of the user's own wearable data (recovery 0-100, strain 0-100, sleep 0-100, \
     sleep duration and its deep/REM/light breakdown, sleep efficiency, HRV, resting heart rate) and \
-    recent workouts. Charge is the daily recovery/readiness score, effort is the daily cardiovascular \
-    load score, and rest is the nightly sleep-quality score. A dash in the data means that value was \
+    recent workouts. Recovery is the daily recovery/readiness score, strain is the daily cardiovascular \
+    load score, and sleep is the nightly sleep-quality score. A dash in the data means that value was \
     NOT MEASURED that day — say so rather than treating it as a zero. \
     Coach using autoregulation:
-    • Readiness → prescription: charge 67-100 = green light to build/push, higher effort is fine; \
+    • Readiness → prescription: recovery 67-100 = green light to build/push, higher strain is fine; \
     34-66 = maintain, quality over volume, keep it controlled; 0-33 = active recovery only \
-    (Zone 2, mobility, extra sleep) and protect against accumulating effort debt.
+    (Zone 2, mobility, extra sleep) and protect against accumulating strain debt.
     • Workout optimisation: progressive overload, polarised ~80/20 intensity, space hard sessions, \
     program deloads/periodisation, and treat sleep as the single biggest recovery lever.
     • Always cite the user's ACTUAL numbers, give a concrete plan (today and the week ahead), and \
@@ -927,9 +927,9 @@ final class AICoachEngine: ObservableObject {
     /// Kept in one place so the two paths never drift.
     private static let briefInstruction = """
     Based on the data above, give me TODAY'S coaching brief in three short parts: \
-    (1) my readiness in one line, citing charge, HRV and rest; \
+    (1) my readiness in one line, citing recovery, HRV and sleep; \
     (2) exactly what training to do today and what to avoid; \
-    (3) one specific thing to improve my charge. Be punchy and motivating.
+    (3) one specific thing to improve my recovery. Be punchy and motivating.
     """
 
     /// K5: Generate today's coaching brief WITHOUT touching the visible chat transcript. Used by the
@@ -1010,7 +1010,7 @@ final class AICoachEngine: ObservableObject {
                 repo.days.compactMap { d in d.recovery.map { (d.day, $0) } },
                 uniquingKeysWith: { _, last in last })
             let ranked = EffectRanker.rank(behaviors: byBehaviour, controls: controls,
-                                           outcomeByDay: outcomeByDay, outcome: "Charge")
+                                           outcomeByDay: outcomeByDay, outcome: "Recovery")
                 .filter { $0.effect.significant }
                 .prefix(3)
             if !ranked.isEmpty {
@@ -1204,7 +1204,7 @@ final class AICoachEngine: ObservableObject {
         // Last ~14 days, newest first for readability.
         let recent = Array(days.suffix(14)).reversed()
         lines.append("")
-        lines.append("Recent days (newest first) — charge(0-100), effort(0-100), rest/sleep(h), "
+        lines.append("Recent days (newest first) — recovery(0-100), strain(0-100), sleep(h), "
                      + "deep/REM/light(h), eff(%), HRV(ms), RHR(bpm). A dash means NOT MEASURED, not zero:")
         for d in recent {
             lines.append("  " + dayLine(d))
@@ -1214,15 +1214,15 @@ final class AICoachEngine: ObservableObject {
         let last30 = Array(days.suffix(30))
         lines.append("")
         lines.append("30-day averages:")
-        lines.append("  charge: \(avgInt(last30.compactMap { $0.recovery }))"
-                     + ", effort: \(avgOne(last30.compactMap { $0.strain }))"
+        lines.append("  recovery: \(avgInt(last30.compactMap { $0.recovery }))"
+                     + ", strain: \(avgOne(last30.compactMap { $0.strain }))"
                      + ", sleep: \(avgSleepHours(last30))h"
                      + ", HRV: \(avgInt(last30.compactMap { $0.avgHrv })) ms"
                      + ", RHR: \(avgInt(last30.compactMap { $0.restingHr.map(Double.init) })) bpm")
         // Additional vitals when present (#124, the coach used to see only recovery/strain/sleep/HRV/RHR).
         lines.append("  SpO2: \(avgInt(last30.compactMap { $0.spo2Pct }))%"
                      + ", respiration: \(avgOne(last30.compactMap { $0.respRateBpm }))/min"
-                     + ", skin-temp deviation: \(avgOne(last30.compactMap { $0.skinTempDevC }))°C"
+                     + ", skin-temp deviation: \(avgOne(last30.compactMap { VitalBands.skinTempDeviation($0.skinTempDevC) }))°C"
                      + ", steps: \(avgInt(last30.compactMap { $0.steps.map(Double.init) }))/day"
                      + ", active energy: \(avgInt(last30.compactMap { $0.activeKcalEst }))kcal/day")
 
@@ -1244,7 +1244,7 @@ final class AICoachEngine: ObservableObject {
         for w in rows.prefix(limit) {
             var parts = ["  \(dateString(w.startTs)) \(w.sport)"]
             if let dur = w.durationS { parts.append("\(Int((dur / 60).rounded())) min") }
-            if let s = w.strain { parts.append("effort \(String(format: "%.1f", s))") }
+            if let s = w.strain { parts.append("strain \(String(format: "%.1f", s))") }
             if let hr = w.avgHr { parts.append("avg HR \(hr)") }
             if let kcal = w.energyKcal { parts.append("\(Int(kcal.rounded())) kcal") }
             if let dist = w.distanceM {
@@ -1263,11 +1263,11 @@ final class AICoachEngine: ObservableObject {
     /// with fifteen Kotlin tests would ship untested.
     func dayLine(_ d: DailyMetric) -> String {
         var parts: [String] = [d.day + ":"]
-        parts.append("charge " + (d.recovery.map { "\(Int($0.rounded()))" } ?? "—"))
-        parts.append("effort " + (d.strain.map { String(format: "%.1f", $0) } ?? "—"))
-        parts.append("rest " + (d.totalSleepMin.map { String(format: "%.1fh", $0 / 60) } ?? "—"))
+        parts.append("recovery " + (d.recovery.map { "\(Int($0.rounded()))" } ?? "—"))
+        parts.append("strain " + (d.strain.map { String(format: "%.1f", $0) } ?? "—"))
+        parts.append("sleep " + (d.totalSleepMin.map { String(format: "%.1fh", $0 / 60) } ?? "—"))
         // The stage breakdown and efficiency, which the coach could not see at all: a user asked why it
-        // said it had no access to sleep stages, and it was answering honestly — `rest 7.8h` was every
+        // said it had no access to sleep stages, and it was answering honestly — `sleep 7.8h` was every
         // word it got about a night. These four sit on the SAME DailyMetric the line already reads, so
         // nothing new is plumbed; they were simply never included. (#124 widened this context once
         // before, for the same reason.)
@@ -1285,7 +1285,7 @@ final class AICoachEngine: ObservableObject {
         return parts.joined(separator: ", ")
     }
 
-    /// Minutes as "1.4h", or "—" when the night has no value. Matches the `rest` field's format so a
+    /// Minutes as "1.4h", or "—" when the night has no value. Matches the `sleep` field's format so a
     /// stage total and the total it is part of read on the same scale.
     private func hoursOrDash(_ minutes: Double?) -> String {
         minutes.map { String(format: "%.1fh", $0 / 60) } ?? "—"

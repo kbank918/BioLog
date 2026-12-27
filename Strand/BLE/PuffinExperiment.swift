@@ -86,26 +86,8 @@ enum PuffinExperiment {
 
     static var stressPersonalBaselineEnabled: Bool { UserDefaults.standard.bool(forKey: stressPersonalBaselineKey) }
 
-    /// Opt-in "Banister Effort" (#1545): score Effort with Banister's EXPONENTIAL TRIMP instead of the
-    /// default Edwards 5-zone summation.
-    ///
-    /// Edwards is time-in-zone and pays **nothing** below 50% HRR. A reporter's weightlifting session
-    /// scored 1.7 while a walk scored higher — working that number backwards gives a TRIMP of about 1,
-    /// i.e. the model saw essentially no time above the floor for the whole session. An hour held at 45%
-    /// HRR scores 0.00 under Edwards and about 43 under Banister; that is the difference between
-    /// under-rating intermittent work and not seeing it at all.
-    ///
-    /// Default OFF, and it must stay a choice rather than become the default: it re-scores every day in
-    /// the window against a different recipe, so flipping it silently would move a headline metric's
-    /// whole history. Each method maps a theoretical maximum day to exactly 100 via its own log
-    /// denominator (`StrainScorer.logMapDenominator`), so the two are on the same axis and switching does
-    /// not rescale the axis under the user. Mirrors the Android `NoopPrefs.KEY_BANISTER_EFFORT`.
-    static let banisterEffortKey = "noopBanisterEffort"
-
-    static var banisterEffortEnabled: Bool { UserDefaults.standard.bool(forKey: banisterEffortKey) }
-
-    /// The TRIMP recipe every Effort computation on this device should use.
-    static var effortMethod: StrainScorer.Method { banisterEffortEnabled ? .banister : .edwards }
+    /// The recipe every strain computation on this device uses: the curve fitted to WHOOP's own strain.
+    static let effortMethod: StrainScorer.Method = .whoop
 
     /// Opt-in "Continuous HRV capture": hold the dense realtime HR stream armed even with no Live screen
     /// open, so the strap banks beat-to-beat R-R intervals 24/7 for far better overnight HRV/recovery/
@@ -242,14 +224,10 @@ enum PuffinExperiment {
     /// Test Centre view via @AppStorage on this key. Mirrors the Android `PuffinExperiment.KEY_HRV_READINESS`.
     static let hrvReadinessKey = "noopHrvReadiness"
 
-    /// Opt-in "Auto-detect workouts": after a sync / on Today appear, scan the last day or two of HR for a
-    /// SUSTAINED-ELEVATED window (resting HR + 30 bpm held ≥ 12 min) that doesn't overlap a saved workout,
-    /// and surface ONE dismissible Today card offering to save it as a manual-style workout. Pure read +
-    /// suggestion: nothing is ever created without the user tapping Save, and turning this OFF stops all
-    /// detection and hides the card. Default OFF. Mirrors the Android `NoopPrefs.KEY_AUTO_DETECT_WORKOUTS`.
+    /// Save workouts the strap saw without asking, see `Repository.autoSaveWorkouts`. On by default.
     static let autoDetectWorkoutsKey = "noopAutoDetectWorkouts"
 
-    static var autoDetectWorkoutsEnabled: Bool { UserDefaults.standard.bool(forKey: autoDetectWorkoutsKey) }
+    static var autoDetectWorkoutsEnabled: Bool { UserDefaults.standard.object(forKey: autoDetectWorkoutsKey) as? Bool ?? true }
 
     /// "Journal reminder" (#627). When ON, Today shows a persistent journal widget (a last-7-days
     /// completion strip that taps through to the journal) and nudges when today isn't logged yet.

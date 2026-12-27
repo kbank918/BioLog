@@ -98,8 +98,7 @@ public enum AnalyticsEngine {
         /// Day strain / "Effort" [0,100] or nil (insufficient HR samples / invalid HRR).
         public let strain: Double?
         /// Rest composite [0,100] or nil (no asleep time). This is the value the
-        /// `sleep_performance` metric key carries (duration-vs-need 0.50 + efficiency
-        /// 0.20 + restorative share 0.20 + consistency 0.10). The downstream metric-series
+        /// `sleep_performance` metric key carries (see `Rest`). The downstream metric-series
         /// builder reads it from here; the Charge "Rest quality" term reads it ÷100.
         public let restScore: Double?
         /// Per-score confidence tiers (Charge / Effort / Rest) for the small label under
@@ -208,7 +207,7 @@ public enum AnalyticsEngine {
     /// 86,400 seconds wide and the hour it misplaces is RECORDED instead of corrected, by
     /// `dayWindowSkewLine` below. What that buys is stated plainly on that function: scoring keeps
     /// one definition of a day, the per-sample integer window keeps its cost, and no stored day row moves.
-    static func dayStartUtcSeconds(_ day: String) -> Int {
+    public static func dayStartUtcSeconds(_ day: String) -> Int {
         Int(isoDay.date(from: day)?.timeIntervalSince1970 ?? 0)
     }
 
@@ -354,6 +353,35 @@ public enum AnalyticsEngine {
         return SleepStager.respPlausibleRangeBpm.contains(median) ? median : nil
     }
 
+    /// The day's naps from `NapDetector`, staged like any other sleep. Only on a day whose night is known:
+    /// without one a nap would become the day's main sleep and set its Recovery. No `restingBaseline` yet: the
+    /// lowest five minutes of the sleeps found stand in for it, which is stricter.
+    private static func daytimeNaps(dayStart: Int, sleeps: [SleepSession],
+                                    hr: [HRSample], rr: [RRInterval], resp: [RespSample],
+                                    gravity: [GravitySample], restingBaseline: Double?,
+                                    useSleepStagerV2: Bool) -> [SleepSession] {
+        guard sleeps.contains(where: { $0.end >= dayStart && $0.end < dayStart + 86_400 }),
+              let resting = restingBaseline ?? sleeps.compactMap({ $0.restingHR }).min().map(Double.init)
+        else { return [] }
+        let grav = gravity.sorted { $0.ts < $1.ts }
+        let naps = NapDetector.find(dayStart: dayStart, hr: hr, gravity: grav, restingHr: resting,
+                                    recorded: sleeps.map { (start: $0.start, end: $0.end) })
+        if naps.isEmpty { return [] }
+        let hrS = hr.sorted { $0.ts < $1.ts }
+        let rrS = rr.sortedByTsStable()
+        let respS = resp.sorted { $0.ts < $1.ts }
+        return naps.map { nap in
+            let stages = useSleepStagerV2
+                ? SleepStagerV2.stageSession(start: nap.start, end: nap.end, grav: grav, hr: hrS, rr: rrS, resp: respS)
+                : SleepStager.stageSession(start: nap.start, end: nap.end, grav: grav, hr: hrS, rr: rrS, resp: respS)
+            return SleepSession(start: nap.start, end: nap.end,
+                                efficiency: SleepStager.efficiency(start: nap.start, end: nap.end, stages: stages),
+                                stages: stages,
+                                restingHR: SleepStager.sessionRestingHR(start: nap.start, end: nap.end, hr: hrS),
+                                avgHRV: SleepStager.sessionAvgHRV(start: nap.start, end: nap.end, rr: rrS))
+        }
+    }
+
     /// Minimum span (seconds) a night's vendor respiration rows must cover before their median is taken
     /// as the night's rate. One hour: enough that the value describes the night rather than a fragment,
     /// and low enough to keep a partially-drained night. Twin of the Kotlin constant.
@@ -450,9 +478,9 @@ public enum AnalyticsEngine {
                                   // their neutral form so pure-function callers/tests get a well-defined
                                   // Rest from a single night; IntelligenceEngine refines them from history.
                                   //   sleepNeedHours: personal sleep need (h). Default 8 h; the caller
-                                  //     refines it toward the recent average. Drives the 0.50 duration term.
+                                  //     passes the night's own need, carried debt included.
                                   //   sleepConsistency: sleep/wake regularity in [0,1] (1 = perfectly
-                                  //     regular). nil → the consistency term is neutral (0.5) since a single
+                                  //     regular). nil → `Rest.typicalConsistency`, since a single
                                   //     day carries no regularity signal — the caller supplies it from history.
                                   sleepNeedHours: Double = Rest.defaultNeedHours,
                                   sleepConsistency: Double? = nil,
@@ -554,14 +582,18 @@ public enum AnalyticsEngine {
                                                   bandSleepState: bandSleepState,
                                                   useSleepStagerV2: useSleepStagerV2,
                                                   traceSink: traceSink)
+        let withNaps = detectedSessions + daytimeNaps(
+            dayStart: dayStartUtc - tzOffsetSeconds, sleeps: detectedSessions, hr: hr, rr: rr, resp: resp,
+            gravity: gravity, restingBaseline: baselines.restingHR.flatMap { $0.usable ? $0.baseline : nil },
+            useSleepStagerV2: useSleepStagerV2)
         // Motion-aware wake refinement (#364 follow-up) runs AFTER V1/V2 staging, over every detected
         // session (naps included — the same eligibility gates apply). `steps` is the SAME calendar-day/
         // night-window stream the caller passed for the rest of this analysis; the pass self-gates on its
         // observed density, so an empty/sparse `steps` (e.g. a WHOOP 4.0, which never emits StepSample at
         // all) is a no-op regardless of `useMotionAwareWake`.
         let refinedSessions = useMotionAwareWake
-            ? detectedSessions.map { WakeMotionRefinement.refine($0, grav: gravity, steps: steps) }
-            : detectedSessions
+            ? withNaps.map { WakeMotionRefinement.refine($0, grav: gravity, steps: steps) }
+            : withNaps
         // #804 Fix A: fold in the caller's device-provided hypnogram (see `providedSleep`). Empty = the
         // byte-identical motion-only path. Otherwise enrich each provided session's nightly restingHR/avgHRV
         // from THIS day's hr/rr over its window (the stored ring row carries neither), using the SAME helpers
@@ -606,8 +638,7 @@ public enum AnalyticsEngine {
         // report). Naps stay their OWN session rows in `sleepSessions` / `cachedSleep`, where the Sleep
         // tab lists and labels them separately. `SleepStageTotals.mainNightIndex` is the single shared
         // selector so the analytics rollup and the Sleep tab resolve to the identical block.
-        // Pick by the LEARNED-TIMING score, threading the user's learned habitual midsleep so a
-        // late/shift sleeper's real night out-scores a daytime nap (nil = cold-start overnight band).
+        // The pick is the LONGEST block, whatever time it began.
         // BIPHASIC GAP-BRIDGE (#561): a main sleep briefly interrupted by a short wake (a fragment the
         // detector left split because the wake gap was longer than its sparse-gravity bridge, or a true
         // biphasic night) is scored as ONE night via `mainNightGroupIndices`: it bridges adjacent blocks
@@ -672,18 +703,14 @@ public enum AnalyticsEngine {
 
         // ── Rest composite (Charge/Effort/Rest) ───────────────────────────────
         // The 0–100 sleep score the `sleep_performance` metric key now carries:
-        //   duration-vs-personal-need 0.50 + efficiency 0.20 + restorative share 0.20
-        //   + consistency 0.10. nil when there is no asleep time. The Charge "Rest
+        //   WHOOP-style, see `Rest`. nil when there is no asleep time. The Charge "Rest
         //   quality" term reads it ÷100 (replacing raw efficiency).
         let hasStagedSleep = (deepS + remS) > 0
         let restScore: Double? = tstS <= 0 ? nil : Rest.composite(
             tstSeconds: tstS,
-            inBedSeconds: inBedS,
             efficiency: efficiency,
-            restorativeSeconds: deepS + remS,
             needHours: sleepNeedHours,
-            consistency: sleepConsistency,
-            deepSeconds: deepS)
+            consistency: sleepConsistency)
         // #345: gravity-sparse computed ONCE — reused by the sleep-motion trace below AND the Rest
         // confidence guard, so the two can never diverge and isGravitySparse runs only once per day.
         let gravitySparse = SleepStager.isGravitySparse(gravity, hr: hr)
@@ -698,9 +725,8 @@ public enum AnalyticsEngine {
         if let traceSink, !matched.isEmpty {
             if restScore != nil {
                 traceSink(Rest.subScoreLine(
-                    tstSeconds: tstS, inBedSeconds: inBedS, efficiency: efficiency,
-                    restorativeSeconds: deepS + remS, needHours: sleepNeedHours,
-                    consistency: sleepConsistency, deepSeconds: deepS,
+                    tstSeconds: tstS, efficiency: efficiency,
+                    needHours: sleepNeedHours, consistency: sleepConsistency,
                     groupFragments: mainGroup.count, groupInBedSeconds: inBedS))
             }
             // #319: the motion-coverage + staging context behind the Rest number, so a high score on a poor
@@ -736,15 +762,9 @@ public enum AnalyticsEngine {
             }
         }
 
-        // #525 NOTE: the sleep-DURATION figures above are main-night-only (the headline "your night"),
-        // but the physiological aggregates below (resting HR, HRV, respiration) intentionally stay over
-        // ALL matched sessions. This is deliberate, not an oversight: recovery should reflect the body's
-        // best resting physiology for the day, the main overnight dominates these anyway (it is far longer
-        // than any nap and HRV is in-bed-weighted by duration), and narrowing them to the main night would
-        // widen the change's blast radius into the recovery score right at a release boundary for a
-        // negligible shift. The Rest/sleep-quality term is main-night; the recovery physiology is
-        // day-best-resting, night-dominated. Keep these two definitions distinct on purpose.
-        // Daily resting HR = lowest per-session resting HR across matched sessions.
+        // BioLog: resting HR, HRV, breathing rate and skin temperature come from the SAME main night as the
+        // hours above, never from a nap or a second sleep. A calm second sleep would
+        // hide a hard night, and WHOOP reads its recovery inputs from the main sleep only.
         // #1801/#1884: the sessions whose PHYSIOLOGY is folded into the day's aggregates. Motion-backed
         // sessions are PREFERRED; an HR-only night is used only when the day has no other kind.
         //
@@ -761,15 +781,20 @@ public enum AnalyticsEngine {
         // re-derive from `rr` over each session's own stages instead of reading restingHR/avgHRV, so the
         // only way to scope them is through the session set itself — which is precisely the "one forgotten
         // call site" a scattered filter invites.
-        let physiologyOnly = matched.filter { !$0.hrOnly }
-        let physiologySessions = physiologyOnly.isEmpty ? matched : physiologyOnly
-        // #2522: use the gated lowest five-minute bin from the primary session, not its whole-session
-        // mean. Choosing the session first preserves #2358's nap protection; a shorter nap must not
-        // supply the daily RHR when the main night has no HR. #804's device-provided value still wins.
+        let withMotion = matched.filter { !$0.hrOnly }
+        let motionBacked = withMotion.isEmpty ? matched : withMotion
+        let mainNight = motionBacked.filter { mainGroup.contains($0) }
+        let physiologySessions = mainNight.isEmpty ? motionBacked : mainNight
+        // BioLog: the primary session's MEAN, because the baseline is seeded from imported WHOOP nights and
+        // WHOOP's own RHR sits about 1 bpm under that mean but 7 above the lowest five-minute bin (#1169,
+        // 7 paired nights). The bin is only the fallback for a night with too few samples. Choosing the
+        // session first keeps a nap from supplying the RHR. #804's device-provided value still wins.
         let primarySession = physiologySessions.max(by: { ($0.end - $0.start) < ($1.end - $1.start) })
         let providedPrimaryRHR = primarySession
             .flatMap { p in providedSleep.first(where: { $0.start == p.start && $0.end == p.end })?.restingHR }
-        let restingHRDaily: Int? = providedPrimaryRHR ?? primarySession?.restingHR
+        let restingHRDaily: Int? = providedPrimaryRHR
+            ?? primarySessionRestingHR(sessions: primarySession.map { [$0] } ?? [], hr: hr).map { Int($0.rounded()) }
+            ?? primarySession?.restingHR
         // Daily avg HRV = in-bed-weighted mean of per-session avg HRV.
         let avgHRVDaily: Double? = {
             if deepHrvWindow {
@@ -785,20 +810,21 @@ public enum AnalyticsEngine {
                 }
                 return deep.isEmpty ? nil : deep.reduce(0, +) / Double(deep.count)
             }
-            // A main night REFUSED by the #1118 over-count gate is not replaced by the day's naps. The
-            // day-wide pool below rests on "the main overnight dominates" (see `physiologySessions`), which
-            // holds only while that night has a value: once the gate makes it nil it carries zero weight,
-            // and a 26-minute nap became 100 % of the day's HRV and was folded into the baseline as a
-            // night. So when a main-group session's HRV is nil BECAUSE the gate refused it, only the main
-            // group is pooled, and the day holds (nil) unless another fragment of that night measured
-            // cleanly. A main night that simply banked no R-R is not refused, so #1884's fill-in from the
-            // day's other sessions is unchanged. Byte-parity twin of Kotlin `avgHRVDaily`.
+            // The day's other sleeps stand in only for a main night that banked no R-R (#1884). A main night
+            // REFUSED by the #1118 over-count gate is not replaced by them: a 26-minute nap became 100 % of
+            // the day's HRV and was folded into the baseline as a night. The day then holds (nil) unless
+            // another fragment of that night measured cleanly.
             let mainNightRefused = mainGroup.contains { s in
                 s.avgHRV == nil && SleepStager.sessionHrvOverCounted(start: s.start, end: s.end, rr: rr)
             }
-            let hrvPool = mainNightRefused
-                ? physiologySessions.filter { p in mainGroup.contains { $0.start == p.start && $0.end == p.end } }
-                : physiologySessions
+            let hrvPool: [SleepSession]
+            if mainNightRefused {
+                hrvPool = physiologySessions.filter { mainGroup.contains($0) }
+            } else if physiologySessions.contains(where: { $0.avgHRV != nil }) {
+                hrvPool = physiologySessions
+            } else {
+                hrvPool = motionBacked
+            }
             let pairs = hrvPool.compactMap { s -> (Double, Double)? in
                 s.avgHRV.map { ($0, Double(s.end - s.start)) }
             }
@@ -884,9 +910,9 @@ public enum AnalyticsEngine {
 
         // Nightly APPROXIMATE respiratory rate (breaths/min) from the R-R stream via
         // RSA. WHOOP5 v18 carries no raw resp ADC, so this is an on-device estimate,
-        // NOT a cloud/clinical respiration value. Per matched in-bed session, estimate
+        // NOT a cloud/clinical respiration value. Per main-night session, estimate
         // over [start, end]; the night's value = median of finite per-session
-        // estimates; nil only when no session yields a finite estimate.
+        // estimates; the day's other sleeps stand in only when the main night yields none.
         //
         // A DEVICE-MEASURED rate wins over that estimate when the night has one. `vendorResp` carries a
         // strap's own respiratory-rate rows — today the Oura ring's 0x6A `breath`, one value per sleep
@@ -899,9 +925,11 @@ public enum AnalyticsEngine {
                                                    sessions: matched.map { (start: $0.start, end: $0.end) }) {
                 return vendor
             }
-            let perSession = matched
-                .map { SleepStager.respRateFromRR(rr, start: $0.start, end: $0.end) }
-                .filter { $0.isFinite }
+            func rates(_ sessions: [SleepSession]) -> [Double] {
+                sessions.map { SleepStager.respRateFromRR(rr, start: $0.start, end: $0.end) }.filter { $0.isFinite }
+            }
+            let main = rates(mainGroup)
+            let perSession = main.isEmpty ? rates(matched) : main
             return perSession.isEmpty ? nil : HRVAnalyzer.median(perSession)
         }()
 
@@ -914,7 +942,7 @@ public enum AnalyticsEngine {
         // personal baseline. In pass 1 baselines.skinTemp is nil so the deviation is nil
         // and the mean is harvested; IntelligenceEngine seeds the baseline from those means
         // and re-derives the deviation in pass 2 (mirrors avgHrv→recovery). APPROXIMATE.
-        let nightlySkinTempC = wornNightlySkinTempC(matched, hr: hr, skinTemp: skinTemp,
+        let nightlySkinTempC = wornNightlySkinTempC(mainGroup, hr: hr, skinTemp: skinTemp,
                                                     family: skinTempFamily, anchorRaw: skinTempAnchorRaw,
                                                     wornToleranceSec: skinTempWornToleranceSec)
         let skinTempDevC: Double? = nightlySkinTempC.flatMap { (v: Double) -> Double? in
@@ -1205,42 +1233,15 @@ public enum AnalyticsEngine {
 
     // MARK: - Rest composite (Charge/Effort/Rest)
 
-    /// The 0–100 Rest score. Composite of four published-sleep-quality components:
-    ///   - duration vs personal need (0.50): hours asleep ÷ need, clamped to 1.0.
-    ///   - efficiency (0.20): asleep / in-bed, already in [0,1].
-    ///   - restorative share (0.20): (deep + REM) ÷ asleep, clamped to a 0.50 target
-    ///     (≈50% deep+REM is "full marks"; healthy adults sit ~40–50%).
-    ///   - consistency (0.10): sleep/wake regularity in [0,1]; a single day carries no
-    ///     regularity signal, so the caller supplies it from history — nil → neutral 0.5.
-    /// All sub-scores clamp to [0,1]; the weighted sum scales to [0,100]. Kept
-    /// dependency-free + constant-explicit so the Kotlin mirror is byte-identical.
-    ///
-    /// DEEP-sleep honesty (Reddit HRV/sleep report): pooling deep+REM let a night with normal REM
-    /// but almost no DEEP still earn near-full restorative credit (so Rest read 95+ with little deep).
-    /// When the caller supplies the DEEP split (`deepSeconds`), the restorative sub-score is scaled by
-    /// a gentle deep-adequacy factor: full credit once deep ≥ `deepShareTarget` (~13% of asleep is the
-    /// healthy floor), ramping to `deepFloorFactor` (0.5 — never zeroed) as deep → 0. So a near-zero-deep
-    /// night loses up to half the 0.20 restorative term (~10 pts) — honest, not tanking, no fabricated
-    /// stages. Deep unknown (`deepSeconds == nil`, e.g. an imported night with only a pooled total) →
-    /// factor 1.0, identical to the prior pooled behaviour.
+    /// The 0–100 Rest score, WHOOP's Sleep Performance as fitted on four WHOOP exports (~1,340 nights):
+    /// hours asleep against the night's need, efficiency and consistency. Deep and REM do not enter WHOOP's
+    /// figure, so they do not move this one. The need includes carried debt (`WhoopSleepModel`).
+    /// Kotlin twin: `RestScorer.rest`.
     public enum Rest {
         /// Default personal sleep need (hours) before the caller refines it.
         public static let defaultNeedHours: Double = 8.0
-        /// "Full marks" restorative (deep+REM) share of asleep time.
-        public static let restorativeTarget: Double = 0.50
-        /// Deep-sleep share of asleep time that earns FULL restorative credit (~13% is the healthy
-        /// floor for adults; below it the restorative term is scaled down toward `deepFloorFactor`).
-        public static let deepShareTarget: Double = 0.13
-        /// The most the restorative term is scaled down by when deep is ~absent — half, never zero,
-        /// so a low-deep night reads honestly without the whole night tanking.
-        public static let deepFloorFactor: Double = 0.5
-        /// Neutral consistency when the caller supplies no regularity signal.
-        public static let neutralConsistency: Double = 0.5
-
-        public static let wDuration: Double = 0.50
-        public static let wEfficiency: Double = 0.20
-        public static let wRestorative: Double = 0.20
-        public static let wConsistency: Double = 0.10
+        /// Consistency assumed when none is known: the mean WHOOP reported across the four exports (79 %).
+        public static let typicalConsistency: Double = 0.79
 
         /// Minimum trailing nights before a personal sleep-need estimate is trusted; below this the
         /// population default is used (cold-start honesty — never learn a need from a few nights).
@@ -1282,39 +1283,21 @@ public enum AnalyticsEngine {
             return min(max(q, floor), maxNeedHours)
         }
 
-        /// Build the composite. `tstSeconds` = total sleep time, `restorativeSeconds` = deep+REM
-        /// seconds, `deepSeconds` = deep-stage seconds (nil → no deep-adequacy adjustment, pooled
-        /// behaviour). Returns a value in [0,100].
+        /// Build the composite. `tstSeconds` = total sleep time. Returns a value in [0,100].
         public static func composite(tstSeconds: Double,
-                                     inBedSeconds: Double,
                                      efficiency: Double,
-                                     restorativeSeconds: Double,
                                      needHours: Double,
-                                     consistency: Double?,
-                                     deepSeconds: Double? = nil) -> Double {
-            func clamp01(_ x: Double) -> Double { max(0.0, min(1.0, x)) }
+                                     consistency: Double?) -> Double {
+            let asleepShare = sufficiency(tstSeconds: tstSeconds, needHours: needHours)
+            let eff = max(0.0, min(1.0, efficiency))
+            let cons = max(0.0, min(1.0, consistency ?? typicalConsistency))
+            let score = -23.72 + 51.6 * asleepShare + 38.78 * eff + 35.51 * cons
+            return (max(0.0, min(100.0, score)) * 100.0).rounded() / 100.0
+        }
 
-            let needSeconds = max(needHours, 0.1) * 3600.0
-            let durationScore = clamp01(tstSeconds / needSeconds)
-            let efficiencyScore = clamp01(efficiency)
-            // Deep-adequacy factor in [deepFloorFactor, 1]: 1.0 once deep ≥ target share, ramping
-            // down to the floor as deep → 0. nil deep (unknown split) ⇒ 1.0 (no adjustment).
-            let deepFactor: Double = {
-                guard let deep = deepSeconds, tstSeconds > 0, deepShareTarget > 0 else { return 1.0 }
-                let adequacy = clamp01((deep / tstSeconds) / deepShareTarget)
-                return deepFloorFactor + (1.0 - deepFloorFactor) * adequacy
-            }()
-            let restorativeScore = tstSeconds > 0
-                ? clamp01((restorativeSeconds / tstSeconds) / restorativeTarget) * deepFactor
-                : 0.0
-            let consistencyScore = clamp01(consistency ?? neutralConsistency)
-
-            let weighted = wDuration * durationScore
-                + wEfficiency * efficiencyScore
-                + wRestorative * restorativeScore
-                + wConsistency * consistencyScore
-            // weighted is in [0,1] (weights sum to 1). Scale to [0,100] and round to 2dp.
-            return (weighted * 10000.0).rounded() / 100.0
+        /// Hours asleep ÷ need, at most 1.
+        static func sufficiency(tstSeconds: Double, needHours: Double) -> Double {
+            max(0.0, min(1.0, tstSeconds / 3600.0 / max(needHours, 0.1)))
         }
 
         /// Rest composite [0,100] derived from a persisted `DailyMetric` (the pass-2 / display path —
@@ -1324,13 +1307,8 @@ public enum AnalyticsEngine {
         public static func composite(daily d: DailyMetric, needHours: Double = defaultNeedHours,
                                      consistency: Double? = nil) -> Double? {
             guard let tstMin = d.totalSleepMin, tstMin > 0, let eff = d.efficiency else { return nil }
-            let tstSec = tstMin * 60.0
-            let deepSec = (d.deepMin ?? 0) * 60.0
-            let restorativeSec = (d.deepMin ?? 0) * 60.0 + (d.remMin ?? 0) * 60.0
-            return composite(tstSeconds: tstSec, inBedSeconds: tstSec / max(eff, 0.01),
-                             efficiency: eff, restorativeSeconds: restorativeSec,
-                             needHours: needHours, consistency: consistency,
-                             deepSeconds: deepSec)
+            return composite(tstSeconds: tstMin * 60.0, efficiency: eff,
+                             needHours: needHours, consistency: consistency)
         }
     }
 

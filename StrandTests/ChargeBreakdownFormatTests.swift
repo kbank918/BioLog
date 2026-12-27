@@ -100,8 +100,8 @@ final class ChargeBreakdownFormatTests: XCTestCase {
     }
 
     func testCalibrationUnlockCopyNamesTheScore() {
-        XCTAssertEqual(ChargeBreakdownFormat.calibrationUnlockCopy(scoreName: "Charge"),
-                       "more overnight wear to unlock your Charge baseline")
+        XCTAssertEqual(ChargeBreakdownFormat.calibrationUnlockCopy(scoreName: "Recovery"),
+                       "more overnight wear to unlock your Recovery baseline")
     }
 
     func testCalibrationProgressReadsBankedOfSeed() {

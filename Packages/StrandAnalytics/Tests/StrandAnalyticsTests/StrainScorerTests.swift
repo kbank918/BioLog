@@ -77,7 +77,7 @@ final class StrainScorerTests: XCTestCase {
         XCTAssertNotNil(importEffort, "a 90-min HR island clears the minReadings/minSpan gates")
         // Identical: resting time contributes zero TRIMP, so the island scores the same either way.
         XCTAssertEqual(importEffort!, wornEffort!, accuracy: 1e-9,
-                       "imported-ride Effort must equal the same ride worn on a strap")
+                       "imported-ride Strain must equal the same ride worn on a strap")
         // A sensible MODERATE Effort for a 90-min zone-3 ride — not 0 (dark), not saturated (~100).
         XCTAssertGreaterThan(importEffort!, 20)
         XCTAssertLessThan(importEffort!, 90)
@@ -212,6 +212,6 @@ final class StrainScorerTests: XCTestCase {
         let asMeasured = StrainScorer.strain(window, maxHR: 190, restingHR: 50)
         XCTAssertNotNil(asDefault); XCTAssertNotNil(asMeasured)
         XCTAssertGreaterThan(asMeasured!, asDefault!,
-                             "a lower measured resting puts the same HR in a higher zone, so Effort rises")
+                             "a lower measured resting puts the same HR in a higher zone, so Strain rises")
     }
 }

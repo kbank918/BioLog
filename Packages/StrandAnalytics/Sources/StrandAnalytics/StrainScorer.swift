@@ -130,6 +130,8 @@ public enum StrainScorer {
         switch method {
         case .edwards:
             return strainDenominator
+        case .whoop:
+            return 1   // unused: the WHOOP curve has no log denominator, see whoopLoadToStrain
         case .banister:
             let c = banisterCoefficients(sexF: sex.lowercased().hasPrefix("f"))
             // Ceiling MINUS a full day of sedentary baseline, matching what is subtracted from the day
@@ -207,8 +209,34 @@ public enum StrainScorer {
         (90.0, 5), (80.0, 4), (70.0, 3), (60.0, 2), (50.0, 1),
     ]
 
-    /// TRIMP accumulation method.
-    public enum Method: Sendable, Hashable { case edwards, banister }
+    /// TRIMP accumulation method. The app scores with `whoop`; the other two are NOOP's recipes.
+    public enum Method: Sendable, Hashable { case edwards, banister, whoop }
+
+    /// `Method.whoop`: a curve fitted to WHOOP's own strain, so a walk counts and a day at a desk is not zero.
+    ///
+    /// Load per minute is `x·e^(b·x)` over the same at `whoopFloorHRR`, with x the share of heart-rate reserve;
+    /// strain is `100·(1 − e^−(load/k)^p)`. The evidence sits on the Kotlin twin.
+    ///
+    /// shortcut: days WHOOP scores under 8 (of 21) read about 1.5 high, refit when second-by-second days exist.
+    public static let whoopIntensity: Double = 6.0
+    public static let whoopFloorHRR: Double = 0.189
+    public static let whoopLoadScale: Double = 2187.0
+    public static let whoopShape: Double = 0.432
+
+    static func whoopLoad(_ hr: [HRSample], restingHR: Double, hrReserve: Double, durations: [Double]) -> Double {
+        let floor = whoopFloorHRR * exp(whoopIntensity * whoopFloorHRR)
+        var load = 0.0
+        for i in hr.indices {
+            let x = pctHRR(Double(hr[i].bpm), restingHR: restingHR, hrReserve: hrReserve) / 100.0
+            load += durations[i] * max(0.0, x * exp(whoopIntensity * x) - floor)
+        }
+        return load
+    }
+
+    static func whoopLoadToStrain(_ load: Double) -> Double {
+        guard load > 0 else { return 0 }
+        return (maxStrain * (1.0 - exp(-pow(load / whoopLoadScale, whoopShape))) * 100.0).rounded() / 100.0
+    }
 
     // MARK: - HRmax helpers
 
@@ -448,7 +476,7 @@ public enum StrainScorer {
     ///   - hr: time-ordered `[HRSample]`.
     ///   - maxHR: HRmax (bpm). Defaults to 220 − defaultAge when nil.
     ///   - restingHR: resting HR (bpm) for the HRR denominator (default 60).
-    ///   - method: `.edwards` (default) or `.banister`.
+    ///   - method: `.edwards` (default), `.banister`, or `.whoop`, which the app passes.
     ///   - sex: "male"/"female" — selects the Banister coefficient (ignored by Edwards).
     ///   - denominator: log-map D. `nil` (the default) resolves to the denominator that BELONGS to
     ///     `method` — Edwards' 7201, or Banister's sex-dependent ceiling. Pass a value only to override.
@@ -702,8 +730,10 @@ public enum StrainScorer {
         case .edwards:
             trimp = edwardsTRIMP(hr, restingHR: restingHR, hrReserve: hrReserve,
                                  durations: durations)
+        case .whoop:
+            trimp = whoopLoad(hr, restingHR: restingHR, hrReserve: hrReserve, durations: durations)
         }
-        let scored = trimpToStrain(trimp, denominator: denominator)
+        let scored = method == .whoop ? whoopLoadToStrain(trimp) : trimpToStrain(trimp, denominator: denominator)
         // Walked only when a sink is attached. It is a second O(n) pass over the day's samples, and
         // `analyzeRecent`'s prep is already the expensive half of a scoring run, so a normal pass must
         // not pay for a diagnostic nobody is reading. `hrReserve` is safe here: the refusal path above

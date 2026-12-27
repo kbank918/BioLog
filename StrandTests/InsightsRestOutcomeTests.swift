@@ -56,7 +56,7 @@ final class InsightsRestOutcomeTests: XCTestCase {
         let rest = await repo.insightsOutcomeDays(key: restKey, mergedDays: repo.days)
 
         let expectedDerived = try XCTUnwrap(AnalyticsEngine.Rest.composite(daily: daily(derived)))
-        XCTAssertGreaterThan(expectedDerived, 1.5, "the derived Rest is on the 0–100 scale")
+        XCTAssertGreaterThan(expectedDerived, 1.5, "the derived Sleep is on the 0–100 scale")
         XCTAssertEqual(rest, [imported: 83, computed: 77, derived: expectedDerived])
     }
 
@@ -112,7 +112,7 @@ final class InsightsRestOutcomeTests: XCTestCase {
         await hub.load(repo: repo)
         hub.rankFor(.sleep)
 
-        XCTAssertEqual(hub.ranked.count, 1, "a strap-only journal must rank a Rest effect")
+        XCTAssertEqual(hub.ranked.count, 1, "a strap-only journal must rank a Sleep effect")
         let effect = try XCTUnwrap(hub.ranked.first).effect
         XCTAssertEqual(effect.meanWith, 60, accuracy: 1e-9)
         XCTAssertEqual(effect.meanWithout, 80, accuracy: 1e-9)

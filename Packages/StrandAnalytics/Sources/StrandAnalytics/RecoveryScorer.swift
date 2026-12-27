@@ -79,10 +79,10 @@ public enum RecoveryScorer {
     /// baseline (`Baselines.strainCfg`) are supplied.
     public static let wActivityBalance: Double = 0.05
 
-    /// Logistic spread: ±2 z-units ≈ full Red–Green band (15%–95%).
-    public static let logisticK: Double = 1.6
-    /// Logistic offset so Z=0 → 58%.
-    public static let logisticZ0: Double = -0.20
+    /// Logistic spread. BioLog: fitted to WHOOP exports (NOOP uses 1.6). Kotlin twin holds the evidence.
+    public static let logisticK: Double = 1.30
+    /// Logistic offset. BioLog: Z=0 reads ~70 % (NOOP: -0.20, 58 %).
+    public static let logisticZ0: Double = -0.65
     /// WHOOP-published population-average recovery (%). Cold-start fallback.
     public static let populationMean: Double = 58.0
 

@@ -227,7 +227,7 @@ enum ChargeBreakdownFormat {
 
     /// The explanatory detail + next step: names the cause (Deep window, no deep sleep that night) and
     /// the two ways out, rather than leaving an unexplained blank ring.
-    static let chargeDeepWindowGapDetail = String(localized: "The Deep sleep HRV window needs a night with deep-stage sleep to score Charge. Switch to Whole night in Settings, or wait for a night with more deep sleep.")
+    static let chargeDeepWindowGapDetail = String(localized: "The Deep sleep HRV window needs a night with deep-stage sleep to score Recovery. Switch to Whole night in Settings, or wait for a night with more deep sleep.")
 
     /// VoiceOver plain string (title + detail).
     static var chargeDeepWindowGapAccessibility: String {
@@ -243,7 +243,7 @@ enum ChargeBreakdownFormat {
     /// on the phone and the strap has long since trimmed that night from its own flash, so there is no
     /// honest "do this and it comes back" step to offer. What it CAN promise is that the night is not
     /// lost from history and that the problem does not continue, and it says both.
-    static let chargeLegacyRRGapDetail = String(localized: "This night was recorded before NOOP labelled which WHOOP 5 transport each heartbeat came from, so its intervals mix two different units with nothing stored to tell them apart. The night stays in your history, and nights recorded from now on score normally.")
+    static let chargeLegacyRRGapDetail = String(localized: "This night was recorded before BioLog labelled which WHOOP 5 transport each heartbeat came from, so its intervals mix two different units with nothing stored to tell them apart. The night stays in your history, and nights recorded from now on score normally.")
 
     /// VoiceOver plain string (title + detail).
     static var chargeLegacyRRGapAccessibility: String {
@@ -456,7 +456,7 @@ struct SkinTempDeviationRow: View {
 }
 
 #if DEBUG
-#Preview("Charge breakdown") {
+#Preview("Recovery breakdown") {
     ScrollView {
         VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
             HStack(spacing: 10) {
@@ -522,7 +522,7 @@ struct ChargeBreakdownDemoHost: View {
                 .padding(NoopMetrics.screenPadding)
             }
             .background(StrandPalette.surfaceBase)
-            .navigationTitle("What shaped your Charge")
+            .navigationTitle("What shaped your Recovery")
         }
         .preferredColorScheme(.dark)
     }

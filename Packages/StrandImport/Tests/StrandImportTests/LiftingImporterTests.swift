@@ -274,7 +274,7 @@ final class LiftingImporterTests: XCTestCase {
     /// CSV lane applies, and the reason `skipped` exists.
     func testHevyAPISkipsAWorkoutWithNoCountableSet() {
         let empty = """
-        {"id":"w2","title":"Rest","start_time":"2026-09-07T10:00:00Z","end_time":"2026-09-07T10:05:00Z",
+        {"id":"w2","title":"Sleep","start_time":"2026-09-07T10:00:00Z","end_time":"2026-09-07T10:05:00Z",
          "exercises":[{"title":"Bench Press","sets":[{"type":"warmup","weight_kg":40,"reps":10}]}]}
         """
         let out = LiftingImporter.parseHevyAPI(data: apiPage(empty))

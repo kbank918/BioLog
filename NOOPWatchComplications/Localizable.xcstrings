@@ -51,16 +51,16 @@
             "value": "%@ %lld"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ %lld"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %lld"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ %lld"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %lld"
           }
         }
       }
@@ -115,16 +115,16 @@
             "value": "Kalibracja %@"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@校准中"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@校准中"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@校準中"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@校準中"
           }
         }
       }
@@ -179,21 +179,21 @@
             "value": "%@ niedostępny"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@不可用"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@不可用"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@不可用"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@不可用"
           }
         }
       }
     },
-    "Charge": {
+    "Recovery": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -204,7 +204,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge"
+            "value": "Recovery"
           }
         },
         "es": {
@@ -257,7 +257,7 @@
         }
       }
     },
-    "Charge %lld out of 100": {
+    "Recovery %lld out of 100": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -268,7 +268,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge %lld out of 100"
+            "value": "Recovery %lld out of 100"
           }
         },
         "pt-PT": {
@@ -307,21 +307,21 @@
             "value": "Energia %lld na 100"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量 %lld，满分 100"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量 %lld，满分 100"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量 %lld，滿分 100"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量 %lld，滿分 100"
           }
         }
       }
     },
-    "Charge %lld · %lld bpm%@": {
+    "Recovery %lld · %lld bpm%@": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -332,7 +332,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge %lld · %lld bpm%@"
+            "value": "Recovery %lld · %lld bpm%@"
           }
         },
         "pt-PT": {
@@ -371,21 +371,21 @@
             "value": "Energia %lld · %lld bpm%@"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量 %lld · %lld bpm%@"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量 %lld · %lld bpm%@"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量 %lld · %lld bpm%@"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量 %lld · %lld bpm%@"
           }
         }
       }
     },
-    "Charge %lld%@": {
+    "Recovery %lld%@": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -396,7 +396,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge %lld%@"
+            "value": "Recovery %lld%@"
           }
         },
         "pt-PT": {
@@ -435,21 +435,21 @@
             "value": "Energia %lld%@"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量 %lld%@"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量 %lld%@"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量 %lld%@"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量 %lld%@"
           }
         }
       }
     },
-    "Charge calibrating": {
+    "Recovery calibrating": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -460,7 +460,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge calibrating"
+            "value": "Recovery calibrating"
           }
         },
         "pt-PT": {
@@ -499,21 +499,21 @@
             "value": "Kalibracja Energia"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量校准中"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量校准中"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量校準中"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量校準中"
           }
         }
       }
     },
-    "Charge calibrating, needs more data": {
+    "Recovery calibrating, needs more data": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -524,7 +524,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge calibrating, needs more data"
+            "value": "Recovery calibrating, needs more data"
           }
         },
         "pt-PT": {
@@ -563,85 +563,85 @@
             "value": "Kalibracja Energia, wymaga więcej danych"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量校准中，需要更多数据"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量校准中，需要更多数据"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量校準中，需要更多資料"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量校準中，需要更多資料"
           }
         }
       }
     },
-    "Charge out of date, last synced %@. Open NOOP on iPhone.": {
+    "Recovery out of date, last synced %@. Open BioLog on iPhone.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ladung veraltet, zuletzt synchronisiert %@. Öffne NOOP auf dem iPhone."
+            "value": "Ladung veraltet, zuletzt synchronisiert %@. Öffne BioLog auf dem iPhone."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge out of date, last synced %@. Open NOOP on iPhone."
+            "value": "Recovery out of date, last synced %@. Open BioLog on iPhone."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carga desatualizada, última sincronização %@. Abra o NOOP no iPhone."
+            "value": "Carga desatualizada, última sincronização %@. Abra o BioLog no iPhone."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Заряд устарел, последняя синхронизация %@. Откройте NOOP на iPhone."
+            "value": "Заряд устарел, последняя синхронизация %@. Откройте BioLog на iPhone."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carga fuera de la fecha, última sincronizada %1$@. Abrir NOOP en iPhone."
+            "value": "Carga fuera de la fecha, última sincronizada %1$@. Abrir BioLog en iPhone."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge hors date, dernière synchronisation %1$@. Ouvrez NOOP sur iPhone."
+            "value": "Charge hors date, dernière synchronisation %1$@. Ouvrez BioLog sur iPhone."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carica non aggiornata, ultima sincronizzazione %@. Apri NOOP su iPhone."
+            "value": "Carica non aggiornata, ultima sincronizzazione %@. Apri BioLog su iPhone."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Energia nieaktualny, ostatnia synchronizacja %@. Otwórz NOOP na iPhonie."
+            "value": "Energia nieaktualny, ostatnia synchronizacja %@. Otwórz BioLog na iPhonie."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量数据已过期，上次同步 %@。请在 iPhone 上打开 NOOP。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量数据已过期，上次同步 %@。请在 iPhone 上打开 BioLog。"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量資料已過期，上次同步 %@。請在 iPhone 上開啟 NOOP。"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量資料已過期，上次同步 %@。請在 iPhone 上開啟 BioLog。"
           }
         }
       }
     },
-    "Charge stale · %@": {
+    "Recovery stale · %@": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -652,7 +652,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge stale · %@"
+            "value": "Recovery stale · %@"
           }
         },
         "pt-PT": {
@@ -691,21 +691,21 @@
             "value": "Energia nieaktualne · %@"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量已过期 · %@"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量已过期 · %@"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量已過期 · %@"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量已過期 · %@"
           }
         }
       }
     },
-    "Charge unavailable": {
+    "Recovery unavailable": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -716,7 +716,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge unavailable"
+            "value": "Recovery unavailable"
           }
         },
         "pt-PT": {
@@ -755,21 +755,21 @@
             "value": "Energia niedostępny"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量不可用"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量不可用"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量不可用"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量不可用"
           }
         }
       }
     },
-    "Charge · %@": {
+    "Recovery · %@": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -780,7 +780,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge · %@"
+            "value": "Recovery · %@"
           }
         },
         "pt-PT": {
@@ -819,21 +819,21 @@
             "value": "Energia · %@"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量 · %@"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量 · %@"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量 · %@"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量 · %@"
           }
         }
       }
     },
-    "Charge · cal": {
+    "Recovery · cal": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -844,7 +844,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge · cal"
+            "value": "Recovery · cal"
           }
         },
         "pt-PT": {
@@ -883,21 +883,21 @@
             "value": "Energia · kal"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量 · 校准"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量 · 校准"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量 · 校準"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量 · 校準"
           }
         }
       }
     },
-    "Charge –": {
+    "Recovery –": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -908,7 +908,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge –"
+            "value": "Recovery –"
           }
         },
         "pt-PT": {
@@ -947,21 +947,21 @@
             "value": "Energia –"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量 –"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量 –"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量 –"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量 –"
           }
         }
       }
     },
-    "Effort": {
+    "Strain": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -972,7 +972,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effort"
+            "value": "Strain"
           }
         },
         "es": {
@@ -1025,146 +1025,146 @@
         }
       }
     },
-    "NOOP Charge": {
+    "BioLog Recovery": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP Ladung"
+            "value": "BioLog Ladung"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP Charge"
+            "value": "BioLog Recovery"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carga de NOOP"
+            "value": "Carga de BioLog"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carica NOOP"
+            "value": "Carica BioLog"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carga NOOP"
+            "value": "Carga BioLog"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP Заряд"
+            "value": "BioLog Заряд"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP 能量"
+            "value": "BioLog 能量"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP 能量"
+            "value": "BioLog 能量"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge NOOP"
+            "value": "Charge BioLog"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP Energia"
+            "value": "BioLog Energia"
           }
         }
       }
     },
-    "NOOP · open on iPhone": {
+    "BioLog · open on iPhone": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP · auf iPhone öffnen"
+            "value": "BioLog · auf iPhone öffnen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP · open on iPhone"
+            "value": "BioLog · open on iPhone"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP · abrir no iPhone"
+            "value": "BioLog · abrir no iPhone"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP · откройте на iPhone"
+            "value": "BioLog · откройте на iPhone"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP · abierto en iPhone"
+            "value": "BioLog · abierto en iPhone"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP · ouvert sur iPhone"
+            "value": "BioLog · ouvert sur iPhone"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP · apri su iPhone"
+            "value": "BioLog · apri su iPhone"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP · otwórz na iPhonie"
+            "value": "BioLog · otwórz na iPhonie"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NOOP · 在 iPhone 上打开"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BioLog · 在 iPhone 上打开"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NOOP · 在 iPhone 上開啟"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BioLog · 在 iPhone 上開啟"
           }
         }
       }
     },
-    "NOOP. %@, %@, %@.": {
+    "BioLog. %@, %@, %@.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. %@, %@, %@."
+            "value": "BioLog. %@, %@, %@."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. %@, %@, %@."
+            "value": "BioLog. %@, %@, %@."
           }
         },
         "pt-PT": {
@@ -1176,13 +1176,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. %@, %@, %@."
+            "value": "BioLog. %@, %@, %@."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. %1$@, %2$@, %3$@."
+            "value": "BioLog. %1$@, %2$@, %3$@."
           }
         },
         "fr": {
@@ -1194,281 +1194,281 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. %@, %@, %@."
+            "value": "BioLog. %@, %@, %@."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. %@, %@, %@."
+            "value": "BioLog. %@, %@, %@."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NOOP。%@、%@、%@。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BioLog。%@、%@、%@。"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NOOP。%@、%@、%@。"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BioLog。%@、%@、%@。"
           }
         }
       }
     },
-    "NOOP. No data yet, open NOOP on your iPhone to sync.": {
+    "BioLog. No data yet, open BioLog on your iPhone to sync.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. Noch keine Daten, öffne NOOP auf deinem iPhone zum Synchronisieren."
+            "value": "BioLog. Noch keine Daten, öffne BioLog auf deinem iPhone zum Synchronisieren."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. No data yet, open NOOP on your iPhone to sync."
+            "value": "BioLog. No data yet, open BioLog on your iPhone to sync."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "NÃO. Ainda não há dados, abra o NOOP no teu iPhone para tincronizar."
+            "value": "NÃO. Ainda não há dados, abra o BioLog no teu iPhone para tincronizar."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. Данных пока нет, откройте NOOP на iPhone для синхронизации."
+            "value": "BioLog. Данных пока нет, откройте BioLog на iPhone для синхронизации."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. Aún no hay datos, abra NOOP en su iPhone para sincronizar."
+            "value": "BioLog. Aún no hay datos, abra BioLog en su iPhone para sincronizar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "- Oui. Pas encore de données, ouvrez NOOP sur votre iPhone pour synchroniser."
+            "value": "- Oui. Pas encore de données, ouvrez BioLog sur votre iPhone pour synchroniser."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. Ancora nessun dato, apri NOOP sul tuo iPhone per sincronizzare."
+            "value": "BioLog. Ancora nessun dato, apri BioLog sul tuo iPhone per sincronizzare."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. Nie ma jeszcze danych. Otwórz NOOP na swoim iPhonie, aby przeprowadzić synchronizację."
+            "value": "BioLog. Nie ma jeszcze danych. Otwórz BioLog na swoim iPhonie, aby przeprowadzić synchronizację."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NOOP。暂无数据，请在 iPhone 上打开 NOOP 进行同步。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BioLog。暂无数据，请在 iPhone 上打开 BioLog 进行同步。"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NOOP。暫無資料，請在 iPhone 上開啟 NOOP 進行同步。"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BioLog。暫無資料，請在 iPhone 上開啟 BioLog 進行同步。"
           }
         }
       }
     },
-    "NOOP. Scores out of date, last synced %@. Open NOOP on iPhone to refresh.": {
+    "BioLog. Scores out of date, last synced %@. Open BioLog on iPhone to refresh.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. Werte veraltet, zuletzt synchronisiert %@. Öffne NOOP auf dem iPhone zum Aktualisieren."
+            "value": "BioLog. Werte veraltet, zuletzt synchronisiert %@. Öffne BioLog auf dem iPhone zum Aktualisieren."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. Scores out of date, last synced %@. Open NOOP on iPhone to refresh."
+            "value": "BioLog. Scores out of date, last synced %@. Open BioLog on iPhone to refresh."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "NÃO. Pontuações desatualizadas, última sincronização %@. Abra o NOOP no iPhone para atualizar."
+            "value": "NÃO. Pontuações desatualizadas, última sincronização %@. Abra o BioLog no iPhone para atualizar."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. Показатели устарели, последняя синхронизация %@. Откройте NOOP на iPhone, чтобы обновить."
+            "value": "BioLog. Показатели устарели, последняя синхронизация %@. Откройте BioLog на iPhone, чтобы обновить."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. Resultados fuera de la fecha, último sincronizado %1$@. Abra NOOP en iPhone para refrescarse."
+            "value": "BioLog. Resultados fuera de la fecha, último sincronizado %1$@. Abra BioLog en iPhone para refrescarse."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "- Oui. Les scores sont dépassés, le dernier %1$@ synchronisé. Ouvrez NOOP sur iPhone pour vous rafraîchir."
+            "value": "- Oui. Les scores sont dépassés, le dernier %1$@ synchronisé. Ouvrez BioLog sur iPhone pour vous rafraîchir."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. Punteggi non aggiornati, ultima sincronizzazione %@. Apri NOOP su iPhone per aggiornare."
+            "value": "BioLog. Punteggi non aggiornati, ultima sincronizzazione %@. Apri BioLog su iPhone per aggiornare."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. Wyniki nieaktualne, ostatnia synchronizacja %@. Otwórz NOOP na iPhonie, aby odświeżyć."
+            "value": "BioLog. Wyniki nieaktualne, ostatnia synchronizacja %@. Otwórz BioLog na iPhonie, aby odświeżyć."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NOOP。评分已过期，上次同步 %@。请在 iPhone 上打开 NOOP 以刷新。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BioLog。评分已过期，上次同步 %@。请在 iPhone 上打开 BioLog 以刷新。"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NOOP。評分已過期，上次同步 %@。請在 iPhone 上開啟 NOOP 以重新整理。"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BioLog。評分已過期，上次同步 %@。請在 iPhone 上開啟 BioLog 以重新整理。"
           }
         }
       }
     },
-    "No data, open NOOP on iPhone": {
+    "No data, open BioLog on iPhone": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine Daten, öffne NOOP auf dem iPhone"
+            "value": "Keine Daten, öffne BioLog auf dem iPhone"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No data, open NOOP on iPhone"
+            "value": "No data, open BioLog on iPhone"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sem dados, abra o NOOP no iPhone"
+            "value": "Sem dados, abra o BioLog no iPhone"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нет данных, откройте NOOP на iPhone"
+            "value": "Нет данных, откройте BioLog на iPhone"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay datos, abra NOOP en iPhone"
+            "value": "No hay datos, abra BioLog en iPhone"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas de données, ouvrir NOOP sur iPhone"
+            "value": "Pas de données, ouvrir BioLog sur iPhone"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun dato, apri NOOP su iPhone"
+            "value": "Nessun dato, apri BioLog su iPhone"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brak danych, otwórz NOOP na iPhonie"
+            "value": "Brak danych, otwórz BioLog na iPhonie"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无数据，请在 iPhone 上打开 NOOP"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无数据，请在 iPhone 上打开 BioLog"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無資料，請在 iPhone 上開啟 NOOP"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無資料，請在 iPhone 上開啟 BioLog"
           }
         }
       }
     },
-    "Open NOOP": {
+    "Open BioLog": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP öffnen"
+            "value": "BioLog öffnen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open NOOP"
+            "value": "Open BioLog"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir NOOP"
+            "value": "Abrir BioLog"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Открыть NOOP"
+            "value": "Открыть BioLog"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open NOOP"
+            "value": "Open BioLog"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir NOOP"
+            "value": "Ouvrir BioLog"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apri NOOP"
+            "value": "Apri BioLog"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otwórz NOOP"
+            "value": "Otwórz BioLog"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开 NOOP"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 BioLog"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開啟 NOOP"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 BioLog"
           }
         }
       }
@@ -1537,7 +1537,71 @@
         }
       }
     },
-    "Your Charge (recovery) on the watch face, with Effort and Rest in the rectangular card.": {
+    "Sleep": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruhe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descanso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riposo"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descanso"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отдых"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpoczynek"
+          }
+        }
+      }
+    },
+    "Your Recovery on the watch face, with Strain and Sleep in the rectangular card.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -1548,7 +1612,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your Charge (recovery) on the watch face, with Effort and Rest in the rectangular card."
+            "value": "Your Recovery on the watch face, with Strain and Sleep in the rectangular card."
           }
         },
         "es": {
@@ -1651,16 +1715,16 @@
             "value": "jakiś czas temu"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一段时间前"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一段时间前"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一段時間前"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一段時間前"
           }
         }
       }
@@ -1715,16 +1779,16 @@
             "value": "kal"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "校准"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校准"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "校準"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校準"
           }
         }
       }
@@ -1779,16 +1843,16 @@
             "value": "stary"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "过期"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "过期"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "過期"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "過期"
           }
         }
       }
@@ -1843,16 +1907,16 @@
             "value": "otwórz iPhone'a"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开 iPhone"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 iPhone"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開啟 iPhone"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 iPhone"
           }
         }
       }
@@ -1907,16 +1971,16 @@
             "value": "nieświeży"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已过期"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已过期"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已過期"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已過期"
           }
         }
       }

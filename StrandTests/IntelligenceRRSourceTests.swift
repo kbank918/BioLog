@@ -108,7 +108,7 @@ final class IntelligenceRRSourceTests: XCTestCase {
             _ = try await store.insert(Streams(rr: input.rr), deviceId: active)
             let legacy = try await score()
             XCTAssertEqual(legacy.avgHrv, legacySnapshot.avgHrv, "the restored HRV cell must survive")
-            XCTAssertEqual(legacy.recovery, legacySnapshot.recovery, "HRV and Charge survive as one snapshot")
+            XCTAssertEqual(legacy.recovery, legacySnapshot.recovery, "HRV and Recovery survive as one snapshot")
             XCTAssertEqual(legacy.respRateBpm, legacySnapshot.respRateBpm,
                            "RR-derived respiration must survive with the snapshot")
             XCTAssertEqual(legacy.avgSdnn, legacySnapshot.avgSdnn,
@@ -138,7 +138,7 @@ final class IntelligenceRRSourceTests: XCTestCase {
                 lightMin: legacy.lightMin, disturbances: legacy.disturbances, restingHr: legacy.restingHr,
                 avgHrv: 40, recovery: nil, strain: legacy.strain, exerciseCount: legacy.exerciseCount)
             let calibrationGap = try await showsLegacyGap(calibrating, store: store, owner: active)
-            XCTAssertFalse(calibrationGap, "valid HRV without Charge is ordinary calibration")
+            XCTAssertFalse(calibrationGap, "valid HRV without Recovery is ordinary calibration")
 
             // A marked but too-thin transport is a current measurement verdict, not a legacy gap. It must
             // clear the old cells rather than letting the protection disguise insufficient new input.

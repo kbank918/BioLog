@@ -27,7 +27,11 @@ final class ProfileStore: ObservableObject {
     @Published var waistCm: Double { didSet { d.set(waistCm, forKey: K.waist) } }
     /// 0 = auto-estimate from age.
     @Published var hrMaxOverride: Int { didSet { d.set(hrMaxOverride, forKey: K.hrMax) } }
-    /// Five personalized inclusive zone starts in BPM; empty = conventional %HRmax zones.
+    /// The highest heart rate activities have confirmed, kept by `refreshHeartRange`; 0 = none yet.
+    @Published var hrMaxSeen: Int { didSet { d.set(hrMaxSeen, forKey: K.hrMaxSeen) } }
+    /// The average resting heart rate of the last finished month, kept by `refreshHeartRange`; 0 = none yet.
+    @Published var hrRestMonth: Int { didSet { d.set(hrRestMonth, forKey: K.hrRestMonth) } }
+    /// Five personalized inclusive zone starts in BPM; empty = the app sets the zones.
     @Published var hrZoneThresholds: [Int] {
         didSet {
             if hrZoneThresholds.isEmpty { d.removeObject(forKey: K.hrZoneThresholds) }
@@ -87,6 +91,7 @@ final class ProfileStore: ObservableObject {
         static let legacyAge = "profile.age"
         static let sex = "profile.sex", weight = "profile.weightKg"
         static let height = "profile.heightCm", hrMax = "profile.hrMaxOverride"
+        static let hrMaxSeen = "profile.hrMaxSeen", hrRestMonth = "profile.hrRestMonth"
         static let hrZoneThresholds = "profile.hrZoneThresholds"
         static let stepScale = "profile.stepTicksPerStep"
         static let waist = "profile.waistCm"
@@ -126,6 +131,8 @@ final class ProfileStore: ObservableObject {
         heightCm = d.object(forKey: K.height) as? Double ?? 178
         waistCm = d.object(forKey: K.waist) as? Double ?? 0
         hrMaxOverride = d.object(forKey: K.hrMax) as? Int ?? 0
+        hrMaxSeen = d.integer(forKey: K.hrMaxSeen)
+        hrRestMonth = d.integer(forKey: K.hrRestMonth)
         let storedThresholds = d.string(forKey: K.hrZoneThresholds)?
             .split(separator: ",").compactMap { Int($0) } ?? []
         hrZoneThresholds = Self.validZoneThresholds(storedThresholds) ? storedThresholds : []
@@ -185,7 +192,7 @@ final class ProfileStore: ObservableObject {
     }
 
     /// The effective HRmax an EFFORT score is computed against, resolved exactly as `AnalyticsEngine`
-    /// resolves it: the manual override when one is set, else Tanaka from age, else nil.
+    /// resolves it: the known maximum when there is one, else Tanaka from age, else nil.
     ///
     /// Deliberately not `hrMax` below, which answers a different question and differs from this one in
     /// two ways: it rounds Tanaka to an Int, and for an age-less profile it returns 208 rather than nil.
@@ -199,12 +206,26 @@ final class ProfileStore: ObservableObject {
     /// therefore did nothing until the day stopped being today. Both views now read this, so the live
     /// value and the stored day are scored against one number.
     var effortHRmax: Double? {
-        if hrMaxOverride > 0 { return Double(hrMaxOverride) }
+        if let hrMaxKnown { return Double(hrMaxKnown) }
         return age > 0 ? StrainScorer.tanakaHRmax(age: Double(age)) : nil
     }
 
-    /// Tanaka estimate unless overridden.
-    var hrMax: Int { hrMaxOverride > 0 ? hrMaxOverride : Int((208 - 0.7 * Double(age)).rounded()) }
+    var hrMaxTanaka: Int { Int((208 - 0.7 * Double(age)).rounded()) }
+
+    /// The auto HR-max: the Tanaka estimate for the current age, or `hrMaxSeen` when that is higher.
+    var hrMaxAuto: Int { max(hrMaxTanaka, hrMaxSeen) }
+
+    /// The HR-max scoring should use in place of its own age formula: the manual one, or one really reached.
+    var hrMaxKnown: Int? { hrMaxOverride > 0 ? hrMaxOverride : (hrMaxSeen > hrMaxTanaka ? hrMaxSeen : nil) }
+
+    /// Effective HR-max: the manual override if set, else the automatic one.
+    var hrMax: Int { hrMaxOverride > 0 ? hrMaxOverride : hrMaxAuto }
+
+    /// One step from the HR-max in use. Stepping back onto the automatic value makes it automatic again.
+    func stepHRMax(by step: Int) {
+        let next = hrMax + step
+        hrMaxOverride = next == hrMaxAuto ? 0 : min(max(next, 60), 230)
+    }
 
     /// Personalized zone starts after enforcing the same five-value invariant as `HRZones`.
     var customHRZoneLowerBounds: [Double]? {
@@ -214,15 +235,17 @@ final class ProfileStore: ObservableObject {
 
     /// The single display-zone model used by live HR, workout splits, and haptic coaching.
     var hrZoneSet: HRZoneSet {
-        HRZones.zones(maxHR: Double(hrMax), customLowerBounds: customHRZoneLowerBounds)
+        // Until a month of resting heart rate is known, the zones stay plain shares of the max.
+        let auto = hrRestMonth > 0
+            ? HRZones.reserveLowerBounds(maxHR: hrMax, restingHR: hrRestMonth).map(Double.init) : nil
+        return HRZones.zones(maxHR: Double(hrMax), customLowerBounds: customHRZoneLowerBounds ?? auto)
     }
 
     var hasCustomHRZones: Bool { customHRZoneLowerBounds != nil }
 
-    /// Enable by seeding the editor with boundaries that classify integer BPM exactly like today's
-    /// conventional percentages; disabling removes the override and immediately restores defaults.
+    /// Enable by seeding the editor with the zones in use; disabling lets the app set them again.
     func setCustomHRZonesEnabled(_ enabled: Bool) {
-        hrZoneThresholds = enabled ? HRZones.defaultLowerBounds(maxHR: Double(hrMax)) : []
+        hrZoneThresholds = enabled ? hrZoneSet.zones.map { Int($0.lower.rounded(.up)) } : []
     }
 
     /// Move one boundary while preserving strict ordering. Neighbour-aware clamps make it impossible

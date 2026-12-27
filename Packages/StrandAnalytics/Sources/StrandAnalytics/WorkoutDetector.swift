@@ -635,15 +635,11 @@ public enum Calories {
                                   fitHR: 0.542, fitVO2: 0.392, fitWeight: 0.2485, fitAge: 0.2725,
                                   fitAlpha: -77.58445)
 
-    static let activeHRRFraction = 0.30
-    /// Whole-day active gate (`estimateDayCalories` only). The Keytel 2005 equation is
-    /// validated for genuine EXERCISE HR; applying it to ordinary low-intensity daytime
-    /// HR (walking, stairs, standing — typically ~95–110 bpm) across the WHOLE day credits
-    /// the full gross-exercise rate to every elevated second and over-counts by ~1000+ kcal
-    /// (community "Calories too high"). The bout path keeps the 0.30 detector fraction —
-    /// Keytel is appropriate for a real detected/manual workout — but the day path raises
-    /// the gate to 50% HRR so the gross rate only applies at genuine exercise-level HR.
-    static let dayActiveHRRFraction = 0.50
+    /// Share of heart-rate reserve where burn starts to rise above resting. From there it climbs in a straight
+    /// line to Keytel's rate at HRmax. Keytel was fitted on exercise and never comes down to resting, so used
+    /// on its own it gave an easy walk about twice the kcal WHOOP does (hard running 1.15 times). WHOOP's own
+    /// numbers bend at 0.25 to 0.28 in four people's exports.
+    static let activeHRRFraction = 0.26
     /// Longest gap over which one daily HR reading may carry RESTING energy.
     ///
     /// Resting metabolism continues across a dropout, so a reading may carry the BMR rate into the gap
@@ -697,6 +693,13 @@ public enum Calories {
         return max(0.0, eeKjMin) / workoutDivisor
     }
 
+    /// Gross burn (kcal/s) at `hr`: `restingRate` up to `activeHRRFraction` of reserve, `peakRate` at `hrmax`.
+    static func kcalPerS(hr: Double, hrmax: Double, restingHR: Double,
+                         restingRate: Double, peakRate: Double) -> Double {
+        let reserve = (min(hr, hrmax) - restingHR) / max(1.0, hrmax - restingHR)
+        return max(restingRate, peakRate * (reserve - activeHRRFraction) / (1.0 - activeHRRFraction))
+    }
+
     /// Estimate (kcal, kJ) for a workout bout. Each sample is weighted by the ELAPSED time
     /// to the next sample (capped at `WorkoutDetector.mergeGapS`), so a sparse, non-1 Hz
     /// stream is counted over real seconds rather than undercounted as one second per sample.
@@ -717,15 +720,15 @@ public enum Calories {
 
         let effHRmax = hrmax ?? 220.0
         let effResting = restingHR ?? 60.0
-        let activeThreshold = effResting + activeHRRFraction * (effHRmax - effResting)
 
         let restingRate = restingKcalPerS(coeffs, weightKg: weightKg, heightCm: heightCm, age: age)
         // Fitness anchor (Uth VO2max) when a resting HR is known → the Keytel fitness-adjusted rate;
         // nil restingHR → base model, unchanged. Computed once (constant across the bout).
-        let vo2max = vo2maxFor(hrmax: effHRmax, restingHR: restingHR)
+        let peakRate = activeKcalPerS(coeffs, hr: effHRmax, hrmax: effHRmax, weightKg: weightKg, age: age,
+                                      vo2max: vo2maxFor(hrmax: effHRmax, restingHR: restingHR))
 
         // Weight each sample by the ACTUAL elapsed time to the next sample, not a flat 1 s.
-        // restingRate / activeKcalPerS are per-SECOND rates, so summing one per sample only
+        // kcalPerS is a per-SECOND rate, so summing one per sample only
         // equals real energy when the stream is exactly 1 Hz. A sparse WHOOP 5/MG bout can
         // run far below 1 sample/s, which previously undercounted energy roughly in proportion
         // to the coverage gap (calories collapsing toward ~1 kcal, #137). Each interval is
@@ -743,26 +746,16 @@ public enum Calories {
             } else {
                 dur = 1.0   // last sample carries one representative second
             }
-            if bpm < activeThreshold {
-                totalKcal += restingRate * dur
-            } else {
-                totalKcal += activeKcalPerS(coeffs, hr: bpm, hrmax: effHRmax, weightKg: weightKg, age: age, vo2max: vo2max) * dur
-            }
+            totalKcal += kcalPerS(hr: bpm, hrmax: effHRmax, restingHR: effResting,
+                                  restingRate: restingRate, peakRate: peakRate) * dur
         }
         return (totalKcal, totalKcal * 4.184)
     }
 
     /// APPROXIMATE whole-day resting + active energy estimate from the full day's HR samples.
     /// Resting BMR is integrated once over capped, supported sample intervals, independent of HR cadence.
-    /// Supported high-HR intervals then add only the Keytel energy ABOVE that resting floor.
-    ///
-    /// The day path uses `dayActiveHRRFraction` (50% HRR), NOT the 30% the bout detector uses
-    /// (`activeHRRFraction`). The Keytel 2005 equation is validated for genuine EXERCISE HR;
-    /// at 30% the gate falls to ~94 bpm for a typical user, so ordinary low-intensity daytime
-    /// HR (walking, stairs, standing) credited the full gross-exercise rate across the whole
-    /// day and over-counted by ~1000+ kcal (community "Calories too high"). The 50% gate keeps
-    /// the gross rate for genuine exercise-level HR only; the bout path is UNCHANGED — Keytel
-    /// is appropriate there, on a real detected/manual workout.
+    /// Supported intervals then add only the `kcalPerS` energy ABOVE that resting floor, so a day holds the
+    /// same burn as the activities in it.
     ///
     /// Cadence is inferred from the median positive timestamp gap and capped at
     /// `dayMaxObservedGapS`. Each sample carries resting energy, and a high-HR sample carries active
@@ -787,14 +780,11 @@ public enum Calories {
 
         let effHRmax = hrmax ?? 220.0
         let effResting = restingHR ?? 60.0
-        // Day-path gate is HIGHER than the bout detector's: only genuine exercise-level HR
-        // gets the Keytel gross rate (see `dayActiveHRRFraction`).
-        let activeThreshold = effResting + dayActiveHRRFraction * (effHRmax - effResting)
 
         let restingRate = restingKcalPerS(coeffs, weightKg: weightKg, heightCm: heightCm, age: age)
-        // Fitness anchor (Uth VO2max) when a resting HR is known → Keytel fitness-adjusted rate; nil
-        // restingHR → base model, unchanged. Constant across the day.
-        let vo2max = vo2maxFor(hrmax: effHRmax, restingHR: restingHR)
+        // Same anchor as `estimateBoutCalories`. Constant across the day.
+        let peakRate = activeKcalPerS(coeffs, hr: effHRmax, hrmax: effHRmax, weightKg: weightKg, age: age,
+                                      vo2max: vo2maxFor(hrmax: effHRmax, restingHR: restingHR))
 
         // Ties are REACHABLE: hrSample is keyed (deviceId, ts) and the day feed unions devices, so a
         // two-strap day carries two readings for the same second. Only the LAST of a tied run gets the
@@ -836,10 +826,8 @@ public enum Calories {
                 durationS = nominalSampleS
             }
             let bpm = Double(ordered[i].bpm)
-            guard bpm >= activeThreshold else { continue }
-            let grossRate = activeKcalPerS(coeffs, hr: bpm, hrmax: effHRmax,
-                                           weightKg: weightKg, age: age, vo2max: vo2max)
-            activeKcal += max(0.0, grossRate - restingRate) * durationS
+            activeKcal += (kcalPerS(hr: bpm, hrmax: effHRmax, restingHR: effResting,
+                                    restingRate: restingRate, peakRate: peakRate) - restingRate) * durationS
         }
         return DayEnergyEstimate(restingKcal: restingKcal, activeKcal: activeKcal,
                                  observedSeconds: observedSeconds)

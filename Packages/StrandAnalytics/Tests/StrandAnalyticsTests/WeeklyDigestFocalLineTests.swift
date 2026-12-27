@@ -44,14 +44,14 @@ final class WeeklyDigestFocalLineTests: XCTestCase {
     /// Captured from the digest BEFORE the focal points were split into `DigestFocalLine` (the same
     /// inputs run against the old string-building code), so a drift in `englishText` fails here.
     static let expected: [(String, [String])] = [
-        ("chargeUp", ["Charge is up 45% week over week (avg 80 vs 55), a good sign."]),
+        ("chargeUp", ["Recovery is up 45% week over week (avg 80 vs 55), a good sign."]),
         ("rhrUp", ["Resting HR is up 15% week over week (avg 60 vs 52), worth a look."]),
-        ("steadyRest", ["A steady week: Rest held even (±1.6 pts) and nothing moved much."]),
+        ("steadyRest", ["A steady week: Sleep held even (±1.6 pts) and nothing moved much."]),
         ("steady", ["A steady week: no metric moved meaningfully from last week."]),
         ("currentSparse", ["Only 2 days into this week so far, too early to call a week-over-week trend yet."]),
         ("previousSparse", ["Last week only had 2 days of data, so week-over-week changes are rough, not a trend."]),
-        ("overreaching", ["Charge is down 43% week over week (avg 40 vs 70), worth a look.",
-                          "Your Effort outpaced your Charge this week: you leaned into the red. Watch for a recovery dip."]),
+        ("overreaching", ["Recovery is down 43% week over week (avg 40 vs 70), worth a look.",
+                          "Your Strain outpaced your Recovery this week: you leaned into the red. Watch for a recovery dip."]),
     ]
 
     func testFocalPointsAreUnchangedAndMatchTheirLines() {
@@ -81,7 +81,7 @@ final class WeeklyDigestFocalLineTests: XCTestCase {
                        "HRV is up 4.5 ms week over week (avg 64 vs 60), a good sign.")
         XCTAssertEqual(DigestFocalLine.mover(metric: .rest, direction: -1, magnitude: .amount(0.5, unit: ""),
                                              goodness: -1, thisAverage: 80, lastAverage: 81).englishText,
-                       "Rest is down 0.5 pts week over week (avg 80 vs 81), worth a look.")
+                       "Sleep is down 0.5 pts week over week (avg 80 vs 81), worth a look.")
     }
 
     func testEmptyDigestHasNoLines() {

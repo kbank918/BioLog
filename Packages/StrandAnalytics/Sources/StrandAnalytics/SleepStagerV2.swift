@@ -197,8 +197,9 @@ public enum SleepStagerV2 {
         f.moveFrac <= 0.0 && f.jerkMax <= f.jerkScale * jerkFloorGateMult
     }
 
-    /// Weight of the RSA respiration-regularity term (regular → deep, irregular → REM).
-    static let respWeight = 0.6
+    /// Weight of the RSA respiration-regularity term (regular → deep, irregular → REM). 0.3, halved from 0.6
+    /// on PSG with R-R live (PhysioNet DREAMT, n = 100): per-subject kappa rises for 61 and falls for 28.
+    static let respWeight = 0.3
 
     /// Transition matrix (rows = from, cols = to). Self-transitions dominate; deep↔rem rare; wake mostly
     /// to/from light. A priori, not fit.

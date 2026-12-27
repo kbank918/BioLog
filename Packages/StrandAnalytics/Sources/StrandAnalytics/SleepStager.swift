@@ -2057,8 +2057,8 @@ public enum SleepStager {
     /// Moving-mean detrend window for the RSA tachogram (seconds).
     static let rsaDetrendWindowS = 8.0
 
-    /// Minimum spacing between breath peaks on the tachogram (seconds) → ≤24 bpm.
-    static let rsaMinPeakDistanceS = 2.5
+    /// Shortest tail window still worth counting breaths in (seconds).
+    static let rsaMinWindowS = 60.0
 
     /// Per-window length for the per-window rate estimate (seconds).
     static let rsaWindowS = 300.0
@@ -2068,10 +2068,6 @@ public enum SleepStager {
     /// blocks that prompted this were 30-45 s. PROVISIONAL, like `coveragePlausibleCeiling` - wide
     /// enough that only an unambiguous dropout trips it, and deliberately not tuned to a corpus.
     static let rsaGapToleranceS = 3.0
-
-    /// Physiologic breath-interval band (seconds): 0.1–0.4 Hz = 6–24 breaths/min.
-    static let rsaMinBreathIntervalS = 2.5   // 24 bpm
-    static let rsaMaxBreathIntervalS = 10.0  // 6 bpm
 
     /// THE canonical plausible sleeping-respiratory-rate band (bpm). The RSA peak-pick below can
     /// yield 6–8 bpm at its noise floor, but every consumer (illness/readiness gates) only acts on
@@ -2096,10 +2092,13 @@ public enum SleepStager {
     ///      represent a dropout, so those points are splices, not elapsed time.
     ///   3. Resample the tachogram onto a uniform ~4 Hz grid by linear interpolation.
     ///   4. Detrend: subtract a centered moving mean (rsaDetrendWindowS).
-    ///   5. Per ~5-min window, SKIPPING any window containing a splice: findPeaks
-    ///      (min distance rsaMinPeakDistanceS) on the detrended grid, keep peak-to-peak
-    ///      intervals in the 6–24 bpm band, rate = 60 / median(intervals). Take the
-    ///      median across windows.
+    ///   5. Per ~5-min window, SKIPPING any window containing a splice: count breaths with
+    ///      `meanBreathSamples` (Count-orig, Schäfer & Kratky 2008), rate = 60 / mean breath.
+    ///      Take the median across windows.
+    ///
+    /// Count-orig replaced a peak pick with a fixed 2.5 s minimum spacing, which merged fast breaths and
+    /// read ~2 bpm low against measured breathing (PhysioNet Fantasia: error 2.47 → 1.58; MIT-BIH
+    /// Polysomnographic, sleep only: 1.95 → 1.69).
     ///
     /// Known bound on the splice skip (#977): step 4's centered mean spans ±rsaDetrendWindowS/2, so a
     /// splice just inside one window's edge leaves ~4 s of contaminated samples at the neighbouring
@@ -2218,10 +2217,10 @@ public enum SleepStager {
         }
         if standardDeviation(detrended) <= 1e-9 { return nan }  // flat → no RSA
 
-        // 5. Per ~5-min window peak-pick → 60/median(breath interval); median across.
+        // 5. Per ~5-min window: 60 / mean breath; median across.
         let spliceGrid = spliceAtS.map { Int($0 / dt) }
-        let minDistSamples = max(2, Int((rsaMinPeakDistanceS * rsaResampleHz).rounded()))
-        let windowSamples = max(minDistSamples * 3, Int((rsaWindowS * rsaResampleHz).rounded()))
+        let windowSamples = Int((rsaWindowS * rsaResampleHz).rounded())
+        let minWindowSamples = Int((rsaMinWindowS * rsaResampleHz).rounded())
         var perWindowRates: [Double] = []
         var w = 0
         while w < nGrid {
@@ -2230,24 +2229,9 @@ public enum SleepStager {
             // costs one window; keeping it puts a fabricated interval into the median. All windows spliced
             // leaves perWindowRates empty and the function returns NaN, which is the honest answer.
             let spliced = spliceGrid.contains { $0 >= w && $0 < wEnd }
-            if !spliced && wEnd - w >= minDistSamples * 3 {
-                let winSeg = Array(detrended[w..<wEnd])
-                // findPeaks with height = 0.0 selects the positive RSA peaks (one per
-                // breath) on the zero-mean detrended tachogram.
-                let peaks = findPeaks(winSeg, distance: minDistSamples, height: 0.0)
-                if peaks.count >= 3 {
-                    var intervals: [Double] = []
-                    for i in 1..<peaks.count {
-                        let ivS = Double(peaks[i] - peaks[i - 1]) * dt
-                        if ivS >= rsaMinBreathIntervalS && ivS <= rsaMaxBreathIntervalS {
-                            intervals.append(ivS)
-                        }
-                    }
-                    if intervals.count >= 2 {
-                        let med = HRVAnalyzer.median(intervals)
-                        if med > 0.0 { perWindowRates.append(60.0 / med) }
-                    }
-                }
+            if !spliced && wEnd - w >= minWindowSamples {
+                let breathS = meanBreathSamples(detrended, from: w, to: wEnd) * dt
+                if breathS > 0 { perWindowRates.append(60.0 / breathS) }
             }
             w += windowSamples
         }
@@ -2256,6 +2240,32 @@ public enum SleepStager {
         // persisted value never silently disagrees with the illness/readiness plausibility gate.
         let median = HRVAnalyzer.median(perWindowRates)
         return respPlausibleRangeBpm.contains(median) ? median : nan
+    }
+
+    /// Mean breath length in samples over x[from, to) by Count-orig (Schäfer & Kratky 2008), or 0 when fewer
+    /// than two breaths are found. A peak counts when it is above 0.2 × the 75th percentile of all peak
+    /// heights; two neighbouring counted peaks are one breath when exactly one trough lies between them and
+    /// it is below zero. Kotlin twin: `meanBreathSamples`.
+    static func meanBreathSamples(_ x: [Double], from: Int, to: Int) -> Double {
+        guard to - from > 2 else { return 0 }
+        var peaks: [Int] = []
+        var troughs: [Int] = []
+        for i in (from + 1)..<(to - 1) {
+            if x[i] > x[i - 1] && x[i] >= x[i + 1] { peaks.append(i) }
+            if x[i] < x[i - 1] && x[i] <= x[i + 1] { troughs.append(i) }
+        }
+        guard let p75 = percentile(peaks.map { x[$0] }, 75.0) else { return 0 }
+        let counted = peaks.filter { x[$0] > 0.2 * p75 }
+        var total = 0
+        var breaths = 0
+        var t = 0
+        for (a, b) in zip(counted, counted.dropFirst()) {
+            while t < troughs.count && troughs[t] < a { t += 1 }
+            let first = t
+            while t < troughs.count && troughs[t] < b { t += 1 }
+            if t - first == 1 && x[troughs[first]] < 0 { total += b - a; breaths += 1 }
+        }
+        return breaths >= 2 ? Double(total) / Double(breaths) : 0
     }
 
     // MARK: - Per-epoch features

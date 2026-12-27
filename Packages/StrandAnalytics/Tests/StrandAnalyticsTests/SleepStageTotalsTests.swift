@@ -141,7 +141,7 @@ final class SleepStageTotalsTests: XCTestCase {
 
         let before = try XCTUnwrap(AnalyticsEngine.Rest.composite(daily: daily(detected)))
         let after = try XCTUnwrap(AnalyticsEngine.Rest.composite(daily: daily(edited)))
-        XCTAssertLessThan(after, before, "trimming sleep must lower the Rest composite")
+        XCTAssertLessThan(after, before, "trimming sleep must lower the Sleep composite")
     }
 
     // MARK: - #525 canonical main-night selection (numbers reconcile across screens)

@@ -260,17 +260,6 @@ private struct HeartRateSection: View {
         return min(max(Double(hr) / Double(profile.hrMax), 0), 1)
     }
 
-    /// Current zone 1…5 from %HR-max (WHOOP/Karvonen-style bands: 50/60/70/80/90).
-    private func hrZone(_ fraction: Double) -> Int {
-        switch fraction {
-        case ..<0.60: return 1
-        case ..<0.70: return 2
-        case ..<0.80: return 3
-        case ..<0.90: return 4
-        default:      return 5
-        }
-    }
-
     /// A short, time-stamped HR series for the hero chart (newest last).
     /// Prefers the accumulated live-HR time-series — that's what a "live" graph should show, and it
     /// keeps growing even when the strap streams HR but sparse R-R (#105). Falls back to R-R-derived
@@ -303,7 +292,7 @@ private struct HeartRateSection: View {
         let displayHR = self.displayHR
         let hasLiveHR = displayHR != nil
         let fraction = hrFraction(displayHR)
-        let zone = hrZone(fraction)
+        let zone = displayHR.map { max(1, profile.hrZoneSet.zoneNumber(forBPM: Double($0))) } ?? 1
         let series = hrSeries(displayHR)
 
         return VStack(alignment: .leading, spacing: NoopMetrics.gap) {
@@ -823,7 +812,7 @@ private struct FitnessAgeSection: View {
                     guard !refreshing else { return }
                     refreshing = true
                     Task {
-                        _ = await intelligence.recomputeFitnessAgeOnly()
+                        _ = await intelligence.recomputeWeeklyScores()
                         await load()
                         refreshing = false
                     }
@@ -1206,25 +1195,10 @@ private struct VitalitySection: View {
     @State private var loaded = false
 
     private var contributions: [VitalityEngine.Contribution] {
-        let last7 = repo.days.suffix(7)
-        let nights = last7.compactMap { $0.totalSleepMin }.map { Double($0) / 60.0 }.filter { $0 > 0 }
-        let hrvs = last7.compactMap { $0.avgHrv }
-        let rhrs = last7.compactMap { $0.restingHr }.map(Double.init)
-        let steps = last7.compactMap { $0.steps }.map(Double.init)
-        func mean(_ a: [Double]) -> Double? { a.isEmpty ? nil : a.reduce(0, +) / Double(a.count) }
-        // Aggregate EXACTLY as the stored headline does (IntelligenceEngine), so this "what's driving it"
-        // breakdown reconciles with the Vitality / Body Age number it explains rather than being recomputed
-        // on different statistics: resting HR + HRV are MEDIANED (robust to one outlier night), sleep +
-        // steps are MEANED. Using the mean for all four let a single bad RHR/HRV reading drift the breakdown
-        // out of step with the median-based headline (code review).
-        return VitalityEngine.contributions(.init(
-            chronoAge: Double(profile.age),
-            restingHR: rhrs.isEmpty ? nil : IntelligenceEngine.medianOf(rhrs),
-            sleepHours: mean(nights),
-            sleepConsistency: VitalityEngine.sleepConsistency(nightlyHours: nights),
-            rmssd: hrvs.isEmpty ? nil : IntelligenceEngine.medianOf(hrvs),
-            rmssdNorm: VitalityEngine.rmssdNorm(forAge: Double(profile.age)),
-            steps: mean(steps)))
+        // The inputs the stored headline was made from, so the breakdown reconciles with the number it explains.
+        VitalityEngine.contributions(IntelligenceEngine.vitalityInputs(
+            gateDays: Array(repo.days.suffix(7)), age: Double(profile.age),
+            today: Repository.localDayKey(Date())))
     }
 
     var body: some View {
@@ -1373,7 +1347,7 @@ private struct VitalsSection: View {
                         .staggeredAppear(index: idx)
                 }
             }
-            Text("Once NOOP has 14 nights of history, in-range compares each vital to your own baseline (approximate, not medical advice); until then, typical adult ranges apply.")
+            Text("Once BioLog has 14 nights of history, in-range compares each vital to your own baseline (approximate, not medical advice); until then, typical adult ranges apply.")
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)

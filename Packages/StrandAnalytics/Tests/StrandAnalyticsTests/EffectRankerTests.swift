@@ -39,7 +39,7 @@ final class EffectRankerTests: XCTestCase {
 
         let out = EffectRanker.rank(behaviors: ["Alcohol": behaviorDays],
                                     controls: ["Alcohol": Set(outcome.keys).subtracting(behaviorDays)],
-                                    outcomeByDay: outcome, outcome: "Charge")
+                                    outcomeByDay: outcome, outcome: "Recovery")
         let r = row(out, "Alcohol")
         XCTAssertNotNil(r)
         XCTAssertEqual(r!.lag, 1)                       // the planted lag
@@ -64,7 +64,7 @@ final class EffectRankerTests: XCTestCase {
                              _ lag: Int) -> BehaviorEffect? {
         let shifted = EffectRanker.shiftedOutcome(outcome, byLag: lag)
         return BehaviorInsights.effect(behaviorDays: behaviorDays, controlDays: Set(shifted.keys).subtracting(behaviorDays), outcomeByDay: shifted,
-                                       behavior: "Alcohol", outcome: "Charge")
+                                       behavior: "Alcohol", outcome: "Recovery")
     }
 
     // MARK: - Group gate suppresses thin behaviours
@@ -84,7 +84,7 @@ final class EffectRankerTests: XCTestCase {
 
         let out = EffectRanker.rank(behaviors: ["Sparse": thin],
                                     controls: ["Sparse": Set(outcome.keys).subtracting(thin)],
-                                    outcomeByDay: outcome, outcome: "Charge")
+                                    outcomeByDay: outcome, outcome: "Recovery")
         XCTAssertTrue(out.isEmpty)
     }
 
@@ -114,7 +114,7 @@ final class EffectRankerTests: XCTestCase {
         let out = EffectRanker.rank(behaviors: ["Big": big, "Small": small],
                                     controls: ["Big": Set(outcome.keys).subtracting(big),
                                                "Small": Set(outcome.keys).subtracting(small)],
-                                    outcomeByDay: outcome, outcome: "Charge")
+                                    outcomeByDay: outcome, outcome: "Recovery")
         XCTAssertEqual(out.map { $0.behavior }, ["Big", "Small"])   // |d| Big > Small
         XCTAssertEqual(row(out, "Big")!.lag, 0)                     // both are same-day effects
         XCTAssertEqual(row(out, "Small")!.lag, 0)
@@ -145,11 +145,11 @@ final class EffectRankerTests: XCTestCase {
     // MARK: - sentence appends the lead/lag clause
 
     func testSentenceAppendsLeadLag() {
-        let e = BehaviorEffect(behavior: "Alcohol", outcome: "Charge",
+        let e = BehaviorEffect(behavior: "Alcohol", outcome: "Recovery",
                                meanWith: 50, meanWithout: 70, delta: -20,
                                pctChange: -100.0 * 20.0 / 70.0, nWith: 6, nWithout: 8,
                                cohensD: -2.0, pApprox: 0.001, significant: true)
-        let r = RankedEffect(behavior: "Alcohol", outcome: "Charge", lag: 1,
+        let r = RankedEffect(behavior: "Alcohol", outcome: "Recovery", lag: 1,
                              effect: e, confidence: .building)
         XCTAssertTrue(r.sentence().hasSuffix("(next morning)."))
     }

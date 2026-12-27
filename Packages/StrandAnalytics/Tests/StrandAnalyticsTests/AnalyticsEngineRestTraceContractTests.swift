@@ -31,7 +31,7 @@ final class AnalyticsEngineRestTraceContractTests: XCTestCase {
         XCTAssertEqual(result.1.filter { $0.hasPrefix("rest ") }, [])
         XCTAssertTrue(result.1.contains(
             "sleep-motion day=2025-06-10 grav=0 hr=0 sparse=false stager=V1 family=whoop5"
-        ), "non-Rest diagnostics must remain available when Rest is absent")
+        ), "non-Sleep diagnostics must remain available when Sleep is absent")
     }
 
     func testPositiveSleepKeepsExactRestTrace() {

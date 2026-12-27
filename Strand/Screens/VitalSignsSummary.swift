@@ -102,7 +102,7 @@ struct BodyVitalReading: Identifiable {
             // #622: a deviation-led tile names its scale. The absolute °C is stored from night one (#1636),
             // so an absolute-led tile has no baseline to name (none exists yet on a calibrating night).
             if key == "skin" && deviationLed { return String(localized: "vs baseline") }
-            return String(localized: "NOOP computed")
+            return String(localized: "BioLog computed")
         case .appleHealth:
             return String(localized: "Apple Health")
         case .localCache:

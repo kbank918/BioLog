@@ -37,11 +37,11 @@ final class RestWiringImpactTests: XCTestCase {
         let shortS = restNew(history: chronicShort, age: 30)
         let longS = restNew(history: longSleeper, age: 30)
 
-        print(String(format: "OLD (neutral 0.5, need 8h):            Rest %5.1f", old))
-        print(String(format: "regular good sleeper:  need %.1f cons %.2f  Rest %5.1f", reg.need, reg.cons, reg.rest))
-        print(String(format: "irregular sleeper:     need %.1f cons %.2f  Rest %5.1f", irr.need, irr.cons, irr.rest))
-        print(String(format: "chronic short (5.5h):  need %.1f cons %.2f  Rest %5.1f", shortS.need, shortS.cons, shortS.rest))
-        print(String(format: "long sleeper (9.2h):   need %.1f cons %.2f  Rest %5.1f", longS.need, longS.cons, longS.rest))
+        print(String(format: "OLD (neutral 0.5, need 8h):            Sleep %5.1f", old))
+        print(String(format: "regular good sleeper:  need %.1f cons %.2f  Sleep %5.1f", reg.need, reg.cons, reg.rest))
+        print(String(format: "irregular sleeper:     need %.1f cons %.2f  Sleep %5.1f", irr.need, irr.cons, irr.rest))
+        print(String(format: "chronic short (5.5h):  need %.1f cons %.2f  Sleep %5.1f", shortS.need, shortS.cons, shortS.rest))
+        print(String(format: "long sleeper (9.2h):   need %.1f cons %.2f  Sleep %5.1f", longS.need, longS.cons, longS.rest))
 
         // Load-bearing directions (SL1): a REGULAR history lifts Rest above an IRREGULAR one for the
         // identical night — regularity now actually matters.

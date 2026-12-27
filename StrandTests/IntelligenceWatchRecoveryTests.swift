@@ -88,7 +88,7 @@ final class IntelligenceWatchRecoveryTests: XCTestCase {
         let scored = IntelligenceEngine.watchRecoveries(appleRows: importRows)
         let latest = scored.last!
         XCTAssertEqual(latest.day, "2026-06-10")
-        XCTAssertNotNil(latest.recovery, "an import-only day with enough history must score a Charge (#823)")
+        XCTAssertNotNil(latest.recovery, "an import-only day with enough history must score a Recovery (#823)")
         XCTAssertNotEqual(latest.confidence, .calibrating)
     }
 

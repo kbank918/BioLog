@@ -61,9 +61,9 @@ enum ScoreSection: String, CaseIterable, Identifiable {
     /// Localized display name for the section (the raw value stays the stable anchor id).
     var displayName: String {
         switch self {
-        case .charge: return String(localized: "Charge")
-        case .effort: return String(localized: "Effort")
-        case .rest:   return String(localized: "Rest")
+        case .charge: return String(localized: "Recovery")
+        case .effort: return String(localized: "Strain")
+        case .rest:   return String(localized: "Sleep")
         }
     }
 }
@@ -89,16 +89,16 @@ struct ScoringGuideView: View {
                     VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                         introCard
                         scoreCard(.charge,
-                                  headline: String(localized: "Charge: how recovered are you?"),
-                                  body: String(localized: "Led by your heart-rate variability (HRV) measured against your own personal baseline, plus resting heart rate, last night's Rest, breathing rate, and a skin-temperature signal (an early illness or overreach flag). Higher HRV versus your baseline means more Charge. NOOP needs a few nights to learn your baseline first. Until then you'll see “Calibrating”."),
+                                  headline: String(localized: "Recovery: how recovered are you?"),
+                                  body: String(localized: "Led by your heart-rate variability (HRV) compared with your own baseline, plus resting heart rate, last night's Sleep, breathing rate and skin temperature. Higher HRV than usual means more Recovery. BioLog needs a few nights to learn your baseline; until then it shows “Calibrating”."),
                                   vsWhoop: String(localized: "Same core idea as WHOOP's Recovery % (HRV-led recovery), but our weighting and baseline maths are our own, and openly documented."))
                         scoreCard(.effort,
-                                  headline: String(localized: "Effort: how hard did your heart work?"),
-                                  body: String(localized: "Your cardiovascular load. NOOP turns every second of heart rate into a training-impulse using heart-rate-reserve zones (Karvonen), weights time in harder zones more heavily (Edwards / Banister), and places it on a logarithmic 0-100 scale, so easy days sit low and an all-out day approaches 100, which stays genuinely rare. A long walk with little cardio still counts, through a steps / active-energy floor."),
-                                  vsWhoop: String(localized: "Same cardiovascular-load idea as WHOOP's Day Strain (0-21). We rescaled the top of the ladder from 21 to 100 so all three scores share one scale. The rungs didn't move, so a 100 is as rare as a 21.0 was."))
+                                  headline: String(localized: "Strain: how hard did your heart work?"),
+                                  body: String(localized: "Your cardiovascular load. Every minute of raised heart rate counts, and minutes close to your own maximum count far more. The total goes on a logarithmic 0-21 scale (0-100 if you pick it in Settings), so easy days sit low and the top stays rare."),
+                                  vsWhoop: String(localized: "The idea and the 0-21 scale are the same as WHOOP's Day Strain, but our calculation is independent."))
                         scoreCard(.rest,
-                                  headline: String(localized: "Rest: how restorative was your sleep?"),
-                                  body: String(localized: "A blend of how long you slept versus your personal need (the biggest factor), how efficiently (asleep versus in bed), how much was restorative (deep + REM sleep), and how consistent your sleep and wake timing is."),
+                                  headline: String(localized: "Sleep: how restorative was your sleep?"),
+                                  body: String(localized: "Mostly how long you slept against the sleep you need, with a smaller part for how much of your time in bed you were asleep and how regular your bed and wake times are. A nap counts towards what you need."),
                                   vsWhoop: String(localized: "Similar in spirit to WHOOP's Sleep Performance %; our composite is our own."))
                         confidenceCard
                         footerNote
@@ -136,7 +136,7 @@ struct ScoringGuideView: View {
                     .foregroundStyle(StrandPalette.textTertiary)
                 Text("How your scores work").font(StrandFont.rounded(26, weight: .bold))
                     .foregroundStyle(StrandPalette.textPrimary)
-                Text("Charge · Effort · Rest").font(StrandFont.caption)
+                Text("Recovery · Strain · Sleep").font(StrandFont.caption)
                     .foregroundStyle(StrandPalette.textSecondary)
             }
             Spacer()
@@ -172,15 +172,15 @@ struct ScoringGuideView: View {
                 Text("THE THREE SCORES").font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textSecondary)
-                Text("NOOP gives you three daily scores (Charge, Effort and Rest), each on a 0-100 scale. They're built from your strap's raw signals using published, peer-reviewed sport science, and computed entirely on your device. They are NOT WHOOP's scores: we don't have WHOOP's private algorithms and don't pretend to. They aim at the same three questions using open science, so they'll usually track WHOOP's in direction, but won't match number-for-number. And that's the point.")
+                Text("BioLog gives you three daily scores: Recovery, Strain and Sleep. Recovery and Sleep run from 0 to 100, and Strain from 0 to 21 unless you change its scale in Settings. They are worked out on your device from your strap's signals. They are independent approximations, not WHOOP's own scores, so the numbers can differ.")
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 // The three accents as a quick legend, echoing the section colours below.
                 HStack(spacing: 16) {
-                    legendDot(.charge, String(localized: "Charge"))
-                    legendDot(.effort, String(localized: "Effort"))
-                    legendDot(.rest, String(localized: "Rest"))
+                    legendDot(.charge, String(localized: "Recovery"))
+                    legendDot(.effort, String(localized: "Strain"))
+                    legendDot(.rest, String(localized: "Sleep"))
                 }
                 .padding(.top, 2)
             }
@@ -283,7 +283,7 @@ struct ScoringGuideView: View {
     private var confidenceCard: some View {
         NoopCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text("How sure is NOOP?  ·  Solid · Building · Calibrating")
+                Text("How sure is BioLog?  ·  Solid · Building · Calibrating")
                     .font(StrandFont.headline)
                     .foregroundStyle(StrandPalette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -293,7 +293,7 @@ struct ScoringGuideView: View {
                     StatePill("Building", tone: .warning, showsDot: true)
                     StatePill("Calibrating", tone: .neutral, showsDot: true)
                 }
-                Text("Every score carries a small honesty label. Calibrating means NOOP is still learning your baseline, or doesn't have enough data yet. Building means there's enough to show, but it's thin. Solid means full inputs are present. When NOOP can't compute a score honestly, it shows nothing rather than a fake number.")
+                Text("Every score carries a small honesty label. Calibrating means BioLog is still learning your baseline, or doesn't have enough data yet. Building means there's enough to show, but it's thin. Solid means full inputs are present. When BioLog can't compute a score honestly, it shows nothing rather than a fake number.")
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

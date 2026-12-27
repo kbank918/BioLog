@@ -144,8 +144,8 @@ final class RecoveryScorerTests: XCTestCase {
         // slightly toward the logistic center — strictly below the no-term score.
         XCTAssertLessThan(zeroDev, neutral)
         // A real deviation penalizes further, below the zero-deviation case…
-        XCTAssertLessThan(warm, zeroDev, "warm deviation must lower Charge")
-        XCTAssertLessThan(cold, zeroDev, "cold deviation must lower Charge")
+        XCTAssertLessThan(warm, zeroDev, "warm deviation must lower Recovery")
+        XCTAssertLessThan(cold, zeroDev, "cold deviation must lower Recovery")
         // …symmetrically (±1 °C cost the same)…
         XCTAssertEqual(warm, cold, accuracy: 1e-9)
         // …and a larger deviation lowers it more.

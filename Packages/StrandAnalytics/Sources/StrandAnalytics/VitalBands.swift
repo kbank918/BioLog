@@ -81,6 +81,11 @@ public enum VitalBands {
     /// nightly deviation reaches ±20 °C.
     public static func isAbsoluteSkinTemp(_ v: Double) -> Bool { v >= 20.0 }
 
+    /// The ±°C deviation of `v`, or nil for an imported absolute temperature.
+    public static func skinTempDeviation(_ v: Double?) -> Double? {
+        v.flatMap { isAbsoluteSkinTemp($0) ? nil : $0 }
+    }
+
     /// Keep only history entries of the SAME kind (absolute vs deviation) as the displayed
     /// `value`; entries of the other kind become nil (missing nights) so the baseline that
     /// `band` folds isn't computed across two incompatible scales.

@@ -534,6 +534,10 @@ final class AppModel: ObservableObject {
                                                      log: { [live = self.live] line in
                                                          live.append(log: line)
                                                      }) {
+                    let before = "max \(self.profile.hrMax), resting \(self.profile.hrRestMonth) bpm"
+                    await self.repo.refreshHeartRange(profile: self.profile)
+                    let after = "max \(self.profile.hrMax), resting \(self.profile.hrRestMonth) bpm"
+                    if after != before { self.live.append(log: "Heart rate range: \(before) -> \(after)") }
                     await self.intelligence.analyzeRecent(force: false)
                 }
                 // v5: recompute the skin-temp suite snapshots (cycle phase + body clock) from the
@@ -738,6 +742,7 @@ final class AppModel: ObservableObject {
                     + (fromCompletedPass ? " — debt is from a completed pass, gating on the fingerprint (#2238)" : ""))
         await intelligence.analyzeRecent(skipIfUnchanged: fromCompletedPass,
                                          triggerLabel: fromCompletedPass ? "resume-gated" : "resume-forced")
+        await autoSaveWorkouts()
         #if os(iOS)
         // The deferred pass is the one that finally produces today's score, and it runs with no UI
         // attached — so publish the snapshot here too, for the same reason the post-offload path does.
@@ -748,6 +753,11 @@ final class AppModel: ObservableObject {
         // exist. The bridge coalesces a call that lands during an in-flight write-back.
         await healthWriteBack?()
         #endif
+    }
+
+    private func autoSaveWorkouts() async {
+        guard await repo.autoSaveWorkouts(profile: profile, log: { live.append(log: $0) }) else { return }
+        await repo.refresh()
     }
 
     private func refreshAfterCompletedBackfill() async {
@@ -772,6 +782,7 @@ final class AppModel: ObservableObject {
         await RescoreBackgroundScheduler.run(passInProgress: intelligence.computing,
                                              log: { [live] line in live.append(log: line) }) {
             await intelligence.analyzeRecent(skipIfUnchanged: true)
+            await autoSaveWorkouts()
         }
         await refreshV5Signals()
         #if os(iOS)
@@ -2017,7 +2028,9 @@ final class AppModel: ObservableObject {
         // Skin-temp deviation: a stored °C delta. Build a small zero-centred state from its own recent
         // spread so a +0.6 °C reads as a meaningful z without needing a separate baseline column.
         var skin: (IllnessSignalEngine.SignalReading, Bool)? = nil
-        if let recentSkin = rm({ $0.skinTempDevC }), let latestSkin = latest.skinTempDevC {
+        // An imported night is an absolute temperature, not a deviation, and says nothing here.
+        if let recentSkin = rm({ VitalBands.skinTempDeviation($0.skinTempDevC) }),
+           let latestSkin = VitalBands.skinTempDeviation(latest.skinTempDevC) {
             let z = min(recentSkin, latestSkin) / 0.3 // ~0.3 °C ≈ one personal spread
             skin = (IllnessSignalEngine.SignalReading(zIllnessward: z), true)
         }
@@ -2057,7 +2070,7 @@ final class AppModel: ObservableObject {
             let percent = Int(((1 - r / b) * 100).rounded())
             labels["hrv"] = String(localized: "HRV −\(percent)%")
         }
-        if let r = latest.skinTempDevC, r > 0 {
+        if let r = VitalBands.skinTempDeviation(latest.skinTempDevC), r > 0 {
             // The value is STORED in °C but must be SHOWN in the reader's unit: this label welded "°C"
             // into the translated string, so a Fahrenheit user got "+0.7 °C" from the banner while every
             // other surface rendered the same night as "+1.3 Δ°F".
@@ -2218,18 +2231,23 @@ final class AppModel: ObservableObject {
               let rhrCfg = Baselines.metricCfg["resting_hr"],
               let hrvCfg = Baselines.metricCfg["hrv"] else { return }
 
-        // The nightly absolute skin-temp mean isn't in repo.days (only the °C DEVIATION is), so z-score
-        // the deviation against its own folded spread , a zero-centred personal baseline. RHR + HRV
-        // z-score their raw columns. Oldest→newest.
+        // A strap night stores a deviation and an imported night an absolute temperature, so each kind
+        // is compared with nights of its own kind. RHR + HRV z-score their raw columns. Oldest→newest.
         let sorted = days.sorted { $0.day < $1.day }
-        let skinState = Baselines.foldHistory(sorted.map { $0.skinTempDevC }, cfg: tempCfg)
+        let absoluteState = Baselines.foldHistory(
+            sorted.map { $0.skinTempDevC.flatMap { VitalBands.isAbsoluteSkinTemp($0) ? $0 : nil } }, cfg: tempCfg)
+        let deviationState = Baselines.foldHistory(
+            sorted.map { VitalBands.skinTempDeviation($0.skinTempDevC) }, cfg: VitalBands.skinTempDeviationCfg)
         let rhrState = Baselines.foldHistory(sorted.map { $0.restingHr.map(Double.init) }, cfg: rhrCfg)
         let hrvState = Baselines.foldHistory(sorted.map { $0.avgHrv }, cfg: hrvCfg)
 
         var nights: [CyclePhaseEngine.Night] = []
         var curve: [Double] = []
         for d in sorted {
-            let tempZ = d.skinTempDevC.map { skinState.usable ? Baselines.deviation($0, state: skinState).z : $0 / 0.3 }
+            let tempZ: Double? = d.skinTempDevC.flatMap { value in
+                let state = VitalBands.isAbsoluteSkinTemp(value) ? absoluteState : deviationState
+                return state.usable ? Baselines.deviation(value, state: state).z : nil
+            }
             let rhrZ = (rhrState.usable ? d.restingHr.map { Baselines.deviation(Double($0), state: rhrState).z } : nil)
             let hrvZ = (hrvState.usable ? d.avgHrv.map { Baselines.deviation($0, state: hrvState).z } : nil)
             nights.append(CyclePhaseEngine.Night(day: d.day, tempZ: tempZ, rhrZ: rhrZ, hrvZ: hrvZ))
@@ -2240,7 +2258,7 @@ final class AppModel: ObservableObject {
         // mistimed log blindly.
         let loggedPeriodStarts = await repo.periodStarts()
         cyclePhase = CyclePhaseEngine.classify(nights,
-                                               baselineUsable: skinState.usable,
+                                               baselineUsable: absoluteState.usable || deviationState.usable,
                                                loggedPeriodStarts: loggedPeriodStarts)
         cycleCurve = curve
     }
@@ -2471,6 +2489,7 @@ final class AppModel: ObservableObject {
                                                                    deviceId: deviceId, trace: importTraceSink())
                 try? await store.checkpointWAL()   // reclaim the WAL a bulk import grew (#590)
                 await repo.refresh()
+                if await intelligence.recomputeWeeklyScores() { await repo.refresh() }
                 let span: String
                 if let a = summary.earliest, let b = summary.latest {
                     let f = DateFormatter(); f.dateFormat = "MMM yyyy"

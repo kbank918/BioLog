@@ -26,7 +26,7 @@ struct LiveWorkoutView: View {
 
     /// Effort display scale (#268) — routes the live Effort read-out through the shared helper so it
     /// matches every other surface. Display-only; the captured value stays stored 0–100.
-    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
+    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.whoop.rawValue
     private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
 
     /// Keep the screen awake while recording (#703). Opt-in, default off; the toggle lives in Settings.
@@ -212,7 +212,7 @@ struct LiveWorkoutView: View {
             ? String(format: "%.1f", displayEffort)
             : "\(Int(displayEffort.rounded()))"
         let scaleCaption = String(localized: "of \(UnitFormatter.effortScaleMax(effortScale))")
-        let effortAccessibilityLabel = "\(String(localized: "Effort")) \(valueText) \(scaleCaption)"
+        let effortAccessibilityLabel = "\(String(localized: "Strain")) \(valueText) \(scaleCaption)"
         return VStack(spacing: NoopMetrics.space1) {
             CountUpText(value: displayEffort,
                         format: { value in

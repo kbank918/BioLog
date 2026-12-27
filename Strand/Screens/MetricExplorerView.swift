@@ -68,7 +68,7 @@ private func metricAccent(_ m: MetricDescriptor) -> Color {
 /// The gradient for a metric's trend line — strain/recovery ride their data scales;
 /// everything else uses a flat tint of its category accent.
 private func metricGradient(_ m: MetricDescriptor) -> Gradient {
-    if m.category == "Effort" { return StrandPalette.strainGradient }
+    if m.category == "Strain" { return StrandPalette.strainGradient }
     if m.key == "recovery" { return StrandPalette.recoveryGradient }
     let c = metricAccent(m)
     return Gradient(colors: [c.opacity(0.55), c])
@@ -80,9 +80,9 @@ private func metricGradient(_ m: MetricDescriptor) -> Gradient {
 /// tint + the hero gauge/number glow.
 private func metricDomain(_ m: MetricDescriptor) -> DomainTheme {
     switch m.category {
-    case "Charge":            return .charge
-    case "Effort":            return .effort
-    case "Rest", "Mind":      return .rest
+    case "Recovery":            return .charge
+    case "Strain":            return .effort
+    case "Sleep", "Mind":      return .rest
     default:
         // Heart / Health / Nutrition: lean on the metric's own world. RHR-style risk
         // metrics read as Stress (teal); everything else rides the Charge green chrome.
@@ -389,6 +389,8 @@ func vo2MaxEstimatorDisplayName(_ estimator: Vo2MaxEstimator?) -> String {
     switch estimator {
     case .nes: return "Nes 2011"
     case .uth: return "Uth 2004"
+    case .jurca: return "Jurca 2005"
+    case .run: return String(localized: "Your runs")
     case nil:  return String(localized: "Unknown")
     }
 }
@@ -502,7 +504,7 @@ struct MetricExplorerView: View {
         // cards), so LazyVStack genuinely builds the off-screen category cards on demand. No
         // `staggeredAppear` here and identical column alignment/spacing (20) + per-child bottom padding,
         // so the layout is byte-identical to the eager VStack.
-        ScreenScaffold(title: "Explore", subtitle: "Every reading NOOP keeps, grouped by type. Tap one to see its history in detail.",
+        ScreenScaffold(title: "Explore", subtitle: "Every reading BioLog keeps, grouped by type. Tap one to see its history in detail.",
                        onRefresh: { await repo.refresh() }, lazy: true,
                        topBackground: liquidScaffoldSky()) {
             // A quiet, non-blocking hint while the empty-dot probe runs its first pass. The rows below
@@ -651,7 +653,7 @@ private struct MetricRow: View {
     // (/100→/21, #268).
     @AppStorage(UnitPrefs.systemKey) private var unitSystemRaw = UnitSystem.metric.rawValue
     @AppStorage(UnitPrefs.temperatureKey) private var temperatureRaw = ""
-    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
+    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.whoop.rawValue
     private var unitLabel: String {
         let system = UnitSystem(rawValue: unitSystemRaw) ?? .metric
         let temp = UnitPrefs.resolveTemperature(system: system, override: temperatureRaw)
@@ -739,7 +741,7 @@ struct MetricDetailView: View {
     @AppStorage(UnitPrefs.temperatureKey) private var temperatureRaw = ""
     // Effort display scale (#268) — routes the Effort metric's numbers + unit; display-only, the plotted
     // series stays 0–100. Every other metric is scale-agnostic (see MetricDescriptor.format).
-    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
+    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.whoop.rawValue
     /// Line vs bar for the hero chart, the same preference `TrendsView` reads. This view had never
     /// consulted it, so a chosen `bar` drew a line here while the trend chart for the SAME metric drew
     /// bars. Display-only: nothing about the plotted series changes.
@@ -988,7 +990,7 @@ struct MetricDetailView: View {
                                     guard !refreshing else { return }
                                     refreshing = true
                                     Task {
-                                        _ = await intelligence.recomputeFitnessAgeOnly()
+                                        _ = await intelligence.recomputeWeeklyScores()
                                         await load()
                                         refreshing = false
                                     }

@@ -483,7 +483,7 @@ final class AnalyticsEngineTests: XCTestCase {
             ScoreConfidence.rest(hasSession: true, hasStagedSleep: true,
                                  asleepSeconds: asleep, restorativeSeconds: asleep * 0.45,
                                  efficiency: 0.80, stageCoverage: 0.23),
-            .building, "a timeline covering 23% of its span cannot earn a SOLID Rest")
+            .building, "a timeline covering 23% of its span cannot earn a SOLID Sleep")
     }
 
     func testRestConfidenceCoverageKeepsSolidWhenTimelineCoversItsSpan() {
@@ -603,7 +603,7 @@ final class AnalyticsEngineTests: XCTestCase {
         let untraced = AnalyticsEngine.analyzeDay(
             day: day, hr: n.hr, rr: n.rr, gravity: n.gravity, profile: UserProfile(age: 30))
         XCTAssertTrue(lines.contains { $0.hasPrefix("gate ") }, "expected a gate line, got: \(lines)")
-        XCTAssertTrue(lines.contains { $0.hasPrefix("rest ") }, "expected a Rest sub-score line, got: \(lines)")
+        XCTAssertTrue(lines.contains { $0.hasPrefix("rest ") }, "expected a Sleep sub-score line, got: \(lines)")
         // Trace is side-effect-only: the whole scored DailyMetric matches the untraced run exactly.
         XCTAssertEqual(traced.daily, untraced.daily)
         XCTAssertEqual(traced.sleepSessions, untraced.sleepSessions)

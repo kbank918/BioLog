@@ -28,8 +28,8 @@ public struct ScoreInputProvenanceRow: Equatable, Codable, Sendable {
 public enum Vo2MaxEstimator: String, Codable, Sendable {
     case nes
     case uth
-
-    public static func forWaistCm(_ waistCm: Double) -> Self { waistCm > 0 ? .nes : .uth }
+    case jurca
+    case run
 }
 
 extension WhoopStore {

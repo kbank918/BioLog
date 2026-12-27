@@ -149,7 +149,7 @@ enum DebugDataDiagnostics {
             let bmOk = d.bool(forKey: "backupPicker.lastBookmarkOk")
             lines.append("             scoped-access \(scoped ? "ok" : "FAILED"), bookmark \(bmOk ? "ok" : "FAILED")")
         }
-        lines.append("Backup mode:  \(FolderBackup.useInternalFolder ? "NOOP's own folder (#52 fallback)" : (FolderBackup.hasFolder ? "external folder" : "none chosen"))")
+        lines.append("Backup mode:  \(FolderBackup.useInternalFolder ? "BioLog's own folder (#52 fallback)" : (FolderBackup.hasFolder ? "external folder" : "none chosen"))")
         #endif
         #if os(macOS)
         // #278: macOS Backup & Sync restore-list health. When a user reports "restore shows no files",
@@ -505,7 +505,7 @@ enum DebugDataDiagnostics {
             // and the refusal logs were corrected in #2484 / #2488 and this line was missed, so a wearer
             // reading their own strap log was still sent hunting for the old name.
             lines.append("Model: \(WhoopModel.whoop5mg.displayName) · Protocol probes (Test Centre): "
-                         + (PuffinExperiment.isEnabled ? "on" : "off → NOOP does not arm the firmware alarm (one sent earlier may still be set)"))
+                         + (PuffinExperiment.isEnabled ? "on" : "off → BioLog does not arm the firmware alarm (one sent earlier may still be set)"))
         case .whoop4:
             lines.append("Model: \(WhoopModel.whoop4.displayName)")
         case nil:

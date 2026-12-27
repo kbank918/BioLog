@@ -112,8 +112,8 @@ final class ChargeDriversTests: XCTestCase {
             (51.3, 50.8, -1, 0, "slightly above baseline, limiting recovery"),
             (50.8, 51.3, 1, 0, "slightly below baseline, supporting recovery"),
             (50.8, 51.3, -1, 0, "slightly below baseline, limiting recovery"),
-            (17, 16, 0, 1, "above baseline, too small to change Charge"),
-            (15, 16, 0, 1, "below baseline, too small to change Charge"),
+            (17, 16, 0, 1, "above baseline, too small to change Recovery"),
+            (15, 16, 0, 1, "below baseline, too small to change Recovery"),
             (51.3, 50.8, 0, 0, "at baseline"),
         ]
 
@@ -218,7 +218,7 @@ final class ChargeDriversTests: XCTestCase {
         XCTAssertEqual(
             resp.verdict,
             resp.deltaPoints == 0
-                ? "below baseline, too small to change Charge"
+                ? "below baseline, too small to change Recovery"
                 : "below baseline, supporting recovery")
     }
 

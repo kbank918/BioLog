@@ -35,11 +35,11 @@ enum WeeklyDigestSource {
         var rest: [String: Double] = [:]
         var rhr: [String: Double] = [:]
         var hrv: [String: Double] = [:]
+        let restByDay = WhoopSleepModel.restByDay(days, days: days)
         for d in days {
             if let v = d.recovery { charge[d.day] = v }
             if let v = d.strain   { effort[d.day] = v }
-            // Rest = the sleep-performance composite, recomputed on the persisted day.
-            if let r = restScore(for: d) { rest[d.day] = r }
+            if let r = restByDay[d.day] { rest[d.day] = r }   // against its own night's need
             if let v = d.restingHr { rhr[d.day] = Double(v) }
             if let v = d.avgHrv    { hrv[d.day] = v }
         }
@@ -47,14 +47,6 @@ enum WeeklyDigestSource {
             byMetric: [.charge: charge, .effort: effort, .rest: rest, .rhr: rhr, .hrv: hrv],
             anchorDay: anchorDay,
             effortDisplayFactor: effortDisplayFactor)
-    }
-
-    /// The 0–100 Rest composite for a persisted day, via AnalyticsEngine's display-path
-    /// helper (duration-vs-need / efficiency / restorative / consistency). Returns nil
-    /// for a day with no in-bed sleep / missing efficiency, so non-sleep days are simply
-    /// absent from the Rest series.
-    private static func restScore(for d: DailyMetric) -> Double? {
-        AnalyticsEngine.Rest.composite(daily: d)
     }
 }
 
@@ -120,9 +112,9 @@ extension WeeklyMetric {
     /// pure StrandAnalytics narration uses, so the UI resolves its own through the catalogue.
     var localizedName: String {
         switch self {
-        case .charge: return String(localized: "Charge")
-        case .effort: return String(localized: "Effort")
-        case .rest:   return String(localized: "Rest")
+        case .charge: return String(localized: "Recovery")
+        case .effort: return String(localized: "Strain")
+        case .rest:   return String(localized: "Sleep")
         case .rhr:    return String(localized: "Resting HR")
         case .hrv:    return String(localized: "HRV")
         }
@@ -136,13 +128,13 @@ extension BalanceRead {
     var localizedSentence: String {
         switch self {
         case .overreaching:
-            return String(localized: "Your Effort outpaced your Charge this week: you leaned into the red. Watch for a recovery dip.")
+            return String(localized: "Your Strain outpaced your Recovery this week: you leaned into the red. Watch for a recovery dip.")
         case .balanced:
-            return String(localized: "Effort and Charge tracked together this week: a sustainable load.")
+            return String(localized: "Strain and Recovery tracked together this week: a sustainable load.")
         case .underloaded:
-            return String(localized: "You carried more Charge than you spent this week: there's room to push if you want it.")
+            return String(localized: "You carried more Recovery than you spent this week: there's room to push if you want it.")
         case .insufficient:
-            return String(localized: "Not enough Effort and Charge days this week to read your balance.")
+            return String(localized: "Not enough Strain and Recovery days this week to read your balance.")
         }
     }
 }
@@ -187,7 +179,7 @@ extension DigestFocalLine {
                 : String(localized: "Last week only had \(days) days of data, so week-over-week changes are rough, not a trend.")
         case .steadyRest(let sd):
             let spread = sd.formatted(.number.precision(.fractionLength(1)))
-            return String(localized: "A steady week: Rest held even (±\(spread) pts) and nothing moved much.")
+            return String(localized: "A steady week: Sleep held even (±\(spread) pts) and nothing moved much.")
         case .steady:
             return String(localized: "A steady week: no metric moved meaningfully from last week.")
         }
@@ -221,7 +213,7 @@ struct WeeklyDigestContent: View {
 
     /// The Effort display scale (#268), so the Week-in-review Effort gauge matches the Today tile
     /// and the Trends small-multiple instead of being stuck on "of 100". Charge/Rest stay 0–100.
-    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
+    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.whoop.rawValue
     private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
     #if os(iOS)
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -467,7 +459,7 @@ struct WeeklyDigestContent: View {
         VStack(alignment: .leading, spacing: 6) {
             Divider().overlay(StrandPalette.hairline)
             if let sd = digest.sleepConsistencySD {
-                Text("Sleep steadiness: Rest varied ±\(fmt1(sd)) pts night to night.")
+                Text("Sleep steadiness: Sleep varied ±\(fmt1(sd)) pts night to night.")
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
             }

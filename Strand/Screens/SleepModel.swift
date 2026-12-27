@@ -379,20 +379,10 @@ extension SleepModel {
         mean(days.compactMap { $0[keyPath: key] }.filter { $0 > 0 })
     }
 
-    /// The NORMATIVE per-user sleep need (minutes) the DEBT surfaces measure against — the
-    /// population-anchored, age-floored, upper-quartile `personalizedNeedHours`, the SAME estimator
-    /// Rest/Intelligence score against. Deliberately NOT the descriptive `sleepNeedMin` (mean total
-    /// sleep): the mean drifts DOWN toward a chronic under-sleeper's own deficit and quietly erases
-    /// their debt, whereas the upper-quartile floored at the ~8 h adult target only adjusts UP for
-    /// genuine long sleepers. Age isn't plumbed to this screen (age: nil → adult target); wiring it
-    /// would only raise it for under-18s. One need across every surface that states a need: the debt
-    /// tile, the ledger, the "hours vs needed" tile and Coupled's "slept / needed" line, agreeing with the
-    /// engine. (#242; need-unification from #464 by @vishk23. Hours vs needed used to divide by the
-    /// descriptive mean instead, so the same screen measured one night against two different needs.)
+    /// Tonight's WHOOP-style need in minutes (base + carried debt + today's strain), see `WhoopSleepModel`.
+    /// One function, so the Sleep tab, Coupled and the wind-down nudge cannot state two needs.
     static func debtNeedMin(days: [DailyMetric]) -> Double {
-        AnalyticsEngine.Rest.personalizedNeedHours(
-            nightlyHours: days.compactMap { $0.totalSleepMin.map { $0 / 60.0 } },
-            age: nil) * 60.0
+        WhoopSleepModel.tonight(days).needMin
     }
 
     // MARK: Per-tile series (latest, typical mean, sparkline history)
@@ -425,13 +415,12 @@ extension SleepModel {
     }
 
     /// Sleep performance %: the imported WHOOP figure when the export carried one for that day;
-    /// else the REAL resolved Rest composite for that day. (#614 follow-up)
-    static func performanceSeries(days: [DailyMetric], importedSleep: [String: ImportedSleepFigures]) -> Metric {
-        let imported = importedSleep
-        return metric(days: days) { d in
-            if let p = imported[d.day]?.performancePct { return p }   // export-verbatim
-            return AnalyticsEngine.Rest.composite(daily: d)            // real resolved Rest composite
-        }
+    /// else that day's Rest against its own night's need. (#614 follow-up)
+    static func performanceSeries(days: [DailyMetric], importedSleep: [String: ImportedSleepFigures],
+                                  napSleepMinByDay: [String: Double] = [:]) -> Metric {
+        let scored = WhoopSleepModel.restByDay(days, days: days, napMinByDay: napSleepMinByDay,
+                                               consistency: importedSleep.compactMapValues { $0.consistencyPct.map { $0 / 100 } })
+        return metric(days: days) { d in importedSleep[d.day]?.performancePct ?? scored[d.day] }
     }
 
     static func efficiencySeries(days: [DailyMetric]) -> Metric {
@@ -441,49 +430,22 @@ extension SleepModel {
         }
     }
 
-    /// Consistency: prefer the imported sleep_consistency series when it covers the latest night;
-    /// else the APPROXIMATE rolling bedtime-spread score.
+    /// Consistency: the imported figure per day, else the WHOOP-style overlap with the four nights before.
     static func consistencySeries(days: [DailyMetric], sleeps: [CachedSleepSession],
-                                  importedSleep: [String: ImportedSleepFigures]) -> Metric {
-        let imported = importedSleep
-        if let lastDay = days.last?.day, imported[lastDay]?.consistencyPct != nil {
-            let series = days.compactMap { imported[$0.day]?.consistencyPct }
-            return (series.last, nil, mean(series), series)
-        }
-        let cal = Calendar.current
-        func bedMinutes(_ s: CachedSleepSession) -> Double {
-            let d = Date(timeIntervalSince1970: TimeInterval(s.effectiveStartTs))
-            let comps = cal.dateComponents([.hour, .minute], from: d)
-            var m = Double((comps.hour ?? 0) * 60 + (comps.minute ?? 0))
-            if m < 12 * 60 { m += 24 * 60 }   // wrap evening onsets into one continuous scale
-            return m
-        }
-        let mins = sleeps.map(bedMinutes)
-        guard mins.count >= 3 else { return (nil, nil, nil, []) }
-        var scores: [Double] = []
-        for i in mins.indices {
-            let lo = Swift.max(0, i - 13)
-            let window = Array(mins[lo...i])
-            guard window.count >= 3 else { continue }
-            let m = window.reduce(0, +) / Double(window.count)
-            let variance = window.map { ($0 - m) * ($0 - m) }.reduce(0, +) / Double(window.count)
-            let sd = variance.squareRoot()
-            scores.append(Swift.max(0, Swift.min(100, 100 * (1 - sd / 120))))
-        }
-        return (scores.last, nil, mean(scores), scores)
+                                  importedSleep: [String: ImportedSleepFigures],
+                                  offsetSec: Int = TimeZone.current.secondsFromGMT()) -> Metric {
+        let own = WhoopSleepModel.consistencyByDay(sleeps, offsetSec: offsetSec, habitualMidsleepSec: nil)
+        return metric(days: days) { d in importedSleep[d.day]?.consistencyPct ?? own[d.day].map { $0 * 100 } }
     }
 
-    /// Hours vs needed % = asleep / need. The imported sleep_need_min wins per day; else the NORMATIVE
-    /// need (`debtNeedMin`) the debt tile, the ledger and the Rest score measure against. It divided by the
-    /// wearer's own mean sleep (floored at 7.5h) before, which drifts down with a chronic deficit: a
-    /// steady 6.5h sleeper read 87% of need here while the ledger beside it counted 1.5h a night of debt.
-    static func hoursVsNeededSeries(days: [DailyMetric], importedSleep: [String: ImportedSleepFigures]) -> Metric {
-        let imported = importedSleep
-        let fallbackNeed = debtNeedMin(days: days)
+    /// Hours vs needed % = asleep / need. The imported sleep_need_min wins per day; else that night's own
+    /// WHOOP-style need.
+    static func hoursVsNeededSeries(days: [DailyMetric], importedSleep: [String: ImportedSleepFigures],
+                                    napSleepMinByDay: [String: Double] = [:]) -> Metric {
+        let nights = WhoopSleepModel.run(days, napMinByDay: napSleepMinByDay)
         return metric(days: days) { d in
-            guard let asleep = d.totalSleepMin, asleep > 0 else { return nil }
-            let need = imported[d.day]?.needMin ?? fallbackNeed
-            guard need > 0 else { return nil }
+            guard let asleep = d.totalSleepMin, asleep > 0,
+                  let need = importedSleep[d.day]?.needMin ?? nights[d.day]?.needMin, need > 0 else { return nil }
             return asleep / need * 100
         }
     }
@@ -501,22 +463,16 @@ extension SleepModel {
         metric(days: days) { $0.respRateBpm }
     }
 
-    /// Sleep debt (minutes): imported `sleep_debt_min` remains export-verbatim. Otherwise use
-    /// the same recency-weighted ledger as the card, including nap credit and its 14-night window.
+    /// Sleep debt (minutes) carried INTO each night: the imported `sleep_debt_min` per day, else
+    /// `WhoopSleepModel`'s.
     static func sleepDebtSeries(days: [DailyMetric], importedSleep: [String: ImportedSleepFigures],
                                 napSleepMinByDay: [String: Double]) -> Metric {
-        let need = debtNeedMin(days: days)   // #242: normative need, not the self-referential mean
-        let credited = days.map { d in
-            (day: d.day, totalSleepMin: SleepDebt.creditedSleepMin(
-                mainSleepMin: d.totalSleepMin,
-                napSleepMin: napSleepMinByDay[d.day] ?? 0))
+        let nights = WhoopSleepModel.run(days, napMinByDay: napSleepMinByDay)
+        let rows = days.compactMap { d -> (day: String, value: Double)? in
+            if let v = importedSleep[d.day]?.debtMin { return (d.day, v) }
+            guard (d.totalSleepMin ?? 0) > 0, let v = nights[d.day]?.debtMin else { return nil }
+            return (d.day, v.rounded())
         }
-        let importedDebt = importedSleep.compactMapValues(\.debtMin)
-        let rows = SleepDebt.debtSeries(
-            series: credited,
-            needHours: need / 60.0,
-            importedDebtMin: importedDebt
-        )
         let series = rows.map(\.value)
         return (series.last, rows.last?.day, mean(series), series)
     }
@@ -538,17 +494,17 @@ extension SleepModel {
 
     // MARK: Sleep-debt ledger
 
-    /// The 14-night recency-weighted estimate from cached daily metrics. It measures against the
-    /// normative `debtNeedMin` (the engine's `personalizedNeedHours`) — the SAME need and recurrence
-    /// the local "Sleep Debt" tile uses — and credits actual asleep minutes from separate naps. (#242)
+    /// The last 14 nights, each against its own WHOOP-style need. The balance and the target are TONIGHT's, so
+    /// they include last night's shortfall; the debt tile is per night: the debt carried INTO its night.
     static func debtLedger(days: [DailyMetric], napSleepMinByDay: [String: Double]) -> SleepDebtLedger {
-        SleepDebt.ledger(
-            series: days.map { day in
-                (day: day.day, totalSleepMin: SleepDebt.creditedSleepMin(
-                    mainSleepMin: day.totalSleepMin,
-                    napSleepMin: napSleepMinByDay[day.day] ?? 0))
-            },
-            needHours: debtNeedMin(days: days) / 60.0)
+        let needs = WhoopSleepModel.run(days, napMinByDay: napSleepMinByDay)
+        let tonight = WhoopSleepModel.tonight(days, napMinByDay: napSleepMinByDay)
+        let nights = days.compactMap { d -> SleepDebtNight? in
+            guard let slept = d.totalSleepMin, slept > 0 else { return nil }
+            return SleepDebtNight(day: d.day, sleptMin: slept, deltaMin: slept - (needs[d.day]?.needMin ?? tonight.needMin))
+        }
+        return SleepDebtLedger(balanceMin: -tonight.debtMin.rounded(),
+                               nights: Array(nights.suffix(SleepDebt.defaultWindowNights)), needMin: tonight.needMin)
     }
 
     // MARK: - Build
@@ -590,10 +546,12 @@ extension SleepModel {
             intervals: night.intervals,
             isPersistedHypnogram: (night.realSegments?.count ?? 0) >= 2,
             isStubNight: isStub,
-            performance: performanceSeries(days: inputs.days, importedSleep: inputs.importedSleep),
+            performance: performanceSeries(days: inputs.days, importedSleep: inputs.importedSleep,
+                                           napSleepMinByDay: napSleepMinByDay),
             efficiency: efficiencySeries(days: inputs.days),
-            consistency: consistencySeries(days: inputs.days, sleeps: inputs.sleeps, importedSleep: inputs.importedSleep),
-            hoursVsNeeded: hoursVsNeededSeries(days: inputs.days, importedSleep: inputs.importedSleep),
+            consistency: consistencySeries(days: inputs.days, sleeps: navSessions, importedSleep: inputs.importedSleep),
+            hoursVsNeeded: hoursVsNeededSeries(days: inputs.days, importedSleep: inputs.importedSleep,
+                                               napSleepMinByDay: napSleepMinByDay),
             restorative: restorativeSeries(days: inputs.days),
             respiratory: respiratorySeries(days: inputs.days),
             sleepDebt: sleepDebt,

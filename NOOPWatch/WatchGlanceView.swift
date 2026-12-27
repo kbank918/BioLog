@@ -45,13 +45,13 @@ struct WatchGlanceView: View {
             HStack(spacing: 8) {
                 // The labels ride a plain String property into ScoreRing, so they must be wrapped HERE;
                 // a bare literal would bypass the string catalog entirely.
-                ScoreRing(label: String(localized: "Charge"), value: snap.charge,
+                ScoreRing(label: String(localized: "Recovery"), value: snap.charge,
                           calibrating: snap.chargeCalibrating || stale,
                           color: StrandPalette.chargeColor)
-                ScoreRing(label: String(localized: "Effort"), value: snap.effort,
+                ScoreRing(label: String(localized: "Strain"), value: snap.effort,
                           calibrating: snap.effortCalibrating || stale,
                           color: StrandPalette.effortColor)
-                ScoreRing(label: String(localized: "Rest"), value: snap.rest,
+                ScoreRing(label: String(localized: "Sleep"), value: snap.rest,
                           calibrating: snap.restCalibrating || stale,
                           color: StrandPalette.restColor)
             }
@@ -128,7 +128,7 @@ struct WatchGlanceView: View {
             Image(systemName: "iphone.gen3")
                 .font(.system(size: 28))
                 .foregroundStyle(StrandPalette.textTertiary)
-            Text("Open NOOP on your iPhone to sync")
+            Text("Open BioLog on your iPhone to sync")
                 .font(StrandFont.subhead)
                 .foregroundStyle(StrandPalette.textSecondary)
                 .multilineTextAlignment(.center)

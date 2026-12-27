@@ -98,6 +98,16 @@ public enum HRZones {
     /// %HRmax band edges for zones 1...5: [0.50, 0.60, 0.70, 0.80, 0.90, 1.00].
     public static let zoneEdges: [Double] = [0.50, 0.60, 0.70, 0.80, 0.90, 1.00]
 
+    /// Where WHOOP starts zones 1 to 5, as shares of the way from resting to max heart rate.
+    private static let reserveEdges = [0.40, 0.60, 0.70, 0.80, 0.90]
+
+    /// Zone starts (bpm) that follow both the max and the resting heart rate. Read back from one member's 369
+    /// WHOOP workouts: these agree with WHOOP on which zones a workout reached 96 % of the time, the plain
+    /// shares of max in `zoneEdges` 82 %. Kotlin twin: `reserveLowerBounds`.
+    public static func reserveLowerBounds(maxHR: Int, restingHR: Int) -> [Int] {
+        reserveEdges.map { Int((Double(restingHR) + $0 * Double(maxHR - restingHR)).rounded()) }
+    }
+
     /// Sensible editable BPM range for personalized zone starts. The analytics API accepts any
     /// positive finite values; the app UIs use this range to keep steppers practical.
     public static let customBPMRange: ClosedRange<Int> = 30...250
@@ -150,12 +160,6 @@ public enum HRZones {
             ))
         }
         return HRZoneSet(zones: built, maxHR: maxHR, source: custom == nil ? source : "custom")
-    }
-
-    /// The conventional five inclusive lower bounds, rounded up to whole BPM for an editor. Rounding
-    /// up preserves the existing integer-sample classification (e.g. a 93.5 edge starts at 94 bpm).
-    public static func defaultLowerBounds(maxHR: Double) -> [Int] {
-        Array(zoneEdges.prefix(5)).map { Int(ceil($0 * maxHR)) }
     }
 
     /// Return a valid five-boundary custom model, or nil unless values are positive, finite, and

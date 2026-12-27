@@ -1,5 +1,6 @@
 import Foundation
 import WhoopProtocol
+import WhoopStore
 
 /// Re-score a manual workout's HR-derived metrics (avg/peak HR, strain, calories) from the HR samples
 /// now available for its time window.
@@ -43,7 +44,7 @@ public enum ManualWorkoutRescore {
     /// workout's [start, end]). Returns nil when there are too few samples to score meaningfully — i.e.
     /// nothing better than what we already had.
     /// `restingHR` is the wearer's MEASURED resting HR (#950): the strain %HRR denominator needs it, and the
-    /// calories model's active-vs-resting threshold sits at resting + 30% HRR, and both used to silently fall back to a hardcoded 60 here while the
+    /// calories model starts rising at `Calories.activeHRRFraction` of the reserve above it, and both used to silently fall back to a hardcoded 60 here while the
     /// DAY total was scored against the measured value — so a fit wearer's workout was systematically
     /// under-scored relative to the very day it sat in. nil keeps the old default (a cold start with no
     /// measured resting yet), so existing callers are byte-identical until they thread one.
@@ -61,6 +62,23 @@ public enum ManualWorkoutRescore {
         let kcalRaw = Calories.estimateBoutCalories(windowSamples, profile: profile,
                                                     hrmax: hrMax, restingHR: restingHR).0
         return Scored(avgHr: avg, maxHr: peak, strain: strain, kcal: kcalRaw > 0 ? kcalRaw : nil)
+    }
+
+    /// `row`, an activity imported from another app, with the strain it came without and any heart rate or
+    /// energy it lacks, scored from the strap's own `windowSamples` in time order. Nil until those reach its
+    /// end and cover at least half of it, so a half-synced walk is not scored as a short one.
+    public static func filledImport(_ row: WorkoutRow, windowSamples: [HRSample], profile: UserProfile,
+                                    hrMax: Double, restingHR: Double?,
+                                    effortMethod: StrainScorer.Method) -> WorkoutRow? {
+        guard let newest = windowSamples.last?.ts, newest >= row.endTs - 60,
+              windowSamples.count * 2 >= row.endTs - row.startTs,
+              let s = scored(windowSamples: windowSamples, profile: profile, hrMax: hrMax,
+                             restingHR: restingHR, effortMethod: effortMethod),
+              let strain = s.strain else { return nil }
+        return WorkoutRow(startTs: row.startTs, endTs: row.endTs, sport: row.sport, source: row.source,
+                          durationS: row.durationS, energyKcal: row.energyKcal ?? s.kcal,
+                          avgHr: row.avgHr ?? s.avgHr, maxHr: row.maxHr ?? s.maxHr, strain: strain,
+                          distanceM: row.distanceM, zonesJSON: row.zonesJSON, notes: row.notes, steps: row.steps)
     }
 
     /// Is `scored` a worthwhile improvement over the stored row? Two ways to qualify:

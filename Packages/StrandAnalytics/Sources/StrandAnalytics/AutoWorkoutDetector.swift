@@ -8,18 +8,11 @@ import WhoopProtocol
 // outputs), verified by the mirrored unit tests on each platform.
 //
 // This is DELIBERATELY SEPARATE from `WorkoutDetector` (the exercise.py port that computes
-// calories / zones / strain for daily analytics and enriches already logged workouts). This one
-// is the lightweight, OPT-IN, NON-DESTRUCTIVE confirmation detector that only ever SUGGESTS a
-// workout via a dismissible Today card — it never writes a row on its own. The user taps "Save"
-// to turn a suggestion into a manual workout, or X to dismiss it forever. Its published policy
-// remains frozen while the duration alternatives collect local shadow evidence.
+// calories / zones / strain for daily analytics and enriches already logged workouts).
 //
-// The published thresholds here are intentionally CONSERVATIVE (low sensitivity): a sustained ≥ 12-min
-// elevation of HR ≥ resting + 30 bpm, brief (≤ 90 s) dips tolerated, near windows merged. Tuned
-// to avoid false positives from stress / caffeine / a brief flight of stairs, at the cost of
-// missing the odd short or gentle session — exactly right for a SUGGESTION you can decline. An
-// OPTIONAL continuous motion signal, when one is readily available, is required as confirmation;
-// with no motion series it runs HR-only.
+// The rule: the one-minute average heart rate holds the floor (resting + a margin) for at least 12 minutes; a
+// drop, or a hole in the data, of up to 3 minutes does not end the activity. An OPTIONAL continuous motion
+// signal, when one is readily available, is required as confirmation; with no motion series it runs HR-only.
 //
 // The 10- and 15-minute alternatives are SHADOW policies only. Test Centre may run them beside the
 // published 12-minute result to compare against labelled workouts, but they must not drive the Today
@@ -69,10 +62,10 @@ public enum AutoWorkoutDetector {
     /// Candidate duration policies evaluated only by local Test Centre shadow diagnostics.
     /// The published confirmation path continues to use `minSustainedMin` (12 minutes).
     public static let shadowSustainedMinutes: [Double] = [10.0, 15.0]
-    /// A dip below the gate no longer than this does NOT break the span (a red light, a sip of water).
-    public static let maxDipS = 90
-    /// Two detected windows whose gap is strictly less than this are merged into one (5 min).
-    public static let mergeGapS = 5 * 60
+    /// A drop below the gate no longer than this does NOT end the activity (a red light, a drink).
+    public static let maxDipS = 180
+    /// Heart rate is averaged over this long, so one quick beat above the gate cannot keep an activity open.
+    private static let smoothS = 60
     /// When an OPTIONAL continuous motion series is supplied, a window must ALSO show elevated motion
     /// to qualify (confirmation). "Elevated motion" = the window's mean per-second motion intensity
     /// (L2 gravity-delta) is at least this. Ignored entirely in HR-only mode. Matches the Kotlin twin.
@@ -125,14 +118,7 @@ public enum AutoWorkoutDetector {
     /// Detect candidate sustained-elevated-HR workout windows.
     ///
     /// Algorithm (kept byte-identical with the Kotlin twin):
-    ///  1. Sort HR ascending. Floor = restingHR + `elevatedMarginBPM`. A sample is "elevated" when
-    ///     bpm >= floor.
-    ///  2. Grow a contiguous span across elevated samples. A run of NON-elevated samples is tolerated
-    ///     (does not end the span) ONLY while the dip's wall-clock duration (from the first sub-threshold
-    ///     sample) stays <= `maxDipS`; a longer dip closes the span. The span's [start, end] are the
-    ///     first/last ELEVATED sample timestamps.
-    ///  3. Keep a span only when it lasts >= `minimumSustainedMinutes` (applied per-span, BEFORE merge).
-    ///  4. Merge two kept spans when the gap between them is strictly < `mergeGapS`.
+    ///  1-4. `sustainedSpans` over the sorted HR, with floor = restingHR + `elevatedMargin`.
     ///  5. If a motion series is supplied, drop a window unless its mean motion intensity over the
     ///     window is >= `motionConfirmMean` (confirmation). With no motion series, HR-only — keep it.
     ///  6. Drop a window that OVERLAPS any saved span (touching endpoints count) — never re-suggest one.
@@ -143,70 +129,26 @@ public enum AutoWorkoutDetector {
     ///   - restingBpm: the nightly resting HR for the day; nil → `defaultRestingHR` (60).
     ///   - motion: OPTIONAL continuous motion series for confirmation; nil/empty → HR-only.
     ///   - savedSpans: already-saved workout windows to exclude by overlap.
+    ///   - elevatedMargin: bpm above resting that counts as working.
     ///   - minimumSustainedMinutes: duration policy. The default is the published 12-minute policy;
     ///     callers may pass values from `shadowSustainedMinutes` only for local shadow diagnostics.
     public static func detect(hr: [(ts: Int, bpm: Int)],
                               restingBpm: Int?,
                               motion: [MotionPoint]? = nil,
                               savedSpans: [SavedWorkoutSpan] = [],
-                              minimumSustainedMinutes: Double = minSustainedMin) -> [DetectedWorkout] {
+                              minimumSustainedMinutes: Double = minSustainedMin,
+                              elevatedMargin: Int = elevatedMarginBPM) -> [DetectedWorkout] {
         let seg = hr.sorted { $0.ts < $1.ts }
         if seg.isEmpty { return [] }
 
-        let floor = (restingBpm ?? defaultRestingHR) + elevatedMarginBPM
+        let floor = (restingBpm ?? defaultRestingHR) + elevatedMargin
 
-        // --- 1 + 2 + 3: grow sustained spans tolerating brief dips ---
-        // A span is [spanStart, spanEnd] over ELEVATED-sample timestamps. `dipStart` marks where the
-        // current sub-threshold run began (nil = not in a dip); a dip longer than maxDipS closes the span.
-        var spans: [(start: Int, end: Int)] = []
-        var spanStart: Int? = nil
-        var spanEnd = 0
-        var dipStart: Int? = nil
-
-        func closeSpan() {
-            if let s = spanStart, Double(spanEnd - s) >= minimumSustainedMinutes * 60.0 {
-                spans.append((s, spanEnd))
-            }
-            spanStart = nil
-            dipStart = nil
-        }
-
-        for sample in seg {
-            if sample.bpm >= floor {
-                if spanStart == nil { spanStart = sample.ts }
-                spanEnd = sample.ts
-                dipStart = nil   // the dip (if any) is bridged
-            } else if spanStart != nil {
-                // In a span: tolerate the dip until it runs longer than maxDipS. `dipStart` is the
-                // first sub-threshold sample of the current dip (set once, cleared on the next elevated).
-                if dipStart == nil { dipStart = sample.ts }
-                if let d = dipStart, sample.ts - d > maxDipS { closeSpan() }
-            }
-        }
-        closeSpan()
-
-        if spans.isEmpty { return [] }
-
-        // --- 4: merge spans whose gap is strictly < mergeGapS (spans are start-ascending by build) ---
-        var merged: [(start: Int, end: Int)] = []
-        var curStart = spans[0].start
-        var curEnd = spans[0].end
-        for k in 1..<spans.count {
-            let next = spans[k]
-            if next.start - curEnd < mergeGapS {
-                curEnd = max(curEnd, next.end)
-            } else {
-                merged.append((curStart, curEnd))
-                curStart = next.start
-                curEnd = next.end
-            }
-        }
-        merged.append((curStart, curEnd))
+        let spans = sustainedSpans(seg, floor: floor, minimumMin: minimumSustainedMinutes)
 
         // --- 5 + 6 + 7 ---
         let motionSeries = (motion?.isEmpty ?? true) ? nil : motion
         var results: [DetectedWorkout] = []
-        for (start, end) in merged {
+        for (start, end) in spans {
             // 6: never re-suggest a window overlapping an already-saved workout.
             if savedSpans.contains(where: { overlaps(start, end, $0.startSec, $0.endSec) }) { continue }
 
@@ -228,6 +170,40 @@ public enum AutoWorkoutDetector {
                                            avgBpm: avg, peakBpm: peak, durationMin: durMin))
         }
         return results
+    }
+
+    /// Stretches of at least `minimumMin` minutes where the one-minute average of `sorted` holds `floor`, from its
+    /// first to its last sample at the floor. A drop, or a hole in the data, longer than `maxDipS` ends a
+    /// stretch. Kotlin twin: `sustainedSpans`.
+    static func sustainedSpans(_ sorted: [(ts: Int, bpm: Int)], floor: Int,
+                               minimumMin: Double) -> [(start: Int, end: Int)] {
+        var spans: [(start: Int, end: Int)] = []
+        var start: Int?
+        var end = 0
+        func close() {
+            if let s = start, Double(end - s) >= minimumMin * 60.0 { spans.append((start: s, end: end)) }
+            start = nil
+        }
+        var from = 0
+        var until = 0
+        var sum = 0
+        for sample in sorted {
+            while until < sorted.count && sorted[until].ts <= sample.ts + smoothS / 2 {
+                sum += sorted[until].bpm
+                until += 1
+            }
+            while sorted[from].ts < sample.ts - smoothS / 2 {
+                sum -= sorted[from].bpm
+                from += 1
+            }
+            if sample.ts - end > maxDipS { close() }
+            if sum >= floor * (until - from) {
+                if start == nil { start = sample.ts }
+                end = sample.ts
+            }
+        }
+        close()
+        return spans
     }
 
     /// Two closed [aStart, aEnd] / [bStart, bEnd] intervals overlap (touching endpoints count).

@@ -44,13 +44,13 @@ struct HowNoopWorksView: View {
         var body: String {
             switch self {
             case .sleepSorting:
-                return String(localized: "NOOP picks your main sleep as your longest real block, and (once it has learned your usual hours) the one nearest your normal sleep time. Everything else that day is a nap. You can always edit bed and wake times.")
+                return String(localized: "BioLog picks your main sleep as your longest real block, and (once it has learned your usual hours) the one nearest your normal sleep time. Everything else that day is a nap. You can always edit bed and wake times.")
             case .scores:
-                return String(localized: "Charge, Effort and Rest are scored on your own device from your strap data. Charge needs about four nights of sleep to learn your baseline (that's \"Calibrating\", counted as nights of 4 on the ring), and keeps sharpening over your first couple of weeks. On a WHOOP 5 or MG the strap banks little history, so that count can sit at 0 of 4 until you have worn it across a few nights. That's the strap's sync limit, not a fault. Before there's a number, NOOP shows what it can without faking one.")
+                return String(localized: "Recovery, Strain and Sleep are scored on your own device from your strap data. Recovery needs about four nights of sleep to learn your baseline (that's \"Calibrating\", counted as nights of 4 on the ring), and keeps sharpening over your first couple of weeks. On a WHOOP 5 or MG the strap banks little history, so that count can sit at 0 of 4 until you have worn it across a few nights. That's the strap's sync limit, not a fault. Before there's a number, BioLog shows what it can without faking one.")
             case .recording:
-                return String(localized: "When your strap is connected NOOP is saving data live. \"Last synced\" tells you how fresh it is. If it says \"Not recording\", reconnect.")
+                return String(localized: "When your strap is connected BioLog is saving data live. \"Last synced\" tells you how fresh it is. If it says \"Not recording\", reconnect.")
             case .provenance:
-                return String(localized: "A badge shows whether a number was scored on-device by NOOP, or imported from Whoop or Apple Health.")
+                return String(localized: "A badge shows whether a number was scored on-device by BioLog, or imported from Whoop or Apple Health.")
             }
         }
 
@@ -130,7 +130,7 @@ struct HowNoopWorksView: View {
                 Text("THE BASICS").font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textTertiary)
-                Text("How NOOP works").font(StrandFont.rounded(26, weight: .bold))
+                Text("How BioLog works").font(StrandFont.rounded(26, weight: .bold))
                     .foregroundStyle(StrandPalette.textPrimary)
                 Text("Sleep · scores · recording · where your numbers come from")
                     .font(StrandFont.caption)
@@ -169,7 +169,7 @@ struct HowNoopWorksView: View {
                 Text("THE ONE RULE").font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textSecondary)
-                Text("NOOP never shows you a number it had to make up. If a score isn't ready, it tells you why and what to do next. Everything here runs on your device, from your strap.")
+                Text("BioLog never shows you a number it had to make up. If a score isn't ready, it tells you why and what to do next. Everything here runs on your device, from your strap.")
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -225,9 +225,9 @@ struct HowNoopWorksView: View {
 
         var name: String {
             switch self {
-            case .charge:     return String(localized: "Charge")
-            case .effort:     return String(localized: "Effort")
-            case .rest:       return String(localized: "Rest")
+            case .charge:     return String(localized: "Recovery")
+            case .effort:     return String(localized: "Strain")
+            case .rest:       return String(localized: "Sleep")
             case .fitnessAge: return String(localized: "Fitness Age")
             }
         }
@@ -238,9 +238,9 @@ struct HowNoopWorksView: View {
             case .charge:
                 return String(localized: "A baseline-normalized recovery score: your resting heart rate, sleep quality and night-to-night consistency, weighted against your own baseline, with heart-rate variability (rMSSD) leading wherever the strap gives us a clean reading.")
             case .effort:
-                return String(localized: "A cardiovascular load from time in heart-rate zones (Edwards TRIMP): each zone is weighted so harder ones count for more, summed into one daily figure. Settings offers an exponential alternative (Banister) that credits short, hard efforts more.")
+                return String(localized: "A cardiovascular load from every second of heart rate: the higher in your heart-rate reserve, the faster it grows. The curve is fitted to WHOOP's own strain.")
             case .rest:
-                return String(localized: "Sleep scored from how long you slept versus how much you needed, how efficient the night was, and the restorative (deep and REM) share of it.")
+                return String(localized: "Sleep scored from how long you slept versus how much you needed that night, how efficient it was, and how close its timing was to the nights before.")
             case .fitnessAge:
                 return String(localized: "An estimated VO2max from the Nes / HUNT Fitness Study model (resting heart rate, age and activity), read against population norms to express it as a fitness age.")
             }
@@ -326,7 +326,7 @@ struct HowNoopWorksView: View {
     }
 
     private var footerNote: some View {
-        Text("NOOP never makes up a number. When it can't compute one honestly it tells you what's missing and what to do, rather than showing a fake value.")
+        Text("BioLog never makes up a number. When it can't compute one honestly it tells you what's missing and what to do, rather than showing a fake value.")
             .font(StrandFont.footnote)
             .foregroundStyle(StrandPalette.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
@@ -336,7 +336,7 @@ struct HowNoopWorksView: View {
 }
 
 #if DEBUG
-#Preview("How NOOP works") {
+#Preview("How BioLog works") {
     HowNoopWorksView(onClose: {})
         .preferredColorScheme(.dark)
 }

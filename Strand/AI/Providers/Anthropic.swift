@@ -3,6 +3,18 @@ import StrandAnalytics
 
 struct AnthropicClient: AIProviderClient {
 
+    /// #1074: 900 cut detailed replies short. A cap, not a target; the model's thinking counts towards it too.
+    private static let maxTokens = 16_000
+
+    /// The answer in a Claude reply. Its first block can be the model's thinking, so take the text blocks only.
+    static func text(_ json: [String: Any]) -> String {
+        (json["content"] as? [[String: Any]] ?? [])
+            .filter { $0["type"] as? String == "text" }
+            .compactMap { $0["text"] as? String }
+            .joined()
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     func send(
         key: String,
         model: String,
@@ -16,9 +28,7 @@ struct AnthropicClient: AIProviderClient {
         // Anthropic: system prompt is a top-level field, not a message role.
         let body: [String: Any] = [
             "model": model,
-            // #1074: 900 truncated detailed coaching replies mid-sentence; 4096 lets a full multi-section
-            // reply complete (a cap, not a target — the system prompt keeps it short). Matches the others.
-            "max_tokens": 4096,
+            "max_tokens": Self.maxTokens,
             "system": systemPrompt,
             "messages": wire
         ]
@@ -29,12 +39,11 @@ struct AnthropicClient: AIProviderClient {
         req.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
         req.setValue("application/json", forHTTPHeaderField: "content-type")
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        req.timeoutInterval = 180   // the daily brief waits for the whole reply, and models think first
 
         let json = try await performRequest(req, session: session)
-        guard let content = json["content"] as? [[String: Any]],
-              let first = content.first,
-              let text = (first["text"] as? String)?
-                  .trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
+        let text = Self.text(json)
+        guard !text.isEmpty else {
             throw emptyReplyError(json)   // #1074: surface the provider's real error if the 200 body has one
         }
         return text
@@ -56,7 +65,7 @@ struct AnthropicClient: AIProviderClient {
 
         let body: [String: Any] = [
             "model": model,
-            "max_tokens": 4096,
+            "max_tokens": Self.maxTokens,
             "system": systemPrompt,
             "messages": wire,
             "stream": true

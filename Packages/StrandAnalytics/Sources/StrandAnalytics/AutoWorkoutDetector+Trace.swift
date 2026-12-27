@@ -40,16 +40,18 @@ extension AutoWorkoutDetector {
                                    motion: [MotionPoint]? = nil,
                                    savedSpans: [SavedWorkoutSpan] = [],
                                    minimumSustainedMinutes: Double = minSustainedMin,
+                                   elevatedMargin: Int = elevatedMarginBPM,
                                    path: String = "autoDetect")
         -> (results: [DetectedWorkout], trace: [String]) {
 
         // The result the Today card reads, verbatim, so the trace cannot diverge from it.
         let results = detect(hr: hr, restingBpm: restingBpm, motion: motion,
                              savedSpans: savedSpans,
-                             minimumSustainedMinutes: minimumSustainedMinutes)
+                             minimumSustainedMinutes: minimumSustainedMinutes,
+                             elevatedMargin: elevatedMargin)
 
         var lines: [String] = []
-        let floor = (restingBpm ?? defaultRestingHR) + elevatedMarginBPM
+        let floor = (restingBpm ?? defaultRestingHR) + elevatedMargin
         let hasMotion = !(motion?.isEmpty ?? true)
 
         // Inputs the detector saw.
@@ -59,41 +61,19 @@ extension AutoWorkoutDetector {
 
         // Thresholds applied (the autoDetectThresholds capture). Stated once so a report carries the
         // calibration the windows were judged against.
-        lines.append("autoDetect thresholds elevatedMargin=\(elevatedMarginBPM)bpm "
-            + "minSustainedMin=\(minimumSustainedMinutes) maxDipS=\(maxDipS) mergeGapS=\(mergeGapS) "
+        lines.append("autoDetect thresholds elevatedMargin=\(elevatedMargin)bpm "
+            + "minSustainedMin=\(minimumSustainedMinutes) maxDipS=\(maxDipS) "
             + "motionConfirmMean=\(motionConfirmMean)")
 
-        // Rebuild the SAME merged windows the detector forms (sustained spans tolerating dips, then merge),
-        // so we can name why each survived or dropped WITHOUT changing the returned `results`. This mirrors
-        // detect(...)'s steps 1-4 exactly; the per-window verdict below mirrors steps 5-6.
+        // The SAME windows the detector forms, so we can name why each survived or dropped WITHOUT changing
+        // the returned `results`. The per-window verdict below mirrors detect(...)'s steps 5-6.
         let seg = hr.sorted { $0.ts < $1.ts }
         if seg.isEmpty {
             lines.append("autoDetect result windows=0 (no HR samples)")
             return (results, lines)
         }
 
-        var spans: [(start: Int, end: Int)] = []
-        var spanStart: Int? = nil
-        var spanEnd = 0
-        var dipStart: Int? = nil
-        func closeSpan() {
-            if let s = spanStart, Double(spanEnd - s) >= minimumSustainedMinutes * 60.0 {
-                spans.append((s, spanEnd))
-            }
-            spanStart = nil
-            dipStart = nil
-        }
-        for sample in seg {
-            if sample.bpm >= floor {
-                if spanStart == nil { spanStart = sample.ts }
-                spanEnd = sample.ts
-                dipStart = nil
-            } else if spanStart != nil {
-                if dipStart == nil { dipStart = sample.ts }
-                if let d = dipStart, sample.ts - d > maxDipS { closeSpan() }
-            }
-        }
-        closeSpan()
+        let spans = sustainedSpans(seg, floor: floor, minimumMin: minimumSustainedMinutes)
 
         if spans.isEmpty {
             lines.append("autoDetect why=noSustainedSpan "
@@ -102,25 +82,9 @@ extension AutoWorkoutDetector {
             return (results, lines)
         }
 
-        // Merge spans whose gap is strictly < mergeGapS (same as detect step 4).
-        var merged: [(start: Int, end: Int)] = []
-        var curStart = spans[0].start
-        var curEnd = spans[0].end
-        for k in 1..<spans.count {
-            let next = spans[k]
-            if next.start - curEnd < mergeGapS {
-                curEnd = max(curEnd, next.end)
-            } else {
-                merged.append((curStart, curEnd))
-                curStart = next.start
-                curEnd = next.end
-            }
-        }
-        merged.append((curStart, curEnd))
-
         // Per-window verdict (the autoDetectWhy capture), mirroring detect steps 5-6.
         let motionSeries = hasMotion ? motion : nil
-        for (start, end) in merged {
+        for (start, end) in spans {
             let durMin = (end - start) / 60
             let overlapping = savedSpans.filter { overlaps(start, end, $0.startSec, $0.endSec) }
                 .sorted { $0.startSec == $1.startSec ? $0.endSec < $1.endSec : $0.startSec < $1.startSec }

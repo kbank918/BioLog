@@ -116,7 +116,7 @@ final class Live5NoGravityRestChainTests: XCTestCase {
         // This is the exact guard at AnalyticsEngine.Rest.composite(daily:) line 696:
         //   guard let tstMin = d.totalSleepMin, tstMin > 0, let eff = d.efficiency else { return nil }
         XCTAssertNil(AnalyticsEngine.Rest.composite(daily: daily),
-                     "No sleep aggregates ⇒ Rest.composite(daily:) is nil ⇒ no sleep_performance point written")
+                     "No sleep aggregates ⇒ Sleep.composite(daily:) is nil ⇒ no sleep_performance point written")
     }
 
     // MARK: - Stage 3: the display-side freeze this produces

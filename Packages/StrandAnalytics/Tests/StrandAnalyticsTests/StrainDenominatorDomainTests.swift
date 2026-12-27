@@ -13,7 +13,7 @@ final class StrainDenominatorDomainTests: XCTestCase {
     func testDenominatorAtOrBelowOneScoresZero() {
         for denominator in [1.0, 0.5, 0.0, -3.0, Double.nan] {
             let s = StrainScorer.trimpToStrain(1, denominator: denominator)
-            XCTAssertTrue(s.isFinite, "D = \(denominator) produced a non-finite Effort")
+            XCTAssertTrue(s.isFinite, "D = \(denominator) produced a non-finite Strain")
             XCTAssertEqual(s, 0.0, accuracy: 0, "D = \(denominator)")
         }
     }
