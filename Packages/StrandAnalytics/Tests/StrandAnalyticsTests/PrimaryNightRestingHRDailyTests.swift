@@ -67,7 +67,7 @@ final class PrimaryNightRestingHRDailyTests: XCTestCase {
         }
         func result(_ sleeps: [SleepSession]) -> AnalyticsEngine.DayResult {
             AnalyticsEngine.analyzeDay(day: day, hr: hr, rr: [], profile: profile,
-                                       providedSleep: sleeps, habitualMidsleepSec: 8 * 3_600)
+                                       habitualMidsleepSec: 8 * 3_600, providedSleep: sleeps)
         }
         let split = result([night, morning])
         XCTAssertEqual(split.sleepSessions.count, 2)
