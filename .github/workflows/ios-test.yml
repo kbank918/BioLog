@@ -9,14 +9,15 @@ on:
 permissions:
   contents: read
 
+# The arm64 Macs were full on the first try and no job got one, so this uses the Intel ones.
 concurrency:
   group: ios-test
   cancel-in-progress: true
 
 jobs:
   iphone:
-    runs-on: macos-26
-    timeout-minutes: 60
+    runs-on: macos-26-intel
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - run: brew install xcodegen && xcodegen generate
@@ -25,7 +26,7 @@ jobs:
           set -o pipefail
           mkdir -p out
           xcodebuild -scheme NOOPiOS -configuration Debug -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build > build.log 2>&1 \
+            -derivedDataPath dd ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build > build.log 2>&1 \
             || { grep -E "error:|BUILD FAILED" build.log | sort -u | head -60 > out/build-errors.txt; cat out/build-errors.txt; exit 1; }
           echo "BUILD SUCCEEDED, $(grep -c 'warning:' build.log) warning lines" | tee out/build.txt
       - name: Open every screen on a simulated iPhone
@@ -64,8 +65,8 @@ jobs:
 
   # The app's own logic tests are hosted in the Mac app, which shares its code with the iPhone app.
   app-tests:
-    runs-on: macos-15
-    timeout-minutes: 60
+    runs-on: macos-26-intel
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - run: brew install xcodegen && xcodegen generate
@@ -81,22 +82,21 @@ jobs:
         with: { name: app-tests, path: out }
 
   packages:
-    runs-on: macos-15
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        package: [WhoopProtocol, OuraProtocol, PolarProtocol, WhoopStore, StrandAnalytics, StrandImport, StrandDesign, NoopLocalAccess]
+    runs-on: macos-26-intel
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - run: |
-          mkdir -p out
-          swift test --package-path "Packages/${{ matrix.package }}" > test.log 2>&1 && ok=0 || ok=1
-          { echo "${{ matrix.package }} exit $ok"; grep -E "error:|Executed [0-9]+ tests|Test run with" test.log | sort -u | head -40; } | tee "out/${{ matrix.package }}.txt"
-          exit $ok
+          mkdir -p out; bad=0
+          for p in Packages/*/; do
+            p=$(basename "$p")
+            swift test --package-path "Packages/$p" > "$p.log" 2>&1 && ok=0 || { ok=1; bad=1; }
+            { echo "$p exit $ok"; grep -E "error:|Executed [0-9]+ tests|Test run with" "$p.log" | sort -u | head -40; } | tee "out/$p.txt"
+          done
+          exit $bad
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "package-${{ matrix.package }}", path: out }
+        with: { name: packages, path: out }
 
   results:
     needs: [iphone, app-tests, packages]
@@ -106,7 +106,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - run: rm -rf ios-results
+      - run: rm -rf ios-results && mkdir ios-results
       - uses: actions/download-artifact@v4
         with: { path: ios-results }
       # A push made with the job's own token does not start the workflow again.
