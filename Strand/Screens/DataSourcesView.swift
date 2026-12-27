@@ -815,7 +815,7 @@ struct DataSourcesView: View {
     }
 
     private func card<C: View>(title: LocalizedStringKey, icon: String, info: String,
-                               @ViewBuilder content: () -> C) -> some View {
+                               @ViewBuilder content: @escaping () -> C) -> some View {
         NoopCard(padding: 18) {
             VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
                 HStack(spacing: 10) {

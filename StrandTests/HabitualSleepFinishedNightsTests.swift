@@ -14,7 +14,7 @@ final class HabitualSleepFinishedNightsTests: XCTestCase {
                                efficiency: 0.9, restingHr: 55, avgHrv: 80, stagesJSON: nil)
         }
         _ = try await store.upsertSleepSessions(nights, deviceId: "my-whoop-noop")
-        func learn() async -> (Int?, [Double]) {
+        func learn() async -> (midsleepSec: Int?, nightlyHours: [Double], napMinByDay: [String: Double]) {
             await IntelligenceEngine.computeHabitualSleep(
                 store: store, importedId: "my-whoop", computedId: "my-whoop-noop",
                 windowStart: midnight - 30 * 86_400, windowEnd: midnight + 86_400,

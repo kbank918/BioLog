@@ -6,6 +6,7 @@
 import StrandAnalytics
 import StrandDesign
 import SwiftUI
+import WhoopProtocol
 import WhoopStore
 
 /// Everything the cards read for the chosen day, swapped in as one value so no card shows two days at once.

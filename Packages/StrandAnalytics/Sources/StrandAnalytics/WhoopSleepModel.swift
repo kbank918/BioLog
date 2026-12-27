@@ -179,7 +179,8 @@ public enum WhoopSleepModel {
 
         public init(days: [DailyMetric], napMinByDay: [String: Double], fallback: Double,
                     consistency: [String: Double] = [:]) {
-            nights = WhoopSleepModel.run(days, napMinByDay: napMinByDay)
+            let nights = WhoopSleepModel.run(days, napMinByDay: napMinByDay)
+            self.nights = nights
             upcoming = WhoopSleepModel.upcomingDay(days).map {
                 (day: $0, night: WhoopSleepModel.tonight(days, napMinByDay: napMinByDay))
             }
