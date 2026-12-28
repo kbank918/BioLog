@@ -360,8 +360,9 @@
             android:name="com.noop.alarm.SmartAlarmReceiver"
             android:exported="false" />
 
-        <!-- Re-arms the persisted hard-deadline alarm after a reboot so an overnight restart can't
-             silently drop the user's wake, and reconnects the strap after a reboot or an app update. -->
+        <!-- Re-arms the hard-deadline alarm after a reboot so an overnight restart can't silently drop
+             the user's wake, and after a time zone change so it follows the local clock. Reconnects the
+             strap after a reboot or an app update. -->
         <receiver
             android:name="com.noop.alarm.SmartAlarmBootReceiver"
             android:exported="false">
@@ -369,6 +370,7 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
 

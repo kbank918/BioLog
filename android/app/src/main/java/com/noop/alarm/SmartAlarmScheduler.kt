@@ -83,13 +83,18 @@ object SmartAlarmScheduler {
     }
 
     /**
-     * Re-arm the EXACT same hard deadline that was previously persisted (used by the boot receiver so
-     * the alarm survives a restart). No-op if nothing is scheduled or it's already in the past.
+     * Put the alarm back after something dropped it: a restart, or a force stop. A saved deadline that is
+     * still ahead is booked again as it was, so a morning that already rang early is not rung twice. One
+     * that passed while the phone was off (or was never booked) rolls on to the next wake, because only a
+     * ringing alarm books the day after it.
      */
     fun rearmPersisted(context: Context, store: SmartAlarmStore) {
         if (!store.enabled) return
         val deadlineMs = store.scheduledDeadlineMs
-        if (deadlineMs <= System.currentTimeMillis()) return
+        if (deadlineMs <= System.currentTimeMillis()) {
+            arm(context, store)
+            return
+        }
         if (!canScheduleExact(context)) return
         scheduleExact(context, deadlineMs)
     }
