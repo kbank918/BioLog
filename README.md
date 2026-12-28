@@ -37,6 +37,16 @@ Taken out
 
 Only the Android app is worked on here. The iPhone and Mac code comes with the fork and is not tested.
 
+**Install on Android**
+
+1. On your phone (Android 8 or newer), download the `.apk` from [Releases](https://github.com/kbank918/BioLog/releases).
+2. Open it. Android asks once to allow installs from your browser or file app. If Play Protect warns, choose
+   **More details → Install anyway**: the app is not on the Play Store.
+3. For a new version, install the new `.apk` over the old one. Your data stays. Removing the app deletes its data, so
+   make a backup first.
+
+Close or remove the WHOOP app before you connect, because the strap talks to one app at a time.
+
 **First use**
 
 1. Enter your birthday, sex, weight and height. Calories, zones and Fitness Age start from them.
