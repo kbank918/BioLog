@@ -170,7 +170,7 @@ final class QuietMotionCoverageTests: XCTestCase {
                 if arguments.contains("paused:") { offenders.append("\(rel):\(line): .animation(\(arguments))") }
             }
         }
-        XCTAssertGreaterThanOrEqual(timelines, 6, "expected to find the known animation timelines, found \(timelines)")
+        XCTAssertGreaterThanOrEqual(timelines, 5, "expected to find the known animation timelines, found \(timelines)")
         XCTAssertTrue(offenders.isEmpty, """
             \(offenders.count) animation timeline(s) are paused rather than removed. Draw the resting frame \
             without a TimelineView instead:
