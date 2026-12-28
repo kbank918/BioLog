@@ -116,21 +116,9 @@ fun HealthScreen(
         cuffRows = vm.repo.labMarkersByCategory(LAB_STRAP_DEVICE_ID, LabMarkerCategory.BLOOD_PRESSURE.raw)
     }
 
-    // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles into
-    // the theme canvas behind this screen's top region, full-bleed up behind the status bar via the
-    // scaffold's topBackground plumbing, replacing the classic scene backdrop. Static (LiquidSkyStatic,
-    // inside the helper) — never an animated sky behind a scrolling list. Gated on the shared "Day-cycle
-    // background" pref (default ON) exactly like Today; OFF passes null so the scaffold paints the flat
-    // surface canvas instead.
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
     LazyScreenScaffold(
         title = uiString(R.string.nav_vitals),
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         // [days], not today's row: imported history fills this screen even when today has none yet.
         if (days.isEmpty()) {
@@ -1166,19 +1154,9 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
         }
     }
 
-    // #430 parity: the detail carries the SAME backdrop as the screen that pushed it — the day-cycle sky
-    // when the setting is on (full-viewport when "Sky behind cards" is also on, so the transparent cards
-    // reveal it the whole way down; the top band otherwise), the plain canvas when off. Same gates the
-    // Today screen uses.
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
     ScreenScaffold(
         title = detail?.title ?: if (isStepsDetail) uiString(R.string.l10n_health_screen_steps_cdde4f20) else "Vital Signs",
         subtitle = if (key == "fitness_age" && seriesLoaded && detail?.points.isNullOrEmpty()) "What your Fitness Age still needs." else null,
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards needs the full-viewport container too — the band container's status-bar
-        // offset left the lower cards on plain canvas (tester report).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         if (isSeriesBacked && !seriesLoaded) {
             DataPendingNote(

@@ -696,13 +696,6 @@
     <string name="l10n_lab_book_screen_r_signedr_r_fb21be90">r = %1$s</string>
     <string name="l10n_lab_book_screen_what_lab_book_is_and_isn_f28686df">What Lab Book is (and isn\'t)</string>
     <string name="l10n_live_screen_manage_devices_e5c277ff">Manage devices</string>
-    <string name="l10n_live_screen_max_hr_6acd9e07">Max HR</string>
-    <string name="l10n_live_screen_rmssd_e240fd3c">RMSSD</string>
-    <string name="l10n_live_screen_rmssd_roundtoint_ms_9e6c0887">%1$s ms</string>
-    <string name="l10n_live_screen_scan_and_connect_to_start_a_3e27b47b">Scan and connect to start a live stream.</string>
-    <string name="l10n_live_screen_signal_trust_4a91fe00">Signal Trust</string>
-    <string name="l10n_live_screen_start_a_live_stream_419bf5aa">Start a live stream</string>
-    <string name="l10n_live_screen_top_zone_282d0f66">Top zone</string>
     <string name="l10n_live_screen_zone_zone_b8e9c0f9">Zone %1$s</string>
     <string name="l10n_live_session_screen_above_6370c271">Above</string>
     <string name="l10n_live_session_screen_below_5ba07a31">Below</string>
@@ -722,7 +715,6 @@
     <string name="l10n_live_workout_screen_cadence_68af11f0">Cadence</string>
     <string name="l10n_live_workout_screen_cancel_77dfd213">Cancel</string>
     <string name="l10n_live_workout_screen_effort_8c974bc6">Strain</string>
-    <string name="l10n_live_workout_screen_of_c5e92da0">of %1$d</string>
     <string name="l10n_live_workout_screen_end_this_workout_4869c76a">End this workout?</string>
     <string name="l10n_live_workout_screen_end_workout_3e8d6238">End workout</string>
     <string name="l10n_live_workout_screen_peak_c83dbbd3">Peak</string>
@@ -847,7 +839,7 @@
     <string name="l10n_scoring_guide_screen_noop_gives_you_three_daily_scores_36244209">BioLog gives you three daily scores (Recovery, Strain and Sleep), each on a 0-100</string>
     <string name="l10n_scoring_guide_screen_scorecardhighlight_4af6985c">scoreCardHighlight</string>
     <string name="l10n_scoring_guide_screen_these_are_independent_approximations_from_a_301457ed">These are independent approximations from a consumer strap, built on open science: not medical advice, and not WHOOP\'s official scores.</string>
-    <string name="l10n_scoring_guide_screen_vs_whoop_9a8126a7">VS WHOOP</string>
+    <string name="l10n_scoring_guide_screen_vs_whoop_9a8126a7">vs WHOOP</string>
     <string name="l10n_settings_screen_12_hour_41c18ba0">12-hour</string>
     <string name="l10n_settings_screen_24_hour_18e86819">24-hour</string>
     <string name="l10n_settings_screen_advancedchevron_f22dfa01">advancedChevron</string>
@@ -1003,7 +995,6 @@
     <string name="l10n_test_centre_screen_test_modes_e21f1d3c">Test modes</string>
     <string name="l10n_test_centre_screen_this_is_exactly_what_your_report_77278bdd">This is exactly what your report will contain. Nothing leaves this phone until you tap Share.</string>
     <string name="l10n_test_centre_screen_this_restarts_the_roughly_4_night_33cce377">This restarts the roughly 4-night build-up for Recovery and your HRV baseline. Your history stays.</string>
-    <string name="l10n_time_of_day_background_atmospherephase_5ce21300">atmospherePhase</string>
     <string name="l10n_today_screen_arrange_today_6b699147">Arrange Today</string>
     <string name="l10n_today_screen_calibrating_37c2c9bd">Calibrating</string>
     <string name="l10n_today_screen_calibratingnights_of_baselines_minnightsseed_3b76e55c">%1$s of %2$s nights</string>
@@ -1113,7 +1104,6 @@
     <string name="l10n_workouts_screen_ended_90303d8d">Ended</string>
     <string name="l10n_workouts_screen_the_average_above_was_edited_the_0a7881f0">The average above was edited. The graph, zones and Strain stay from the recorded session.</string>
     <string name="l10n_workouts_screen_these_sessions_have_no_sport_label_53993414">These sessions have no sport label yet. Pick one for the merged session.</string>
-    <string name="l10n_workouts_screen_this_session_s_contribution_to_the_fe40ab3d">This session\'s contribution to the day\'s Strain, as captured during the workout.</string>
     <string name="l10n_workouts_screen_this_session_s_effort_onedecimal_shown_74eed8be">This session\'s Strain, %1$s on the %2$s scale.</string>
     <string name="l10n_workouts_screen_total_calories_0a49da20">Total Calories</string>
     <string name="l10n_workouts_screen_total_distance_e8260e11">Total Distance</string>
@@ -1407,8 +1397,6 @@
     <string name="l10n_compare_screen_remove_title_ddb5361c">Remove %1$s</string>
     <string name="l10n_components_chunks_chunks_pulled_cec186cf">%1$s chunks pulled</string>
     <string name="l10n_components_decrease_accessibility_df5f1511">Decrease %1$s</string>
-    <string name="l10n_components_glowring_fraction_5bcc7cd7">glowring-fraction</string>
-    <string name="l10n_components_glowring_value_ac0e87de">glowring-value</string>
     <string name="l10n_components_increase_accessibility_0949c0e9">Increase %1$s</string>
     <string name="l10n_components_ringfill_59cd4fb9">ringFill</string>
     <string name="l10n_components_close_bbfa773e">Close</string>
@@ -1416,7 +1404,6 @@
     <string name="l10n_connection_help_allow_nearby_devices_f7c74880">Allow Nearby devices</string>
     <string name="l10n_connection_help_charge_it_and_put_it_on_31b04814">Charge it and put it on</string>
     <string name="l10n_connection_help_close_the_official_whoop_app_768d7d17">Close the official WHOOP app</string>
-    <string name="l10n_connection_help_try_connecting_now_41769900">Try connecting now</string>
     <string name="l10n_connection_help_turn_bluetooth_on_75868e97">Turn Bluetooth on</string>
     <string name="l10n_connection_help_whoop_5_mg_experimental_109076ae">WHOOP 5 / MG (experimental)</string>
     <string name="l10n_connection_help_won_t_connect_run_through_these_cfef82f3">Won\'t connect? Run through these</string>
@@ -1492,20 +1479,12 @@
     <string name="l10n_live_screen_charging_5f99fe21">Charging</string>
     <string name="l10n_live_screen_distance_42320809">Distance</string>
     <string name="l10n_live_screen_effort_8c974bc6">Strain</string>
-    <string name="l10n_live_screen_end_a2bb9d34">End</string>
     <string name="l10n_live_screen_end_workout_3e8d6238">End workout</string>
-    <string name="l10n_live_screen_history_synced_relativeago_at_0ece753a">History synced %1$s</string>
-    <string name="l10n_live_screen_hr_f187928f">HR</string>
     <string name="l10n_live_screen_live_body_console_54838e06">Live Body Console</string>
     <string name="l10n_live_screen_pace_7a9a6226">Pace</string>
     <string name="l10n_live_screen_peak_c83dbbd3">Peak</string>
-    <string name="l10n_live_screen_refresh_56e3badc">Refresh</string>
-    <string name="l10n_live_screen_session_f7f1997c">Session</string>
     <string name="l10n_live_screen_start_workout_d0f3f2cd">Start workout</string>
-    <string name="l10n_live_screen_strap_02b88eeb">Strap</string>
     <string name="l10n_live_screen_take_an_hrv_reading_20ecb2d2">Take an HRV reading</string>
-    <string name="l10n_live_screen_w_sport_name_uppercase_e59bc678">● %1$s</string>
-    <string name="l10n_live_screen_whoop_5_0_mg_pairs_with_b93143f2">WHOOP 5.0/MG pairs with one app at a time. If a scan finds nothing, unpair it in the official WHOOP app and fully close that app, then Connect again.</string>
     <string name="l10n_noop_button_noopbutton_scale_1bee88be">NoopButton.scale</string>
     <string name="l10n_noop_button_save_changes_179359b3">Save changes</string>
     <string name="l10n_noop_motion_countuptext_749c73fb">CountUpText</string>
@@ -1559,7 +1538,7 @@
     <string name="l10n_settings_screen_export_0a116345">Export…</string>
     <string name="l10n_settings_screen_export_csv_6bce63a3">Export CSV…</string>
     <string name="l10n_settings_screen_export_raw_log_matched_pair_d65390bf">Export raw + log (matched pair)</string>
-    <string name="l10n_settings_screen_export_raw_sensor_data_csv_a171b81e">Export raw sensor data (CSV)</string>
+    <string name="l10n_settings_screen_export_raw_sensor_data_csv_a171b81e">Export sensor data</string>
     <string name="l10n_settings_screen_extends_the_sky_behind_the_whole_39bb82cc">Extends the sky behind the whole Today screen, so lowering Card transparency lets it show through every card. Needs the day-cycle background on.</string>
     <string name="l10n_settings_screen_feel_the_current_time_as_a_8ca41db1">Feel the current time as a sequence of buzzes (#460). Does nothing unless your strap is connected.</string>
     <string name="l10n_settings_screen_flags_accepted_but_the_enable_sequence_542b2595">Flags accepted, but the enable sequence doesn\'t start a separate live stream. The deep records arrive as part of the normal history sync (#494).</string>
@@ -1695,7 +1674,6 @@
     <string name="l10n_stress_screen_autonomic_balance_lf_hf_776cb6f7">Autonomic balance (LF/HF)</string>
     <string name="l10n_stress_screen_avg_a178769d">avg</string>
     <string name="l10n_stress_screen_baevsky_stress_index_296cf7c0">Baevsky Stress Index</string>
-    <string name="l10n_stress_screen_daily_0_3_proxy_63247929">Daily 0-3 proxy</string>
     <string name="l10n_stress_screen_hf_power_3a9fd8c9">HF power</string>
     <string name="l10n_stress_screen_not_enough_recent_days_to_chart_c072bade">Not enough recent days to chart a trend yet. Keep wearing your strap to populate it.</string>
     <string name="l10n_stress_screen_of_3_46203495">of 3</string>
@@ -1915,7 +1893,7 @@
     <string name="onboarding_cta_save_continue">Save &amp; continue</string>
     <string name="onboarding_cta_enter">Enter BioLog</string>
     <string name="onboarding_three_promises">Three quiet promises.</string>
-    <string name="onboarding_recovery_body">A calm ring rolls HRV, resting heart rate and sleep into one read on whether to push or rest.</string>
+    <string name="onboarding_recovery_body">One calm number rolls HRV, resting heart rate and sleep into one read on whether to push or rest.</string>
     <string name="onboarding_live_hr_body">Connect a WHOOP, a heart-rate strap or a gym machine and watch each beat in real time, with zones that match your profile. Already have history elsewhere? Import it from WHOOP, Apple Health, Oura, Fitbit or Garmin.</string>
     <string name="onboarding_local_data_body">Everything lives on this phone. No account, no sync, no cloud.</string>
     <string name="onboarding_expectations_subtitle">A few honest words, so nothing is a surprise.</string>
@@ -2011,7 +1989,7 @@
     <string name="l10n_settings_screen_preset">Preset</string>
     <string name="settings_language">Language</string>
     <string name="settings_choose_language">Choose language</string>
-    <string name="settings_language_system">System default</string>
+    <string name="settings_language_system">System</string>
     <string name="settings_appearance_detail">Choose Light, Dark, or follow your system. Dark is the signature near-black; Light keeps the same clean look on a bright canvas.</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
@@ -2662,7 +2640,6 @@
     <string name="stress_no_intraday_data">No intraday stress data yet today.</string>
     <string name="compare_screen_subtitle">Put two to four readings on one chart to see whether they rise and fall together.</string>
     <string name="insights_screen_subtitle">Whether the habits you log, like alcohol or late meals, go with better or worse scores, and which readings move together.</string>
-    <string name="live_screen_subtitle">Your heart rate and other readings right now, how well the strap is reading them, and controls to record what it sends.</string>
     <string name="workouts_screen_subtitle">All your workouts in one place, recorded by your strap or imported.</string>
     <string name="intelligence_screen_subtitle">Your Recovery, Strain and Sleep for each day, worked out by BioLog itself on this device. Nothing is sent online.</string>
     <string name="sleep_debt_from_whoop">From WHOOP</string>
@@ -2773,5 +2750,6 @@
     <string name="sleep_process_done_title">You slept %1$s</string>
     <string name="sleep_hr_range">Low %1$d · Average %2$d · High %3$d bpm</string>
     <string name="sleep_hr_hint">Slide along the line to read any time of the night.</string>
+    <string name="live_hr_offline">Your heart rate shows here once a strap is connected.</string>
     <string name="live_hr_trace">Live heart rate, last 3 minutes</string>
 </resources>

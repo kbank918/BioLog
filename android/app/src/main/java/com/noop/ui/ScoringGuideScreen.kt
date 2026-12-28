@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -46,10 +45,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import kotlin.math.roundToInt
 
 // MARK: - ScoringGuideScreen (ported from Strand/Screens/ScoringGuideView.swift)
 //
@@ -101,14 +98,6 @@ enum class ScoreSection {
             REST -> R.string.today_metric_rest
         }
 
-    /** A representative sample fraction (0–1) for the section's illustrative gauge — a
-     *  "what a strong day looks like" reading, purely decorative in the guide. */
-    val sampleFraction: Double
-        get() = when (this) {
-            CHARGE -> 0.82
-            EFFORT -> 0.64
-            REST -> 0.88
-        }
 }
 
 /**
@@ -166,11 +155,7 @@ fun ScoringGuideScreen(
 
     Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Design Reset: a FLAT opaque WHOOP-grey title surface — no scenic hero, no bloom, no
-            // domain tint. The header reads as a clean raised card edge, matching the Today look.
-            Box(modifier = Modifier.background(Palette.surfaceRaised)) {
-                Header(onClose = onClose)
-            }
+            Header(onClose = onClose)
             Hairline()
 
             Column(
@@ -253,7 +238,7 @@ private fun Header(onClose: () -> Unit) {
     }
 }
 
-// MARK: - Intro card (THE THREE SCORES + paragraph + accent legend)
+// MARK: - Intro card (the three scores + paragraph)
 
 @Composable
 private fun IntroCard() {
@@ -265,28 +250,7 @@ private fun IntroCard() {
                 style = NoopType.subhead,
                 color = Palette.textSecondary,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                LegendDot(ScoreSection.CHARGE)
-                LegendDot(ScoreSection.EFFORT)
-                LegendDot(ScoreSection.REST)
-            }
         }
-    }
-}
-
-@Composable
-private fun LegendDot(section: ScoreSection) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(section.accent),
-        )
-        Text(stringResource(section.labelRes), style = NoopType.caption, color = Palette.textSecondary)
     }
 }
 
@@ -303,7 +267,7 @@ private fun ScoreCard(
 ) {
     // Deep-link highlight: a brief accent ring when arrived at via an ⓘ, fading back to the hairline.
     val ringColor by animateColorAsState(
-        targetValue = if (highlighted) section.accent else Palette.hairline,
+        targetValue = if (highlighted) section.accent else Color.Transparent,
         label = uiString(R.string.l10n_scoring_guide_screen_scorecardhighlight_4af6985c),
     )
     val shape = RoundedCornerShape(Metrics.cardRadius)
@@ -319,35 +283,23 @@ private fun ScoreCard(
             .padding(20.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            // Header row — a clean flat sample ring (no bloom) of the section's accent beside the headline.
             Row(
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SampleRing(section)
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            section.icon,
-                            contentDescription = null,
-                            tint = section.accent,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            stringResource(section.labelRes),
-                            style = NoopType.overline,
-                            color = section.accent,
-                        )
-                    }
-                    Text(stringResource(headlineRes), style = NoopType.headline, color = Palette.textPrimary)
-                }
+                Icon(
+                    section.icon,
+                    contentDescription = null,
+                    tint = section.accent,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    stringResource(section.labelRes),
+                    style = NoopType.overline,
+                    color = section.accent,
+                )
             }
+            Text(stringResource(headlineRes), style = NoopType.headline, color = Palette.textPrimary)
             Text(stringResource(bodyRes), style = NoopType.subhead, color = Palette.textSecondary)
             Hairline()
             Row(
@@ -367,38 +319,6 @@ private fun ScoreCard(
                 )
             }
         }
-    }
-}
-
-/**
- * The flat illustrative ring for a score section — a clean [GlowRing] (Design Reset: solid crisp arc,
- * NO bloom) in the section's Reset accent, the same primitive the Today hero rings use, with the score
- * name as a small caption below. Decorative ("what a strong day looks like"), so it carries no semantics.
- * Replaces the old per-section bloom [BevelGauge].
- */
-@Composable
-private fun SampleRing(section: ScoreSection) {
-    val effortScale = UnitPrefs.effortScale(LocalContext.current)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        GlowRing(
-            fraction = section.sampleFraction.toFloat(),
-            value = section.sampleFraction * 100.0,
-            color = section.accent,
-            diameter = 76.dp,
-            lineWidth = 8.dp,
-            // Strain in the scale the rest of the app shows it in (0–21 by default).
-            format = {
-                if (section == ScoreSection.EFFORT) UnitFormatter.effortDisplay(it, effortScale) else "${it.roundToInt()}"
-            },
-        )
-        Text(
-            stringResource(section.labelRes),
-            style = NoopType.overline,
-            color = Palette.textTertiary,
-        )
     }
 }
 
@@ -450,6 +370,7 @@ private fun Footer(onClose: () -> Unit) {
         horizontalArrangement = Arrangement.End,
     ) {
         Button(
+            shape = NoopButtonShape,
             onClick = onClose,
             colors = ButtonDefaults.buttonColors(
                 containerColor = Palette.accent,

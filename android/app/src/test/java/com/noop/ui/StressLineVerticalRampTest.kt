@@ -13,8 +13,7 @@ import org.junit.Test
  * and a tense 7am one drew blue, and the screen's own 0-1 LOW / 1-2 MEDIUM / 2-3 HIGH legend said the
  * opposite. Strand/Screens/StressView.swift moved to a vertical ramp in #2053; this side never followed.
  *
- * A Canvas draw has no JVM-testable surface, so the invariant is pinned against the source the way
- * `GlowRingFlatArcTest` pins GlowRing's. The horizontal-count assertion is what carries this: it fails on
+ * A Canvas draw has no JVM-testable surface, so the invariant is pinned against the source. The horizontal-count assertion is what carries this: it fails on
  * any re-added x-axis ramp, not only on one spelled the way the removed one was.
  */
 class StressLineVerticalRampTest {

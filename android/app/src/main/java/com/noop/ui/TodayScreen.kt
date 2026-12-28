@@ -504,13 +504,6 @@ fun TodayScreen(
     // Both are loaded off the main thread and re-read as the day's data grows; SharedPreferences isn't
     // reactive, so the toggle is read once into local state.
     val hydrationEnabled = remember { NoopPrefs.hydrationTracking(context) }
-    // Day-cycle scene backdrop (#698). Default ON. When off, Today drops the SceneScreenBackground and
-    // the scaffold paints the plain dark surface canvas instead. SharedPreferences isn't reactive, so
-    // this is read once into local state (mirrors iOS @AppStorage in TodayView).
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    // "Sky behind cards" (opt-in, default OFF): extend the day-cycle sky behind the WHOLE scroll so the
-    // Card-transparency slider reveals it under every card (no effect when the scene is off). Read once.
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
     var hydrationTotalMl by remember { mutableStateOf(0.0) }
     // #989: `days` only changes on a data refresh, which a hydration write never causes, so the card sat
     // stale after logging a drink until an unrelated sync landed. Keying on the store's mutationSeq too
@@ -851,18 +844,6 @@ fun TodayScreen(
         if (selectedDayOffset != 0) null
         else lastStrainDay(days, carryOverTodayKey)?.let { it.strain!! to lastChargeDateLabel(it.day) }
     }
-    // The freshest STRICTLY-PRIOR night carrying a real overnight VITAL (HRV / resting-HR / respiratory),
-    // recovery-INDEPENDENT (#543 follow-up). HRV/RHR/resp exist without a recovery score, so a post-update
-    // re-analysis that nulls last night's recovery while preserving its avgHrv/restingHr must NOT fall back
-    // to an OLDER recovery-scored day for the vitals (that's the tile-vs-card mismatch: the per-field tiles
-    // already keep last night's real value; the whole-row card was discarding it). The vitals read PER-FIELD
-    // today-first with THIS carry as the fallback, kept separate from lastScoredRecoveryDay (Charge ring /
-    // Synthesis / Contributors / Readiness stay recovery-gated). Future-clock-safe: the upper bound is the
-    // LATER of the resolved today row's own key and carryOverTodayKey, mirroring lastScoredRecoveryDay's
-    // #547 guard. Non-null only on today (offset 0). Mirrors iOS Repository.lastVitalsDay.
-    val lastVitalsDay: DailyMetric? = remember(days, carryOverTodayKey, selectedDayOffset, displayMetric) {
-        if (selectedDayOffset == 0) lastVitalsRow(days, maxOf(displayMetric?.day ?: "", carryOverTodayKey)) else null
-    }
     // Carry-over Charge for TODAY, the prior scored row's recovery + its "Last night · <date>" caption.
     // Derived from lastScoredRecoveryDay so Charge and every other recovery tile carry the SAME prior day.
     val monitorTempUnit = UnitPrefs.temperature(context)
@@ -1060,19 +1041,6 @@ fun TodayScreen(
         rowSpacing = 12.dp,
         // #today-layout (hold-to-drag): the hoisted list state the section drag reads (layoutInfo/scrollBy).
         listState = todayListState,
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky sits
-        // behind the WHOLE top region, the liquid header + wordmark AND the hero rings, full-bleed (full-width, up
-        // behind the status bar via the scaffold's topBackground plumbing), top-aligned, settling into the
-        // flat canvas over its lower half so the cards float OVER it on the theme surface. This is the
-        // Android equivalent of the iOS `ScreenScaffold(topBackground: liquidScaffoldSky())`: it replaces
-        // the classic day-cycle SceneScreenBackground with the liquid day-of-sky (LiquidSkyStatic — no
-        // per-frame cost on this scroll-heavy screen). The other liquid screens drop in the SAME
-        // LiquidScreenSky() slot verbatim.
-        // #698, gated on the "Day-cycle background" setting (default ON). Off passes null, so the scaffold
-        // paints the plain dark surface canvas instead, mirroring iOS's `showDayCycleBackground ? ... : nil`.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way down.
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         item {
         Column(
@@ -1081,7 +1049,6 @@ fun TodayScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             TodayHeader(
-                onSky = showDayCycleBackground,
                 dayOffset = selectedDayOffset,
                 selectedDay = selectedDay,
                 battery = HeaderBatteryDisplay.resolve(
@@ -1861,12 +1828,10 @@ private fun TodayCardDismissButton(onClick: () -> Unit, modifier: Modifier = Mod
 internal fun HeaderDisc(
     icon: ImageVector,
     label: String,
-    onSky: Boolean,
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val ink = if (onSky) Color.White else Palette.textPrimary
     Box(
         modifier = Modifier
             .size(48.dp)
@@ -1879,10 +1844,10 @@ internal fun HeaderDisc(
             modifier = Modifier
                 .size(HeaderClusterControl)
                 .clip(CircleShape)
-                .background(if (onSky) Color.White.copy(alpha = 0.16f) else Palette.surfaceRaised),
+                .background(Palette.surfaceRaised),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = ink.copy(alpha = if (enabled) 1f else 0.35f), modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = null, tint = Palette.textPrimary.copy(alpha = if (enabled) 1f else 0.35f), modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -1898,8 +1863,6 @@ private val HeaderClusterControl = 44.dp
 
 @Composable
 private fun TodayHeader(
-    /** The optional sky background is always dark, so text on it stays white in both themes. */
-    onSky: Boolean,
     dayOffset: Int,
     selectedDay: LocalDate,
     /** What the battery ring shows for the ACTIVE device, resolved by [HeaderBatteryDisplay]: the strap's
@@ -1947,7 +1910,6 @@ private fun TodayHeader(
         }
     }
 
-    val ink = if (onSky) Color.White else Palette.textPrimary
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(
             modifier = Modifier
@@ -1965,12 +1927,12 @@ private fun TodayHeader(
                     1 -> uiString(R.string.today_day_yesterday)
                     else -> selectedDay.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault()))
                 },
-                style = NoopType.title1, color = ink,
+                style = NoopType.title1, color = Palette.textPrimary,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
                 Text(
                     selectedDay.format(DateTimeFormatter.ofPattern(if (dayOffset == 0) "EEE d MMM" else "d MMMM", Locale.getDefault())),
-                    style = NoopType.subhead, color = if (onSky) ink else Palette.textSecondary, maxLines = 1,
+                    style = NoopType.subhead, color = Palette.textSecondary, maxLines = 1,
                 )
                 // The strap's state now, so only beside today's date. No connect button: the app redials by itself.
                 if (dayOffset == 0) {
@@ -1984,12 +1946,12 @@ private fun TodayHeader(
         }
         HeaderDisc(
             Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-            uiString(R.string.l10n_strand_components_previous_day_e2b6b0a1), onSky,
+            uiString(R.string.l10n_strand_components_previous_day_e2b6b0a1),
         ) { onPickDay(dayOffset + 1) }
         if (dayOffset > 0) {
             HeaderDisc(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                uiString(R.string.l10n_strand_components_next_day_38f859dd), onSky,
+                uiString(R.string.l10n_strand_components_next_day_38f859dd),
             ) { onPickDay(dayOffset - 1) }
         }
         // Not drawn when the active device is neither the strap nor a ring with a charge of its own to
@@ -2761,6 +2723,7 @@ private fun DashboardCardsEditorDialog(
                     ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = NoopType.body) }
                     Spacer(Modifier.weight(1f))
                     Button(
+                        shape = NoopButtonShape,
                         onClick = { onSave(shown.toList()) },
                         enabled = shown.isNotEmpty(),
                         colors = ButtonDefaults.buttonColors(
@@ -2833,6 +2796,7 @@ private fun HostedCardsEditorDialog(
                     ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = NoopType.body) }
                     Spacer(Modifier.weight(1f))
                     Button(
+                        shape = NoopButtonShape,
                         onClick = { onSave(shown.toList()) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Palette.accent,
@@ -3100,6 +3064,7 @@ private fun TodayLayoutEditorDialog(
                     ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = NoopType.body) }
                     Spacer(Modifier.weight(1f))
                     Button(
+                        shape = NoopButtonShape,
                         onClick = { onSave(shown.toList() + hidden.toList(), hidden.toList()) },
                         enabled = shown.isNotEmpty(),
                         colors = ButtonDefaults.buttonColors(

@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -242,6 +241,7 @@ private fun LiveSessionBody(
         Spacer(Modifier.weight(1f))
 
         Button(
+            shape = NoopButtonShape,
             onClick = onEnd,
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(vertical = 14.dp),
@@ -474,6 +474,7 @@ private fun LiveSessionSummary(
         Spacer(Modifier.height(12.dp))
 
         Button(
+            shape = NoopButtonShape,
             onClick = onDone,
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(vertical = 14.dp),

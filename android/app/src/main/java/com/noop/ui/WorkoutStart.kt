@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -132,7 +131,7 @@ fun StartWorkoutSheet(vm: AppViewModel, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            Button(onClick = {
+            Button(shape = NoopButtonShape, onClick = {
                 // #297: a confirmed start is a real selection — fold it into the recents (recorded even
                 // if the GPS permission is then denied; the workout still starts route-less, #101).
                 RecentSportsPrefs.record(context, selected.name)
@@ -147,7 +146,7 @@ fun StartWorkoutSheet(vm: AppViewModel, onDismiss: () -> Unit) {
             }
         },
         dismissButton = {
-            OutlinedButton(onClick = onDismiss) { Text(uiString(R.string.l10n_workout_start_cancel_77dfd213)) }
+            FilledTonalButton(shape = NoopButtonShape, onClick = onDismiss) { Text(uiString(R.string.l10n_workout_start_cancel_77dfd213)) }
         },
     )
 }
@@ -233,6 +232,7 @@ fun WorkoutStartSection(vm: AppViewModel, onAdd: () -> Unit) {
                         // End was reachable here and Pause was not, so the only control this banner
                         // offered without opening the live view was the irreversible one.
                         Button(
+                            shape = NoopButtonShape,
                             onClick = { vm.toggleWorkoutPause() },
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
@@ -244,13 +244,15 @@ fun WorkoutStartSection(vm: AppViewModel, onAdd: () -> Unit) {
                             )
                         }
                         // Re-open the full-screen live workout view.
-                        OutlinedButton(
+                        FilledTonalButton(
+                            shape = NoopButtonShape,
                             onClick = { showLiveWorkout = true },
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
+                            colors = ButtonDefaults.filledTonalButtonColors(contentColor = Palette.accent),
                         ) { Text(uiString(R.string.l10n_workout_start_open_cf9b7706), style = NoopType.captionNumber) }
                         Button(
+                            shape = NoopButtonShape,
                             onClick = { confirmingEnd = true },
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),

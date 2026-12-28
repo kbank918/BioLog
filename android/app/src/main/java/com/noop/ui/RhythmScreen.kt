@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -183,6 +182,7 @@ fun RhythmConsentGate(
             }
             Spacer(Modifier.height(12.dp))
             Button(
+                shape = NoopButtonShape,
                 onClick = onAccept,
                 enabled = checked,
                 modifier = Modifier.fillMaxWidth(),
@@ -394,11 +394,6 @@ private fun PlotCard(points: List<RhythmScreener.PoincarePoint>) {
                     .height(Metrics.chartHeight + 24.dp)
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(Metrics.cornerSm)),
             ) {
-                ScenicHeroBackground(
-                    modifier = Modifier.fillMaxSize(),
-                    domain = DomainTheme.Rest,
-                    starCount = 36,
-                )
                 PoincarePlot(
                     points = points,
                     modifier = Modifier.fillMaxSize().padding(8.dp),

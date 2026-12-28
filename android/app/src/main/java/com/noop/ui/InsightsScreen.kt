@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -201,24 +200,8 @@ fun InsightsScreen(vm: AppViewModel) {
     // otherwise insert a 0-height row that the 20dp arrangement flanks, shifting layout. The one
     // composable-only block (`run { … remember(snapshot) … }`) moves inside its `item { }` (which is
     // @Composable). Order is preserved exactly.
-    // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the static time-of-day liquid sky
-    // settles into the theme canvas behind the header + the first cards (and bleeds full-width up behind the
-    // status bar via the scaffold's topBackground plumbing), top-aligned, so the analysis cards float OVER
-    // the sky on the flat surface below. The Android equivalent of the iOS
-    // `ScreenScaffold(topBackground: liquidScaffoldSky())`; reuses the shared LiquidScreenSky() slot verbatim.
-    // Insights has no day-cycle gate of its own, so the sky is always drawn (matching the liquid explorer).
-    // Day-cycle sky + sky-behind-cards: the SAME two Appearance gates every other screen honours.
-    // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
-    // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
-    val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
     LazyScreenScaffold(
         title = uiString(R.string.nav_insights),
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
 
         // --- Native journal logging (always reachable, the account-free way in) ---

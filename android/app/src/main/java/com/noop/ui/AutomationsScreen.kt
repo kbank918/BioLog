@@ -29,7 +29,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -141,10 +141,11 @@ fun AutomationsScreen(viewModel: AppViewModel) {
             }
             RowDivider()
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(
+                FilledTonalButton(
+                    shape = NoopButtonShape,
                     onClick = { viewModel.testDoubleTapAction() },
                     enabled = doubleTapAction != DoubleTapAction.NONE,
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
+                    colors = ButtonDefaults.filledTonalButtonColors(contentColor = Palette.accent),
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))

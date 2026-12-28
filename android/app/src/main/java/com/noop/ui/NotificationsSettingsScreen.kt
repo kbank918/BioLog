@@ -9,7 +9,6 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -595,7 +594,6 @@ private fun DeliveryNote() {
             .fillMaxWidth()
             .clip(shape)
             .background(Palette.surfaceInset)
-            .border(1.dp, Palette.accent.copy(alpha = 0.22f), shape)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -750,7 +748,6 @@ private fun PatternMenu(
             modifier = Modifier
                 .clip(shape)
                 .background(Palette.surfaceInset)
-                .border(1.dp, Palette.hairline, shape)
                 .clickable(enabled = enabled) { expanded = true }
                 .padding(horizontal = 10.dp, vertical = 5.dp)
                 .semantics { contentDescription = uiString(R.string.l10n_notifications_settings_screen_buzz_pattern_for_appname_905a31bd, appName) },
@@ -800,7 +797,6 @@ private fun TestIconButton(enabled: Boolean, appName: String, onClick: () -> Uni
             .size(28.dp)
             .clip(shape)
             .background(Palette.accent.copy(alpha = if (enabled) 0.12f else 0.04f))
-            .border(1.dp, tint.copy(alpha = 0.30f), shape)
             .clickable(enabled = enabled, onClick = onClick)
             .semantics { contentDescription = uiString(R.string.l10n_notifications_settings_screen_test_appname_buzz_dbae5be3, appName) },
         contentAlignment = Alignment.Center,
@@ -817,7 +813,6 @@ private fun PillButton(label: String, icon: ImageVector, enabled: Boolean, onCli
         modifier = Modifier
             .clip(shape)
             .background(Palette.accent.copy(alpha = if (enabled) 0.12f else 0.04f))
-            .border(1.dp, tint.copy(alpha = 0.30f), shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -848,7 +843,6 @@ internal fun TimeChip(
         modifier = Modifier
             .clip(shape)
             .background(Palette.surfaceInset)
-            .border(1.dp, Palette.hairline, shape)
             .clickable { showPicker = true }
             .padding(horizontal = 12.dp, vertical = 6.dp)
             .semantics { contentDescription = accessibilityLabel },
@@ -867,7 +861,6 @@ internal fun TimeChip(
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
                     .background(Palette.surfaceOverlay)
-                    .border(1.dp, Palette.hairline, RoundedCornerShape(20.dp))
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),

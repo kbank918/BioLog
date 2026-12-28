@@ -8,7 +8,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -629,7 +628,6 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 label = uiString(R.string.l10n_data_sources_screen_import_apple_health_export_533fca27),
                 icon = Icons.Filled.FileUpload,
                 enabled = !busy,
-                tint = Palette.metricCyan,
                 modifier = Modifier.fillMaxWidth(),
             ) { appleImportLauncher.launch(arrayOf("*/*")) }
             // ah-delete (#616): a destructive "Remove imported data" action wired to
@@ -1068,7 +1066,6 @@ private fun BackupButton(
             .height(48.dp)
             .clip(shape)
             .background(tint.copy(alpha = 0.14f))
-            .border(1.dp, ink.copy(alpha = 0.4f), shape)
             .let { if (enabled) it.clickable(onClick = onClick) else it }
             .padding(horizontal = 14.dp)
             .semantics { contentDescription = label },

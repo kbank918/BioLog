@@ -442,13 +442,6 @@
     <string name="l10n_lab_book_screen_r_signedr_r_fb21be90">r = %1$s</string>
     <string name="l10n_lab_book_screen_what_lab_book_is_and_isn_f28686df">Ce qu\'est le Carnet de laboratoire (et ce qu\'il n\'est pas)</string>
     <string name="l10n_live_screen_manage_devices_e5c277ff">Gérer les appareils</string>
-    <string name="l10n_live_screen_max_hr_6acd9e07">FC max</string>
-    <string name="l10n_live_screen_rmssd_e240fd3c">RMSSD</string>
-    <string name="l10n_live_screen_rmssd_roundtoint_ms_9e6c0887">%1$s ms</string>
-    <string name="l10n_live_screen_scan_and_connect_to_start_a_3e27b47b">Scanner et se connecter pour démarrer un flux en direct.</string>
-    <string name="l10n_live_screen_signal_trust_4a91fe00">Confiance du signal</string>
-    <string name="l10n_live_screen_start_a_live_stream_419bf5aa">Démarrer une transmission en direct</string>
-    <string name="l10n_live_screen_top_zone_282d0f66">Zone supérieure</string>
     <string name="l10n_live_screen_zone_zone_b8e9c0f9">ZONE %1$s</string>
     <string name="l10n_live_session_screen_above_6370c271">Au-dessus</string>
     <string name="l10n_live_session_screen_below_5ba07a31">Ci-dessous</string>
@@ -468,7 +461,6 @@
     <string name="l10n_live_workout_screen_cadence_68af11f0">Cadence</string>
     <string name="l10n_live_workout_screen_cancel_77dfd213">Annuler</string>
     <string name="l10n_live_workout_screen_effort_8c974bc6">Effort</string>
-    <string name="l10n_live_workout_screen_of_c5e92da0">sur %1$d</string>
     <string name="l10n_live_workout_screen_end_this_workout_4869c76a">Terminer l\'entraînement ?</string>
     <string name="l10n_live_workout_screen_end_workout_3e8d6238">Terminer l\'entraînement</string>
     <string name="l10n_live_workout_screen_peak_c83dbbd3">Pic</string>
@@ -593,7 +585,7 @@
     <string name="l10n_scoring_guide_screen_noop_gives_you_three_daily_scores_36244209">BioLog vous donne trois scores quotidiens (charge, effort et repos), chacun sur un 0-100</string>
     <string name="l10n_scoring_guide_screen_scorecardhighlight_4af6985c">scoreCardHighlight</string>
     <string name="l10n_scoring_guide_screen_these_are_independent_approximations_from_a_301457ed">Ce sont des approximations indépendantes issues d\'un bracelet grand public, fondées sur la science ouverte : ni un conseil médical, ni les scores officiels de WHOOP.</string>
-    <string name="l10n_scoring_guide_screen_vs_whoop_9a8126a7">VS WHOOP</string>
+    <string name="l10n_scoring_guide_screen_vs_whoop_9a8126a7">vs WHOOP</string>
     <string name="l10n_settings_screen_12_hour_41c18ba0">12 heures</string>
     <string name="l10n_settings_screen_24_hour_18e86819">24 heures</string>
     <string name="l10n_settings_screen_advancedchevron_f22dfa01">avancéChevron</string>
@@ -749,7 +741,6 @@
     <string name="l10n_test_centre_screen_test_modes_e21f1d3c">Modes d\'essai</string>
     <string name="l10n_test_centre_screen_this_is_exactly_what_your_report_77278bdd">C\'est exactement ce que votre rapport contiendra. Rien ne quitte ce téléphone jusqu\'à ce que tu touches Partager.</string>
     <string name="l10n_test_centre_screen_this_restarts_the_roughly_4_night_33cce377">Cela relance la montée en puissance d\'environ 4 nuits pour la charge et votre référence VFC. Votre historique reste.</string>
-    <string name="l10n_time_of_day_background_atmospherephase_5ce21300">atmosphèrePhase</string>
     <string name="l10n_today_screen_arrange_today_6b699147">Arrange aujourd\'hui</string>
     <string name="l10n_today_screen_calibrating_37c2c9bd">Calibration en cours</string>
     <string name="l10n_today_screen_calibratingnights_of_baselines_minnightsseed_3b76e55c">%1$s nuits sur %2$s</string>
@@ -858,7 +849,6 @@
     <string name="l10n_workouts_screen_ended_90303d8d">Terminé</string>
     <string name="l10n_workouts_screen_the_average_above_was_edited_the_0a7881f0">La moyenne ci-dessus a été modifiée. Le graphique, les zones et l\'Effort restent ceux de la séance enregistrée.</string>
     <string name="l10n_workouts_screen_these_sessions_have_no_sport_label_53993414">Ces séances n\'ont pas encore de label sportif. Choisissez un pour la session fusionnée.</string>
-    <string name="l10n_workouts_screen_this_session_s_contribution_to_the_fe40ab3d">La contribution de cette séance à l\'Effort du jour, telle que capturée pendant l\'entraînement.</string>
     <string name="l10n_workouts_screen_this_session_s_effort_onedecimal_shown_74eed8be">Effort de cette session, %1$s sur le %2$s scale.</string>
     <string name="l10n_workouts_screen_total_calories_0a49da20">Calories totales</string>
     <string name="l10n_workouts_screen_total_distance_e8260e11">Distance totale</string>
@@ -1152,8 +1142,6 @@
     <string name="l10n_compare_screen_remove_title_ddb5361c">Supprimer %1$s</string>
     <string name="l10n_components_chunks_chunks_pulled_cec186cf">Des morceaux %1$s tirés</string>
     <string name="l10n_components_decrease_accessibility_df5f1511">Diminution de %1$s</string>
-    <string name="l10n_components_glowring_fraction_5bcc7cd7">Infraction aux anneaux lumineux</string>
-    <string name="l10n_components_glowring_value_ac0e87de">Valeur d\'éclat</string>
     <string name="l10n_components_increase_accessibility_0949c0e9">Augmenter %1$s</string>
     <string name="l10n_components_ringfill_59cd4fb9">bagueRemplir</string>
     <string name="l10n_components_close_bbfa773e">Fermer</string>
@@ -1161,7 +1149,6 @@
     <string name="l10n_connection_help_allow_nearby_devices_f7c74880">Permettre aux périphériques à proximité</string>
     <string name="l10n_connection_help_charge_it_and_put_it_on_31b04814">Chargez-le et mettez-le</string>
     <string name="l10n_connection_help_close_the_official_whoop_app_768d7d17">Fermez l\'application officielle WHOOP</string>
-    <string name="l10n_connection_help_try_connecting_now_41769900">Essayez de vous connecter maintenant</string>
     <string name="l10n_connection_help_turn_bluetooth_on_75868e97">Activer Bluetooth</string>
     <string name="l10n_connection_help_whoop_5_mg_experimental_109076ae">WHOOP 5 / MG (expérimental)</string>
     <string name="l10n_connection_help_won_t_connect_run_through_these_cfef82f3">Vous ne vous connectez pas ? Passez à travers ces</string>
@@ -1229,20 +1216,12 @@
     <string name="l10n_live_screen_charging_5f99fe21">En charge</string>
     <string name="l10n_live_screen_distance_42320809">Distance</string>
     <string name="l10n_live_screen_effort_8c974bc6">Effort</string>
-    <string name="l10n_live_screen_end_a2bb9d34">Terminer</string>
     <string name="l10n_live_screen_end_workout_3e8d6238">Terminer l\'entraînement</string>
-    <string name="l10n_live_screen_history_synced_relativeago_at_0ece753a">Historique synchronisé %1$s</string>
-    <string name="l10n_live_screen_hr_f187928f">Ressources humaines</string>
     <string name="l10n_live_screen_live_body_console_54838e06">Console corporelle en direct</string>
     <string name="l10n_live_screen_pace_7a9a6226">Rythme</string>
     <string name="l10n_live_screen_peak_c83dbbd3">Pic</string>
-    <string name="l10n_live_screen_refresh_56e3badc">Actualiser</string>
-    <string name="l10n_live_screen_session_f7f1997c">Séance</string>
     <string name="l10n_live_screen_start_workout_d0f3f2cd">Démarrer l\'entraînement</string>
-    <string name="l10n_live_screen_strap_02b88eeb">Bracelet</string>
     <string name="l10n_live_screen_take_an_hrv_reading_20ecb2d2">Effectuer une lecture de VFC</string>
-    <string name="l10n_live_screen_w_sport_name_uppercase_e59bc678">● %1$s</string>
-    <string name="l10n_live_screen_whoop_5_0_mg_pairs_with_b93143f2">Le WHOOP 5.0/MG s’associe à une seule application à la fois. Si un scan ne trouve rien, dissociez-le dans l’application officielle WHOOP et fermez complètement cette application, puis touchez à nouveau Connecter.</string>
     <string name="l10n_noop_button_noopbutton_scale_1bee88be">NoopButton.échelle</string>
     <string name="l10n_noop_button_save_changes_179359b3">Enregistrer les modifications</string>
     <string name="l10n_noop_motion_countuptext_749c73fb">Nombre de textes</string>
@@ -1429,7 +1408,6 @@
     <string name="l10n_stress_screen_autonomic_balance_lf_hf_776cb6f7">Équilibre autonome (LF/HF)</string>
     <string name="l10n_stress_screen_avg_a178769d">Avg</string>
     <string name="l10n_stress_screen_baevsky_stress_index_296cf7c0">Indice de stress de Baevsky</string>
-    <string name="l10n_stress_screen_daily_0_3_proxy_63247929">Proxy quotidien 0-3</string>
     <string name="l10n_stress_screen_hf_power_3a9fd8c9">Puissance HF</string>
     <string name="l10n_stress_screen_not_enough_recent_days_to_chart_c072bade">Pas assez de jours récents pour tracer une tendance encore. Continuez à porter votre bracelet pour la peupler.</string>
     <string name="l10n_stress_screen_of_3_46203495">sur 3</string>
@@ -2634,7 +2612,6 @@
     <string name="stress_no_intraday_data">Aucune donnée de stress intrajournalier aujourd\'hui pour l\'instant.</string>
     <string name="compare_screen_subtitle">Placez deux à quatre mesures sur un même graphique pour voir si elles montent et descendent ensemble.</string>
     <string name="insights_screen_subtitle">Si les habitudes que vous notez, comme l\'alcool ou les repas tardifs, vont de pair avec de meilleurs ou de moins bons scores, et quelles mesures évoluent ensemble.</string>
-    <string name="live_screen_subtitle">Votre fréquence cardiaque et vos autres mesures en ce moment, la qualité de leur lecture par le bracelet, et des commandes pour enregistrer ce qu\'il envoie.</string>
     <string name="workouts_screen_subtitle">Tous vos entraînements au même endroit, enregistrés par votre bracelet ou importés.</string>
     <string name="intelligence_screen_subtitle">Votre Charge, votre Effort et votre Repos pour chaque jour, calculés par BioLog lui-même sur cet appareil. Rien n\'est envoyé en ligne.</string>
     <string name="sleep_debt_from_whoop">De WHOOP</string>

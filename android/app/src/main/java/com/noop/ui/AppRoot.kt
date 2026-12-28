@@ -267,7 +267,7 @@ internal fun barCollapseFraction(hidden: Boolean, reduceMotion: Boolean): Float 
 
 /**
  * #1836: which bottom-bar layout to use, snapshot-backed so the Settings toggle applies without a
- * relaunch (the same shape as `BackgroundImageStore.enabled`).
+ * relaunch.
  *
  * Default ON as of #1841. It shipped switchable and default-off first so it could be tried without being
  * imposed; the overlay was then confirmed on a device. The switch stays, so anyone who dislikes it — or
@@ -459,11 +459,8 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     // survives the inbox sheet closing — the tap dismisses the inbox and presents this over the app.
     var showWhatsNewFromInbox by remember { mutableStateOf(false) }
 
-    // #1836: an overlay container, not a bottomBar slot. The slot sat OUTSIDE the screen content, so a
-    // screen's own backdrop (LiquidScreenSky / BackgroundImageBackdrop) stopped where the bar began and
-    // the bar's 0.80 "glass" had nothing behind it but surfaceBase — a bar built to float rendered as a
-    // dark strip cut out of the background. As a sibling drawn OVER the Scaffold it sits on the screen's
-    // own sky, which is what the translucency was written for.
+    // #1836: an overlay container, not a bottomBar slot. The slot sat OUTSIDE the screen content, so the
+    // page stopped where the bar began. As a sibling drawn OVER the Scaffold it floats on the page.
     // #1836: the inset MEASURED, never assumed. The bar's height includes navigationBarsPadding(), which
     // differs by roughly 24dp between gesture navigation and 3-button navigation, and changes on rotation
     // and on a foldable unfolding. The Scaffold slot used to measure it for us; a constant here would put
@@ -471,7 +468,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     // startup, then stable.
     var barHeightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
-    val barHeight = with(density) { barHeightPx.toDp() }
     // #1839: auto-hide. ONE NestedScrollConnection on the shell means every screen gets the behaviour with
     // no per-screen wiring — scrollable children dispatch their deltas up to it. onPreScroll only flips a
     // Boolean, and only on a movement past the threshold, so a fingertip tremor cannot flicker the bar.
@@ -893,14 +889,8 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
 /** Everything that is not a tab, as one short list. */
 @Composable
 private fun MoreScreen(onNavigate: (String) -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
     ScreenScaffold(
         title = uiString(R.string.l10n_app_root_more_4bab2d8f),
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way down.
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         val items = moreItemsFor(BottomBarStyleStore.coachEnabled)
         NoopCard(padding = 0.dp) {

@@ -43,7 +43,7 @@ import kotlinx.coroutines.delay
  * been measured (see LiveHrSamplingTest).
  */
 @Composable
-internal fun LiveHrTraceCard(bpm: Int?, color: Color) {
+internal fun LiveHrTrace(bpm: Int?, color: Color) {
     val samples = remember { mutableStateListOf<LiveHrSample>() }
     val latest by rememberUpdatedState(bpm)
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -56,9 +56,7 @@ internal fun LiveHrTraceCard(bpm: Int?, color: Color) {
         }
     }
     val spoken = uiString(R.string.live_hr_trace)
-    NoopCard(modifier = Modifier.semantics { contentDescription = spoken }) {
-        LiveHrTimeChart(samples, color, Modifier.height(Metrics.compactChartHeight))
-    }
+    LiveHrTimeChart(samples, color, Modifier.height(Metrics.compactChartHeight).semantics { contentDescription = spoken })
 }
 
 private val liveHrAxisFormatter: DateTimeFormatter =

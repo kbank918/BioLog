@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -44,7 +42,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.Baselines
-import com.noop.analytics.ChargeBaselines
 import com.noop.analytics.ReadinessEngine
 import com.noop.analytics.WhoopSleepModel
 import com.noop.data.DailyMetric
@@ -76,11 +73,6 @@ private const val COUPLED_STRAIN_OUT_OF = 21.0
  *  file-private, so the coupled screen carries its own copy of the same string). */
 private const val COUPLED_NO_DATA = "No Data"
 
-// The liquid hero-card wrapper values, byte-identical to the liquid Today pilot (TodayScreen's
-// LIQUID_HERO_FILL / LIQUID_HERO_RADIUS are file-private, so the coupled screen carries its own copy):
-// a translucent near-black that floats over the day-of-sky so the vessel + white count-up numbers stay
-// crisp — the card does the contrast work, not a muted sky. heroFill = rgba(13,14,20,.80), stroke
-// white@0.11, radius 26. Mirrors the iOS LiquidTodayView heroCard.
 private val LIQUID_HERO_RADIUS: Dp = Metrics.cardRadius
 
 @Composable
@@ -199,25 +191,9 @@ fun CoupledScreen(
     var showChargeBreakdown by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
 
-    // Day-cycle sky + sky-behind-cards: the SAME two Appearance gates every other screen honours.
-    // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
-    // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
-    val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
     ScreenScaffold(
         title = uiString(R.string.l10n_coupled_screen_day_987b9ced),
         subtitle = subtitleToday(),
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the reusable time-of-day liquid sky
-        // sits behind the top region, full-bleed up behind the status bar via the scaffold's topBackground
-        // plumbing, top-aligned, settling into the flat canvas over its lower half so the cards float OVER it.
-        // The Android equivalent of the iOS `ScreenScaffold(topBackground: liquidScaffoldSky())`; it replaces
-        // the classic flat-canvas backdrop with the liquid day-of-sky (LiquidSkyStatic — no per-frame cost on
-        // this scrolling column). The other liquid screens drop in the SAME LiquidScreenSky() slot verbatim.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         HeroCard(
             recovery = recovery,
@@ -316,16 +292,12 @@ private fun HeroCard(
     // The whole hero is the breakdown's tap target, mirroring Today's Charge-vessel tap (A1). The SAME
     // interactionSource drives the clickable + the liquidPress so the card settles inward on press.
     val interaction = remember { MutableInteractionSource() }
-    // The liquid hero CARD: a translucent near-black that floats over the day-of-sky so the vessel + white
-    // count-up number stay crisp — the card does the contrast work, not a muted sky. A rounded 26 corner + a
-    // faint white hairline give it the frosted-glass edge of the iOS liquid heroCard. Mirrors the pilot.
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .liquidPress(interaction)
             .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-            .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-            .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
+            .background(Palette.heroFill)
             .clickable(
                 interactionSource = interaction,
                 indication = null,

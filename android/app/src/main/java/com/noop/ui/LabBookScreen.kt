@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -191,10 +190,10 @@ fun LabBookScreen(vm: AppViewModel) {
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PrimaryActionButton(
+                NoopButton(
                     if (csvImporting) "Importing…" else uiString(R.string.l10n_marker_editor_screen_add_a_reading_ed7708ee),
                     Icons.Filled.Add,
-                    enabled = !csvImporting,
+                    fullWidth = true, enabled = !csvImporting,
                 ) { showAdd = true }
                 csvSummary?.let { s ->
                     Text(s, style = NoopType.subhead, color = if (csvFailed) Palette.statusWarning else Palette.statusPositive)
@@ -602,7 +601,7 @@ private fun LabBookDisclaimerSheet(onDismiss: () -> Unit) {
             DisclaimerBullet("BioLog never decides whether a value is \"normal,\" \"high,\" or \"low.\" Any reference range shown is exactly what you typed from your own report.")
             DisclaimerBullet("Your records never leave this phone. There's no account, no cloud, no BioLog server. Because BioLog is an independent app you run yourself (not a healthcare provider), it isn't \"HIPAA-covered,\" and that protection doesn't apply here; the safety comes from the data being local-only and yours.")
             DisclaimerBullet("Always rely on your doctor, pharmacist, or a qualified professional to interpret results and make decisions. If a number worries you, talk to them, not to an app.")
-            PrimaryActionButton("Got it", Icons.Filled.Check, onClick = onDismiss)
+            NoopButton("Got it", Icons.Filled.Check, fullWidth = true, onClick = onDismiss)
         }
     }
 }
@@ -808,37 +807,6 @@ internal fun NoopBottomSheet(onDismiss: () -> Unit, content: @Composable () -> U
         ) {
             content()
         }
-    }
-}
-
-/** The accent primary CTA, matching the .noopPrimary button style on Apple. */
-@Composable
-internal fun PrimaryActionButton(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(13.dp)
-    val container = if (enabled) Palette.accent else Palette.accent.copy(alpha = Palette.disabledOpacity)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(46.dp)
-            // A crisp, subtle NEUTRAL elevation (soft dark lift, no bloom) — matching the iOS
-            // .noopPrimary refresh, which trades any cast-glow for a clean neutral shadow.
-            .let { if (enabled) it.shadow(elevation = 4.dp, shape = shape, clip = false) else it }
-            .clip(shape)
-            .background(container)
-            .let { if (enabled) it.clickable(onClick = onClick) else it }
-            .padding(horizontal = 16.dp)
-            .semantics { contentDescription = label },
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = Palette.surfaceBase, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(label, style = NoopType.body, color = Palette.surfaceBase)
     }
 }
 

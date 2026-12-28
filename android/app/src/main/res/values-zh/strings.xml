@@ -556,13 +556,6 @@
     <string name="l10n_lab_book_screen_r_signedr_r_fb21be90">r = %1$s</string>
     <string name="l10n_lab_book_screen_what_lab_book_is_and_isn_f28686df">实验室是什么（以及不是什么）</string>
     <string name="l10n_live_screen_manage_devices_e5c277ff">管理设备</string>
-    <string name="l10n_live_screen_max_hr_6acd9e07">最大心率</string>
-    <string name="l10n_live_screen_rmssd_e240fd3c">RMSSD</string>
-    <string name="l10n_live_screen_rmssd_roundtoint_ms_9e6c0887">%1$s ms</string>
-    <string name="l10n_live_screen_scan_and_connect_to_start_a_3e27b47b">扫描并连接设备，即可开始实时数据流传输。</string>
-    <string name="l10n_live_screen_signal_trust_4a91fe00">信号可信度</string>
-    <string name="l10n_live_screen_start_a_live_stream_419bf5aa">开启实时监测流</string>
-    <string name="l10n_live_screen_top_zone_282d0f66">极限区间</string>
     <string name="l10n_live_screen_zone_zone_b8e9c0f9">区间 %1$s</string>
     <string name="l10n_live_session_screen_above_6370c271">高于</string>
     <string name="l10n_live_session_screen_below_5ba07a31">低于</string>
@@ -581,7 +574,6 @@
     <string name="l10n_live_workout_screen_avg_cdc93143">平均</string>
     <string name="l10n_live_workout_screen_cadence_68af11f0">步频/踏频</string>
     <string name="l10n_live_workout_screen_effort_8c974bc6">负荷</string>
-    <string name="l10n_live_workout_screen_of_c5e92da0">共 %1$d</string>
     <string name="l10n_live_workout_screen_end_workout_3e8d6238">结束运动</string>
     <string name="l10n_live_workout_screen_peak_c83dbbd3">峰值</string>
     <string name="l10n_live_workout_screen_power_7548ab52">功率</string>
@@ -859,7 +851,6 @@
     <string name="l10n_test_centre_screen_test_modes_e21f1d3c">测试模式</string>
     <string name="l10n_test_centre_screen_this_is_exactly_what_your_report_77278bdd">这就您的日志报告包含的全部内容。在您点击“分享”之前，没有任何数据会离开您的手机。</string>
     <string name="l10n_test_centre_screen_this_restarts_the_roughly_4_night_33cce377">此操作将重新开始为期约 4 晚的基线学习，以校准您的充能与 HRV 基线。历史数据不会丢失。</string>
-    <string name="l10n_time_of_day_background_atmospherephase_5ce21300">氛围阶段</string>
     <string name="l10n_today_screen_arrange_today_6b699147">自定义“今日”</string>
     <string name="l10n_today_screen_calibrating_37c2c9bd">校准中</string>
     <string name="l10n_today_screen_calibratingnights_of_baselines_minnightsseed_3b76e55c">%1$s / %2$s 晚</string>
@@ -968,7 +959,6 @@
     <string name="l10n_workouts_screen_ended_90303d8d">结束时间</string>
     <string name="l10n_workouts_screen_the_average_above_was_edited_the_0a7881f0">上方的平均值已被手动修改。不过图表、心率区间以及负荷分数仍将沿用实际记录的会话数据。</string>
     <string name="l10n_workouts_screen_these_sessions_have_no_sport_label_53993414">这些运动记录还没有打上项目标签。请为合并后的记录选一个标签吧。</string>
-    <string name="l10n_workouts_screen_this_session_s_contribution_to_the_fe40ab3d">本次运动在发生期间积累的负荷，将直接计入您全天的总负荷(Effort)中。</string>
     <string name="l10n_workouts_screen_this_session_s_effort_onedecimal_shown_74eed8be">本次运动的负荷：%1$s (显示在 %2$s scale.</string>
     <string name="l10n_workouts_screen_total_calories_0a49da20">总消耗卡路里</string>
     <string name="l10n_workouts_screen_total_distance_e8260e11">总距离</string>
@@ -1259,8 +1249,6 @@
     <string name="l10n_compare_screen_remove_title_ddb5361c">移除 %1$s</string>
     <string name="l10n_components_chunks_chunks_pulled_cec186cf">已拉取 %1$s 块数据</string>
     <string name="l10n_components_decrease_accessibility_df5f1511">减少 %1$s</string>
-    <string name="l10n_components_glowring_fraction_5bcc7cd7">glowring-fraction</string>
-    <string name="l10n_components_glowring_value_ac0e87de">glowring-value</string>
     <string name="l10n_components_increase_accessibility_0949c0e9">增加 %1$s</string>
     <string name="l10n_components_ringfill_59cd4fb9">ringFill</string>
     <string name="l10n_components_close_bbfa773e">关闭</string>
@@ -1268,7 +1256,6 @@
     <string name="l10n_connection_help_allow_nearby_devices_f7c74880">允许“附近设备”权限</string>
     <string name="l10n_connection_help_charge_it_and_put_it_on_31b04814">给它充电并佩戴在手腕上</string>
     <string name="l10n_connection_help_close_the_official_whoop_app_768d7d17">从后台彻底关闭 WHOOP 官方 App</string>
-    <string name="l10n_connection_help_try_connecting_now_41769900">现在尝试连接</string>
     <string name="l10n_connection_help_turn_bluetooth_on_75868e97">开启蓝牙</string>
     <string name="l10n_connection_help_whoop_5_mg_experimental_109076ae">WHOOP 5 / MG (实验性支持)</string>
     <string name="l10n_connection_help_won_t_connect_run_through_these_cfef82f3">连不上？尝试排查以下几点</string>
@@ -1336,20 +1323,12 @@
     <string name="l10n_live_screen_charging_5f99fe21">充电中</string>
     <string name="l10n_live_screen_distance_42320809">距离</string>
     <string name="l10n_live_screen_effort_8c974bc6">负荷(Effort)</string>
-    <string name="l10n_live_screen_end_a2bb9d34">结束</string>
     <string name="l10n_live_screen_end_workout_3e8d6238">结束运动</string>
-    <string name="l10n_live_screen_history_synced_relativeago_at_0ece753a">历史数据已于 %1$s前 同步</string>
-    <string name="l10n_live_screen_hr_f187928f">心率</string>
     <string name="l10n_live_screen_live_body_console_54838e06">实时身体控制台</string>
     <string name="l10n_live_screen_pace_7a9a6226">配速</string>
     <string name="l10n_live_screen_peak_c83dbbd3">峰值</string>
-    <string name="l10n_live_screen_refresh_56e3badc">刷新</string>
-    <string name="l10n_live_screen_session_f7f1997c">会话</string>
     <string name="l10n_live_screen_start_workout_d0f3f2cd">开始运动</string>
-    <string name="l10n_live_screen_strap_02b88eeb">手环设备</string>
     <string name="l10n_live_screen_take_an_hrv_reading_20ecb2d2">进行一次 HRV 测量</string>
-    <string name="l10n_live_screen_w_sport_name_uppercase_e59bc678">● %1$s</string>
-    <string name="l10n_live_screen_whoop_5_0_mg_pairs_with_b93143f2">WHOOP 5.0/MG 同一时间只与一个应用配对。如果扫描没有找到任何东西，请在官方 WHOOP 应用中取消配对并完全关闭该应用，然后再次点击连接。</string>
     <string name="l10n_noop_button_noopbutton_scale_1bee88be">NoopButton.scale</string>
     <string name="l10n_noop_button_save_changes_179359b3">保存更改</string>
     <string name="l10n_noop_motion_countuptext_749c73fb">CountUpText</string>
@@ -1536,7 +1515,6 @@
     <string name="l10n_stress_screen_autonomic_balance_lf_hf_776cb6f7">自主神经平衡状态 (LF/HF)</string>
     <string name="l10n_stress_screen_avg_a178769d">平均值</string>
     <string name="l10n_stress_screen_baevsky_stress_index_296cf7c0">巴耶夫斯基压力指数 (Baevsky Stress Index)</string>
-    <string name="l10n_stress_screen_daily_0_3_proxy_63247929">全天 0-3 估值</string>
     <string name="l10n_stress_screen_hf_power_3a9fd8c9">高频功率 (HF)</string>
     <string name="l10n_stress_screen_not_enough_recent_days_to_chart_c072bade">最近积攒的有效天数还不够画出趋势图。请继续佩戴手环来填充数据。</string>
     <string name="l10n_stress_screen_of_3_46203495">/ 3</string>
@@ -2608,7 +2586,6 @@
     <string name="stress_no_intraday_data">今天还没有日内压力数据。</string>
     <string name="compare_screen_subtitle">把两到四项读数放在同一张图上，看看它们是否同升同降。</string>
     <string name="insights_screen_subtitle">你记录的习惯（比如饮酒或吃得晚）是否伴随更好或更差的分数，以及哪些读数会一起变化。</string>
-    <string name="live_screen_subtitle">你此刻的心率和其他读数、手环读取它们的准确程度，以及用于录制手环传来数据的控制。</string>
     <string name="workouts_screen_subtitle">你所有的训练都在这里，无论是手环记录的还是导入的。</string>
     <string name="intelligence_screen_subtitle">你每天的充能、负荷和恢复，由 BioLog 在本设备上自行计算。不会上传任何数据。</string>
     <string name="sleep_debt_from_whoop">来自 WHOOP</string>

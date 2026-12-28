@@ -101,8 +101,6 @@ class MainActivity : ComponentActivity() {
             }
             return
         }
-        // Load the saved "Card transparency" so every frosted card renders at the chosen opacity from launch.
-        CardAppearance.init(this)
 
         // Demo build only: preload a full synthetic dataset so every screen is populated
         // out of the box (no strap, no import). No-op once seeded; never runs on the full app.
@@ -158,9 +156,6 @@ class MainActivity : ComponentActivity() {
         // header + Settings avatars show it from the first frame. No-op when no photo is set.
         ProfileAvatarStore.load(this)
 
-        // Decode the optional custom background image (if set) + its toggles before first composition so
-        // the backdrop is right from the first frame on every tab. No-op when no image is set.
-        BackgroundImageStore.load(this)
         BottomBarStyleStore.load(this)   // #1836: bottom-bar layout choice, default the shipped slot
 
         setContent {
@@ -207,10 +202,10 @@ private fun CrashRecoveryScreen(crash: String, onContinue: () -> Unit) {
         ) {
             Text(stringResource(R.string.crash_recovery_title), style = NoopType.title1, color = Palette.textPrimary)
             Text(stringResource(R.string.crash_recovery_body), style = NoopType.body, color = Palette.textSecondary)
-            Button(onClick = { clipboard.setText(AnnotatedString(shown)) }) {
+            Button(shape = NoopButtonShape, onClick = { clipboard.setText(AnnotatedString(shown)) }) {
                 Text(stringResource(R.string.crash_recovery_copy))
             }
-            Button(onClick = onContinue) {
+            Button(shape = NoopButtonShape, onClick = onContinue) {
                 Text(stringResource(R.string.crash_recovery_continue))
             }
             SelectionContainer {
@@ -1009,93 +1004,6 @@ object NoopPrefs {
 
     fun setHydrationTracking(context: Context, enabled: Boolean) {
         of(context).edit().putBoolean(KEY_HYDRATION_TRACKING, enabled).apply()
-    }
-
-    /** "Day-cycle background" (#698): the time-of-day scene (sunrise / day / dusk / night) behind the
-     *  Today screen. Default ON, it's the v7 atmosphere. Some people find the moving scene distracting
-     *  and want a plain dark canvas, so turning this off makes TodayScreen drop the SceneScreenBackground
-     *  and fall back to the flat surface; the cards already sit on an opaque canvas, so they stay just as
-     *  readable. Mirrors macOS @AppStorage("biolog.showDayCycleBackground"). */
-    const val KEY_SHOW_DAY_CYCLE_BACKGROUND = "biolog.showDayCycleBackground"
-
-    fun showDayCycleBackground(context: Context): Boolean =
-        of(context).getBoolean(KEY_SHOW_DAY_CYCLE_BACKGROUND, false)
-
-    fun setShowDayCycleBackground(context: Context, enabled: Boolean) {
-        of(context).edit().putBoolean(KEY_SHOW_DAY_CYCLE_BACKGROUND, enabled).apply()
-    }
-
-    /** Card-surface opacity as a PERCENT (0 = fully see-through, 100 = solid; default 100). Drives the
-     *  "Card transparency" setting — every frosted card (Heart Rate, Key Metrics, Recovery Vitals, …)
-     *  reads it via [CardAppearance]. Only the glass surface fades; the card content stays readable. */
-    const val KEY_CARD_OPACITY = "biolog.cardOpacityPercent"
-
-    fun cardOpacityPercent(context: Context): Int =
-        of(context).getInt(KEY_CARD_OPACITY, 100).coerceIn(0, 100)
-
-    fun setCardOpacityPercent(context: Context, percent: Int) {
-        of(context).edit().putInt(KEY_CARD_OPACITY, percent.coerceIn(0, 100)).apply()
-    }
-
-    /** "Sky behind cards" (opt-in, default OFF): extend the day-cycle sky behind the WHOLE Today scroll
-     *  (not just the top band) so the Card-transparency slider reveals it under every card. Pairs with
-     *  [showDayCycleBackground] — no effect when the scene is off. Read once on Today entry. */
-    const val KEY_SKY_BEHIND_CARDS = "biolog.skyBehindCards"
-
-    // Default ON: the day-cycle sky extends behind the whole scroll out of the box. Still user-toggleable
-    // in Settings ("Sky behind cards"); only never-toggled users pick up the new default. Twin of the iOS
-    // @AppStorage(SkyBehindCardsPrefs.enabledKey) defaults.
-    fun skyBehindCards(context: Context): Boolean =
-        of(context).getBoolean(KEY_SKY_BEHIND_CARDS, true)
-
-    fun setSkyBehindCards(context: Context, enabled: Boolean) {
-        of(context).edit().putBoolean(KEY_SKY_BEHIND_CARDS, enabled).apply()
-    }
-
-    /** Custom background image (#custom-background): a user-picked photo drawn full-bleed behind every
-     *  screen, REPLACING the day-cycle sky when enabled (precedence: image > sky > flat canvas). The
-     *  image itself is a device-local file (see [BackgroundImageStore]) — like the avatar it is
-     *  deliberately kept OUT of the .noopbak whitelist. The three key strings are byte-identical to the
-     *  iOS BackgroundImagePrefs. */
-    const val KEY_BACKGROUND_IMAGE_ENABLED = "biolog.backgroundImageEnabled"
-
-    fun backgroundImageEnabled(context: Context): Boolean =
-        of(context).getBoolean(KEY_BACKGROUND_IMAGE_ENABLED, false)
-
-    fun setBackgroundImageEnabled(context: Context, enabled: Boolean) {
-        of(context).edit().putBoolean(KEY_BACKGROUND_IMAGE_ENABLED, enabled).apply()
-    }
-
-    /** The [BackgroundFillMode] rawValue (default "fill"). */
-    const val KEY_BACKGROUND_FILL_MODE = "biolog.backgroundFillMode"
-
-    fun backgroundFillMode(context: Context): BackgroundFillMode =
-        BackgroundFillMode.fromStorage(of(context).getString(KEY_BACKGROUND_FILL_MODE, null))
-
-    fun setBackgroundFillMode(context: Context, mode: BackgroundFillMode) {
-        of(context).edit().putString(KEY_BACKGROUND_FILL_MODE, mode.storageValue).apply()
-    }
-
-    /** Whether a background image file has been stored (so the UI can offer Remove and the backdrop can
-     *  skip a decode when absent). Default false. */
-    const val KEY_BACKGROUND_IMAGE_PRESENT = "biolog.backgroundImagePresent"
-
-    fun backgroundImagePresent(context: Context): Boolean =
-        of(context).getBoolean(KEY_BACKGROUND_IMAGE_PRESENT, false)
-
-    fun setBackgroundImagePresent(context: Context, present: Boolean) {
-        of(context).edit().putBoolean(KEY_BACKGROUND_IMAGE_PRESENT, present).apply()
-    }
-
-    /** Recent background images (MRU, up to 3), serialized as `"<file>,<fillMode>;…"` — see
-     *  BackgroundImageStore. Default "". Device-local like the image files, NOT in the .noopbak whitelist. */
-    const val KEY_BACKGROUND_RECENTS = "biolog.backgroundRecents"
-
-    fun backgroundRecents(context: Context): String =
-        of(context).getString(KEY_BACKGROUND_RECENTS, "") ?: ""
-
-    fun setBackgroundRecents(context: Context, value: String) {
-        of(context).edit().putString(KEY_BACKGROUND_RECENTS, value).apply()
     }
 
     /** "Reduce motion in NOOP" (opt-in, default OFF). The literal key matches Apple so the setting has

@@ -82,6 +82,7 @@ fun SleepArrangeSheet(
                     ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = NoopType.body) }
                     Spacer(Modifier.weight(1f))
                     Button(
+                        shape = NoopButtonShape,
                         onClick = { onSave(shown.toList() + hidden.toList(), hidden.toList()) },
                         enabled = shown.isNotEmpty(),
                         colors = ButtonDefaults.buttonColors(

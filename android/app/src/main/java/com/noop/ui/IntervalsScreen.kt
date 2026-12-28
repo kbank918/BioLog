@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -27,7 +26,7 @@ import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -225,17 +224,16 @@ fun IntervalsScreen(vm: AppViewModel) {
         }
         }
 
-        // --- Stage hero: the immersive timer face over a scenic Effort backdrop ---
+        // --- Stage hero: the immersive timer face ---
         item {
         // The running timer is the hero — a layered-ring BevelGauge of the phase progress, glowing
         // in the active phase's world (WORK → effort amber, REST → rest periwinkle), on a frosted
-        // Effort-tinted card over a starfield. The countdown is the gauge's centred numeral.
+        // Effort-tinted card. The countdown is the gauge's centred numeral.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(Metrics.cardRadius)),
         ) {
-            ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Effort)
             NoopCard(padding = 24.dp, tint = phaseColor) {
                 Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     // Phase chip + round chip line — both frosted.
@@ -270,6 +268,7 @@ fun IntervalsScreen(vm: AppViewModel) {
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Button(
+                            shape = NoopButtonShape,
                             onClick = {
                                 if (isFinished) resetToStart()
                                 toggleRunning()
@@ -290,14 +289,15 @@ fun IntervalsScreen(vm: AppViewModel) {
                                 style = NoopType.headline,
                             )
                         }
-                        OutlinedButton(
+                        FilledTonalButton(
+                            shape = NoopButtonShape,
                             onClick = {
                                 running = false
                                 resetToStart()
                             },
                             modifier = Modifier.weight(1f),
                             enabled = !atCleanStart,
-                            colors = ButtonDefaults.outlinedButtonColors(
+                            colors = ButtonDefaults.filledTonalButtonColors(
                                 contentColor = Palette.textSecondary,
                             ),
                         ) {
@@ -560,12 +560,12 @@ private fun StepperButton(
 ) {
     val shape = RoundedCornerShape(10.dp)
     val content = if (enabled) tint else Palette.textTertiary.copy(alpha = Palette.disabledOpacity)
-    OutlinedButton(
+    FilledTonalButton(
         onClick = onClick,
         enabled = enabled,
         shape = shape,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-        colors = ButtonDefaults.outlinedButtonColors(
+        colors = ButtonDefaults.filledTonalButtonColors(
             contentColor = content,
             disabledContentColor = Palette.textTertiary.copy(alpha = Palette.disabledOpacity),
         ),

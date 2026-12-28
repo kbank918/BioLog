@@ -3,7 +3,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -152,11 +151,9 @@ fun UpdatesInboxScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 Button(
+                    shape = NoopButtonShape,
                     onClick = { store.markAllRead() },
                     enabled = store.unreadCount > 0,
-                    // Filled accent PILL, matching the iOS "Mark all read" button (blue in light, gold in
-                    // dark). Icon + label inherit the button's contentColor.
-                    shape = RoundedCornerShape(percent = 50),
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Palette.accent,

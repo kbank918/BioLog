@@ -3,7 +3,6 @@ package com.noop.ui
 import com.noop.R
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyRow
@@ -591,7 +590,6 @@ private fun JournalChip(label: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .clip(shape)
             .background(if (selected) Palette.accent else Palette.surfaceInset)
-            .border(1.dp, if (selected) Palette.accent else Palette.hairline, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
     )
@@ -609,7 +607,6 @@ private fun JournalRemoveButton(isCustom: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .clip(shape)
             .background(Palette.surfaceInset)
-            .border(1.dp, Palette.statusCritical.copy(alpha = 0.5f), shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     )

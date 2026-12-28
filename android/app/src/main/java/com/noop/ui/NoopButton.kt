@@ -3,9 +3,7 @@ package com.noop.ui
 import com.noop.R
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +52,7 @@ import androidx.compose.foundation.clickable
 enum class NoopButtonKind {
     /** Filled accent (blue), white label — the one primary action on a screen. */
     Primary,
-    /** Raised-surface fill, primary-text label, hairline edge — secondary actions. */
+    /** Quiet inset fill, primary-text label: secondary actions. */
     Secondary,
     /** No fill, accent label — low-emphasis / inline actions. */
     Tertiary,
@@ -83,6 +81,9 @@ private object NoopButtonMetrics {
     const val disabledOpacity = 0.4f
 }
 
+/** The corner every button has, Material's own ones too. */
+internal val NoopButtonShape = RoundedCornerShape(NoopButtonMetrics.cornerRadius)
+
 // MARK: - Accent
 
 private val noopAccentBlue: Color get() = Palette.accent
@@ -90,26 +91,25 @@ private val noopAccentBlue: Color get() = Palette.accent
 /** Label and icon on an accent or critical fill: white on light, near-black on the pale dark-theme fills. */
 private val noopOnFill: Color get() = Palette.goldDeepText
 
-/** Resolves a [NoopButtonKind] to its concrete fill / label / border tokens. */
+/** Resolves a [NoopButtonKind] to its concrete fill / label tokens. */
 private data class NoopButtonAppearance(
     val fill: Color?,     // null = no fill (tertiary)
     val label: Color,
-    val border: Color?,   // null = no hairline edge
 )
 
 @Composable
 private fun appearanceFor(kind: NoopButtonKind): NoopButtonAppearance = when (kind) {
     NoopButtonKind.Primary -> NoopButtonAppearance(
-        fill = noopAccentBlue, label = noopOnFill, border = null,
+        fill = noopAccentBlue, label = noopOnFill,
     )
     NoopButtonKind.Secondary -> NoopButtonAppearance(
-        fill = Palette.surfaceRaised, label = Palette.textPrimary, border = Palette.hairline,
+        fill = Palette.surfaceInset, label = Palette.textPrimary,
     )
     NoopButtonKind.Tertiary -> NoopButtonAppearance(
-        fill = null, label = noopAccentBlue, border = null,
+        fill = null, label = noopAccentBlue,
     )
     NoopButtonKind.Destructive -> NoopButtonAppearance(
-        fill = Palette.statusCritical, label = noopOnFill, border = null,
+        fill = Palette.statusCritical, label = noopOnFill,
     )
 }
 
@@ -173,7 +173,6 @@ fun NoopButton(
         .clip(shape)
 
     if (appearance.fill != null) box = box.background(appearance.fill, shape)
-    if (appearance.border != null) box = box.border(BorderStroke(1.dp, appearance.border), shape)
 
     box = box
         .clickable(

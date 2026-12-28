@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -38,7 +37,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -57,7 +56,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -189,12 +187,6 @@ private fun paceCaption(pace: PaceSelection, lockedBpm: Double?): String = when 
 
 private const val REDUCED_STEADY_ORB = 0.5f
 
-// MARK: - Liquid hero tokens (the liquid Breathe restyle)
-//
-// The frosted hero panel the breathe vessel floats on, matching the liquid Today heroCard. `heroFill` is a
-// translucent near-black (mock rgba(13,14,20,.80)) so it floats over the day-of-sky and the vessel + white
-// count-up read crisp on it; radius 26 + a white@0.11 hairline give the frosted-glass edge. Declared here
-// (not shared from Today) because the Today copies are file-private — same values, kept in lockstep.
 private val LIQUID_HERO_RADIUS = Metrics.cardRadius
 
 /** The three biofeedback layers as a mode switch (mirrors BreathingView.Mode). */
@@ -457,23 +449,9 @@ fun BreatheScreen(viewModel: AppViewModel) {
         )
     }
 
-    // Day-cycle sky + sky-behind-cards: the SAME two Appearance gates every other screen honours.
-    // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
-    // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
-    val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
     ScreenScaffold(
         title = uiString(R.string.l10n_breathe_screen_breathe_282be568),
         subtitle = "Haptic-paced breathing · find your pace · calm down",
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
-        // into the theme canvas behind the header + top card and bleeds full-width up behind the status bar
-        // via the scaffold's topBackground plumbing. The Android equivalent of the iOS
-        // `ScreenScaffold(topBackground: liquidScaffoldSky())`; the cards float OVER it on the flat canvas.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         // Mode switch — Breathe / Resonance / Calm me.
         SegmentedPillControl(
@@ -546,15 +524,11 @@ fun BreatheScreen(viewModel: AppViewModel) {
             Text(uiString(R.string.l10n_breathe_screen_breathcount_breaths_ce036831, breathCount), style = NoopType.captionNumber, color = Palette.textSecondary)
         }
 
-        // The liquid hero CARD: a translucent near-black frosted panel (mock rgba(13,14,20,.80), radius 26,
-        // white@0.11 hairline) that floats over the day-of-sky so the breathe vessel + white count-up stay
-        // crisp — the card does the contrast work, not a muted sky. Mirrors the iOS liquid heroCard.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-                .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-                .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
+                .background(Palette.heroFill)
                 .padding(24.dp),
         ) {
             Column(
@@ -673,6 +647,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
         // Controls.
         Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
             Button(
+                shape = NoopButtonShape,
                 onClick = { if (running) stopSession() else startSession() },
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(
@@ -688,10 +663,11 @@ fun BreatheScreen(viewModel: AppViewModel) {
                 Text(if (running) "Stop session" else "Start session", style = NoopType.headline)
             }
 
-            OutlinedButton(
+            FilledTonalButton(
+                shape = NoopButtonShape,
                 onClick = { viewModel.buzz(loops = 1) },
                 enabled = live.bonded,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
+                colors = ButtonDefaults.filledTonalButtonColors(contentColor = Palette.accent),
             ) {
                 Icon(Icons.Filled.GraphicEq, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                 Text(uiString(R.string.l10n_breathe_screen_test_buzz_deeab5ae), style = NoopType.body)
@@ -1037,14 +1013,16 @@ private fun StressCheckInCard(onBreatheNow: () -> Unit) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(
+                    shape = NoopButtonShape,
                     onClick = { StressNudgeCenter.dismiss(); onBreatheNow() },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Palette.accent, contentColor = Palette.surfaceBase),
                     modifier = Modifier.weight(1f),
                 ) { Text(uiString(R.string.l10n_breathe_screen_breathe_now_98d6c341), style = NoopType.headline) }
-                OutlinedButton(
+                FilledTonalButton(
+                    shape = NoopButtonShape,
                     onClick = { StressNudgeCenter.dismiss() },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.textSecondary),
+                    colors = ButtonDefaults.filledTonalButtonColors(contentColor = Palette.textSecondary),
                 ) { Text(uiString(R.string.l10n_breathe_screen_not_now_e4571490), style = NoopType.body) }
                 TextButton(onClick = {
                     BiofeedbackPrefs.setCheckInEnabled(context, false)
@@ -1163,9 +1141,10 @@ private fun ResonanceMode(
                         StatePill("Live", tone = StrandTone.Accent, pulsing = true)
                     }
                     ProgressBar(sweepProgress.toFloat())
-                    OutlinedButton(
+                    FilledTonalButton(
+                        shape = NoopButtonShape,
                         onClick = { sweeping = false },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.statusCritical),
+                        colors = ButtonDefaults.filledTonalButtonColors(contentColor = Palette.statusCritical),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(Icons.Filled.Stop, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
@@ -1178,6 +1157,7 @@ private fun ResonanceMode(
             NoopCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
+                        shape = NoopButtonShape,
                         onClick = { quick = false; result = null; sweeping = true },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Palette.accent, contentColor = Palette.surfaceBase),
@@ -1186,9 +1166,10 @@ private fun ResonanceMode(
                         Icon(Icons.Filled.GraphicEq, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                         Text(uiString(R.string.l10n_breathe_screen_full_sweep_13_min_08e01d2c), style = NoopType.headline)
                     }
-                    OutlinedButton(
+                    FilledTonalButton(
+                        shape = NoopButtonShape,
                         onClick = { quick = true; result = null; sweeping = true },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
+                        colors = ButtonDefaults.filledTonalButtonColors(contentColor = Palette.accent),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(Icons.Filled.Bolt, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
@@ -1398,6 +1379,7 @@ private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm:
                             style = NoopType.footnote, color = Palette.textTertiary)
                     }
                     Button(
+                        shape = NoopButtonShape,
                         onClick = { running = false },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Palette.statusCritical, contentColor = Palette.surfaceBase),
@@ -1412,6 +1394,7 @@ private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm:
             NoopCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
+                        shape = NoopButtonShape,
                         onClick = {
                             startHr = bpm; outcome = null; didNotFall = false; targetBpm = null
                             running = true

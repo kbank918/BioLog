@@ -198,9 +198,6 @@ object Palette {
         get() = if (isClassic) classic.stress else listOf(0.0f to stressDeep, 0.5f to stressColor, 1.0f to stressBright)
 
     // Scenic background.
-    val scenicCenter get() = active.scenicCenter
-    val scenicEdge get() = active.scenicEdge
-    val scenicStar get() = active.scenicStar
 
     /** Frosted-card tint endpoints (the accent wash sits over them). */
     val cardFillTop get() = active.cardFillTop
@@ -544,6 +541,8 @@ internal fun noopColorScheme(t: PaletteTokens, dark: Boolean): ColorScheme {
         onPrimaryContainer = if (dark) Palette.accentHover else Palette.accent,
         secondary = t.metricPurple,
         onSecondary = if (dark) t.surfaceBase else Color(0xFFFFFFFF),
+        secondaryContainer = t.surfaceInset,
+        onSecondaryContainer = t.textPrimary,
         background = t.surfaceBase,
         onBackground = t.textPrimary,
         surface = t.surfaceRaised,

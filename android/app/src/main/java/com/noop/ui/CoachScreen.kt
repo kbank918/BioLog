@@ -3,7 +3,6 @@ package com.noop.ui
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -50,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -90,21 +87,10 @@ fun CoachScreen(vm: CoachViewModel = viewModel(), onOpenSettings: () -> Unit = {
         val handed = CoachHandoff.consume()
         if (handed != null && configured) vm.send(context, handed)
     }
-    // Same day-cycle gate as the liquid Today: the time-of-day sky settles behind the top content when the
-    // user hasn't opted out; otherwise the scaffold paints the plain dark canvas.
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
     ScreenScaffold(
         title = uiString(R.string.l10n_coach_screen_coach_b32c9ad3),
         subtitle = "Ask about your recovery, strain, sleep and HRV, grounded in your own numbers.",
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the liquid sky sits behind the
-        // header and the cards float over the flat canvas below. Reuses the shared LiquidScreenSky() slot
-        // verbatim; when the day-cycle background is off, the scaffold paints the plain surface instead.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         if (!configured) {
             CoachSetup(vm = vm)
@@ -554,7 +540,6 @@ private fun ChatBubble(msg: ChatMsg, vm: CoachViewModel) {
             Modifier
                 .clip(bubbleShape)
                 .background(Palette.accentMuted)
-                .border(1.dp, Palette.accent.copy(alpha = 0.35f), bubbleShape)
         } else {
             Modifier
                 .clip(bubbleShape)
@@ -674,7 +659,6 @@ private fun SuggestedPrompts(prompts: List<String>, onPick: (String) -> Unit) {
                     .wrapContentWidth()
                     .clip(shape)
                     .background(Palette.surfaceInset)
-                    .border(1.dp, Palette.hairline, shape)
                     .liquidPress(chipInteraction)
                     .clickable(interactionSource = chipInteraction, indication = null) { onPick(prompt) }
                     .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -702,7 +686,6 @@ internal fun ModelDropdown(
                 .fillMaxWidth()
                 .clip(shape)
                 .background(Palette.surfaceInset)
-                .border(1.dp, Palette.hairline, shape)
                 .liquidPress(triggerInteraction)
                 .clickable(interactionSource = triggerInteraction, indication = null) { expanded = true }
                 .padding(horizontal = 14.dp, vertical = 12.dp)
@@ -820,7 +803,6 @@ internal fun RefreshModelsButton(
         modifier = Modifier
             .clip(shape)
             .background(Palette.surfaceInset)
-            .border(1.dp, Palette.hairline, shape)
             .let {
                 if (active)
                     it
@@ -966,7 +948,6 @@ private fun MicComposerRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(Palette.surfaceOverlay)
-            .border(1.dp, Palette.hairline, RoundedCornerShape(18.dp))
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1049,7 +1030,6 @@ private fun MicButton(
             .size(48.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(bg)
-            .border(1.dp, Palette.hairline, RoundedCornerShape(14.dp))
             .let {
                 if (enabled)
                     it
@@ -1080,7 +1060,6 @@ private fun SendButton(enabled: Boolean, sending: Boolean, onClick: () -> Unit) 
             .size(52.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(bg)
-            .border(1.dp, if (enabled) Color.Transparent else Palette.hairline, RoundedCornerShape(14.dp))
             .let {
                 if (enabled)
                     it

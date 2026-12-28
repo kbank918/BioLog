@@ -454,16 +454,16 @@ internal fun NightNavHeader(
             if (lastIndex > 0) {
                 HeaderDisc(
                     Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    uiString(R.string.l10n_sleep_screen_previous_night_9f339047), onSky = false, enabled = canGoOlder,
+                    uiString(R.string.l10n_sleep_screen_previous_night_9f339047), enabled = canGoOlder,
                 ) { onNavigate(offset + 1) }
                 HeaderDisc(
                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    uiString(R.string.l10n_sleep_screen_next_night_7deeb06b), onSky = false, enabled = canGoNewer,
+                    uiString(R.string.l10n_sleep_screen_next_night_7deeb06b), enabled = canGoNewer,
                 ) { onNavigate(offset - 1) }
             }
             if (session != null) {
                 Box {
-                    HeaderDisc(Icons.Filled.MoreVert, uiString(R.string.nav_more), onSky = false) { showMenu = true }
+                    HeaderDisc(Icons.Filled.MoreVert, uiString(R.string.nav_more)) { showMenu = true }
                     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                         NightMenuItem(R.string.l10n_sleep_screen_adjust_sleep_times_1e325561, Icons.Filled.Edit) {
                             showMenu = false

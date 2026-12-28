@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
@@ -31,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
@@ -67,16 +64,15 @@ private enum class PrimerSection(
 ) {
     SLEEP(
         title = uiString(R.string.l10n_how_noop_works_screen_how_your_sleep_is_sorted_6a8e82e0),
-        body = "BioLog picks your main sleep as your longest real block, and (once it has " +
-            "learned your usual hours) the one nearest your normal sleep time. Everything " +
-            "else that day is a nap. You can always edit bed and wake times.",
+        body = "BioLog picks your longest sleep as your main sleep. Everything else that day " +
+            "is a nap. You can always edit bed and wake times.",
         icon = Icons.Filled.Bedtime,
     ),
     SCORES(
         title = uiString(R.string.l10n_how_noop_works_screen_how_your_scores_work_21a0e2be),
         body = "Recovery, Strain and Sleep are scored on your own device from your strap data. " +
-            "Recovery needs about four nights of sleep to learn your baseline (that's \"Calibrating\", " +
-            "counted as nights of 4 on the ring), and keeps sharpening over your first couple of weeks. " +
+            "Recovery needs about four nights of sleep to learn your baseline (that's \"Calibrating\"), " +
+            "and keeps sharpening over your first couple of weeks. " +
             "On a WHOOP 5 or MG the strap banks little history, so that count can sit at 0 of 4 until you " +
             "have worn it across a few nights. That's the strap's sync limit, not a fault. " +
             "Before there's a number, BioLog shows what it can without faking one.",
@@ -90,7 +86,7 @@ private enum class PrimerSection(
             "skin-temperature drift in either direction lowers it. Each signal is measured as how far " +
             "tonight sits from your personal baseline, never an absolute target. If a signal is missing, " +
             "it's dropped and the rest are reweighted, so the number always reflects only what was " +
-            "actually measured. The \"What shaped it\" breakdown under the Recovery ring shows each signal's " +
+            "actually measured. The \"What shaped it\" breakdown behind Recovery shows each signal's " +
             "point contribution.",
         icon = Icons.Filled.Calculate,
     ),
@@ -128,16 +124,7 @@ fun HowNoopWorksScreen(onClose: () -> Unit) {
 
     Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // A scenic Charge-tinted hero behind the title region, the same premium backdrop
-            // ScoringGuideScreen opens over, so the two explainers feel like one family.
-            Box {
-                ScenicHeroBackground(
-                    modifier = Modifier.matchParentSize(),
-                    domain = DomainTheme.Charge,
-                    starCount = 28,
-                )
-                Header(onClose = onClose)
-            }
+            Header(onClose = onClose)
             Hairline()
 
             Column(
@@ -195,7 +182,7 @@ private fun Header(onClose: () -> Unit) {
     }
 }
 
-// MARK: - Intro card (the one-line frame + accent legend)
+// MARK: - Intro card
 
 @Composable
 private fun IntroCard() {
@@ -207,21 +194,8 @@ private fun IntroCard() {
                 style = NoopType.subhead,
                 color = Palette.textSecondary,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                PrimerSection.values().forEach { LegendDot(it) }
-            }
         }
     }
-}
-
-@Composable
-private fun LegendDot(section: PrimerSection) {
-    Box(
-        modifier = Modifier
-            .size(8.dp)
-            .clip(CircleShape)
-            .background(section.accent),
-    )
 }
 
 // MARK: - Primer card (tinted glyph/headline + body)
@@ -275,6 +249,7 @@ private fun Footer(onClose: () -> Unit) {
         horizontalArrangement = Arrangement.End,
     ) {
         Button(
+            shape = NoopButtonShape,
             onClick = onClose,
             colors = ButtonDefaults.buttonColors(
                 containerColor = Palette.accent,

@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
@@ -90,7 +89,6 @@ private fun PromptRow(prompt: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(shape)
             .background(Palette.surfaceInset)
-            .border(1.dp, Palette.hairline, shape)
             .clickable { onClick() }
             .padding(horizontal = 12.dp, vertical = 10.dp)
             .semantics { contentDescription = prompt },

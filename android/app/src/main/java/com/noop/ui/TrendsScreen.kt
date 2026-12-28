@@ -92,15 +92,6 @@ fun TrendsScreen(vm: AppViewModel) {
     // Effort display scale (#268) , routes the Effort small-multiple's numbers + unit. Display-only.
     val effortScale = UnitPrefs.effortScale(LocalContext.current)
 
-    // Day-cycle sky backdrop (#698). Default ON. When off, Trends drops the liquid sky and the scaffold
-    // paints the plain dark surface canvas instead. SharedPreferences isn't reactive, so this is read once
-    // into local state (mirrors Today's showDayCycleBackground gate).
-    val trendsCtx = LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(trendsCtx) }
-    // Sky-behind-cards (#434 family): when on, the sky fills the whole viewport so the transparent
-    // cards reveal it the whole way down, exactly like Today and the metric-detail screens.
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(trendsCtx) }
-
     var range by remember { mutableStateOf(ChartRange.MONTH) }
 
     // #710 , browse previous weeks in the Week-in-review digest. 0 = the week containing today; each step
@@ -122,14 +113,6 @@ fun TrendsScreen(vm: AppViewModel) {
 
     LazyScreenScaffold(
         title = stringResource(R.string.nav_trends),
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
-        // into the theme canvas behind the header + top rows, full-bleed via the scaffold's topBackground
-        // plumbing. Static (LiquidSkyStatic, inside the helper) — never an animated sky behind a scrolling
-        // list. Gated on the same day-cycle pref as Today; when off, the scaffold paints the flat canvas.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way down
-        // (Today / metric-detail parity — the same two prefs drive the same two behaviours everywhere).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         if (days.isEmpty()) {
             item { EmptyTrends() }

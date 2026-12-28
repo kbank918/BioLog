@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,12 +51,7 @@ fun WhatsNewSheet(onClose: () -> Unit) {
         color = Palette.surfaceBase,
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // A scenic Charge-tinted hero behind the title region — the same premium backdrop
-            // the Today rings float over, so the changelog opens on-brand.
-            Box {
-                ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Charge, starCount = 28)
-                Header(onClose = onClose)
-            }
+            Header(onClose = onClose)
             Hairline()
 
             // PERF: the changelog grows with every release — 267 entries today — so this is an
@@ -224,6 +218,7 @@ private fun Footer(onClose: () -> Unit) {
         horizontalArrangement = Arrangement.End,
     ) {
         Button(
+            shape = NoopButtonShape,
             onClick = onClose,
             colors = ButtonDefaults.buttonColors(
                 containerColor = Palette.accent,

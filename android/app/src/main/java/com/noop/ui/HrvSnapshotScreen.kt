@@ -1,12 +1,10 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +26,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -41,11 +39,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -207,7 +203,7 @@ fun HrvSnapshotScreen(
         }
         }
 
-        // Capture card — the progress dial over a calm Rest-world starfield.
+        // Capture card: the progress dial.
         item {
         NoopCard(padding = 24.dp, tint = Palette.restColor) {
             Column(
@@ -217,15 +213,9 @@ fun HrvSnapshotScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(260.dp)
-                        .clip(RoundedCornerShape(Metrics.cardRadius)),
+                        .height(260.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    ScenicHeroBackground(
-                        modifier = Modifier.matchParentSize(),
-                        domain = DomainTheme.Rest,
-                        starCount = 48,
-                    )
                     CaptureDial(
                         fraction = captureFraction(phase, secondsRemaining),
                         value = dialValue(phase, runningRmssd, result),
@@ -250,6 +240,7 @@ fun HrvSnapshotScreen(
         item {
         Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
             Button(
+                shape = NoopButtonShape,
                 onClick = {
                     if (phase == HrvPhase.Capturing) {
                         // Cancel.
@@ -285,7 +276,8 @@ fun HrvSnapshotScreen(
 
             val r = result
             if (phase == HrvPhase.Done && r != null && r.rmssd != null) {
-                OutlinedButton(
+                FilledTonalButton(
+                    shape = NoopButtonShape,
                     onClick = {
                         val rmssd = r.rmssd
                         val day = hrvDayKey(Date())
@@ -303,7 +295,7 @@ fun HrvSnapshotScreen(
                         }
                     },
                     enabled = !saved,
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
+                    colors = ButtonDefaults.filledTonalButtonColors(contentColor = Palette.accent),
                 ) {
                     Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                     Text(if (saved) "Saved" else "Save", style = NoopType.body)
@@ -473,7 +465,6 @@ private fun NotBondedHint() {
         modifier = Modifier
             .fillMaxWidth()
             .background(Palette.statusWarning.copy(alpha = 0.08f), shape)
-            .border(1.dp, Palette.statusWarning.copy(alpha = 0.25f), shape)
             .padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

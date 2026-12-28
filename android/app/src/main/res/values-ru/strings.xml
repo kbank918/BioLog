@@ -630,12 +630,6 @@
     <string name="l10n_lab_book_screen_pick_a_wearable_signal_resting_hr_8d8b01a2">Выберите сигнал с носимого устройства (пульс в покое, ВСР, сон, Заряд, вес…), чтобы сопоставить его с этим marker. BioLog averages the signal over the %1$s before each reading.</string>
     <string name="l10n_lab_book_screen_what_lab_book_is_and_isn_f28686df">Чем является Лабораторный журнал (и чем нет)</string>
     <string name="l10n_live_screen_manage_devices_e5c277ff">Управление устройствами</string>
-    <string name="l10n_live_screen_max_hr_6acd9e07">Макс. пульс</string>
-    <string name="l10n_live_screen_rmssd_roundtoint_ms_9e6c0887">%1$s мс</string>
-    <string name="l10n_live_screen_scan_and_connect_to_start_a_3e27b47b">Найдите и подключите браслет, чтобы начать живую передачу.</string>
-    <string name="l10n_live_screen_signal_trust_4a91fe00">Достоверность сигнала</string>
-    <string name="l10n_live_screen_start_a_live_stream_419bf5aa">Начать прямую трансляцию</string>
-    <string name="l10n_live_screen_top_zone_282d0f66">Верхняя зона</string>
     <string name="l10n_live_screen_zone_zone_b8e9c0f9">ЗОНА %1$s</string>
     <string name="l10n_live_session_screen_above_6370c271">Выше</string>
     <string name="l10n_live_session_screen_below_5ba07a31">Ниже</string>
@@ -651,7 +645,6 @@
     <string name="l10n_live_workout_screen_cadence_68af11f0">КАДЕНС</string>
     <string name="l10n_live_workout_screen_cancel_77dfd213">Отмена</string>
     <string name="l10n_live_workout_screen_effort_8c974bc6">Усилие</string>
-    <string name="l10n_live_workout_screen_of_c5e92da0">из %1$d</string>
     <string name="l10n_live_workout_screen_end_this_workout_4869c76a">Завершить эту тренировку?</string>
     <string name="l10n_live_workout_screen_end_workout_3e8d6238">Завершить тренировку</string>
     <string name="l10n_live_workout_screen_peak_c83dbbd3">Пик</string>
@@ -1006,7 +999,6 @@
     <string name="l10n_workouts_screen_ended_90303d8d">Завершена</string>
     <string name="l10n_workouts_screen_the_average_above_was_edited_the_0a7881f0">Среднее значение выше было изменено вручную. График, зоны и Усилие остаются взятыми из записанной тренировки.</string>
     <string name="l10n_workouts_screen_these_sessions_have_no_sport_label_53993414">У этих сессий пока нет вида спорта. Выберите его для объединённой сессии.</string>
-    <string name="l10n_workouts_screen_this_session_s_contribution_to_the_fe40ab3d">Вклад этой сессии в Усилие за день, зафиксированный во время тренировки.</string>
     <string name="l10n_workouts_screen_this_session_s_effort_onedecimal_shown_74eed8be">Усилие этой сессии, %1$s по %2$s scale.</string>
     <string name="l10n_workouts_screen_total_calories_0a49da20">Всего калорий</string>
     <string name="l10n_workouts_screen_total_distance_e8260e11">Общая дистанция</string>
@@ -1349,7 +1341,6 @@
     <string name="l10n_connection_help_allow_nearby_devices_f7c74880">Разрешить «Устройства поблизости»</string>
     <string name="l10n_connection_help_charge_it_and_put_it_on_31b04814">Зарядите его и наденьте</string>
     <string name="l10n_connection_help_close_the_official_whoop_app_768d7d17">Закройте официальное приложение WHOOP</string>
-    <string name="l10n_connection_help_try_connecting_now_41769900">Попробовать подключиться сейчас</string>
     <string name="l10n_connection_help_turn_bluetooth_on_75868e97">Включите Bluetooth</string>
     <string name="l10n_connection_help_whoop_5_mg_experimental_109076ae">WHOOP 5 / MG (эксперимент)</string>
     <string name="l10n_connection_help_won_t_connect_run_through_these_cfef82f3">Не подключается? Пройдите по этим пунктам</string>
@@ -1423,19 +1414,12 @@
     <string name="l10n_live_screen_charging_5f99fe21">Зарядка</string>
     <string name="l10n_live_screen_distance_42320809">Расстояние</string>
     <string name="l10n_live_screen_effort_8c974bc6">Усилие</string>
-    <string name="l10n_live_screen_end_a2bb9d34">Завершить</string>
     <string name="l10n_live_screen_end_workout_3e8d6238">Завершить тренировку</string>
-    <string name="l10n_live_screen_history_synced_relativeago_at_0ece753a">История синхронизирована %1$s</string>
-    <string name="l10n_live_screen_hr_f187928f">Пульс</string>
     <string name="l10n_live_screen_live_body_console_54838e06">Консоль тела в реальном времени</string>
     <string name="l10n_live_screen_pace_7a9a6226">Темп</string>
     <string name="l10n_live_screen_peak_c83dbbd3">Пик</string>
-    <string name="l10n_live_screen_refresh_56e3badc">Обновить</string>
-    <string name="l10n_live_screen_session_f7f1997c">Сессия</string>
     <string name="l10n_live_screen_start_workout_d0f3f2cd">Начать тренировку</string>
-    <string name="l10n_live_screen_strap_02b88eeb">Браслет</string>
     <string name="l10n_live_screen_take_an_hrv_reading_20ecb2d2">Сделать измерение ВСР</string>
-    <string name="l10n_live_screen_whoop_5_0_mg_pairs_with_b93143f2">WHOOP 5.0/MG сопрягается только с одним приложением одновременно. Если поиск ничего не находит, отвяжите его в официальном приложении WHOOP и полностью закройте это приложение, затем снова нажмите «Подключить».</string>
     <string name="l10n_noop_button_save_changes_179359b3">Сохранить изменения</string>
     <string name="l10n_rhythm_screen_an_experimental_picture_of_your_beat_966289c6">Экспериментальная картина межударного ритма. Сначала прочитайте это.</string>
     <string name="l10n_rhythm_screen_before_you_turn_on_rhythm_e85a832c">Перед включением Rhythm</string>
@@ -1619,7 +1603,6 @@
     <string name="l10n_stress_screen_autonomic_balance_lf_hf_776cb6f7">Баланс автономной нервной системы (LF/HF)</string>
     <string name="l10n_stress_screen_avg_a178769d">СРЕД</string>
     <string name="l10n_stress_screen_baevsky_stress_index_296cf7c0">Индекс напряжения Баевского</string>
-    <string name="l10n_stress_screen_daily_0_3_proxy_63247929">Суточный показатель-заменитель 0–3</string>
     <string name="l10n_stress_screen_hf_power_3a9fd8c9">Мощность HF</string>
     <string name="l10n_stress_screen_not_enough_recent_days_to_chart_c072bade">Пока недостаточно недавних дней, чтобы построить тренд. Продолжайте носить браслет, чтобы заполнить его.</string>
     <string name="l10n_stress_screen_of_3_46203495">из 3</string>
@@ -2532,7 +2515,6 @@
     <string name="stress_no_intraday_data">Внутридневных данных о стрессе за сегодня пока нет.</string>
     <string name="compare_screen_subtitle">Выведите от двух до четырёх показателей на один график, чтобы увидеть, растут и падают ли они вместе.</string>
     <string name="insights_screen_subtitle">Связаны ли привычки, которые вы отмечаете, например алкоголь или поздний ужин, с лучшими или худшими оценками, и какие показатели меняются вместе.</string>
-    <string name="live_screen_subtitle">Ваш пульс и другие показатели прямо сейчас, насколько хорошо браслет их считывает, и кнопки для записи того, что он передаёт.</string>
     <string name="workouts_screen_subtitle">Все ваши тренировки в одном месте: записанные браслетом или импортированные.</string>
     <string name="intelligence_screen_subtitle">Ваши Заряд, Усилие и Отдых за каждый день, рассчитанные самим BioLog на этом устройстве. Ничего не отправляется в интернет.</string>
     <string name="sleep_debt_from_whoop">Данные WHOOP</string>

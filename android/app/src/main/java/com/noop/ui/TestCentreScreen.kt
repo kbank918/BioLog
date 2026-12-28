@@ -64,7 +64,6 @@ import com.noop.testcentre.TestCentre
 import com.noop.testcentre.TestCentreLayout
 import com.noop.testcentre.TestDomain
 import com.noop.testcentre.TestMode
-import com.noop.testcentre.TestModeRegistry
 import com.noop.testcentre.TestReportFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -914,7 +913,7 @@ private fun ExperimentalAlgorithmsCard(vm: AppViewModel) {
                 title = uiString(R.string.l10n_test_centre_screen_hrv_readiness_plews_altini_bce6578f),
                 description = "A read-only Plews/Altini smallest-worthwhile-change reading of your nightly HRV: " +
                     "it shows whether your 7-night HRV baseline sits above, inside, or below your personal " +
-                    "normal band. It changes nothing else - the Recovery ring is identical whether this is on or " +
+                    "normal band. It changes nothing else - Recovery is identical whether this is on or " +
                     "off. This is rough / early testing, not yet validated against varying real data (n=1).",
                 checked = hrvReadiness,
                 onCheckedChange = { hrvReadiness = it; puffin.hrvReadiness = it },

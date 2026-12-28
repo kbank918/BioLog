@@ -192,8 +192,7 @@ private fun MoodFaceButton(face: MoodFace, selected: Boolean, onClick: () -> Uni
     Box(
         modifier = Modifier
             .clip(shape)
-            .background(Palette.surfaceInset)
-            .border(1.dp, if (selected) Palette.hairlineStrong else Palette.hairline, shape)
+            .background(if (selected) Palette.accentMuted else Palette.surfaceInset)
             .clickable(onClick = onClick)
             .semantics { contentDescription = desc },
         contentAlignment = Alignment.Center,
@@ -217,7 +216,6 @@ private fun MoodChip(label: String, onClick: () -> Unit) {
         modifier = Modifier
             .clip(shape)
             .background(Palette.surfaceInset)
-            .border(1.dp, Palette.hairline, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     )

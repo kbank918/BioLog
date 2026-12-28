@@ -2,7 +2,6 @@ package com.noop.ui
 
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.sp
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import android.app.TimePickerDialog
@@ -348,13 +347,6 @@ fun SleepScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // Day-cycle sky backdrop (#698). Default ON. When off, the screen drops the liquid sky and the
-    // scaffold paints the plain dark surface canvas instead — the SAME gate the liquid Today honours.
-    // SharedPreferences isn't reactive, so it's read once into local state (mirrors iOS @AppStorage).
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    // Sky-behind-cards (#434 family): when on, the sky fills the whole viewport so the transparent
-    // cards reveal it the whole way down, exactly like Today and the metric-detail screens.
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
     // Morning-journal nudge: once per calendar day, when the freshest night ended within the last
     // 12 hours, invite the user to log how they felt. The shown-day is persisted so the sheet never
@@ -442,6 +434,7 @@ fun SleepScreen(
                     color = Palette.textSecondary,
                 )
                 Button(
+                    shape = NoopButtonShape,
                     onClick = { showJournalPrompt = false; onOpenJournal() },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Palette.accent),
@@ -685,14 +678,6 @@ fun SleepScreen(
     LazyScreenScaffold(
         title = null,
         listState = sleepListState,   // #sleep-layout: the hold-to-drag frame loop drives this list state
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the static time-of-day liquid sky
-        // settles into the theme canvas behind the header + hero, bled full-width up behind the status bar
-        // via the scaffold's topBackground plumbing. Gated on the day-cycle preference exactly like Today
-        // (showDayCycleBackground ? sky : plain canvas). Replaces the classic per-hero scene backdrop.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way down
-        // (Today / metric-detail parity — the same two prefs drive the same two behaviours everywhere).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         item {
             NightNavHeader(
@@ -1012,6 +997,7 @@ internal fun SleepMarkCard(onMark: (SleepMarkType) -> Unit) {
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
                     Button(
+                        shape = NoopButtonShape,
                         onClick = { onMark(SleepMarkType.BEDTIME) },
                         modifier = Modifier.weight(1f).semantics { contentDescription = uiString(R.string.l10n_sleep_screen_log_going_to_sleep_6c2b519d) },
                         colors = ButtonDefaults.buttonColors(
@@ -1024,6 +1010,7 @@ internal fun SleepMarkCard(onMark: (SleepMarkType) -> Unit) {
                         Text(uiString(R.string.l10n_sleep_screen_going_to_sleep_9c6c63fd), style = NoopType.subhead)
                     }
                     Button(
+                        shape = NoopButtonShape,
                         onClick = { onMark(SleepMarkType.WAKE) },
                         modifier = Modifier.weight(1f).semantics { contentDescription = uiString(R.string.l10n_sleep_screen_log_waking_up_2f9c230e) },
                         colors = ButtonDefaults.buttonColors(
@@ -1200,23 +1187,12 @@ private fun RestHero(score: Double?, asleepMin: Double?, source: String, onOpen:
         padding = Metrics.space18,
         modifier = Modifier.clickable(onClickLabel = uiString(R.string.l10n_sleep_screen_sleep_3cac34e6), onClick = onOpen),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Metrics.space4)) {
-                    if (score != null) VerdictNote(sleepScoreWord(score), sleepVerdict(score), NoopType.headline)
-                    if (asleepMin != null) {
-                        Text(uiString(R.string.sleep_hero_slept, durationText(asleepMin)), style = NoopType.body, color = Palette.textSecondary)
-                    }
-                    ScoreSourceBadge(text = source, tint = Palette.restColor)
-                }
-                if (score != null) {
-                    CountUpText(
-                        value = score, format = { it.roundToInt().toString() },
-                        style = NoopType.display(60f).copy(lineHeight = 60.sp), color = Palette.textPrimary,
-                    )
-                }
+        ScoreHero(score, (score ?: 0.0) / 100.0, sleepVerdict(score).fill) {
+            if (score != null) VerdictNote(sleepScoreWord(score), sleepVerdict(score), NoopType.headline)
+            if (asleepMin != null) {
+                Text(uiString(R.string.sleep_hero_slept, durationText(asleepMin)), style = NoopType.body, color = Palette.textSecondary)
             }
-            if (score != null) BarGauge(score / 100.0, sleepVerdict(score).fill, Modifier.fillMaxWidth(), height = 12.dp)
+            ScoreSourceBadge(text = source, tint = Palette.restColor)
         }
     }
 }

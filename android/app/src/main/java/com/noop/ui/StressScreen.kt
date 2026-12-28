@@ -4,7 +4,6 @@ import com.noop.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -95,11 +94,7 @@ import kotlinx.coroutines.withContext
 fun StressScreen(vm: AppViewModel) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
 
-    // #698: the liquid day-of-sky backdrop is gated on the same "Day-cycle background" setting as Today,
-    // so turning it off falls back to the flat theme canvas on every liquid screen alike.
     val context = LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
     // Stored daily "stress" values (0–3), keyed by day. Loaded once per device; the
     // metricSeries store is the Android analogue of the macOS `repo.series(key:source:)`.
@@ -166,15 +161,7 @@ fun StressScreen(vm: AppViewModel) {
 
     LazyScreenScaffold(
         title = uiString(R.string.l10n_stress_screen_stress_bad33342),
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
-        // into the theme canvas behind the header + hero vessel, full-bleed (full-width, up behind the
-        // status bar via the scaffold's topBackground plumbing), and the cards float OVER it on the flat
-        // surface below. The Android equivalent of the iOS `ScreenScaffold(topBackground: liquidScaffoldSky())`.
-        // Gated on the "Day-cycle background" setting like Today; off passes null (the flat-canvas path).
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
+        trailing = { InfoButton("How stress is worked out", uiString(R.string.l10n_stress_screen_we_compare_today_s_resting_heart_a9cd0955)) },
     ) {
         when {
             model == null && !storedLoaded && daytime == null -> item { StressLoading() }
@@ -260,10 +247,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.StressContent(
     daytime: DaytimeStress.Result?,
     daytimeUsesPersonalBaseline: Boolean,
 ) {
-    // 1 · HERO — the count-up PipBar + band + one plain-English line, all in one card
-    //     (the needle/semicircle gauge is gone, matching the iOS redesign: a big WHITE
-    //     CountUpText value with "of 3" + the band word beside it, over a band-tinted
-    //     PipBar on the 0…3 scale. Flat, crisp, no needle, no gauge, no glow, no scenic).
     if (model != null) {
         item { StressHeroCard(model, modifier = Modifier.staggeredAppear(0)) }
     }
@@ -304,112 +287,20 @@ internal enum class StressDaytimeState {
     }
 }
 
-// MARK: - Liquid hero tokens (the liquid restyle)
-//
-// The hero card the stress vessel floats on, ported from the iOS liquid heroCard. `LIQUID_HERO_FILL` is a
-// translucent near-black (mock rgba(13,14,20,.80)) so it floats over the day-of-sky; the vessel + white
-// count-up number read crisp on it. Radius 26 + a white@0.11 hairline give the frosted-glass edge. Same
-// numbers as the Today pilot's hero card.
-private val LIQUID_HERO_RADIUS = Metrics.cardRadius
-
-// MARK: - 1 · Hero — the liquid stress VESSEL (the flat PipBar is gone)
-//
-// The liquid restyle: the headline 0–3 read is now a band-tinted [LiquidVessel] filling to score/3, with
-// the count-up value rolled up over it in white (the same HeroScoreVessel idiom as the liquid Today). The
-// band word + StatePill + the one plain-English line ride beside / under it. The score, band, tints
-// (StressRamp: green → yellow → red) and the explanation are UNCHANGED — only the
-// presentation moved from the flat PipBar to the sloshing vessel. The card wrapper is the liquid frosted
-// translucent-black hero surface so the vessel + white number stay crisp over the day-of-sky.
+// MARK: - 1 · Hero
 
 @Composable
 private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
-    val bandColor = StressRamp.color(model.score)
-    // The vessel fills on the SAME 0–3 scale the score uses (score / 3 → 0..1), tinted by the live band.
-    val fraction = (model.score / 3.0).coerceIn(0.0, 1.0)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-            .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-            .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
-            .padding(Metrics.cardPadding),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Overline("Stress monitor")
-                InfoButton("How stress is worked out", uiString(R.string.l10n_stress_screen_we_compare_today_s_resting_heart_a9cd0955))
-                Spacer(Modifier.weight(1f))
-                StatePill(model.band.title, tone = model.band.tone, showsDot = true)
-            }
-
-            // The liquid vessel + the count-up value rolled over it, with "of 3" + the band word beside.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                // The band-tinted vessel with a WHITE count-up number over it — the HeroScoreVessel idiom.
-                // `animated` only once a real score is loaded (model != null here, so always a real value).
-                Box(
-                    modifier = Modifier
-                        .size(112.dp)
-                        .semantics {
-                            contentDescription = uiString(
-                                R.string.stress_score_accessibility,
-                                String.format(Locale.US, "%.1f", model.score),
-                                model.band.title,
-                            )
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    RingGauge(
-                        value = fraction,
-                        tint = bandColor,
-                        modifier = Modifier.size(112.dp),
-                    )
-                    // Count-up value over the vessel — white, tabular, a soft shadow for legibility, and
-                    // hit-transparent so the tap reaches the vessel (splash). Mirrors HeroScoreVessel.
-                    CountUpText(
-                        value = model.score,
-                        format = { String.format(Locale.US, "%.1f", it) },
-                        style = NoopType.number(30f, weight = FontWeight.Bold),
-                        color = Palette.textPrimary,
-                        modifier = Modifier.clearAndSetSemantics {},
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            model.band.title,
-                            style = NoopType.display(30f),
-                            color = Palette.textPrimary,
-                        )
-                        Text(
-                            uiString(R.string.l10n_stress_screen_of_3_46203495),
-                            style = NoopType.number(14f, FontWeight.Medium),
-                            color = Palette.textTertiary,
-                            modifier = Modifier.padding(start = 6.dp, bottom = 5.dp),
-                        )
-                    }
-                }
-            }
-
-            // One plain-English line, full width under the vessel row.
-            Text(
-                model.explanation,
-                style = NoopType.subhead,
-                color = Palette.textSecondary,
-            )
+    val spoken = uiString(R.string.stress_score_accessibility, String.format(Locale.US, "%.1f", model.score), model.band.title)
+    NoopCard(modifier = modifier, padding = Metrics.space18) {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
+            ScoreHero(
+                value = model.score, frac = model.score / 3.0, tint = stressVerdict(model.score).fill,
+                unit = uiString(R.string.l10n_stress_screen_of_3_46203495),
+                format = { String.format(Locale.US, "%.1f", it) },
+                modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
+            ) { VerdictNote(model.band.title, stressVerdict(model.score), NoopType.headline) }
+            Text(model.explanation, style = NoopType.subhead, color = Palette.textSecondary)
         }
     }
 }
@@ -446,15 +337,13 @@ private fun StressDaytimeSection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader("Today's Timeline", overline = "Intraday", trailing = timelineTrailing(day))
-
         NoopCard(tint = Palette.stressColor) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Overline("Stress through the day")
+                    Text("Stress through the day", style = NoopType.headline, color = Palette.textPrimary)
                     InfoButton(
                         "Stress through the day",
                         uiString(if (usesPersonalBaseline) R.string.stress_timeline_caption_personal else R.string.stress_timeline_caption_day),
@@ -1092,13 +981,6 @@ private fun TimeInBandRow(band: StressTotalsBand, hours: Int, total: Double) {
     }
 }
 
-/** "avg 1.4 · 9h" summary for the timeline header, from the scored hours. */
-private fun timelineTrailing(day: DaytimeStress.Result): String {
-    val n = day.scored.size
-    val mean = day.dayMean ?: return "${n}h"
-    return "avg " + String.format(Locale.US, "%.1f", mean) + " · ${n}h"
-}
-
 /** "6 am" / "2 pm" style hour-of-day label. */
 private fun hourLabel(hour: Int): String {
     val h = ((hour % 24) + 24) % 24
@@ -1123,23 +1005,15 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
     val dayLabels = remember(points) { points.map { shortDayLabel(it.day) } }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader("Stress Trend", overline = "History", trailing = range.label)
         if (points.size >= 2) {
             val avg = values.average()
             NoopCard(tint = Palette.stressColor) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Overline("Stress · ${range.label}")
-                            Text(
-                                uiString(R.string.l10n_stress_screen_daily_0_3_proxy_63247929),
-                                style = NoopType.footnote,
-                                color = Palette.textTertiary,
-                            )
-                        }
+                        Text("Stress trend", style = NoopType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                         Text(
                             uiString(R.string.l10n_stress_screen_avg_complete_9c906427, String.format(Locale.US, "%.1f", avg)),
                             style = NoopType.captionNumber,
@@ -1163,16 +1037,12 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
                     )
                 }
             }
-            // The one segmented control — full width, right-aligned.
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Spacer(Modifier.weight(1f))
-                SegmentedPillControl(
-                    items = StressRange.entries,
-                    selection = range,
-                    label = { it.label },
-                    onSelect = { range = it },
-                )
-            }
+            SegmentedPillControl(
+                items = StressRange.entries,
+                selection = range,
+                label = { it.label },
+                onSelect = { range = it },
+            )
         } else {
             NoopCard(tint = Palette.stressColor) {
                 Box(
@@ -1210,7 +1080,6 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
 @Composable
 private fun StressDaytimeLoading(modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader("Today's Timeline", overline = "Intraday")
         NoopCard(tint = Palette.stressColor) {
             Box(
                 modifier = Modifier

@@ -47,7 +47,7 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -297,10 +297,11 @@ private fun OnboardingFooter(
         horizontalArrangement = Arrangement.spacedBy(Metrics.gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        OutlinedButton(
+        FilledTonalButton(
+            shape = NoopButtonShape,
             onClick = onBack,
             enabled = canGoBack,
-            colors = ButtonDefaults.outlinedButtonColors(
+            colors = ButtonDefaults.filledTonalButtonColors(
                 contentColor = Palette.textPrimary,
                 disabledContentColor = Palette.textTertiary,
             ),
@@ -309,6 +310,7 @@ private fun OnboardingFooter(
             Text(uiString(R.string.l10n_onboarding_screen_back_b52b36b7), style = NoopType.subhead)
         }
         Button(
+            shape = NoopButtonShape,
             onClick = onNext,
             enabled = canGoOn,
             colors = ButtonDefaults.buttonColors(
@@ -573,6 +575,7 @@ private fun ConnectStep(viewModel: AppViewModel) {
 
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                             Button(
+                                shape = NoopButtonShape,
                                 onClick = { requestConnect() },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Palette.accent,
@@ -584,10 +587,11 @@ private fun ConnectStep(viewModel: AppViewModel) {
                                 Spacer(Modifier.width(6.dp))
                                 Text(uiString(R.string.onboarding_rescan), style = NoopType.body)
                             }
-                            OutlinedButton(
+                            FilledTonalButton(
+                                shape = NoopButtonShape,
                                 onClick = { viewModel.disconnect() },
                                 enabled = live.connected || live.scanning,
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.statusCritical),
+                                colors = ButtonDefaults.filledTonalButtonColors(contentColor = Palette.statusCritical),
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Text(uiString(R.string.l10n_onboarding_screen_stop_9e253470), style = NoopType.body)
@@ -632,15 +636,7 @@ private fun BondedStep(viewModel: AppViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                RecoveryRing(score = 100.0, diameter = 200.dp, lineWidth = 14.dp, showsLabel = false)
-                Icon(
-                    Icons.Filled.Check,
-                    contentDescription = null,
-                    tint = Palette.statusPositive,
-                    modifier = Modifier.size(54.dp),
-                )
-            }
+            IconBadge(Icons.Filled.Check, Palette.statusPositive, 120)
             Spacer(Modifier.height(24.dp))
             Text(
                 uiString(R.string.l10n_onboarding_screen_you_re_connected_7e06aee0),
@@ -1175,6 +1171,7 @@ private fun OnboardingActionButton(
     onClick: () -> Unit,
 ) {
     Button(
+        shape = NoopButtonShape,
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
@@ -1209,8 +1206,7 @@ private fun IconBadge(icon: ImageVector, tint: Color, size: Int) {
         modifier = Modifier
             .size(size.dp)
             .clip(CircleShape)
-            .background(tint.copy(alpha = 0.13f))
-            .border(1.dp, tint.copy(alpha = 0.28f), CircleShape),
+            .background(tint.copy(alpha = 0.13f)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size((size * 0.42f).dp))
@@ -1223,8 +1219,7 @@ private fun IconSquare(icon: ImageVector, tint: Color) {
         modifier = Modifier
             .size(42.dp)
             .clip(RoundedCornerShape(11.dp))
-            .background(tint.copy(alpha = 0.13f))
-            .border(1.dp, tint.copy(alpha = 0.22f), RoundedCornerShape(11.dp)),
+            .background(tint.copy(alpha = 0.13f)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))

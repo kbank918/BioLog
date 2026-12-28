@@ -2,7 +2,6 @@ package com.noop.ui
 
 import androidx.compose.foundation.layout.aspectRatio
 import com.noop.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.animateFloat
@@ -10,9 +9,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,16 +29,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -58,7 +49,6 @@ import androidx.compose.ui.platform.LocalContext
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,7 +68,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
@@ -102,33 +91,12 @@ import kotlin.math.sin
 
 // MARK: - Card surface + NoopCard: a flat fill with round corners, no border and no shadow.
 
-/** App-wide card-surface opacity (0f = fully see-through, 1f = solid), driven by the "Card transparency"
- *  setting. Reactive (a mutableState) so the Settings slider live-previews; initialised from NoopPrefs at
- *  app start via [init]. Only the card SURFACE (fill + border + wash) fades — the card's CONTENT is drawn
- *  above and stays fully readable over the background. */
-object CardAppearance {
-    var opacity by mutableStateOf(1f)
-    fun init(context: Context) {
-        opacity = (NoopPrefs.cardOpacityPercent(context) / 100f).coerceIn(0f, 1f)
-    }
-}
-
 fun Modifier.frostedCardSurface(
     // shortcut: ignored since cards went plain white/slate, remove it with the callers that still pass one.
     @Suppress("UNUSED_PARAMETER") tint: Color? = null,
     cornerRadius: Dp = Metrics.cardRadius,
-): Modifier = composed {
-    // "Card transparency" setting: scale the whole glass surface (fill + border + wash) by the user's
-    // opacity so cards fade toward the background. Reading the reactive value here makes the slider
-    // live-preview. Content drawn above the surface is unaffected, so numbers/labels stay readable.
-    val op = CardAppearance.opacity
-    this
-        .drawBehind {
-            val radiusPx = cornerRadius.toPx()
-            val corner = androidx.compose.ui.geometry.CornerRadius(radiusPx, radiusPx)
-            val fill = Palette.surfaceRaised.copy(alpha = Palette.surfaceRaised.alpha * op)
-            drawRoundRect(color = fill, cornerRadius = corner)
-        }
+): Modifier = drawBehind {
+    drawRoundRect(Palette.surfaceRaised, cornerRadius = androidx.compose.ui.geometry.CornerRadius(cornerRadius.toPx()))
 }
 
 @Composable
@@ -344,7 +312,6 @@ private fun DrawScope.drawCircleScaled(
 //   • BUILDING    → StrandTone.Warning re-valued to blue #4A90E2 by the theme lane
 //   • CALIBRATING → StrandTone.Neutral — slate #8A94A4 (textTertiary world)
 //   • LIVE        → gold tone + pulsing=true → the ConnectionDot grows a breathing gold halo
-// Fill .12 / border .32 / text full-strength matches the Titanium & Gold spec on every tone.
 
 @Composable
 fun StatePill(
@@ -359,7 +326,6 @@ fun StatePill(
         modifier = modifier
             .clip(shape)
             .background(tone.fill.copy(alpha = 0.12f))
-            .border(1.dp, tone.fill.copy(alpha = 0.32f), shape)
             .padding(horizontal = 10.dp, vertical = 5.dp)
             .semantics { contentDescription = title },
         verticalAlignment = Alignment.CenterVertically,
@@ -392,7 +358,6 @@ fun SourceBadge(text: String, tint: Color = Palette.accent, modifier: Modifier =
             .heightIn(min = Metrics.sourceBadgeHeight)
             .clip(shape)
             .background(tint.copy(alpha = 0.14f))
-            .border(1.dp, tint.copy(alpha = 0.30f), shape)
             .padding(horizontal = Metrics.space8),
         contentAlignment = Alignment.Center,
     ) {
@@ -684,7 +649,7 @@ fun <T> SegmentedPillControl(
 
 // MARK: - BevelGauge (NEW) — the layered ring gauge primitive
 //
-// The shared instrument behind RecoveryRing and StrainGauge: an open gauge with
+// The shared instrument of the Intervals timer: an open gauge with
 //   • a soft frosted inner disc (subtle radial fill, hairline rim)
 //   • a faint full-span track ring
 //   • a gradient-stroked progress arc (sweep gradient over the domain ramp)
@@ -693,8 +658,7 @@ fun <T> SegmentedPillControl(
 //   • a centred big bold number with an optional wordmark / caption / state word
 //
 // It owns no domain logic — callers pass the fraction, the ramp stops, the tip colour
-// and the centre read-out strings. RecoveryRing / StrainGauge keep their own public
-// signatures and delegate here, so every screen re-skins without a call-site change.
+// and the centre read-out strings.
 //
 // The geometry defaults to the Bevel 240° instrument (gap at the bottom). Three optional
 // params (defaulted, so every existing call site is untouched) let the RecoveryRing brand
@@ -914,30 +878,6 @@ fun BevelGauge(
     }
 }
 
-// MARK: - RecoveryRing (Titanium & Gold brand glyph) — THE signature Charge / Rest component
-//
-// PUBLIC API is unchanged (score, supporting, diameter, lineWidth, showsLabel); it now
-// delegates its visuals to [BevelGauge]. An optional [valueFormat] was ADDED (defaulted)
-// so the Rest hero can show "Rest 87" while Charge keeps the bare number — same shape as
-// the macOS RecoveryRing.valueFormat. The state word + tip colour sample the recovery (gold)
-// ramp. Unlike the Bevel 240° gauge it draws the BRAND GLYPH: an open ~80% ring starting at
-// −90° (12 o'clock) clockwise, a solid gold centre core dot and a micro "NOOP" wordmark.
-
-// MARK: - GlowRing — crisp WHOOP-style score ring (Compose parity with iOS StrandDesign.GlowRing, #23)
-//
-// A clean solid arc with round caps over a clearly-visible full-circle track and a bold centred number
-// that counts up from 0. Quality here is CRISPNESS, not blur: no bloom, no halo, matching the iOS
-// twin's Design Reset. The arc springs in from 12 o'clock and re-animates when the value changes (day nav).
-
-/**
- * The centre-number text style for a ring of the given [diameter] — the house numeral at `diameter * 0.36`,
- * Bold. The ONE source of truth for a ring's centre number, shared by [GlowRing]'s live label and the
- * carried-value overlay on the Today hero so a carried Charge, a clean value and (at the headline size)
- * "No Data" read with one consistent size + weight. Mirrors iOS `GlowRing.centerFont(diameter:)`.
- */
-fun glowRingCenterTextStyle(diameter: Dp, color: Color = Palette.textPrimary): TextStyle =
-    TextStyle(fontFamily = NoopType.sans, fontWeight = FontWeight.Bold, fontSize = (diameter.value * 0.36f).sp, color = color)
-
 /** A flat ring filled to [value] (0..1): the app's one circular gauge. The caller draws the number over it. */
 @Composable
 fun RingGauge(value: Double?, tint: Color, modifier: Modifier = Modifier) {
@@ -971,286 +911,6 @@ fun BarGauge(
     }
 }
 
-@Composable
-fun GlowRing(
-    fraction: Float,
-    value: Double,
-    color: Color,
-    diameter: Dp,
-    lineWidth: Dp,
-    modifier: Modifier = Modifier,
-    showsLabel: Boolean = true,
-    format: (Double) -> String = { it.toInt().toString() },
-    targetRange: ClosedFloatingPointRange<Float>? = null,
-) {
-    val target = fraction.coerceIn(0f, 1f)
-    val renderStill = rememberPoseStill()
-
-    // When renderStill is true, use final values directly (no animation at all).
-    // When false, animate from 0 to target.
-    val animFraction: Float
-    val animValue: Float
-
-    if (renderStill) {
-        // Still pose: snap to final values with no animation
-        animFraction = target
-        animValue = value.toFloat()
-    } else {
-        // Animated pose: animate from 0 to target
-        var started by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { started = true }
-        animFraction = animateFloatAsState(
-            targetValue = if (started) target else 0f,
-            animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
-            label = uiString(R.string.l10n_components_glowring_fraction_5bcc7cd7),
-        ).value
-        animValue = animateFloatAsState(
-            targetValue = if (started) value.toFloat() else 0f,
-            animationSpec = tween(durationMillis = 850, easing = FastOutSlowInEasing),
-            label = uiString(R.string.l10n_components_glowring_value_ac0e87de),
-        ).value
-    }
-    val trackColor = Palette.textPrimary.copy(alpha = 0.10f)
-    Box(modifier = modifier.size(diameter), contentAlignment = Alignment.Center) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                // PERF (#scroll-jank): the full-circle TRACK is static (it reads no animation state), but
-                // it shared one Canvas draw lambda with the fraction-driven arcs, so it was re-issued on
-                // every animation/scroll frame. Hoist the track into drawWithCache — keyed on the implicit
-                // size + the stroke + the track tone — so it rasterises ONCE and replays; only the crisp
-                // arc re-draws per frame (the drawBehind below). Pixel-identical: same circle geometry,
-                // same round cap, same track-under-arc order.
-                .drawWithCache {
-                    val stroke = lineWidth.toPx()
-                    val inset = stroke / 2f
-                    val d = minOf(size.width, size.height)
-                    val arcSize = Size(d - stroke, d - stroke)
-                    val tl = Offset((size.width - d) / 2f + inset, (size.height - d) / 2f + inset)
-                    val trackStroke = Stroke(width = stroke, cap = StrokeCap.Round)
-                    onDrawBehind {
-                        // Full-circle track so the arc reads as a fraction of a circle (like WHOOP).
-                        drawArc(
-                            color = trackColor, startAngle = 0f, sweepAngle = 360f, useCenter = false,
-                            topLeft = tl, size = arcSize, style = trackStroke,
-                        )
-                    }
-                }
-                .drawBehind {
-                    val stroke = lineWidth.toPx()
-                    val inset = stroke / 2f
-                    // Always draw a CIRCLE: size the arc off the smaller box dimension and centre it, so a
-                    // non-square box (e.g. a hero ring the Row squeezes horizontally) never renders an ellipse.
-                    val d = minOf(size.width, size.height)
-                    val arcSize = Size(d - stroke, d - stroke)
-                    val tl = Offset((size.width - d) / 2f + inset, (size.height - d) / 2f + inset)
-                    val sweep = animFraction.coerceIn(0f, 1f) * 360f
-
-                    // Target range segment (gray) — the optimal zone. Drawn BEFORE the value arc so it's
-                    // visible even when effort is 0 (most useful in the morning). Sits on its own inset
-                    // track inside the value ring, so the value arc never overlaps it.
-                    if (targetRange != null) {
-                        // Inset the target arc so it sits on its own track inside the value ring, just inside
-                        // the track. The track spans radius ± 0.5 stroke; the target spans its own radius ± 0.3 stroke.
-                        // Insetting by 1.05 stroke places the target's outer edge just inside the track's inner edge,
-                        // accounting for the round caps.
-                        val targetInset = stroke * 1.05f
-                        val targetD = d - stroke - targetInset * 2f
-                        val targetArcSize = Size(targetD, targetD)
-                        val targetTl = Offset(
-                            tl.x + (arcSize.width - targetD) / 2f,
-                            tl.y + (arcSize.height - targetD) / 2f,
-                        )
-                        val startAngle = targetRange.start * 360f - 90f
-                        val sweepAngle = (targetRange.endInclusive - targetRange.start) * 360f
-                        drawArc(
-                            color = Palette.textTertiary.copy(alpha = 0.5f),
-                            startAngle = startAngle,
-                            sweepAngle = sweepAngle,
-                            useCenter = false,
-                            topLeft = targetTl,
-                            size = targetArcSize,
-                            style = Stroke(width = stroke * 0.6f, cap = StrokeCap.Round),
-                        )
-                    }
-
-                    // Only draw the arc when there's ACTUAL progress. A near-zero round-capped
-                    // arc renders as a full visible dot at 12 o'clock on Android's Canvas (unlike iOS's
-                    // sub-pixel `trim`), which read as the unwanted "dot" on empty / No-Data / Calibrating
-                    // rings the maintainer flagged. Below the threshold we show just the clean full-circle
-                    // track — exactly like the iOS GlowRing's empty state.
-                    if (animFraction > 0.001f) {
-                        // NO glow (#2407). iOS dropped the ring's additive bloom in the Design Reset flat-mockup
-                        // pass; this twin kept a stand-in for it — a 1.5x-stroke arc at alpha 0.45 drawn under the
-                        // crisp one — and never followed. With no RenderEffect blur at minSdk 26 that stand-in has
-                        // HARD edges, so it spilled a quarter-stroke past the track on both sides and a quarter
-                        // past each round cap: on a saturated arc (the gold Charge hero) it read as a misaligned
-                        // double edge rather than a glow. Flat crisp arc only, exactly like iOS GlowRing.
-                        //
-                        // The crisp, solid arc — from 12 o'clock clockwise.
-                        drawArc(
-                            color = color, startAngle = -90f, sweepAngle = sweep, useCenter = false,
-                            topLeft = tl, size = arcSize, style = Stroke(width = stroke, cap = StrokeCap.Round),
-                        )
-                    }
-                },
-        )
-        if (showsLabel) {
-            Text(
-                text = format(animValue.toDouble()),
-                // Four characters ("14.9") at full size touch the ring.
-                style = glowRingCenterTextStyle(if (format(value).length > 3) diameter * 0.8f else diameter),
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-@Composable
-fun RecoveryRing(
-    score: Double,
-    modifier: Modifier = Modifier,
-    supporting: String? = null,
-    diameter: Dp = 240.dp,
-    lineWidth: Dp = 16.dp,
-    showsLabel: Boolean = true,
-    valueFormat: ((Double) -> String)? = null,
-) {
-    BevelGauge(
-        fraction = score / 100.0,
-        stops = Palette.recoveryStops,
-        tipColor = Palette.recoveryColor(score),
-        numberText = valueFormat?.invoke(score) ?: score.toInt().toString(),
-        stateText = Palette.recoveryState(score),
-        supporting = supporting,
-        diameter = diameter,
-        lineWidth = lineWidth,
-        showsLabel = showsLabel,
-        // Brand-glyph geometry: open ~80% ring (288° of 360°), 12-o'clock start, clockwise,
-        // plus the solid gold core dot + micro NOOP wordmark that mark the recovery hero.
-        startDeg = -90f,
-        spanDeg = 288f,
-        modifier = modifier,
-    )
-}
-
-// MARK: - StrainGauge (NEW) — the Effort hero gauge
-//
-// The Effort sibling of RecoveryRing: a [BevelGauge] over the amber strain ramp. The arc fills to
-// strain/outOf, with an "of N" caption naming the scale max. `outOf` is the maximum of the scale the
-// passed [strain] is ON (default 21, WHOOP's Day-Strain axis). The Effort hero passes the value already
-// converted to the user's selected display scale (#313) plus its matching max (100 or 21) and an optional
-// [valueText] override for the centre numeral, so the arc, number and caption all read on one scale rather
-// than being hardcoded to 0–21. Stays scale-agnostic — the caller owns the conversion (EffortScale is an
-// app concern). Mirrors StrandDesign's StrainGauge so the hero row reads as three matched instruments
-// (Charge gold · Effort amber · Rest blue).
-
-@Composable
-fun StrainGauge(
-    strain: Double,
-    modifier: Modifier = Modifier,
-    outOf: Double = 21.0,
-    valueText: String? = null,
-    diameter: Dp = 240.dp,
-    lineWidth: Dp = 16.dp,
-    showsLabel: Boolean = true,
-) {
-    val clamped = strain.coerceIn(0.0, outOf)
-    val fraction = if (outOf > 0) clamped / outOf else 0.0
-    BevelGauge(
-        fraction = fraction,
-        stops = Palette.strainStops,
-        // Tip tint sampled by the fill FRACTION so it spans the full ember→amber ramp identically on the
-        // 0–100 and 0–21 display scales (a maxed gauge reaches the bright-amber peak, not a stuck ember).
-        tipColor = Palette.effortTint(fraction),
-        numberText = valueText
-            ?: if (clamped % 1.0 == 0.0) clamped.toInt().toString() else String.format(java.util.Locale.US, "%.1f", clamped),
-        captionText = "of ${outOf.toInt()}",
-        diameter = diameter,
-        lineWidth = lineWidth,
-        showsLabel = showsLabel,
-        modifier = modifier,
-    )
-}
-
-// MARK: - ScenicHeroBackground (NEW) — premium hero backdrop
-//
-// A Canvas-drawn radial deep blue-black gradient (warm-lit center → near-black edge)
-// sprinkled with a faint DETERMINISTIC starfield, optionally tinted toward a domain's
-// glow, with a bottom fade so content sits cleanly over it. Deterministic (fixed star
-// positions) so it never flickers; decorative, so hidden from accessibility by the
-// caller's container. Mirrors StrandDesign's ScenicHeroBackground.
-
-@Composable
-fun ScenicHeroBackground(
-    modifier: Modifier = Modifier,
-    domain: DomainTheme? = null,
-    starCount: Int = 40,
-    fadesToBase: Boolean = true,
-) {
-    Box(modifier = modifier.semantics { contentDescription = "" }) {
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val w = size.width
-            val h = size.height
-            if (w <= 0f || h <= 0f) return@Canvas
-
-            // Radial deep blue-black: lit center → near-black edge.
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(Palette.scenicCenter, Palette.scenicEdge),
-                    center = Offset(w * 0.5f, h * 0.36f),
-                    radius = maxOf(w, h) * 0.95f,
-                ),
-            )
-
-            // A soft domain-tinted bloom near the top, if a world is named.
-            if (domain != null) {
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(domain.glow.copy(alpha = 0.06f), Color.Transparent),
-                        center = Offset(w * 0.5f, h * 0.30f),
-                        radius = maxOf(w, h) * 0.6f,
-                    ),
-                )
-            }
-
-            // Deterministic starfield — fixed positions/sizes so it can't flicker. A night-sky field
-            // only belongs on the dark hero; on the warm-paper light field it reads as dirt, so it's
-            // suppressed there (the radial + domain bloom carry the light hero alone).
-            if (!Palette.isLight) {
-                val wi = maxOf(1, w.toInt())
-                val topBand = maxOf(1, (h * 0.55f).toInt())
-                for (i in 0 until starCount) {
-                    val x = ((i * 73 + 31) % wi).toFloat()
-                    val y = (18 + ((i * 41) % topBand)).toFloat()
-                    val r = if (i % 9 == 0) 1.3f else 0.7f
-                    val alpha = if (i % 5 == 0) 0.34f else 0.18f
-                    drawCircle(
-                        color = Palette.scenicStar.copy(alpha = alpha),
-                        radius = r,
-                        center = Offset(x, y),
-                    )
-                }
-            }
-
-            // Bottom fade so a hero number / card reads cleanly over the field.
-            if (fadesToBase) {
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            Palette.scenicEdge.copy(alpha = 0.72f),
-                            Palette.scenicEdge,
-                        ),
-                        startY = h * 0.5f,
-                        endY = h,
-                    ),
-                )
-            }
-        }
-    }
-}
-
 // MARK: - ScreenScaffold (ported from Strand/Screens/ScreenScaffold.swift)
 //
 // Standard scrollable screen container: a title + optional subtitle header over the
@@ -1264,117 +924,49 @@ fun ScreenScaffold(
     topPadding: Dp = 12.dp,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
-    // Optional full-bleed view drawn behind the scroll content at the TOP of the screen (e.g. Today's
-    // day-cycle scene). Defaults to null so other screens stay on the flat canvas; null draws nothing.
-    // Mirrors the iOS ScreenScaffold `topBackground` slot — the scene is a SCREEN-level backdrop the
-    // cards float OVER, not a card-clipped hero atmosphere.
-    topBackground: (@Composable () -> Unit)? = null,
-    // When true, the [topBackground] fills the WHOLE viewport instead of the top band — the
-    // "sky behind cards" mode, identical to [LazyScreenScaffold]'s flag. The band container's
-    // status-bar offset would otherwise shift a full-height backdrop up and leave the bottom of
-    // the screen on plain canvas (the "sky doesn't reach the lower cards" report on the vital
-    // details). Defaulted, so every existing caller is byte-for-byte untouched.
-    fullBleedBackground: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // The scrolling content column. Its OUTER modifier differs by path: with no topBackground it is the
-    // original root Column (the caller's `modifier` + an opaque-canvas background — byte-for-byte the old
-    // layout); with a topBackground the canvas + scene paint in the wrapping Box's background (below) and
-    // the column stays TRANSPARENT so the scene shows through behind the scroll content. Pulled out so the
-    // two paths share one body.
-    val columnModifier: Modifier =
-        if (topBackground == null) {
-            modifier.fillMaxWidth().background(Palette.surfaceBase)
-        } else {
-            Modifier.fillMaxWidth()
-        }
-    val column: @Composable () -> Unit = {
-        Column(
-            modifier = columnModifier
-                .verticalScroll(rememberScrollState())
-                // #1836: the bar's height is added to the CONTENT's bottom padding, not to the screen's
-                // layout. That distinction is the whole overlay: the screen reaches the bottom edge so its
-                // backdrop paints behind and around the glass, while the scrolling content still stops
-                // clear of the bar. Zero when the overlay is off, so the slot layout is untouched.
-                .padding(
-                    start = 28.dp,
-                    end = 28.dp,
-                    top = topPadding,
-                    bottom = 28.dp + BottomBarStyleStore.barHeightForContent(),
-                ),
-            // #765: one shared inter-card spacing token (was a bare `20.dp`), so the eager + lazy scaffolds
-            // and every screen through them keep the SAME uniform gap between top-level cards.
-            verticalArrangement = Arrangement.spacedBy(Metrics.screenRowSpacing),
-        ) {
-            // Compact top bar: an optional LEADING action (e.g. the Today profile avatar, mirroring iOS's
-            // avatar-leading header), the screen title/subtitle, then an optional trailing action (e.g. the
-            // Support heart on Today). Mirrors the iOS ScreenScaffold slots from the WHOOP redesign (#23).
-            // When BOTH title and subtitle are null the large-title header block is omitted entirely, so a
-            // screen can supply its own custom header in `content` (iOS Today's compact top bar) — mirroring
-            // the iOS ScreenScaffold which only renders the header `if title != nil || subtitle != nil`.
-            if (title != null || subtitle != null) {
-                Row(verticalAlignment = Alignment.Top) {
-                    if (leading != null) {
-                        leading()
-                        Spacer(Modifier.width(12.dp))
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        if (title != null) {
-                            Text(title, style = NoopType.title1, color = Palette.textPrimary)
-                        }
-                        if (subtitle != null) {
-                            Text(subtitle, style = NoopType.subhead, color = Palette.textSecondary)
-                        }
-                    }
-                    if (trailing != null) trailing()
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Palette.surfaceBase)
+            .verticalScroll(rememberScrollState())
+            // The overlay bar floats over the page, so its height is added to the content (#1836).
+            .padding(
+                start = 28.dp,
+                end = 28.dp,
+                top = topPadding,
+                bottom = 28.dp + BottomBarStyleStore.barHeightForContent(),
+            ),
+        verticalArrangement = Arrangement.spacedBy(Metrics.screenRowSpacing),
+    ) {
+        // Compact top bar: an optional LEADING action (e.g. the Today profile avatar, mirroring iOS's
+        // avatar-leading header), the screen title/subtitle, then an optional trailing action (e.g. the
+        // Support heart on Today). Mirrors the iOS ScreenScaffold slots from the WHOOP redesign (#23).
+        // When BOTH title and subtitle are null the large-title header block is omitted entirely, so a
+        // screen can supply its own custom header in `content` (iOS Today's compact top bar) — mirroring
+        // the iOS ScreenScaffold which only renders the header `if title != nil || subtitle != nil`.
+        if (title != null || subtitle != null) {
+            Row(verticalAlignment = Alignment.Top) {
+                if (leading != null) {
+                    leading()
+                    Spacer(Modifier.width(12.dp))
                 }
-            }
-            content()
-        }
-    }
-
-    if (topBackground == null) {
-        // Unchanged path: the column IS the root, with the caller's `modifier` + opaque canvas background
-        // applied to it directly — byte-for-byte the previous layout (no wrapping Box).
-        column()
-    } else {
-        // Scene-backed path (Today): the wrapping Box paints the flat canvas, then the SCREEN-level scene
-        // backdrop over it, anchored to the TOP and bled UP behind the status bar so it reads as a
-        // full-bleed scenic header; the (transparent) scroll content floats OVER both. Mirrors the iOS
-        // scaffold's `.background(alignment: .top){ ZStack { surfaceBase; topBackground }.ignoresSafeArea() }`.
-        // Pull the scene up by the status-bar inset (the Scaffold already pushed this content below the
-        // bar), so the scene bleeds behind the status bar rather than starting under it.
-        val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        Box(modifier = modifier.fillMaxSize().background(Palette.surfaceBase)) {
-            Box(
-                modifier = (
-                    if (fullBleedBackground) {
-                        // Sky-behind-cards: the backdrop fills the whole viewport (no band offset), so
-                        // the transparent content scrolls OVER a full-height sky. Identical to the lazy
-                        // twin's fullBleedBackground container.
-                        Modifier.fillMaxSize()
-                    } else {
-                        Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.TopCenter)
-                            .offset(y = -statusBarTop)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    if (title != null) {
+                        Text(title, style = NoopType.title1, color = Palette.textPrimary)
                     }
-                    )
-                    // PERF (#scroll-jank): promote the static scene backdrop to its OWN compositing layer so
-                    // its gradient + bitmap rasterise ONCE into a render node and are reused as a texture on
-                    // every scroll frame, instead of the parent re-issuing the scene's `drawBehind` draw each
-                    // time the (sibling) scroll column composites over it. The backdrop reads no scroll state
-                    // and never moves, so an empty `graphicsLayer {}` is purely an isolation hint —
-                    // appearance-identical. Mirrors keeping the iOS scene as a static screen-level backdrop.
-                    .graphicsLayer { },
-            ) {
-                topBackground()
+                    if (subtitle != null) {
+                        Text(subtitle, style = NoopType.subhead, color = Palette.textSecondary)
+                    }
+                }
+                if (trailing != null) trailing()
             }
-            column()
         }
+        content()
     }
 }
 
@@ -1403,14 +995,6 @@ fun LazyScreenScaffold(
     rowSpacing: Dp = Metrics.screenRowSpacing,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
-    // Optional full-bleed scene drawn behind the scroll content at the TOP of the screen — the SAME slot
-    // contract as ScreenScaffold.topBackground. Null draws nothing (the flat-canvas path). When supplied,
-    // the scene paints in the wrapping Box (promoted to its own compositing layer) and the LazyColumn is
-    // transparent so the scene shows through behind the rows. Mirrors the iOS scaffold's topBackground.
-    topBackground: (@Composable () -> Unit)? = null,
-    // When true, the [topBackground] fills the WHOLE scaffold (viewport) instead of the top band — the
-    // "sky behind cards" mode, so a full-height backdrop shows behind every scrolling row.
-    fullBleedBackground: Boolean = false,
     // #today-layout: the list state, hoisted so a caller can read item positions / scroll programmatically
     // (Today's hold-to-drag section reorder needs layoutInfo + scrollBy). Defaulted, so every existing
     // caller is byte-for-byte untouched.
@@ -1446,65 +1030,22 @@ fun LazyScreenScaffold(
             null
         }
 
-    // The lazy list itself. Its background + the contentPadding differ by path so the scene-backed list
-    // is transparent (scene shows through) while keeping the SAME 28dp screen inset + shared row spacing as
-    // the eager ScreenScaffold. The top inset honours [topPadding] (so a custom-header screen can tighten
-    // the gap above the first row, exactly like ScreenScaffold's `padding(top = topPadding)`).
-    val listModifier: Modifier =
-        if (topBackground == null) {
-            modifier.fillMaxWidth().background(Palette.surfaceBase)
-        } else {
-            Modifier.fillMaxWidth()
+    LazyColumn(
+        modifier = modifier.fillMaxWidth().background(Palette.surfaceBase),
+        state = listState,
+        contentPadding = PaddingValues(
+            start = 28.dp,
+            end = 28.dp,
+            top = topPadding,
+            // The overlay bar floats over this list, so its height is added here as in [ScreenScaffold].
+            bottom = 28.dp + BottomBarStyleStore.barHeightForContent(),
+        ),
+        verticalArrangement = Arrangement.spacedBy(rowSpacing),
+    ) {
+        if (header != null) {
+            item { header() }
         }
-    val list: @Composable () -> Unit = {
-        LazyColumn(
-            modifier = listModifier,
-            state = listState,
-            contentPadding = PaddingValues(
-                start = 28.dp,
-                end = 28.dp,
-                top = topPadding,
-                // The overlay bar floats over this list, so its height is added here as in [ScreenScaffold].
-                bottom = 28.dp + BottomBarStyleStore.barHeightForContent(),
-            ),
-            // #765: the shared inter-card spacing token by default (Today/Explore + the eager screens share
-            // one uniform card rhythm); a caller may pass a tighter [rowSpacing] (the liquid Today does, for
-            // the iOS-compact section rhythm).
-            verticalArrangement = Arrangement.spacedBy(rowSpacing),
-        ) {
-            if (header != null) {
-                item { header() }
-            }
-            content()
-        }
-    }
-
-    if (topBackground == null) {
-        list()
-    } else {
-        // Scene-backed path: the wrapping Box paints the flat canvas + the screen-level scene backdrop
-        // (anchored TOP, bled up behind the status bar), and the transparent LazyColumn floats over both.
-        // Identical scene treatment to ScreenScaffold — including promoting the static backdrop to its own
-        // compositing layer (an empty graphicsLayer {}) so the scene rasterises once and replays as a
-        // texture on every scroll frame instead of being re-issued under the scrolling rows.
-        val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        Box(modifier = modifier.fillMaxSize().background(Palette.surfaceBase)) {
-            Box(
-                modifier = (
-                    if (fullBleedBackground) {
-                        // Sky-behind-cards: the backdrop fills the whole viewport (covers under the status
-                        // bar already), so the transparent rows scroll OVER a full-height sky.
-                        Modifier.fillMaxSize()
-                    } else {
-                        // Default: a top-anchored band bled up behind the status bar.
-                        Modifier.fillMaxWidth().align(Alignment.TopCenter).offset(y = -statusBarTop)
-                    }
-                    ).graphicsLayer { },
-            ) {
-                topBackground()
-            }
-            list()
-        }
+        content()
     }
 }
 
@@ -1554,7 +1095,6 @@ fun StepperButton(symbol: String, onClick: () -> Unit, label: String, enabled: B
             .size(30.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(Palette.surfaceInset)
-            .border(1.dp, Palette.hairline, RoundedCornerShape(8.dp))
             .clickable(enabled = enabled, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,

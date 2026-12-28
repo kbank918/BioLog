@@ -4,7 +4,6 @@ import com.noop.R
 import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.items
@@ -58,7 +57,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -70,7 +68,6 @@ import androidx.compose.ui.text.AnnotatedString
 import com.noop.ble.WhoopBleClient
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.ble.SourceCoordinator
@@ -105,14 +102,6 @@ import kotlin.math.roundToInt
 // The registry's reads are one-shot suspend (not a Flow), so the screen keeps the list in a remembered
 // state and reloads it after every mutation via [reload].
 
-// MARK: - Liquid hero tokens (the liquid Devices restyle)
-//
-// The ACTIVE device card is the screen's hero: it floats over the day-of-sky as a translucent near-black
-// frosted card so the strap name + the live battery tube stay crisp on it. Same tokens as the liquid Today
-// hero (heroFill = rgba(13,14,20,.80), radius 26, white@0.11 hairline). Those Today constants are private to
-// TodayScreen, so the identical values are declared here. Mirrors the iOS liquid heroCard.
-private val LIQUID_HERO_RADIUS: Dp = Metrics.cardRadius
-
 @Composable
 fun DevicesScreen(
     viewModel: AppViewModel,
@@ -137,11 +126,7 @@ fun DevicesScreen(
     // #103: the read-only device-config READ report (or the waiting sentinel while the plan runs).
     val deviceConfigProbeResult by viewModel.deviceConfigProbe.collectAsStateWithLifecycle()
 
-    // Liquid sky backdrop gate — the SAME "Day-cycle background" preference the liquid Today honours (#698,
-    // default ON). Off falls back to the flat dark canvas, so the setting governs every liquid screen alike.
     val context = LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
     // The current device list, reloaded after each registry op. Null while the first read is in flight.
     var devices by remember { mutableStateOf<List<PairedDeviceRow>?>(null) }
@@ -184,14 +169,6 @@ fun DevicesScreen(
     // Conditional rows use `if (cond) { item/items }` so a hidden section adds no row.
     LazyScreenScaffold(
         title = uiString(R.string.l10n_devices_screen_devices_df485c87),
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
-        // into the flat canvas behind the top of the screen so the frosted device cards float over it. The
-        // static sky (LiquidSkyStatic inside the helper) carries no per-frame cost on this scrolling list.
-        // Gated on the same "Day-cycle background" setting as Today; off passes null for the plain canvas.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         // #802: the re-pair guide belongs HERE too, not only on Live. A strap that connects but never
         // finishes bonding leaves the user on this screen — it is where you go to fix a device — while the
@@ -204,15 +181,10 @@ fun DevicesScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Palette.surfaceRaised, RoundedCornerShape(12.dp))
-                        .border(1.dp, Palette.statusWarning.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    Text(
-                        uiString(R.string.l10n_live_screen_can_t_connect_your_strap_s_cf78be83),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                    )
+                    VerdictNote(uiString(R.string.l10n_live_screen_can_t_connect_your_strap_s_cf78be83), Verdict.WATCH, NoopType.subhead)
                     Text(guide, style = NoopType.footnote, color = Palette.textSecondary)
                 }
             }
@@ -704,8 +676,7 @@ private fun StrapSwitcher(devices: List<PairedDeviceRow>, onSelect: (PairedDevic
                 modifier = Modifier
                     .weight(1f)
                     .clip(shape)
-                    .background(if (isActive) Palette.accent.copy(alpha = 0.18f) else Color.Transparent)
-                    .border(1.dp, if (isActive) Palette.accent.copy(alpha = 0.45f) else Palette.hairline, shape)
+                    .background(if (isActive) Palette.accent.copy(alpha = 0.18f) else Palette.surfaceInset)
                     .then(if (isActive) Modifier else Modifier.clickable { onSelect(device) })
                     .padding(vertical = 7.dp),
                 contentAlignment = Alignment.Center,
@@ -798,9 +769,6 @@ private fun DeviceCard(
             onClickLabel = "Device actions for ${displayName(device)}",
         ) { menuOpen = true }
 
-    // The ACTIVE device is the hero: the liquid translucent-black frosted card (rgba(13,14,20,.80), radius
-    // 26, white@0.11 hairline) so it floats over the day-of-sky, matching the liquid Today hero. Every other
-    // card (paired / removed) keeps the crisp neutral NoopCard frosted surface.
     val body: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
@@ -818,7 +786,9 @@ private fun DeviceCard(
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(displayName(device), style = NoopType.headline, color = Palette.textPrimary)
-                    Text(profile.displayModel, style = NoopType.subhead, color = Palette.textSecondary)
+                    if (profile.displayModel != displayName(device)) {
+                        Text(profile.displayModel, style = NoopType.subhead, color = Palette.textSecondary)
+                    }
                 }
                 // Locally-adopted Oura is Beta: a non-dot Beta chip sits beside the usual state pill.
                 if (device.sourceKind == SourceKind.oura.name) {
@@ -912,25 +882,7 @@ private fun DeviceCard(
         }
     }
 
-    if (isActive) {
-        Box(
-            modifier = cardModifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-                .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-                .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
-                .padding(18.dp),
-        ) {
-            body()
-        }
-    } else {
-        NoopCard(
-            modifier = cardModifier,
-            padding = 18.dp,
-        ) {
-            body()
-        }
-    }
+    NoopCard(modifier = cardModifier, padding = 18.dp) { body() }
 }
 
 /**

@@ -3,18 +3,23 @@ package com.noop.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
 /**
@@ -101,3 +106,31 @@ internal fun fitnessAgeVerdict(fitnessAge: Double?, age: Int): Verdict? =
 /** Vitality is 50 when the body age equals your own age, and higher when younger. */
 internal fun vitalityVerdict(vitality: Double?): Verdict? =
     vitality?.let { if (it.roundToInt() >= 50) Verdict.GOOD else Verdict.WATCH }
+
+/** A page's main number: [notes] on the left, the number on the right, one bar under both. A null [value] shows a dash. */
+@Composable
+internal fun ScoreHero(
+    value: Double?,
+    frac: Double,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    unit: String? = null,
+    format: (Double) -> String = { it.roundToInt().toString() },
+    notes: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Metrics.space4), content = notes)
+            val style = NoopType.display(60f).copy(lineHeight = 60.sp)
+            if (value != null) CountUpText(value = value, format = format, style = style, color = Palette.textPrimary)
+            else Text("–", style = style, color = Palette.textTertiary)
+            if (unit != null) {
+                Text(
+                    unit, style = NoopType.subhead, color = Palette.textSecondary,
+                    modifier = Modifier.padding(start = Metrics.space4, bottom = Metrics.space8),
+                )
+            }
+        }
+        BarGauge(frac, tint, Modifier.fillMaxWidth(), height = 12.dp)
+    }
+}

@@ -69,14 +69,10 @@ fun CoachSettingsScreen(vm: CoachViewModel) {
     // split: this screen can now be the first one to render them.
     androidx.compose.runtime.LaunchedEffect(Unit) { vm.loadBriefSettings(context) }
 
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
     ScreenScaffold(
         title = stringResource(R.string.coach_settings),
         subtitle = stringResource(R.string.coach_settings_subtitle),
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         // No unconfigured branch: the strip that reaches this screen is drawn inside CoachChat, which
         // only renders once a provider is connected, and nothing here can disconnect one (Disconnect

@@ -173,7 +173,7 @@ internal fun DeviceReadingSheet(form: DeviceForm, onDismiss: () -> Unit, onSave:
             }
             EditorField(uiString(R.string.device_date)) { DateRow(takenAt) { takenAt = it } }
             EditorField(uiString(R.string.device_note)) { EditorTextField(note, { note = it }, "") }
-            PrimaryActionButton(uiString(R.string.device_save), Icons.Filled.Check, enabled = rows.isNotEmpty()) { onSave(rows) }
+            NoopButton(uiString(R.string.device_save), Icons.Filled.Check, fullWidth = true, enabled = rows.isNotEmpty()) { onSave(rows) }
         }
     }
 }
