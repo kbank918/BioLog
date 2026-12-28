@@ -195,7 +195,7 @@ private const val REDUCED_STEADY_ORB = 0.5f
 // translucent near-black (mock rgba(13,14,20,.80)) so it floats over the day-of-sky and the vessel + white
 // count-up read crisp on it; radius 26 + a white@0.11 hairline give the frosted-glass edge. Declared here
 // (not shared from Today) because the Today copies are file-private — same values, kept in lockstep.
-private val LIQUID_HERO_RADIUS = 26.dp
+private val LIQUID_HERO_RADIUS = Metrics.cardRadius
 
 /** The three biofeedback layers as a mode switch (mirrors BreathingView.Mode). */
 private enum class BreatheMode {

@@ -161,8 +161,8 @@
     <string name="today_hosted_editor_desc">Choose which Trends and Sleep cards show on Today. They stay in their own tabs too.</string>
     <string name="sleep_customize_title">Customize Sleep</string>
     <string name="sleep_customize_description">Reorder what is shown, or move a section to Hidden without deleting it.</string>
-    <string name="today_customize_shown">SHOWN</string>
-    <string name="today_customize_hidden">HIDDEN</string>
+    <string name="today_customize_shown">Shown</string>
+    <string name="today_customize_hidden">Hidden</string>
     <string name="today_customize_nothing_hidden">Nothing hidden</string>
     <string name="today_customize_move_up">Move %1$s up</string>
     <string name="today_customize_move_down">Move %1$s down</string>
@@ -465,8 +465,8 @@
     <string name="l10n_coupled_screen_hoursminutes_needmin_needed_7fc1eb15">%1$s needed</string>
     <string name="l10n_coupled_screen_no_effort_yet_f622f99d">No strain yet</string>
     <string name="l10n_coupled_screen_no_sleep_tracked_last_night_cd0dd79e">No sleep tracked last night</string>
-    <string name="l10n_coupled_screen_recovery_b668d988">RECOVERY</string>
-    <string name="l10n_coupled_screen_sleep_performance_4611539f">SLEEP PERFORMANCE</string>
+    <string name="l10n_coupled_screen_recovery_b668d988">Recovery</string>
+    <string name="l10n_coupled_screen_sleep_performance_4611539f">Sleep performance</string>
     <string name="l10n_data_sources_screen_acts_as_a_standard_bluetooth_heart_f8d13439">Acts as a standard Bluetooth heart-rate strap. Pair BioLog from your treadmill, bike or app to see your strap\'s heart rate there.</string>
     <string name="l10n_data_sources_screen_apple_health_b19b87da">Apple Health</string>
     <string name="l10n_data_sources_screen_auto_sync_health_connect_periodically_6f3f4d92">Auto-sync Health Connect periodically</string>
@@ -703,7 +703,7 @@
     <string name="l10n_live_screen_signal_trust_4a91fe00">Signal Trust</string>
     <string name="l10n_live_screen_start_a_live_stream_419bf5aa">Start a live stream</string>
     <string name="l10n_live_screen_top_zone_282d0f66">Top zone</string>
-    <string name="l10n_live_screen_zone_zone_b8e9c0f9">ZONE %1$s</string>
+    <string name="l10n_live_screen_zone_zone_b8e9c0f9">Zone %1$s</string>
     <string name="l10n_live_session_screen_above_6370c271">Above</string>
     <string name="l10n_live_session_screen_below_5ba07a31">Below</string>
     <string name="l10n_live_session_screen_done_e9b450d1">Done</string>
@@ -748,15 +748,15 @@
     <string name="l10n_mind_section_not_enough_overlapping_history_to_correlate_d36b91f9">Not enough overlapping history to correlate mood with your body metrics yet.</string>
     <string name="l10n_mind_section_one_check_in_per_day_picking_b103f22e">One check-in per day; picking another face overwrites today\'s.</string>
     <string name="l10n_mind_section_reading_your_check_ins_71a100a9">Reading your check-ins…</string>
-    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">CHARGE</string>
-    <string name="l10n_noop_compact_glance_widget_effort_660752e7">EFFORT</string>
+    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">Recovery</string>
+    <string name="l10n_noop_compact_glance_widget_effort_660752e7">Strain</string>
     <string name="l10n_noop_compact_glance_widget_heart_rate_410aa15c">Heart rate</string>
-    <string name="l10n_noop_compact_glance_widget_rest_cbaaa181">REST</string>
+    <string name="l10n_noop_compact_glance_widget_rest_cbaaa181">Sleep</string>
     <string name="l10n_noop_compact_glance_widget_strap_battery_a6c7f09c">Strap battery</string>
-    <string name="l10n_noop_glance_widget_charge_49a8cb83">CHARGE</string>
-    <string name="l10n_noop_glance_widget_effort_660752e7">EFFORT</string>
+    <string name="l10n_noop_glance_widget_charge_49a8cb83">Recovery</string>
+    <string name="l10n_noop_glance_widget_effort_660752e7">Strain</string>
     <string name="l10n_noop_glance_widget_heart_rate_410aa15c">Heart rate</string>
-    <string name="l10n_noop_glance_widget_rest_cbaaa181">REST</string>
+    <string name="l10n_noop_glance_widget_rest_cbaaa181">Sleep</string>
     <string name="l10n_noop_glance_widget_strap_battery_a6c7f09c">Strap battery</string>
     <string name="l10n_notifications_settings_screen_02d_02d_ce23a78c">%1$02d:%2$02d</string>
     <string name="l10n_notifications_settings_screen_all_other_apps_51a8af2c">All other apps</string>
@@ -1037,7 +1037,7 @@
     <string name="l10n_today_screen_wordmark_rot_21de874b">wordmark-rot</string>
     <string name="l10n_today_screen_wordmark_sx_68fa7b60">wordmark-sx</string>
     <string name="l10n_today_screen_wordmark_sy_7b8bd743">wordmark-sy</string>
-    <string name="l10n_today_screen_workout_in_progress_af2322c9">WORKOUT IN PROGRESS</string>
+    <string name="l10n_today_screen_workout_in_progress_af2322c9">Workout in progress</string>
     <string name="l10n_today_screen_workout_in_progress_sportlabel_elapsed_return_95ce4bda">Workout in progress, %1$s, %2$s. Return to workout.%3$s</string>
     <string name="l10n_trends_screen_sign_fmt_kotlin_math_abs_change_9ad2f71e">%1$s%2$s</string>
     <string name="l10n_updates_inbox_screen_clear_all_c043160a">Clear all</string>
@@ -2230,7 +2230,7 @@
     <string name="today_strap_battery">Strap battery</string>
     <string name="today_strap_battery_percent">Strap battery %1$d percent</string>
     <string name="today_ring_battery_percent">Ring battery %1$d percent</string>
-    <string name="today_score_solid">SOLID</string>
+    <string name="today_score_solid">Solid</string>
     <string name="today_charge_carried">Recovery · %1$s</string>
     <string name="sleep_carried_metric_caption">Carried · %1$s</string>
     <string name="today_hr_empty_selected_day">No heart rate for this day. Step back to a day the strap was worn.</string>
@@ -2336,12 +2336,12 @@
     <string name="today_live_session_guarding">Guarding - silence means you\'re on track.</string>
     <string name="today_live_session_summary">See the summary of your last session.</string>
     <string name="today_live_session_explanation">Strap-guided effort session. It only buzzes when you drift off today\'s band.</string>
-    <string name="today_beta">BETA</string>
+    <string name="today_beta">Beta</string>
     <string name="today_dashboard_editor_description">Choose which cards show on Today. Cards with no value yet show a dash.</string>
     <string name="today_charge_driver_guidance">Each line shows how many points that signal moved Recovery versus your on-device baseline. Approximate, not medical advice.</string>
-    <string name="today_confidence_solid">SOLID</string>
-    <string name="today_confidence_building">BUILDING</string>
-    <string name="today_confidence_calibrating">CALIBRATING</string>
+    <string name="today_confidence_solid">Solid</string>
+    <string name="today_confidence_building">Building</string>
+    <string name="today_confidence_calibrating">Calibrating</string>
     <string name="today_hr_average_selected_day">5-minute average | selected day</string>
     <string name="today_hr_average_since_midnight">5-minute average | since midnight</string>
     <string name="today_hr_a11y_24_hour">24-hour heart rate</string>
@@ -2687,6 +2687,9 @@
         <item quantity="other">Last week only had %1$d days of data, so week-over-week changes are rough, not a trend.</item>
     </plurals>
     <string name="nav_vitals">Vitals</string>
+    <string name="sleep_stages_and_hr">Stages and heart rate</string>
+    <string name="sleep_hr_average">Average</string>
+    <string name="sleep_hero_slept">Slept %1$s</string>
     <string name="today_vitals_normal">%1$d/%2$d Normal</string>
     <string name="today_target_range">Target %1$s–%2$s</string>
     <string name="today_see_all">See all</string>

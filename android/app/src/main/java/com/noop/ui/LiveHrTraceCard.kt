@@ -71,6 +71,7 @@ private fun LiveHrTimeChart(
     modifier: Modifier,
 ) {
     Box(modifier = modifier.fillMaxWidth().clipToBounds()) {
+        val face = canvasTypeface()
         Canvas(modifier = Modifier.fillMaxSize()) {
             if (samples.size < 2 || size.width <= 0f || size.height <= 0f) {
                 drawHrBaseline()
@@ -140,7 +141,7 @@ private fun LiveHrTimeChart(
 
             // Time x-axis: a faint baseline + evenly-spaced clock labels across the time span.
             drawLine(
-                color = Palette.hairline.copy(alpha = 0.4f),
+                color = Palette.hairline,
                 start = Offset(0f, plotBottom),
                 end = Offset(size.width, plotBottom),
                 strokeWidth = 1f,
@@ -152,6 +153,7 @@ private fun LiveHrTimeChart(
                     isAntiAlias = true
                     textSize = 24f
                     this.color = Palette.textTertiary.toArgb()
+                    typeface = face
                 }
                 val baselineY = size.height - 6f
                 for (i in 0 until tickCount) {
@@ -172,7 +174,7 @@ private fun LiveHrTimeChart(
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHrBaseline() {
     val y = size.height / 2f
     drawLine(
-        color = Palette.hairline.copy(alpha = StrandAlpha.subtleLine),
+        color = Palette.hairline,
         start = Offset(0f, y),
         end = Offset(size.width, y),
         strokeWidth = 1f,

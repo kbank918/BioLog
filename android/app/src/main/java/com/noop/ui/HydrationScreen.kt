@@ -74,14 +74,14 @@ import java.util.Locale
 
 /** The reset accent blue (matches NoopButton's pinned iOS `StrandPalette.accent`: #234F9E / #60A0E0). */
 private val hydrationAccent: Color
-    @Composable get() = if (Palette.isLight) Color(0xFF2563EB) else Color(0xFF60A0E0)
+    @Composable get() = Palette.accent
 
 // MARK: - Liquid hero tokens (shared with the liquid Today hero card)
 //
 // The frosted translucent near-black the hydration vessel floats on (mock rgba(13,14,20,.80)), so the vessel
 // + the white count-up litre figure read crisp over the day-of-sky. Radius 26 + a white@0.11 hairline give
 // the frosted-glass edge. Same numbers as the liquid Today heroCard (TodayScreen.kt LIQUID_HERO_*).
-private val LIQUID_HERO_RADIUS = 26.dp
+private val LIQUID_HERO_RADIUS = Metrics.cardRadius
 
 /** Upper bound (ml) for a single custom hydration log (#798) - a sane cap so a stray digit can't bank an
  *  absurd 50-litre day. A 3-litre container covers any realistic bottle/jug. Mirrors the iOS clamp. */

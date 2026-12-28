@@ -96,6 +96,7 @@ fun BodyClockDialCard(
             // "N h later than your body clock" and there was no way to check that against the picture
             // (#2350). Paint hoisted and remembered, the idiom `Charts.kt` uses for canvas text.
             val density = LocalDensity.current
+            val face = canvasTypeface()
             val labelPaint = remember(density) {
                 android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                     color = Palette.textTertiary.toArgb()
@@ -105,6 +106,7 @@ fun BodyClockDialCard(
                     // fixed point size.
                     textSize = with(density) { 10.dp.toPx() }
                     textAlign = android.graphics.Paint.Align.CENTER
+                    typeface = face
                 }
             }
 

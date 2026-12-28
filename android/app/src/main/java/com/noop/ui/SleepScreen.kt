@@ -1,5 +1,8 @@
 package com.noop.ui
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.sp
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import android.app.TimePickerDialog
@@ -8,7 +11,6 @@ import com.noop.analytics.SleepMark
 import com.noop.analytics.SleepMarkType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +46,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.lazy.rememberLazyListState
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
@@ -64,7 +67,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -522,14 +524,6 @@ fun SleepScreen(
         selectNight(navDays, days, nightOffset, habitualMidsleep, motionByStart, is24h = is24h)
     }
 
-    // #1311: label the carousel by CALENDAR nights, not the flat recorded-night index — a night with no
-    // data (strap off-body) is skipped by the carousel, so labelling by index makes two nights either
-    // side of it read as consecutive and desyncs the "N nights ago" labels. Shared by the Rest hero
-    // overline and the nav header so both name the SAME calendar night.
-    val nightLabel = nightRelativeLabel(
-        calendarNightsAgo(navDays, nightOffset, java.util.TimeZone.getDefault())
-    )
-
     // The HERO follows the selected night (its stage breakdown comes from that day's row); the
     // at-a-glance TILES, the debt ledger, the personal need and the trend stay full-history /
     // latest-anchored, matching iOS SleepView. Efficiency follows the selected hero night. Model is null
@@ -602,9 +596,94 @@ fun SleepScreen(
         if (dayIdx >= 0) nightOffset = dayIdx
     }
 
+    val onUpdateTimes: (SleepSession, Long, Long) -> Unit = { s, start, end ->
+        // #940 belt-and-braces: never apply (optimistically OR durably) a future-ending
+        // or inverted window, whatever the pickers produced. The editor's own guards
+        // (cross-midnight auto-correct + the disjoint confirm) should make this
+        // unreachable; sharing ONE safe window here keeps the in-memory copy and the DB
+        // write in lockstep. Same rule as WhoopRepository.updateSleepSessionTimes.
+        val safe = SleepEditGuard.clampedEditWindow(start, end, System.currentTimeMillis() / 1000L)
+        if (safe != null) {
+            val (safeStart, safeEnd) = safe
+            // Optimistic: rewrite this session in `sleeps` so every metric recomputes
+            // immediately, then persist DURABLY off the UI thread. Mirror the persist path —
+            // keep the IMMUTABLE detected startTs and store the corrected onset in
+            // startTsAdjusted with userEdited=true, so display (via effectiveStartTs) tracks the
+            // edit while the (deviceId,startTs) key never moves. (PR #260 + #395)
+            // Reclip stagesJSON in-memory so the hypnogram strip updates instantly (same
+            // reclip logic runs again in WhoopRepository for the durable DB copy).
+            // #1492: apply across the WHOLE bridged night. Editing only `s` (the winning
+            // fragment) left the fragments defining the displayed bedtime and wake exactly
+            // where they were, so a corrected night looked unchanged. ONE plan drives both the
+            // optimistic copy and the durable write, so they cannot disagree.
+            val group = night?.heroGroup.orEmpty().ifEmpty { listOf(s) }
+            val plan = SleepGroupEdit.plan(group, safeStart, safeEnd)
+            if (plan.clipped.isNotEmpty()) {
+                val edited = plan.clipped.associateBy { it.deviceId to it.startTs }
+                val gone = plan.dropped.map { it.deviceId to it.startTs }.toSet()
+                sleeps = sleeps.mapNotNull { row ->
+                    val key = row.deviceId to row.startTs
+                    when {
+                        key in gone -> null
+                        else -> edited[key] ?: row
+                    }
+                }
+                if (plan.dropped.isNotEmpty()) {
+                    sleepUndo = SleepUndoState(plan.dropped, fromEdit = true)
+                }
+                scope.launch { vm.updateSleepGroupTimes(group, safeStart, safeEnd) }
+            }
+        } else {
+            // The clamp refused a future/inverted window. Never drop an edit silently (the nap
+            // pickers used to do exactly that): tell the user why nothing changed. (#940)
+            Toast.makeText(
+                context,
+                "That time can't be saved (it lands in the future or ends before it starts).",
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+    val onDeleteSession: (SleepSession) -> Unit = { s ->
+        // Delete = the edit path minus the re-insert: drop this session from `sleeps`
+        // so every metric recomputes immediately as if the night were never recorded,
+        // then persist the removal off the UI thread. Lets the user clear a misread or
+        // spurious night. (#281)
+        // #65: offer a transient UNDO. `s` still carries its owning deviceId + userEdited,
+        // everything undo needs to restore it into the original namespace.
+        sleeps = sleeps.filterNot { it.deviceId == s.deviceId && it.startTs == s.startTs }
+        sleepUndo = SleepUndoState(listOf(s), fromEdit = false)
+        scope.launch {
+            vm.deleteSleepSession(s)
+            dismissedSleeps = runCatching {
+                vm.repo.dismissedSleepsUnion(vm.activeStrapId)
+            }.getOrDefault(dismissedSleeps)
+        }
+    }
+    val onAddNap: (Long, Long) -> Unit = { startTs, endTs ->
+        // Persist the new nap as its OWN session (#508); reload `sleeps` afterwards so the
+        // new block shows in the ◀/▶ browse without waiting for a sync. We don't optimistically
+        // insert here because the stages are staged from raw off the UI thread.
+        scope.launch {
+            vm.addManualNap(startTs, endTs)
+            sleeps = runCatching {
+                val now = System.currentTimeMillis() / 1000L
+                // Same active∪canonical union as the main loader (#814/#1008), so the
+                // post-nap reload can't snap the browse back to a canonical-only night set.
+                val importedSessions = vm.repo.sleepSessionsUnion(vm.activeStrapId, 0L, now)
+                val computed = vm.repo.computedSleepSessionsUnion(vm.activeStrapId, 0L, now)
+                fun localEndDay(ts: Long): String {
+                    val offsetSec = (java.util.TimeZone.getDefault().getOffset(ts * 1000) / 1000).toLong()
+                    return AnalyticsEngine.dayString(ts, offsetSec)
+                }
+                // Same imported-wins + #241 richness merge as the main loader.
+                WhoopRepository.mergeSleepRichness(importedSessions, computed) { localEndDay(it.endTs) }
+                    .sortedBy { it.effectiveStartTs }
+            }.getOrDefault(sleeps)
+        }
+    }
+
     LazyScreenScaffold(
-        title = uiString(R.string.l10n_sleep_screen_sleep_3cac34e6),
-        subtitle = nightLabel.takeIf { night != null },
+        title = null,
         listState = sleepListState,   // #sleep-layout: the hold-to-drag frame loop drives this list state
         // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the static time-of-day liquid sky
         // settles into the theme canvas behind the header + hero, bled full-width up behind the status bar
@@ -615,6 +694,22 @@ fun SleepScreen(
         // (Today / metric-detail parity — the same two prefs drive the same two behaviours everywhere).
         fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
+        item {
+            NightNavHeader(
+                offset = nightOffset,
+                lastIndex = max(navDays.lastIndex, 0),
+                // #2199: never the SleepModel's label here: that model resolves to the NEWEST night, not
+                // the browsed one. See navHeaderClockLabel, where the rule and its tests live.
+                clock = navHeaderClockLabel(night?.clockLabel, navDays, nightOffset, is24h),
+                onNavigate = { nightOffset = it },
+                session = night?.session,
+                heroGroup = night?.heroGroup.orEmpty(),
+                onUpdateTimes = onUpdateTimes,
+                onDeleteSession = onDeleteSession,
+                onAddNap = onAddNap,
+                onPickNightDate = onPickNightDate,
+            )
+        }
         // #65: the transient UNDO banner after a suppressing delete. Restores the deleted row into its
         // ORIGINAL namespace + lifts the tombstone. Mirrors the macOS SleepView sleepUndoBanner.
         sleepUndo?.let { undo ->
@@ -751,7 +846,6 @@ fun SleepScreen(
                 SleepSection.STAGES -> item(key = k) {
                     SleepReorderableSection(k, sleepListState, sleepSectionDrag, persistSleepOrder) {
                     Column {
-                    Spacer(Modifier.height(Metrics.selectorTopUp))
                     // #1537: the night's heart rate, a point a minute. Loaded here because Hero takes data
                     // rather than a repo, and keyed on the WHOLE night (a split night's session is only one
                     // part of it) so paging the carousel refetches.
@@ -771,101 +865,10 @@ fun SleepScreen(
                 display = display,
                 activeIsOura = activeIsOura,
                 nightHr = nightHr,
-                // #2199: never the SleepModel's label here — that model resolves to the NEWEST night, not
-                // the browsed one. See navHeaderClockLabel, where the rule and its tests live.
-                clock = navHeaderClockLabel(night?.clockLabel, navDays, nightOffset, is24h),
-                nightOffset = nightOffset,
-                lastIndex = max(navDays.lastIndex, 0),
-                nightLabel = nightLabel,
-                onNavigate = { nightOffset = it },
                 session = night?.session,
                 heroGroup = night?.heroGroup.orEmpty(),
-                onUpdateTimes = { s, start, end ->
-                    // #940 belt-and-braces: never apply (optimistically OR durably) a future-ending
-                    // or inverted window, whatever the pickers produced. The editor's own guards
-                    // (cross-midnight auto-correct + the disjoint confirm) should make this
-                    // unreachable; sharing ONE safe window here keeps the in-memory copy and the DB
-                    // write in lockstep. Same rule as WhoopRepository.updateSleepSessionTimes.
-                    val safe = SleepEditGuard.clampedEditWindow(start, end, System.currentTimeMillis() / 1000L)
-                    if (safe != null) {
-                        val (safeStart, safeEnd) = safe
-                        // Optimistic: rewrite this session in `sleeps` so every metric recomputes
-                        // immediately, then persist DURABLY off the UI thread. Mirror the persist path —
-                        // keep the IMMUTABLE detected startTs and store the corrected onset in
-                        // startTsAdjusted with userEdited=true, so display (via effectiveStartTs) tracks the
-                        // edit while the (deviceId,startTs) key never moves. (PR #260 + #395)
-                        // Reclip stagesJSON in-memory so the hypnogram strip updates instantly (same
-                        // reclip logic runs again in WhoopRepository for the durable DB copy).
-                        // #1492: apply across the WHOLE bridged night. Editing only `s` (the winning
-                        // fragment) left the fragments defining the displayed bedtime and wake exactly
-                        // where they were, so a corrected night looked unchanged. ONE plan drives both the
-                        // optimistic copy and the durable write, so they cannot disagree.
-                        val group = night?.heroGroup.orEmpty().ifEmpty { listOf(s) }
-                        val plan = SleepGroupEdit.plan(group, safeStart, safeEnd)
-                        if (plan.clipped.isNotEmpty()) {
-                            val edited = plan.clipped.associateBy { it.deviceId to it.startTs }
-                            val gone = plan.dropped.map { it.deviceId to it.startTs }.toSet()
-                            sleeps = sleeps.mapNotNull { row ->
-                                val key = row.deviceId to row.startTs
-                                when {
-                                    key in gone -> null
-                                    else -> edited[key] ?: row
-                                }
-                            }
-                            if (plan.dropped.isNotEmpty()) {
-                                sleepUndo = SleepUndoState(plan.dropped, fromEdit = true)
-                            }
-                            scope.launch { vm.updateSleepGroupTimes(group, safeStart, safeEnd) }
-                        }
-                    } else {
-                        // The clamp refused a future/inverted window. Never drop an edit silently (the nap
-                        // pickers used to do exactly that): tell the user why nothing changed. (#940)
-                        Toast.makeText(
-                            context,
-                            "That time can't be saved (it lands in the future or ends before it starts).",
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                },
-                onDeleteSession = { s ->
-                    // Delete = the edit path minus the re-insert: drop this session from `sleeps`
-                    // so every metric recomputes immediately as if the night were never recorded,
-                    // then persist the removal off the UI thread. Lets the user clear a misread or
-                    // spurious night. (#281)
-                    // #65: offer a transient UNDO. `s` still carries its owning deviceId + userEdited,
-                    // everything undo needs to restore it into the original namespace.
-                    sleeps = sleeps.filterNot { it.deviceId == s.deviceId && it.startTs == s.startTs }
-                    sleepUndo = SleepUndoState(listOf(s), fromEdit = false)
-                    scope.launch {
-                        vm.deleteSleepSession(s)
-                        dismissedSleeps = runCatching {
-                            vm.repo.dismissedSleepsUnion(vm.activeStrapId)
-                        }.getOrDefault(dismissedSleeps)
-                    }
-                },
-                onAddNap = { startTs, endTs ->
-                    // Persist the new nap as its OWN session (#508); reload `sleeps` afterwards so the
-                    // new block shows in the ◀/▶ browse without waiting for a sync. We don't optimistically
-                    // insert here because the stages are staged from raw off the UI thread.
-                    scope.launch {
-                        vm.addManualNap(startTs, endTs)
-                        sleeps = runCatching {
-                            val now = System.currentTimeMillis() / 1000L
-                            // Same active∪canonical union as the main loader (#814/#1008), so the
-                            // post-nap reload can't snap the browse back to a canonical-only night set.
-                            val importedSessions = vm.repo.sleepSessionsUnion(vm.activeStrapId, 0L, now)
-                            val computed = vm.repo.computedSleepSessionsUnion(vm.activeStrapId, 0L, now)
-                            fun localEndDay(ts: Long): String {
-                                val offsetSec = (java.util.TimeZone.getDefault().getOffset(ts * 1000) / 1000).toLong()
-                                return AnalyticsEngine.dayString(ts, offsetSec)
-                            }
-                            // Same imported-wins + #241 richness merge as the main loader.
-                            WhoopRepository.mergeSleepRichness(importedSessions, computed) { localEndDay(it.endTs) }
-                                .sortedBy { it.effectiveStartTs }
-                        }.getOrDefault(sleeps)
-                    }
-                },
-                onPickNightDate = onPickNightDate,
+                onUpdateTimes = onUpdateTimes,
+                onDeleteSession = onDeleteSession,
                 napBlocks = night?.napBlocks ?: emptyList(),
                 habitualMidsleepSec = habitualMidsleep,
                 motionEpochs = night?.groupMotion ?: emptyList(),
@@ -1189,103 +1192,32 @@ private fun DeletedSleepWindowsCard(
     }
 }
 
-// MARK: - Liquid hero tokens (the liquid Sleep restyle)
-//
-// The hero card the sleep-performance vessel floats on, ported from the liquid Today (TodayScreen.kt). The
-// fill is a translucent near-black (mock rgba(13,14,20,.80)) so the card floats OVER the day-of-sky and the
-// vessel + white count-up number stay crisp — the CARD does the contrast work, not a muted sky. Radius 26 +
-// a white@0.11 hairline give the frosted-glass edge. Same constants as the liquid Today heroCard.
-private val LIQUID_HERO_RADIUS: Dp = 26.dp
-
-// MARK: - 0. REST HERO — liquid sky + sleep-performance vessel (liquid restyle)
-//
-// The Rest world's opening, restyled to the liquid pilot: a frosted translucent-black hero card floating on
-// the screen-level liquid sky (the scaffold's topBackground), carrying — when the night has a 0–100
-// sleep-performance score — a [LiquidVessel] filled to score/100 in the Rest colour with the number counting
-// up over it (the Today HeroScoreVessel idiom). No score → the big count-up hours-slept headline. A
-// [SourceBadge] states whether the score is WHOOP's imported figure or NOOP's on-device estimate. The
-// figures, fraction math and Rest tint are UNCHANGED from the BevelGauge this replaced — presentation-only.
+// MARK: - 0. Sleep score: the word, the hours and the number over one bar
 
 @Composable
 private fun RestHero(score: Double?, asleepMin: Double?, source: String, onOpen: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            // The liquid hero CARD: a translucent near-black that floats over the day-of-sky so the
-            // vessel + white count-up number stay crisp. Rounded 26 corner + a faint white hairline give
-            // the frosted-glass edge of the liquid Today heroCard (fill rgba(13,14,20,.80), stroke
-            // white@0.11). Replaces the per-hero night atmosphere (the sky now lives at screen level).
-            .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-            .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-            .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
-            .clickable(onClickLabel = uiString(R.string.l10n_sleep_screen_sleep_3cac34e6), onClick = onOpen),
+    NoopCard(
+        padding = Metrics.space18,
+        modifier = Modifier.clickable(onClickLabel = uiString(R.string.l10n_sleep_screen_sleep_3cac34e6), onClick = onOpen),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(Metrics.space16),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            if (score != null) {
-                SleepHeroVessel(
-                    fraction = (score / 100.0).coerceIn(0.0, 1.0),
-                    value = score,
-                    tint = sleepVerdict(score).fill,
-                    diameter = 104.dp,
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
-                if (score != null) {
-                    Text(sleepScoreWord(score), style = NoopType.title2, color = Palette.textPrimary)
-                } else {
-                    // No 0–100 score for the night — lead with hours slept as a big rounded headline
-                    // whose minutes tick up on appear (the same count-up the scored hero rolls). Mirrors the
-                    // macOS SleepView.restHero CountUpText fallback.
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Metrics.space4),
-                        modifier = Modifier.padding(vertical = Metrics.space16),
-                    ) {
-                        CountUpText(
-                            value = asleepMin ?: 0.0,
-                            format = { durationText(it) },
-                            style = NoopType.number(46f),
-                            color = Palette.restBright,
-                        )
-                        Text(uiString(R.string.l10n_sleep_screen_asleep_last_night_b969b068), style = NoopType.subhead, color = Palette.textSecondary)
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Metrics.space4)) {
+                    if (score != null) VerdictNote(sleepScoreWord(score), sleepVerdict(score), NoopType.headline)
+                    if (asleepMin != null) {
+                        Text(uiString(R.string.sleep_hero_slept, durationText(asleepMin)), style = NoopType.body, color = Palette.textSecondary)
                     }
+                    ScoreSourceBadge(text = source, tint = Palette.restColor)
                 }
-                ScoreSourceBadge(text = source, tint = Palette.restColor)
+                if (score != null) {
+                    CountUpText(
+                        value = score, format = { it.roundToInt().toString() },
+                        style = NoopType.display(60f).copy(lineHeight = 60.sp), color = Palette.textPrimary,
+                    )
+                }
             }
+            if (score != null) BarGauge(score / 100.0, sleepVerdict(score).fill, Modifier.fillMaxWidth(), height = 12.dp)
         }
-    }
-}
-
-/**
- * The sleep-performance score as a liquid VESSEL with the value counting up over it — the liquid Sleep hero
- * element, the Today `HeroScoreVessel` idiom. A [LiquidVessel] fills to [fraction] (0..1) in [tint], sized to
- * [diameter]; over it a [CountUpText] rolls the number up to [value] (white, tabular, a soft shadow so it
- * reads on the vessel). The number is hit-transparent (clearAndSetSemantics + no clickable) so a tap falls
- * THROUGH to the vessel — LiquidVessel owns its own tap→splash+haptic. `animated = true`: a real score is
- * always loaded when this is drawn (the no-score branch shows the hours headline instead).
- */
-@Composable
-private fun SleepHeroVessel(fraction: Double, value: Double, tint: Color, diameter: Dp) {
-    Box(modifier = Modifier.size(diameter), contentAlignment = Alignment.Center) {
-        RingGauge(
-            value = fraction.coerceIn(0.0, 1.0),
-            tint = tint,
-            modifier = Modifier.size(diameter),
-        )
-        // Count-up number over the vessel — white, tabular, a soft shadow for legibility, hit-transparent so
-        // the tap reaches the vessel (splash). Size ≈ diameter × 0.27 (the Today 96→26 ratio), capped.
-        val numberSp = (diameter.value * 0.27f).coerceIn(20f, 52f)
-        CountUpText(
-            value = value,
-            format = { it.roundToInt().toString() },
-            style = NoopType.number(numberSp, weight = FontWeight.Bold),
-            color = Palette.textPrimary,
-            modifier = Modifier.clearAndSetSemantics {},
-        )
     }
 }
 
@@ -1298,13 +1230,6 @@ private fun Hero(
     // Whether the active strap is an Oura ring — names an Oura night's provenance and captions its split as
     // the ring's RAW on-device stages. Read/UI only. Mirrors macOS Repository.activeDeviceIsOura.
     activeIsOura: Boolean = false,
-    clock: String?,
-    nightOffset: Int,
-    lastIndex: Int,
-    // #1311: the calendar-aware "N nights ago" label for the shown night, computed by the caller from
-    // navDays so a skipped no-data night doesn't desync the count. Used by the overline + nav header.
-    nightLabel: String,
-    onNavigate: (Int) -> Unit,
     session: SleepSession? = null,
     // #1537: the night's HR buckets for the stage chart (or [SleepHeartRateCard]), loaded by the caller (which
     // holds the repo) and passed in like every other input here. Empty = nothing to draw.
@@ -1314,8 +1239,6 @@ private fun Hero(
     heroGroup: List<SleepSession> = emptyList(),
     onUpdateTimes: (SleepSession, Long, Long) -> Unit = { _, _, _ -> },
     onDeleteSession: (SleepSession) -> Unit = {},
-    onAddNap: (Long, Long) -> Unit = { _, _ -> },
-    onPickNightDate: ((LocalDate) -> Unit)? = null,
     napBlocks: List<SleepSession> = emptyList(),
     // The LEARNED habitual midsleep the engine threaded into the daily total, passed to the main-night
     // selector so the "why this is your main sleep" reason matches the block the hero shows — for a
@@ -1343,9 +1266,6 @@ private fun Hero(
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         // The stage rows carry the heart rate themselves; the other charts have no room for it.
         var heartRateDrawn = false
-        NightNavHeader(nightOffset, nightLabel, lastIndex, clock, onNavigate, session,
-            heroGroup = heroGroup, onUpdateTimes = onUpdateTimes, onDeleteSession = onDeleteSession,
-            onAddNap = onAddNap, onPickNightDate = onPickNightDate)
         if (display == null) {
             // Honest fallback: this night recorded no usable stage data — never silently
             // substitute another night's hypnogram. (#160)
@@ -1405,14 +1325,9 @@ private fun Hero(
                     }
                 } else {
                     heartRateDrawn = true
-                    SleepChartCard(
-                        title = uiString(R.string.l10n_sleep_screen_stage_breakdown_e9b714f9),
-                        subtitle = subtitle,
-                        trailing = durationText(s.asleep),
-                        tint = Palette.restColor,
-                        footer = {},
-                    ) {
+                    NoopCard(padding = Metrics.cardPadding) {
                         StageTimeline(
+                            subtitle = subtitle,
                             realSegments = real,
                             s = s,
                             // #345: the axis spans the WHOLE night. The group hypnogram (#364 seams) runs to
@@ -2008,14 +1923,13 @@ private fun NapRow(
 private const val STAGE_ROW_SMOOTH_SEC = 90.0
 
 /**
- * iOS #988 port — the WHOOP-style per-stage timeline stack that replaces the flat hypnogram strip
- * for real-stage nights. Four tappable rows in chart-depth order (AWAKE · REM · LIGHT · DEEP), each a
- * hatched full-night track with solid segments on the shared onset→wake axis; MotionStrip and the
- * clock-label axis sit under the rows on the SAME timeline. The night's heart rate [hr] sits above the rows, and a slide anywhere on the stack marks one
- * moment in all of them and reads its time, stage and heart rate. The rows ARE the legend — no dot row, no footer. Mirrors SleepView.stageTimeline.
+ * The night on one time axis: a lane per stage in chart-depth order, the heart rate [hr] and the movement under
+ * them, and each stage's total at the bottom. A tap or a slide marks one moment through all of them and reads its
+ * time, heart rate and stage. A tap on a total picks that stage out.
  */
 @Composable
 internal fun StageTimeline(
+    subtitle: String,
     realSegments: List<Pair<String, Float>>,
     s: Stages,
     onsetTs: Long?,
@@ -2039,61 +1953,111 @@ internal fun StageTimeline(
     // The marked moment, 0..1 of the night. Read while drawing, so a slide redraws and does not rebuild the rows.
     var scrub by remember(realSegments) { mutableStateOf<Float?>(null) }
     val slidable = hr.size >= 2 && onsetTs != null && wakeTs != null && wakeTs > onsetTs
-    val slide = if (!slidable) Modifier else Modifier.pointerInput(realSegments) {
-        val inset = Metrics.stageRowPadH.toPx()
-        fun at(x: Float) { scrub = ((x - inset) / (size.width - 2 * inset)).coerceIn(0f, 1f) }
-        detectHorizontalDragGestures(
-            onDragStart = { at(it.x) },
-            onHorizontalDrag = { change, _ -> at(change.position.x); change.consume() },
-        )
+    // The names stand left of the tracks and grow with the text size, so every track starts at the same place.
+    val gutter = with(LocalDensity.current) { NoopType.caption.fontSize.toDp() } * 3.8f
+    val mark = if (!slidable) Modifier else Modifier.pointerInput(realSegments, gutter) {
+        fun at(x: Float) { scrub = ((x - gutter.toPx()) / (size.width - gutter.toPx())).coerceIn(0f, 1f) }
+        coroutineScope {
+            launch { detectTapGestures { at(it.x) } }
+            detectHorizontalDragGestures(
+                onDragStart = { at(it.x) },
+                onHorizontalDrag = { change, _ -> at(change.position.x); change.consume() },
+            )
+        }
     }
+    val stages = listOf(
+        Triple("Awake", s.awake, Palette.sleepAwake),
+        Triple("REM", s.rem, Palette.sleepREM),
+        Triple("Light", s.light, Palette.sleepLight),
+        Triple("Deep", s.deep, Palette.sleepDeep),
+    )
 
-    Column(modifier = slide, verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
-        if (slidable) {
-            NightHeartRate(
-                hr = hr,
-                intervals = intervals,
-                onsetTs = onsetTs!!,
-                spanSec = spanSec,
-                selectedStage = selectedStage,
-                scrub = { scrub },
-                onTap = { scrub = it },
-            )
-        }
-        listOf(
-            Triple("Awake", s.awake, Palette.sleepAwake),
-            Triple("REM", s.rem, Palette.sleepREM),
-            Triple("Light", s.light, Palette.sleepLight),
-            Triple("Deep", s.deep, Palette.sleepDeep),
-        ).forEach { (label, minutes, color) ->
-            StageTimelineRow(
-                label = label,
-                minutes = minutes,
-                percent = stageSharePercent(label, s),
-                color = color,
-                spans = stageRowSpans(intervals, label, spanSec),
-                selected = selectedStage == label,
-                dimmed = selectedStage != null && selectedStage != label,
-                onTap = { selectedStage = if (selectedStage == label) null else label },
-                scrub = { scrub },
-            )
-        }
-        // #407 — MotionStrip component + data path untouched; relocated UNDER the rows on the SAME
-        // timeline. Same inner insets as the rows' tracks so epochs don't skew against the segments.
-        // Column, not Box: `MotionStrip` emits its label AND its trace, and a Box stacks children in
-        // z-order, so the two would be drawn over each other. The Box was only ever carrying padding.
-        // Spacing matches the Swift `motionStrip`'s `VStack(alignment: .leading, spacing: 2)`.
-        Column(
-            modifier = Modifier.padding(horizontal = Metrics.stageRowPadH),
-            verticalArrangement = Arrangement.spacedBy(Metrics.space2),
-        ) {
-            MotionStrip(motionEpochs) { scrub }
-        }
-        if (onsetTs != null && wakeTs != null) {
-            Box(modifier = Modifier.padding(horizontal = Metrics.stageRowPadH)) {
-                ClockLabelRow(onsetTs, wakeTs)
+    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+        Row {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    uiString(if (slidable) R.string.sleep_stages_and_hr else R.string.l10n_sleep_screen_stage_breakdown_e9b714f9),
+                    style = NoopType.headline, color = Palette.textPrimary,
+                )
+                Text(subtitle, style = NoopType.footnote, color = Palette.textSecondary)
+            }
+            if (slidable) {
+                NightReading(hr, intervals, onsetTs!!, spanSec) { scrub }
+            } else {
+                Text(durationText(s.asleep), style = NoopType.chartValue, color = Palette.textPrimary)
             }
         }
+        Column(modifier = mark) {
+            stages.forEach { (label, _, color) ->
+                NightLane(label, gutter) {
+                    StageRowTrack(
+                        spans = stageRowSpans(intervals, label, spanSec),
+                        color = if (selectedStage == null || selectedStage == label) color else Palette.textTertiary.copy(alpha = 0.3f),
+                        scrub = { scrub },
+                    )
+                }
+            }
+            if (slidable) {
+                NightHeartRate(
+                    hr = hr,
+                    shaded = selectedStage?.let { stageRowSpans(intervals, it, spanSec) }.orEmpty(),
+                    onsetTs = onsetTs!!,
+                    spanSec = spanSec,
+                    gutter = gutter,
+                    scrub = { scrub },
+                )
+            }
+            NightLane("Move", gutter) { MotionStrip(motionEpochs) { scrub } }
+            if (onsetTs != null && wakeTs != null) {
+                Box(modifier = Modifier.padding(start = gutter, top = Metrics.space4)) {
+                    ClockLabelRow(onsetTs, wakeTs)
+                }
+            }
+        }
+        Row {
+            stages.forEach { (label, minutes, color) ->
+                StageTotal(
+                    label = label, minutes = minutes, percent = stageSharePercent(label, s), color = color,
+                    selected = selectedStage == label,
+                    onTap = { selectedStage = if (selectedStage == label) null else label },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+/** One track of the night with its name on the left. */
+@Composable
+private fun NightLane(label: String, gutter: Dp, track: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = NoopType.caption, color = Palette.textSecondary, maxLines = 1, modifier = Modifier.width(gutter))
+        Box(modifier = Modifier.weight(1f)) { track() }
+    }
+}
+
+/** A stage's share of the night. The colour square ties it to its lane; a tap picks the stage out. */
+@Composable
+private fun StageTotal(
+    label: String, minutes: Double, percent: Int, color: Color, selected: Boolean, onTap: () -> Unit, modifier: Modifier,
+) {
+    val spoken = uiString(
+        R.string.l10n_sleep_screen_label_durationtext_minutes_percent_percent_of_6ab7ae87, label, durationText(minutes), percent,
+    )
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(Metrics.stageRowCorner))
+            .background(if (selected) Palette.surfaceInset else Color.Transparent)
+            .clickable(onClickLabel = "Highlights this stage on the sleep chart", onClick = onTap)
+            .padding(vertical = Metrics.space6)
+            .clearAndSetSemantics { contentDescription = spoken },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space4)) {
+            Box(Modifier.size(8.dp).background(color, RoundedCornerShape(2.dp)))
+            Text(label, style = NoopType.caption, color = Palette.textSecondary, maxLines = 1)
+        }
+        AutoSizeValue(durationText(minutes), style = NoopType.number(16f, FontWeight.Bold), color = Palette.textPrimary)
+        Text(uiString(R.string.l10n_sleep_screen_percent_2281d326, percent), style = NoopType.captionNumber, color = Palette.textSecondary)
     }
 }
 
@@ -2107,64 +2071,60 @@ private fun DrawScope.scrubLine(scrub: Float?) {
 internal fun heartRateAt(hr: List<HrBucket>, ts: Long): Int? =
     hr.lastOrNull { it.bucket <= ts }?.takeIf { ts - it.bucket < 60L }?.avgBpm?.roundToInt()
 
-/**
- * The night's heart rate on the stage rows' own time axis. Reads the whole night until a moment is marked, then
- * that moment. The stage picked below is shaded, so its heart rate stands out.
- */
+/** What the marked moment reads: its time and heart rate, and its stage. The night's average until one is marked. */
 @Composable
-private fun NightHeartRate(
-    hr: List<HrBucket>,
-    intervals: List<StageInterval>,
-    onsetTs: Long,
-    spanSec: Double,
-    selectedStage: String?,
-    scrub: () -> Float?,
-    onTap: (Float) -> Unit,
-) {
+private fun NightReading(hr: List<HrBucket>, intervals: List<StageInterval>, onsetTs: Long, spanSec: Double, scrub: () -> Float?) {
     val is24h = ClockPrefs.uses24Hour(LocalContext.current)
-    val night = remember(hr) {
-        uiString(
-            R.string.sleep_hr_range,
-            hr.minOf { it.minBpm }.roundToInt(), hr.map { it.avgBpm }.average().roundToInt(), hr.maxOf { it.maxBpm }.roundToInt(),
+    val hit = scrub()?.let { scrubHitAt(it, 1f, intervals, onsetTs.toDouble(), spanSec) }
+    val bpm = if (hit == null) remember(hr) { hr.map { it.avgBpm }.average().roundToInt() } else heartRateAt(hr, hit.timestamp)
+    Column(horizontalAlignment = Alignment.End) {
+        Text(
+            listOfNotNull(hit?.let { clockTimeLabel(it.timestamp, is24h) }, bpm?.let { "$it bpm" }).joinToString(" · "),
+            style = NoopType.number(15f), color = Palette.textPrimary, maxLines = 1,
         )
-    }
-    val moment = scrub()?.let { scrubHitAt(it, 1f, intervals, onsetTs.toDouble(), spanSec) }?.let { hit ->
-        listOfNotNull(
-            clockTimeLabel(hit.timestamp, is24h),
-            when (canonicalStage(hit.stage)) {
+        Text(
+            when (hit?.let { canonicalStage(it.stage) }) {
+                null -> if (hit == null) uiString(R.string.sleep_hr_average) else ""
                 "awake" -> "Awake"
                 "rem" -> "REM"
                 "light" -> "Light"
                 "deep" -> "Deep"
-                else -> null
+                else -> ""
             },
-            heartRateAt(hr, hit.timestamp)?.let { "$it bpm" },
-        ).joinToString(" · ")
-    }
-    val shaded = selectedStage?.let { stageRowSpans(intervals, it, spanSec) }.orEmpty()
-    val low = hr.minOf { it.avgBpm } - 2
-    val high = hr.maxOf { it.avgBpm } + 2
-    Column(
-        modifier = Modifier.padding(horizontal = Metrics.stageRowPadH),
-        verticalArrangement = Arrangement.spacedBy(Metrics.space2),
-    ) {
-        Overline(uiString(R.string.today_section_heart_rate))
-        Text(
-            moment ?: night,
-            style = NoopType.captionNumber,
-            color = if (moment != null) Palette.textPrimary else Palette.textSecondary,
-            maxLines = 1,
+            style = NoopType.footnote, color = Palette.textSecondary,
         )
-        Canvas(
-            Modifier
-                .fillMaxWidth()
-                .height(Metrics.nightHeartRateHeight)
-                .semantics { contentDescription = night }
-                .pointerInput(hr) { detectTapGestures { onTap((it.x / size.width).coerceIn(0f, 1f)) } },
+    }
+}
+
+/** The night's heart rate on the lanes' own time axis. [shaded] is the stage picked out below. */
+@Composable
+private fun NightHeartRate(
+    hr: List<HrBucket>,
+    shaded: List<Pair<Float, Float>>,
+    onsetTs: Long,
+    spanSec: Double,
+    gutter: Dp,
+    scrub: () -> Float?,
+) {
+    val low = hr.minOf { it.minBpm }.roundToInt()
+    val high = maxOf(hr.maxOf { it.maxBpm }.roundToInt(), low + 1)
+    val spoken = uiString(R.string.sleep_hr_range, low, hr.map { it.avgBpm }.average().roundToInt(), high)
+    Row(
+        modifier = Modifier.height(Metrics.nightHeartRateHeight).clearAndSetSemantics { contentDescription = spoken },
+    ) {
+        Column(
+            modifier = Modifier.width(gutter).fillMaxHeight().padding(vertical = Metrics.space8),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
+            Text("$high", style = NoopType.captionNumber, color = Palette.textSecondary)
+            Text("$low", style = NoopType.captionNumber, color = Palette.textSecondary)
+        }
+        Canvas(Modifier.weight(1f).fillMaxHeight()) {
+            // The line runs from the middle of the upper number to the middle of the lower one.
+            val inset = 16.dp.toPx()
             fun at(b: HrBucket) = Offset(
                 x = (size.width * ((b.bucket + 30 - onsetTs) / spanSec)).toFloat().coerceIn(0f, size.width),
-                y = (size.height * (1 - (b.avgBpm - low) / (high - low))).toFloat(),
+                y = (inset + (size.height - 2 * inset) * (1 - (b.avgBpm - low) / (high - low))).toFloat(),
             )
             shaded.forEach { (start, width) ->
                 drawRect(Palette.accent.copy(alpha = 0.16f), Offset(size.width * start, 0f), Size(size.width * width, size.height))
@@ -2181,90 +2141,19 @@ private fun NightHeartRate(
 }
 
 /**
- * One per-stage timeline row: STAGE overline + coloured % + right-aligned duration over a hatched
- * full-night track with the stage's solid segments. Selected row gets a hairlineStrong stroke;
- * when ANOTHER row is selected this row's segments and % dim to tertiary. One collapsed a11y node —
- * "Awake: 49 min, 10 percent of the night". Mirrors SleepView.stageTimelineRow.
- */
-@Composable
-private fun StageTimelineRow(
-    label: String,
-    minutes: Double,
-    percent: Int,
-    color: Color,
-    spans: List<Pair<Float, Float>>,
-    selected: Boolean,
-    dimmed: Boolean,
-    onTap: () -> Unit,
-    scrub: () -> Float?,
-) {
-    val segColor = if (dimmed) Palette.textTertiary.copy(alpha = 0.55f) else color
-    val pctColor = if (dimmed) Palette.textTertiary else Palette.textSecondary
-    val shape = RoundedCornerShape(Metrics.stageRowCorner)
-    Column(
-        verticalArrangement = Arrangement.spacedBy(Metrics.space6),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Palette.textPrimary.copy(alpha = 0.045f))
-            .then(if (selected) Modifier.border(1.5.dp, Palette.hairlineStrong, shape) else Modifier)
-            .clickable(onClickLabel = "Highlights this stage on the sleep chart", onClick = onTap)
-            .padding(horizontal = Metrics.stageRowPadH, vertical = Metrics.stageRowPadV)
-            .semantics(mergeDescendants = true) {
-                contentDescription = uiString(R.string.l10n_sleep_screen_label_durationtext_minutes_percent_percent_of_6ab7ae87, label, durationText(minutes), percent)
-            },
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                label.uppercase(Locale.getDefault()),
-                style = NoopType.overline,
-                color = Palette.textPrimary,
-                maxLines = 1,
-            )
-            Spacer(modifier = Modifier.width(Metrics.space8))
-            Text(uiString(R.string.l10n_sleep_screen_percent_2281d326, percent), style = NoopType.captionNumber, color = pctColor, maxLines = 1)
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                durationText(minutes),
-                style = NoopType.captionNumber,
-                color = Palette.textPrimary,
-                maxLines = 1,
-            )
-        }
-        StageRowTrack(spans = spans, color = segColor, scrub = scrub)
-    }
-}
-
-/**
  * The row's track, drawn in a SINGLE Canvas (PERF: a fragmented night must not become hundreds of
- * composables — Charts.kt hoist convention): a recessed full-night base with faint diagonal
- * hatching ("no segment here" reads as "elsewhere in the night", not missing data), then the
- * stage's solid rounded segments with a width floor, clamped so floored widths stay on-canvas
- * (same #36 lesson as HypnogramWithAxis).
+ * composables — Charts.kt hoist convention): a line for the whole night, then the stage's solid rounded
+ * segments with a width floor, clamped so floored widths stay on-canvas (same #36 lesson as HypnogramWithAxis).
  */
 @Composable
 private fun StageRowTrack(spans: List<Pair<Float, Float>>, color: Color, scrub: () -> Float?) {
-    Canvas(modifier = Modifier.fillMaxWidth().height(Metrics.stageRowTrackHeight)) {
+    Canvas(modifier = Modifier.fillMaxWidth().height(Metrics.stageRowTrackHeight + 14.dp)) {
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
+        val blockH = Metrics.stageRowTrackHeight.toPx()
 
-        val trackRadius = CornerRadius(Metrics.stageSegCorner.toPx(), Metrics.stageSegCorner.toPx())
-        drawRoundRect(color = Palette.surfaceInset, size = Size(w, h), cornerRadius = trackRadius)
-        clipRect(0f, 0f, w, h) {
-            val step = 6.dp.toPx()
-            var x = -h
-            while (x < w) {
-                drawLine(
-                    color = Palette.hairline,
-                    start = Offset(x, h),
-                    end = Offset(x + h, 0f),
-                    strokeWidth = 1f,
-                )
-                x += step
-            }
-        }
-
+        drawLine(Palette.hairline, Offset(0f, h), Offset(w, h), 1.dp.toPx())
         val minW = Metrics.stageSegMinWidth.toPx()
         val segRadius = CornerRadius(Metrics.stageSegCorner.toPx(), Metrics.stageSegCorner.toPx())
         spans.forEach { (fracStart, fracWidth) ->
@@ -2273,8 +2162,8 @@ private fun StageRowTrack(spans: List<Pair<Float, Float>>, color: Color, scrub: 
             val x0 = (w * fracStart).coerceIn(0f, w - segW)
             drawRoundRect(
                 color = color,
-                topLeft = Offset(x0, 0f),
-                size = Size(segW, h),
+                topLeft = Offset(x0, (h - blockH) / 2),
+                size = Size(segW, blockH),
                 cornerRadius = segRadius,
             )
         }
@@ -2311,19 +2200,9 @@ internal fun stageSharePercent(label: String, s: Stages): Int {
  */
 @Composable
 private fun MotionStrip(epochs: List<Double>, scrub: () -> Float?) {
-    // Emits TWO children, the label and then the trace, so the caller must lay them out vertically
-    // (see `StageTimeline`, which uses a Column for exactly this reason).
-    //
-    // The label names the strip (Android drew it unlabelled, so a wearer had no way to tell what the
-    // trace was) and states the scale in the same breath. The trace is normalised to THIS night's peak,
-    // so the tallest spike is full height whatever its absolute size and heights do not compare between
-    // nights. The strap calibrates no absolute magnitude, so saying "relative to tonight" is the honest
-    // axis label rather than a number. Twin of the Swift `motionStrip` label.
-    Text(
-        uiString(R.string.l10n_sleep_screen_move_relative_to_tonight_fd71d87b),
-        style = NoopType.footnote,
-        color = Palette.textTertiary,
-    )
+    // The trace is normalised to THIS night's peak, so heights do not compare between nights. The strap calibrates
+    // no absolute magnitude, so the spoken label says "relative to tonight" and no number is drawn.
+    val spoken = uiString(R.string.l10n_sleep_screen_move_relative_to_tonight_fd71d87b)
     if (epochs.size < 2) {
         // No explicit contentDescription: a Compose `Text` already exposes its own content to
         // TalkBack, so the Apple side's `accessibilityLabel` is covering a SwiftUI need rather than
@@ -2336,7 +2215,7 @@ private fun MotionStrip(epochs: List<Double>, scrub: () -> Float?) {
         return
     }
     val tint = Palette.restColor
-    Canvas(modifier = Modifier.fillMaxWidth().height(Metrics.motionStripHeight)) {
+    Canvas(modifier = Modifier.fillMaxWidth().height(Metrics.motionStripHeight).semantics { contentDescription = spoken }) {
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas

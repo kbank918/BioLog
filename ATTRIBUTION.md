@@ -96,6 +96,8 @@ documented Oura file-import lane (`Packages/StrandImport/Sources/StrandImport/Ou
 remains available as a fallback.
 
 ## Other
+- **Plus Jakarta Sans** (`tokotype/PlusJakartaSans`): the Android app's font, Copyright 2020 The Plus Jakarta
+  Sans Project Authors, SIL Open Font License 1.1 (`licenses/PlusJakartaSans-OFL.txt`).
 - **GRDB.swift** (`groue/GRDB.swift`) — SQLite persistence (via Swift Package Manager).
 - **MarkdownUI** (`gonzalezreal/swift-markdown-ui`) — renders the AI Coach's Markdown
   replies (via Swift Package Manager).

@@ -3,7 +3,7 @@
     <!--
       App theme. Compose owns all in-app styling via com.noop.ui.NoopTheme; this base
       theme only sets the window/system-bar chrome so there is no white flash before
-      the first Compose frame. Dark, instrument-grade, matching surfaceBase #060A08.
+      the first Compose frame. It matches surfaceBase in light and dark.
 
       The parent is the framework dark Material theme (no extra library needed — Compose
       Material3 comes from the androidx.compose.material3 artifact, not a platform theme),

@@ -32,7 +32,7 @@ class HealthTileTest {
     }
 
     @Test fun `stress names its band once it leaves low`() {
-        assertNull(stressTile(0.6, "Calibrating").note)
+        assertEquals("Low", stressTile(0.6, "Calibrating").note)
         assertEquals("Medium", stressTile(1.8, "Calibrating").note)
         assertEquals("High", stressTile(2.4, "Calibrating").note)
         assertEquals(HealthTile(DashboardCard.STRESS, null, null, "Calibrating"), stressTile(null, "Calibrating"))

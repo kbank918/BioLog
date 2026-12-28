@@ -8,13 +8,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
@@ -98,11 +101,13 @@ fun EnergyCheckInCard(viewModel: AppViewModel, onOpenJournal: () -> Unit) {
                     },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Icon(Icons.Filled.Bolt, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(Metrics.space12))
                 Text(title, style = NoopType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                 Text(
                     energy?.let { "$it/10 · $word" } ?: word,
                     style = NoopType.bodyNumber,
-                    color = if (energy == null) Palette.textSecondary else Palette.textPrimary,
+                    color = if (energy == null) Palette.accent else Palette.textPrimary,
                 )
                 Icon(
                     if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,

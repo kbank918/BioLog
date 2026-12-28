@@ -38,7 +38,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.noop.R
-import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.roundToInt
 
@@ -83,7 +82,7 @@ private fun StageBreakdownRow(stage: String, minutes: Double, total: Double, col
                 .background(color),
         )
         Text(
-            stage.uppercase(Locale.getDefault()),
+            stage,
             style = NoopType.overline,
             color = Palette.textPrimary,
             maxLines = 1,
@@ -293,7 +292,7 @@ internal fun FilledHypnogram(
             for (rank in 0 until 4) {
                 val y = levelY(rank)
                 drawLine(
-                    color = Palette.hairline.copy(alpha = 0.25f),
+                    color = Palette.hairline,
                     start = Offset(0f, y),
                     end = Offset(w, y),
                     strokeWidth = 1f,
@@ -374,7 +373,7 @@ internal fun FilledHypnogram(
                 ),
             ) {
                 Text(
-                    hit.stage.uppercase(),
+                    hit.stage,
                     style = NoopType.footnote,
                     color = Palette.textSecondary,
                     maxLines = 1,

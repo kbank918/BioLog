@@ -2756,5 +2756,8 @@
     <string name="sleep_process_done_title">Du hast %1$s geschlafen</string>
     <string name="sleep_hr_range">Tief %1$d · Schnitt %2$d · Hoch %3$d bpm</string>
     <string name="sleep_hr_hint">Wische über die Linie, um jeden Zeitpunkt der Nacht abzulesen.</string>
+    <string name="sleep_stages_and_hr">Schlafphasen und Herzfrequenz</string>
+    <string name="sleep_hr_average">Durchschnitt</string>
+    <string name="sleep_hero_slept">Geschlafen: %1$s</string>
     <string name="live_hr_trace">Herzfrequenz live, letzte 3 Minuten</string>
 </resources>

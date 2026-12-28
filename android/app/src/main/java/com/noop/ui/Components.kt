@@ -100,21 +100,8 @@ import kotlin.math.sin
 // Every screen composes ONLY these. Fixed dimensions + one spacing scale guarantee
 // the uniform, instrument-grade look from the reference.
 
-// MARK: - Frosted card surface (Titanium & Gold) + NoopCard
-//
-// The card surface: a deep-navy fill (cardFillTop → cardFillBottom), rounded corners, a
-// very faint DIAGONAL accent-gradient wash and a flat 1px hairline border — NO shadow
-// (Titanium & Gold cards sit flat on the navy field; depth comes from the hairline + fill,
-// not a drop shadow). `Modifier.frostedCardSurface(tint = …)` is the one place the look
-// lives so NoopCard / ad-hoc surfaces all share it. Pass a domain tint (or null for the
-// neutral gold wash).
+// MARK: - Card surface + NoopCard: a flat fill with round corners, no border and no shadow.
 
-/**
- * Paint the frosted-card surface (navy fill + faint diagonal accent wash + flat hairline
- * border, no shadow) behind the content. [tint] colours the wash + border bias; null uses a
- * near-neutral gold wash. Drawn with `drawBehind` so the animation/recomposition of the card's
- * content never reaches this surface subtree. Mirrors StrandDesign's FrostedCardSurface.
- */
 /** App-wide card-surface opacity (0f = fully see-through, 1f = solid), driven by the "Card transparency"
  *  setting. Reactive (a mutableState) so the Settings slider live-previews; initialised from NoopPrefs at
  *  app start via [init]. Only the card SURFACE (fill + border + wash) fades — the card's CONTENT is drawn
@@ -136,32 +123,13 @@ fun Modifier.frostedCardSurface(
     // live-preview. Content drawn above the surface is unaffected, so numbers/labels stay readable.
     val op = CardAppearance.opacity
     this
-        // Elevation idiom: DARK is flat (the hairline + hue carry the edge). LIGHT raises the white card
-        // off the warm-paper canvas with a soft drop shadow — the hairline alone is too faint on paper.
-        .then(
-            if (Palette.isLight)
-                Modifier.shadow(
-                    elevation = (8f * op).dp, shape = RoundedCornerShape(cornerRadius), clip = false,
-                    ambientColor = Color(0x140F172A), spotColor = Color(0x1F0F172A),
-                )
-            else Modifier
-        )
         .drawBehind {
             val radiusPx = cornerRadius.toPx()
             val corner = androidx.compose.ui.geometry.CornerRadius(radiusPx, radiusPx)
             val fill = Palette.surfaceRaised.copy(alpha = Palette.surfaceRaised.alpha * op)
-            val border = Palette.hairline.copy(alpha = Palette.hairline.alpha * op)
-
             drawRoundRect(color = fill, cornerRadius = corner)
-            drawRoundRect(color = border, cornerRadius = corner, style = Stroke(width = 1.dp.toPx()))
         }
 }
-
-// MARK: - NoopCard — the one card surface (Titanium & Gold frosted card, 16dp radius)
-//
-// PUBLIC API is unchanged (modifier, padding, content); an optional [tint] was ADDED
-// (defaulted null) so callers can opt into a per-domain accent wash without breaking
-// existing call sites. Every existing NoopCard re-skins to the navy fill + flat hairline.
 
 @Composable
 fun NoopCard(
@@ -234,12 +202,12 @@ fun SyncingHistoryNote(chunks: Int, modifier: Modifier = Modifier) {
     }
 }
 
-// MARK: - Overline label (ALL-CAPS, semibold, +0.8 tracking, secondary)
+// MARK: - Overline: a small label over a value or a group
 
 @Composable
 fun Overline(text: String, modifier: Modifier = Modifier, color: Color = Palette.textSecondary) {
     Text(
-        text = text.uppercase(),
+        text = text,
         style = NoopType.overline,
         color = color,
         modifier = modifier,
@@ -429,7 +397,7 @@ fun SourceBadge(text: String, tint: Color = Palette.accent, modifier: Modifier =
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = text.uppercase(),
+            text = text,
             style = NoopType.overline.copy(fontSize = 10.sp, letterSpacing = 0.5.sp),
             color = tint,
             maxLines = 1,                      // #74: e.g. "ON-DEVICE" stays on one line, never wraps the hero
@@ -676,7 +644,7 @@ fun <T> SegmentedPillControl(
             // The selected segment is a raised neutral chip, so colour stays reserved for the data.
             val pillShape = RoundedCornerShape(11.dp)
             val pillBg = if (selected) {
-                Modifier.background(if (Palette.isLight) Palette.surfaceRaised else Color(0xFF3B455A), pillShape)
+                Modifier.background(if (Palette.isLight) Palette.surfaceRaised else Color(0xFF45403B), pillShape)
             } else {
                 Modifier
             }
@@ -802,7 +770,7 @@ fun BevelGauge(
                         drawCircle(brush = discBrush, radius = discRadius, center = center)
                         // Faint hairline rim around the inner disc (iOS innerDisc strokeBorder hairline 0.5).
                         drawCircle(
-                            color = Palette.hairline.copy(alpha = 0.5f),
+                            color = Palette.hairline,
                             radius = discRadius,
                             center = center,
                             style = rimStroke,
@@ -891,7 +859,7 @@ fun BevelGauge(
                 // Micro ALL-CAPS NOOP wordmark above the number (RecoveryRing brand glyph).
                 if (wordmark != null) {
                     Text(
-                        text = wordmark.uppercase(),
+                        text = wordmark,
                         style = NoopType.overline.copy(
                             fontSize = (numberSp * 0.16f).sp,
                             letterSpacing = (numberSp * 0.055f).sp,  // ≈ .34em wordmark tracking
@@ -968,7 +936,7 @@ fun BevelGauge(
  * "No Data" read with one consistent size + weight. Mirrors iOS `GlowRing.centerFont(diameter:)`.
  */
 fun glowRingCenterTextStyle(diameter: Dp, color: Color = Palette.textPrimary): TextStyle =
-    TextStyle(fontWeight = FontWeight.Bold, fontSize = (diameter.value * 0.36f).sp, color = color)
+    TextStyle(fontFamily = NoopType.sans, fontWeight = FontWeight.Bold, fontSize = (diameter.value * 0.36f).sp, color = color)
 
 /** A flat ring filled to [value] (0..1): the app's one circular gauge. The caller draws the number over it. */
 @Composable
@@ -985,10 +953,20 @@ fun RingGauge(value: Double?, tint: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** A flat rounded progress bar filled to [frac] (0..1). */
+/** A flat rounded progress bar filled to [frac] (0..1), with the [target] stretch marked behind the fill. */
 @Composable
-fun BarGauge(frac: Double, tint: Color, modifier: Modifier = Modifier, height: Dp = 10.dp) {
-    Box(modifier = modifier.height(height).clip(CircleShape).background(Palette.surfaceInset)) {
+fun BarGauge(
+    frac: Double, tint: Color, modifier: Modifier = Modifier, height: Dp = 10.dp,
+    target: ClosedFloatingPointRange<Float>? = null,
+) {
+    Box(
+        modifier = modifier.height(height).clip(CircleShape).background(Palette.surfaceInset).drawBehind {
+            if (target != null) drawRect(
+                Palette.textPrimary.copy(alpha = 0.16f),
+                Offset(size.width * target.start, 0f), Size(size.width * (target.endInclusive - target.start), size.height),
+            )
+        },
+    ) {
         Box(Modifier.fillMaxHeight().fillMaxWidth(frac.coerceIn(0.0, 1.0).toFloat()).clip(CircleShape).background(tint))
     }
 }
@@ -1283,11 +1261,7 @@ fun ScreenScaffold(
     title: String?,
     subtitle: String? = null,
     modifier: Modifier = Modifier,
-    // Top inset above the content. Defaults to the standard 28dp screen padding; a screen that
-    // supplies its own compact header (Today, title = null) can pass a smaller value to tighten the
-    // gap above its first element — Compose forbids negative padding, so this is how iOS's
-    // `.padding(top: -16)` tightening is expressed.
-    topPadding: Dp = 28.dp,
+    topPadding: Dp = 12.dp,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     // Optional full-bleed view drawn behind the scroll content at the TOP of the screen (e.g. Today's
@@ -1421,10 +1395,7 @@ fun LazyScreenScaffold(
     title: String?,
     subtitle: String? = null,
     modifier: Modifier = Modifier,
-    // Mirrors ScreenScaffold: a screen with a scene-backed header (Today-style) can tighten the gap
-    // above its first row, and supply leading/trailing header actions + a screen-level scene backdrop.
-    // All defaulted, so the existing flat callers (Intelligence) are byte-for-byte untouched.
-    topPadding: Dp = 28.dp,
+    topPadding: Dp = 12.dp,
     // The inter-row vertical spacing between top-level items. Defaults to the shared `screenRowSpacing`
     // (20dp) so every existing caller is byte-for-byte untouched; the liquid Today passes a tighter value
     // to match the iOS Today's compact `VStack(spacing: 12)` section rhythm (the maintainer's "iOS is

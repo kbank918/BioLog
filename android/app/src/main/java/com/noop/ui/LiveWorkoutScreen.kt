@@ -171,7 +171,7 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
                     // read "90:00" for a 90-minute session while every card that opens this screen read
                     // "1:30:00". The iOS twin had the identical local formatter and is fixed alongside.
                     elapsedClock(elapsedS),
-                    style = NoopType.number(56f), color = Palette.textPrimary,
+                    style = NoopType.clock(56f), color = Palette.textPrimary,
                 )
             }
 

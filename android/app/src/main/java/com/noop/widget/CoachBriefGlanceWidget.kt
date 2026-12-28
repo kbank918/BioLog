@@ -54,10 +54,10 @@ class CoachBriefGlanceWidget : GlanceAppWidget() {
 @Composable
 private fun CoachBriefWidgetContent(briefText: String?, briefDateMs: Long, dark: Boolean) {
     val context = LocalContext.current
-    val surface = ColorProvider(if (dark) Color(0xFF0A1322) else Color(0xFFF4F1EA))
-    val textPrimary = ColorProvider(if (dark) Color(0xFFF4F6F8) else Color(0xFF1A2230))
-    val textSecondary = ColorProvider(if (dark) Color(0xFF8A94A4) else Color(0xFF7C8696))
-    val accent = ColorProvider(if (dark) Color(0xFF60A5FA) else Color(0xFF2563EB))
+    val surface = ColorProvider(if (dark) Color(0xFF1C1A18) else Color(0xFFF7F5F2))
+    val textPrimary = ColorProvider(if (dark) Color(0xFFF5F3F0) else Color(0xFF1C1917))
+    val textSecondary = ColorProvider(if (dark) Color(0xFFA8A29E) else Color(0xFF57534E))
+    val accent = ColorProvider(if (dark) Color(0xFF8FB3E8) else Color(0xFF2B4C7E))
 
     Column(
         modifier = GlanceModifier

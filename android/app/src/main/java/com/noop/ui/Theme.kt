@@ -19,27 +19,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.noop.R
 
-// MARK: - Palette — the "Titanium & Gold" re-skin (mirrors StrandDesign/Palette.swift)
+// MARK: - Palette
 //
-// A premium dark theme built on a deep NAVY canvas (NOT pure black) with per-domain
-// accent "colour worlds": Charge/recovery = GOLD, Effort/strain = amber, Rest/sleep =
-// blue, HRV = teal, high stress = burnt orange. Gold is the dominant brand anchor —
-// no greens anywhere.
-//
-// PUBLIC API IS FROZEN: every token NAME below is depended on by screens across the
-// app, so the names never change — only the VALUES were re-themed to Titanium & Gold.
-// New tokens (gold/titanium ramps + their gradients) are ADDED at the end of the
-// object; nothing existing was removed or renamed. Hex values mirror the macOS/iOS
-// StrandPalette so all three platforms share one visual language.
+// The token names are older than the look: "gold" and the charge/effort/rest worlds are all the one accent
+// now. The values are in PaletteTokens.kt.
 
 object Palette {
 
@@ -141,8 +140,8 @@ object Palette {
 
     /** Up to four lines on one chart. None is green, yellow or red; checked for colour blindness. */
     val chartSeries: List<Color>
-        get() = if (isLight) listOf(Color(0xFF2563EB), Color(0xFF22A7B8), Color(0xFF7E22CE), Color(0xFFE879C9))
-                else listOf(Color(0xFF3B82F6), Color(0xFF22A7B8), Color(0xFF9333EA), Color(0xFFD86BB8))
+        get() = if (isLight) listOf(Color(0xFF2B4C7E), Color(0xFF22A7B8), Color(0xFF7E22CE), Color(0xFFE879C9))
+                else listOf(Color(0xFF8FB3E8), Color(0xFF1B8A99), Color(0xFF9333EA), Color(0xFFD86BB8))
 
     /** HR zones indexed 0..5. */
     val hrZones: List<Color> get() = listOf(sleepAwake, zone1, zone2, zone3, zone4, zone5)
@@ -412,7 +411,7 @@ object Metrics {
     val space18 = 18.dp
     val space24 = 24.dp
     val sourceBadgeHeight = 18.dp
-    val cardRadius = 24.dp
+    val cardRadius = 16.dp
     val cornerXs = 2.dp
     val cornerSm = 12.dp
     val cornerBadge = 6.dp
@@ -426,7 +425,8 @@ object Metrics {
     // Spacer rows that broke that rhythm). One token = uniform, consistent gaps across the screens.
     val screenRowSpacing = 16.dp
     val screenPadding = 16.dp
-    val tileHeight = 108.dp   // every metric tile is this tall
+    /** Every metric tile is this tall, and taller with larger text. */
+    val tileHeight: Dp @Composable get() = 120.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
     val chartHeight = 220.dp
     val dialogScrollableMaxHeight = 560.dp
     val divider = 1.dp
@@ -443,15 +443,15 @@ object Metrics {
     val sparkWidth = 58.dp
     val sparkHeight = 22.dp
     val stageStripHeight = 34.dp
-    val motionStripHeight = 40.dp   // #407 — the subordinate movement/restlessness trace under the hypnogram
+    val motionStripHeight = 28.dp   // #407 — the subordinate movement/restlessness trace under the hypnogram
     // iOS #988 port — WHOOP-style per-stage sleep timeline rows (design 2026-07-10).
-    val nightHeartRateHeight = 110.dp // the heart rate above the stage rows
-    val stageRowTrackHeight = 20.dp  // hatched night track + solid stage segments
+    val nightHeartRateHeight = 110.dp // the heart rate under the stage lanes
+    val stageRowTrackHeight = 20.dp  // a stage block in its lane
     val stageRowCorner = 10.dp       // row background rounding
     val stageRowPadH = 10.dp         // row inner horizontal padding — MotionStrip/axis share it so epochs align
     val stageRowPadV = 8.dp          // row inner vertical padding
     val stageSegMinWidth = 2.dp      // width floor so a brief fragment reads as a block, not a hairline
-    val stageSegCorner = 1.5.dp      // solid segment rounding
+    val stageSegCorner = 5.dp        // solid segment rounding
     val sparklineHeight = 28.dp
     val segmentBarHeight = 18.dp
     val legendSwatch = 9.dp
@@ -463,59 +463,57 @@ object Metrics {
 
 // MARK: - Typography (ported from StrandDesign/Typography.swift §9.2)
 //
-// Helvetica Neue on Apple; on Android we use a Helvetica-Neue FontFamily where one
-// is bundled in res/font, else FontFamily.SansSerif as the documented substitute
-// (no Helvetica asset is bundled, so the platform grotesque stands in) with the same
-// sizes/weights. Numeric/live styles stay in the house sans and request TABULAR
-// figures via fontFeatureSettings = "tnum" (mirroring iOS .monospacedDigit()) so live
-// values don't reflow; Monospace is reserved for the `mono` raw/log style only.
+// Plus Jakarta Sans (one variable file in res/font, licence in ATTRIBUTION.md).
+// Monospace is reserved for the `mono` raw/log style only.
 
 object NoopType {
-    // Helvetica Neue family — falls back to the platform grotesque (SansSerif) when
-    // no res/font/helvetica_neue asset is bundled, per the v3 type spec.
-    private val sans = FontFamily.SansSerif
+    @OptIn(ExperimentalTextApi::class)
+    internal val sans = FontFamily(
+        listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map {
+            Font(R.font.plus_jakarta_sans, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
+        },
+    )
     private val monoFamily = FontFamily.Monospace
 
-    /** Display 64–80 / Bold — the recovery ring number. Tight tracking (≈ -0.04em),
-     *  tabular figures so a changing value never reflows. Mirrors StrandFont.display. */
+    /** A score's own number: bold, with tight tracking (≈ -0.04em). */
     fun display(size: Float = 72f) = TextStyle(
         fontFamily = sans, fontWeight = FontWeight.Bold, fontSize = size.sp,
-        letterSpacing = displayTracking(size).sp, fontFeatureSettings = "tnum",
+        letterSpacing = displayTracking(size).sp,
     )
 
     /** The tight tracking for big display numbers (≈ -0.04em). Already applied inside
      *  display(); exposed to mirror StrandFont.displayTracking. */
     fun displayTracking(size: Float = 72f): Float = -size * 0.04f
 
-    val title1 = TextStyle(fontFamily = sans, fontWeight = FontWeight.Bold, fontSize = 28.sp)
-    val title2 = TextStyle(fontFamily = sans, fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
-    val headline = TextStyle(fontFamily = sans, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+    val title1 = TextStyle(fontFamily = sans, fontWeight = FontWeight.Bold, fontSize = 30.sp, letterSpacing = (-0.6).sp)
+    val title2 = TextStyle(fontFamily = sans, fontWeight = FontWeight.Bold, fontSize = 20.sp, letterSpacing = (-0.2).sp)
+    val headline = TextStyle(fontFamily = sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
     val body = TextStyle(fontFamily = sans, fontWeight = FontWeight.Normal, fontSize = 15.sp)
-    val subhead = TextStyle(fontFamily = sans, fontWeight = FontWeight.Normal, fontSize = 13.sp)
-    val caption = TextStyle(fontFamily = sans, fontWeight = FontWeight.Normal, fontSize = 12.sp)
-    val footnote = TextStyle(fontFamily = sans, fontWeight = FontWeight.Normal, fontSize = 11.sp)
+    val subhead = TextStyle(fontFamily = sans, fontWeight = FontWeight.Normal, fontSize = 14.sp)
+    val caption = TextStyle(fontFamily = sans, fontWeight = FontWeight.Normal, fontSize = 13.sp)
+    val footnote = TextStyle(fontFamily = sans, fontWeight = FontWeight.Normal, fontSize = 12.sp)
 
-    /** Overline 11 / Bold, +1.4 tracking, ALL-CAPS at use site. */
-    val overline = TextStyle(
-        fontFamily = sans, fontWeight = FontWeight.Bold, fontSize = 11.sp,
-        letterSpacing = 1.4.sp,
-    )
+    /** A small label over a value or a group, in sentence case. */
+    val overline = TextStyle(fontFamily = sans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
 
     /** Mono 13 — raw / log views. */
     val mono = TextStyle(fontFamily = monoFamily, fontWeight = FontWeight.Normal, fontSize = 13.sp)
 
-    /** A numeric style at an arbitrary size — the house sans with TABULAR figures
-     *  ('tnum') so live values don't reflow. Mirrors StrandFont.number. */
+    /** A number at an arbitrary size. */
     fun number(size: Float, weight: FontWeight = FontWeight.SemiBold) = TextStyle(
-        fontFamily = sans, fontWeight = weight, fontSize = size.sp, fontFeatureSettings = "tnum",
+        fontFamily = sans, fontWeight = weight, fontSize = size.sp,
     )
+
+    /** A running clock: digits of equal width, so it does not shake every second. This font's equal-width 1 has a
+     *  foot, so other numbers use the plain digits. */
+    fun clock(size: Float) = number(size).copy(fontFeatureSettings = "tnum")
 
     fun mono(size: Float, weight: FontWeight = FontWeight.Normal) = TextStyle(
         fontFamily = monoFamily, fontWeight = weight, fontSize = size.sp,
     )
 
-    val bodyNumber = TextStyle(fontFamily = sans, fontWeight = FontWeight.Medium, fontSize = 15.sp, fontFeatureSettings = "tnum")
-    val captionNumber = TextStyle(fontFamily = sans, fontWeight = FontWeight.Medium, fontSize = 12.sp, fontFeatureSettings = "tnum")
+    val bodyNumber = TextStyle(fontFamily = sans, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+    val captionNumber = TextStyle(fontFamily = sans, fontWeight = FontWeight.Medium, fontSize = 12.sp)
     val metricInline = number(15f)
     val chartValue = number(18f)
     val chartValueLarge = number(22f)
@@ -532,6 +530,11 @@ object NoopType {
  *  by `Palette.*` directly, so this only feeds Material components (text fields, switches, etc.).
  *  Resolve chrome accents through Palette too, so these controls honor the live accent preference.
  *  NoopTheme installs [t] as Palette.active before building this scheme. */
+/** The app's font for text drawn straight on a canvas. */
+@Composable
+internal fun canvasTypeface(weight: FontWeight = FontWeight.Normal): android.graphics.Typeface =
+    LocalFontFamilyResolver.current.resolve(NoopType.sans, weight).value as android.graphics.Typeface
+
 internal fun noopColorScheme(t: PaletteTokens, dark: Boolean): ColorScheme {
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
@@ -546,6 +549,15 @@ internal fun noopColorScheme(t: PaletteTokens, dark: Boolean): ColorScheme {
         surface = t.surfaceRaised,
         onSurface = t.textPrimary,
         surfaceVariant = t.surfaceOverlay,
+        // Sheets, menus and dialogs: the card colour, not Material's lavender tint.
+        surfaceTint = t.surfaceRaised,
+        surfaceBright = t.surfaceRaised,
+        surfaceDim = t.surfaceRaised,
+        surfaceContainerLowest = t.surfaceRaised,
+        surfaceContainerLow = t.surfaceRaised,
+        surfaceContainer = t.surfaceRaised,
+        surfaceContainerHigh = t.surfaceRaised,
+        surfaceContainerHighest = t.surfaceRaised,
         onSurfaceVariant = t.textSecondary,
         outline = t.hairline,
         outlineVariant = t.hairlineStrong,

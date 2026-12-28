@@ -313,14 +313,9 @@ internal fun StagesHostCard(m: SleepModel) {
                     )
                 }
             } else {
-                SleepChartCard(
-                    title = uiString(R.string.l10n_sleep_screen_stage_breakdown_e9b714f9),
-                    subtitle = subtitle,
-                    trailing = durationText(s.asleep),
-                    tint = Palette.restColor,
-                    footer = {},
-                ) {
+                NoopCard(padding = Metrics.cardPadding) {
                     StageTimeline(
+                        subtitle = subtitle,
                         realSegments = real,
                         s = s,
                         onsetTs = null,
@@ -1066,6 +1061,7 @@ internal fun SleepConsistencyCard(
             val purpleColor = Palette.sleepLight
             val hairlineColor = Palette.hairline
             val labelArgb = Palette.textTertiary.toArgb()
+            val face = canvasTypeface()
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1087,6 +1083,7 @@ internal fun SleepConsistencyCard(
                         val paint = android.graphics.Paint().apply {
                             color = labelArgb
                             textSize = 20f
+                            typeface = face
                             isAntiAlias = true
                         }
                         val fm = paint.fontMetrics

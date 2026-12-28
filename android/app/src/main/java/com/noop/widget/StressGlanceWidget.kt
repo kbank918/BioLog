@@ -83,11 +83,11 @@ class StressGlanceWidget : GlanceAppWidget() {
 
 // Local widget colours, mirroring the siblings rather than reading Palette: Glance composes outside the
 // app theme, so every widget in this package carries its own copy on purpose.
-private fun stressSurfaceColor(dark: Boolean) = if (dark) Color(0xFF0A1322) else Color(0xFFF4F1EA)
+private fun stressSurfaceColor(dark: Boolean) = if (dark) Color(0xFF1C1A18) else Color(0xFFF7F5F2)
 
 private fun stressSurface(dark: Boolean) = ColorProvider(stressSurfaceColor(dark))
-private fun stressTextPrimary(dark: Boolean) = ColorProvider(if (dark) Color(0xFFF4F6F8) else Color(0xFF1A2230))
-private fun stressTextSecondary(dark: Boolean) = ColorProvider(if (dark) Color(0xFF8A94A4) else Color(0xFF7C8696))
+private fun stressTextPrimary(dark: Boolean) = ColorProvider(if (dark) Color(0xFFF5F3F0) else Color(0xFF1C1917))
+private fun stressTextSecondary(dark: Boolean) = ColorProvider(if (dark) Color(0xFFA8A29E) else Color(0xFF57534E))
 
 /**
  * The screen's three-stop ramp, as raw colours the renderer can paint with.
@@ -97,9 +97,9 @@ private fun stressTextSecondary(dark: Boolean) = ColorProvider(if (dark) Color(0
  * widget cannot read `Palette`. A widget drawing a different ramp from the screen it mirrors would
  * make the same hour look like two different readings.
  */
-private fun stressCalm(dark: Boolean) = if (dark) Color(0xFF34D399) else Color(0xFF10B981)
-private fun stressSteady(dark: Boolean) = if (dark) Color(0xFFFACC15) else Color(0xFFEAB308)
-private fun stressTense(dark: Boolean) = if (dark) Color(0xFFF87171) else Color(0xFFEF4444)
+private fun stressCalm(dark: Boolean) = if (dark) Color(0xFF57DDA3) else Color(0xFF12A366)
+private fun stressSteady(dark: Boolean) = if (dark) Color(0xFFF5C451) else Color(0xFFE0A100)
+private fun stressTense(dark: Boolean) = if (dark) Color(0xFFFF8F87) else Color(0xFFD64545)
 
 /** Card padding, both sides. The chart and the axis under it must subtract the SAME figure or the
  *  labels drift out of line with the curve they annotate. */

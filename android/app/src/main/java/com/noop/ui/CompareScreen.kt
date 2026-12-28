@@ -662,7 +662,7 @@ private fun AddMetricMenu(
                 val metrics = CompareCatalog.inCategory(category)
                 if (metrics.isNotEmpty()) {
                     Text(
-                        category.uppercase(),
+                        category,
                         style = NoopType.overline,
                         color = Palette.textTertiary,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -953,7 +953,7 @@ private fun OverlayChart(series: List<CompareSeries>, modifier: Modifier) {
                         emptyList()
                     }
 
-                    val gridColor = Palette.hairline.copy(alpha = 0.4f)
+                    val gridColor = Palette.hairline
                     val tipCore = Palette.tipCore
 
                     onDrawBehind {

@@ -88,7 +88,7 @@ class SleepStageRowOrderTest {
         val start = screen.indexOf("internal fun StageTimeline(")
         assertTrue("missing StageTimeline", start >= 0)
         val listStart = screen.indexOf("listOf(", start)
-        val listEnd = screen.indexOf(").forEach", listStart)
+        val listEnd = screen.indexOf("\n    )", listStart)
         assertTrue("unterminated stage list", listEnd > listStart)
         val found = Regex("""Triple\("(\w+)"""").findAll(screen.substring(listStart, listEnd))
             .map { it.groupValues[1].lowercase() }.toList()

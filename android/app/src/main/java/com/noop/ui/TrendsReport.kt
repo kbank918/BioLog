@@ -154,20 +154,6 @@ object TrendsReportData {
     }
 }
 
-// MARK: - Metric → colour (mirror Swift's per-metric hue; raw ARGB for the native Canvas)
-
-private fun ReportMetric.accentArgb(): Int = when (this) {
-    ReportMetric.WORKOUTS -> 0xFFD98A3D.toInt()       // activity → the Effort (amber) world
-    ReportMetric.STRESS -> 0xFFF0A020.toInt()         // the Stress world hue (matches stressColor)
-    ReportMetric.RECOVERY -> 0xFF03E095.toInt()       // charge — WHOOP green (matches chargeColor)
-    ReportMetric.STRAIN -> 0xFF4090E0.toInt()         // effort — WHOOP blue (matches effortColor)
-    ReportMetric.SLEEP_HOURS -> 0xFF83A0B8.toInt()    // rest — slate (matches restColor)
-    ReportMetric.HRV -> 0xFF4A90E2.toInt()            // HRV shares the rest/blue world
-    ReportMetric.RESTING_HR -> 0xFFE0662F.toInt()     // burnt-orange risk hue
-    ReportMetric.RESP_RATE -> 0xFF3FA9C9.toInt()      // breath / air — teal (metricCyan)
-    ReportMetric.SKIN_TEMP_DEV -> 0xFFE0662F.toInt()  // temperature — warm (shares RHR's hue)
-}
-
 // MARK: - Formatting (mirror the Swift page)
 
 /**
@@ -237,17 +223,17 @@ object TrendsReportRenderer {
     private const val PAGE_H = 850
     private const val MARGIN = 28f
 
-    // Palette (raw ARGB — the same hex tokens as Theme.kt's Palette / StrandPalette dark, WHOOP-reset).
-    private const val SURFACE_BASE = 0xFF121518.toInt()
-    private const val CARD_TOP = 0xFF15243C.toInt()
-    private const val CARD_BOTTOM = 0xFF0B1424.toInt()
-    private const val HAIRLINE = 0xFF21304A.toInt()
-    private const val TEXT_PRIMARY = 0xFFF4F6F8.toInt()
-    private const val TEXT_SECONDARY = 0xFFC8CFD8.toInt()
-    private const val TEXT_TERTIARY = 0xFF8A94A4.toInt()
-    private const val ACCENT = 0xFF60A0E0.toInt()     // WHOOP blue accent (gold killed 2026-06-22)
-    private const val POSITIVE = 0xFF03E095.toInt()   // WHOOP green (matches statusPositive)
-    private const val NEGATIVE = 0xFFE0662F.toInt()
+    // The dark palette as raw ARGB.
+    private const val SURFACE_BASE = 0xFF121110.toInt()
+    private const val CARD_TOP = 0xFF1C1A18.toInt()
+    private const val CARD_BOTTOM = 0xFF1C1A18.toInt()
+    private const val HAIRLINE = 0xFF35312D.toInt()
+    private const val TEXT_PRIMARY = 0xFFF5F3F0.toInt()
+    private const val TEXT_SECONDARY = 0xFFB8B2AC.toInt()
+    private const val TEXT_TERTIARY = 0xFFA29C96.toInt()
+    private const val ACCENT = 0xFF8FB3E8.toInt()
+    private const val POSITIVE = 0xFF57DDA3.toInt()
+    private const val NEGATIVE = 0xFFFF8F87.toInt()
 
     private val sans = Typeface.create("sans-serif", Typeface.NORMAL)
     private val sansBold = Typeface.create("sans-serif", Typeface.BOLD)
@@ -369,7 +355,7 @@ object TrendsReportRenderer {
         units: ReportDisplayUnits,
     ): Float {
         val cardH = 96f
-        val accent = stat.metric.accentArgb()
+        val accent = ACCENT
         drawCard(canvas, MARGIN, top, PAGE_W - MARGIN, top + cardH, accent)
 
         val left = MARGIN + 16f

@@ -78,24 +78,24 @@ class NoopGlanceWidget : GlanceAppWidget() {
 
 // Per-scheme widget colours (mirror the app palette; deepened gold/amber/orange on light for contrast
 // on the warm-paper card). The widget is a separate surface, so these are local — not Palette reads.
-private fun widgetSurface(dark: Boolean) = ColorProvider(if (dark) Color(0xFF0A1322) else Color(0xFFF4F1EA))
-private fun widgetTextPrimary(dark: Boolean) = ColorProvider(if (dark) Color(0xFFF4F6F8) else Color(0xFF1A2230))
-private fun widgetTextSecondary(dark: Boolean) = ColorProvider(if (dark) Color(0xFF8A94A4) else Color(0xFF7C8696))
+private fun widgetSurface(dark: Boolean) = ColorProvider(if (dark) Color(0xFF1C1A18) else Color(0xFFF7F5F2))
+private fun widgetTextPrimary(dark: Boolean) = ColorProvider(if (dark) Color(0xFFF5F3F0) else Color(0xFF1C1917))
+private fun widgetTextSecondary(dark: Boolean) = ColorProvider(if (dark) Color(0xFFA8A29E) else Color(0xFF57534E))
 
 /** Recovery-band colour, the app-wide 67 / 34 cuts (RecoveryScorer.band); deepened on light. Charge and
  *  Rest both read on the recovery band in the app, so they share this. */
 private fun bandColor(recovery: Int, dark: Boolean): ColorProvider = ColorProvider(
     when {
-        recovery >= 67 -> if (dark) Color(0xFF34D399) else Color(0xFF047857)
-        recovery >= 34 -> if (dark) Color(0xFFFACC15) else Color(0xFFA16207)
-        else -> if (dark) Color(0xFFF87171) else Color(0xFFDC2626)
+        recovery >= 67 -> if (dark) Color(0xFF57DDA3) else Color(0xFF0A6B43)
+        recovery >= 34 -> if (dark) Color(0xFFF5C451) else Color(0xFF7F5300)
+        else -> if (dark) Color(0xFFFF8F87) else Color(0xFFB42B2B)
     },
 )
 
 /** Effort tint — the app's strain colour (Palette.strain066), a distinct teal so Effort doesn't read as
  *  another recovery band. Deepened on light for contrast on the warm-paper card. (#516) */
 private fun effortColor(dark: Boolean): ColorProvider =
-    ColorProvider(if (dark) Color(0xFF60A5FA) else Color(0xFF2563EB))
+    ColorProvider(if (dark) Color(0xFF8FB3E8) else Color(0xFF2B4C7E))
 
 @Composable
 private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {

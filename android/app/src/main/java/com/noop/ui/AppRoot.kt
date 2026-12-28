@@ -10,7 +10,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -940,15 +939,7 @@ private fun MoreRow(dest: Destination, onClick: () -> Unit) {
     }
 }
 
-// MARK: - Glass bottom bar
-//
-// The signature bar, ported from iOS's FloatingTabBar: ONE rounded "glass" island holding four
-// evenly-spaced inline slots — Today · Trends · Sleep · More. The quick-action "+" now lives in the
-// Today header's top-right (it left the bar to balance the avatar), so the bar is clean tabs only.
-// The "glass" feel is a translucent raised surface with a low elevation and a subtle hairline border
-// — frosted, not a hard opaque slab and not a glow. Each nav slot is an icon over a small label;
-// active = gold accent, inactive = textSecondary. All routing is unchanged: the four tabs switch the
-// same destinations.
+// MARK: - Bottom bar: four tabs with the quick-action + in the middle, docked to the bottom edge
 
 /** A single bottom-bar nav slot: the destination it switches to, plus the bar-specific icon/label. */
 internal data class BarTab(val dest: Destination, val icon: ImageVector, @StringRes val labelRes: Int)
@@ -972,13 +963,10 @@ private fun GlassBottomBar(
     modifier: Modifier = Modifier,
 ) {
     val scale = BottomBarStyleStore.scale
-    // The + rises above the bar, so the bar starts lower than the box that holds both.
-    val rise = 14.dp * scale
     Box(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .matchParentSize()
-                .padding(top = rise)
                 .background(Palette.surfaceRaised.copy(alpha = BottomBarStyleStore.barAlpha)),
         ) { HorizontalDivider(color = Palette.hairline) }
         Row(
@@ -988,26 +976,25 @@ private fun GlassBottomBar(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.Bottom,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             val slot = @Composable { tab: BarTab ->
                 BarSlot(
                     icon = tab.icon,
                     label = stringResource(tab.labelRes),
                     active = current == tab.dest,
-                    modifier = Modifier.weight(1f).padding(top = rise),
+                    modifier = Modifier.weight(1f),
                     onClick = { onTabSelected(tab.dest) },
                 )
             }
             barLeadingTabs.forEach { slot(it) }
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Surface(
                     onClick = onQuickActions,
                     shape = CircleShape,
                     color = Palette.accent,
                     contentColor = Palette.goldDeepText,
-                    shadowElevation = 6.dp,
-                    modifier = Modifier.padding(bottom = 10.dp).size(56.dp * scale),
+                    modifier = Modifier.size(52.dp * scale),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -1055,7 +1042,7 @@ private fun BarSlot(
         Text(
             label,
             style = NoopType.footnote.copy(
-                fontSize = 11.sp * BottomBarStyleStore.scale,
+                fontSize = 12.sp * BottomBarStyleStore.scale,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
             ),
             color = tint,

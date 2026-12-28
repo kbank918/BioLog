@@ -63,22 +63,22 @@ class NoopCompactGlanceWidget : GlanceAppWidget() {
 }
 
 private fun compactWidgetSurface(dark: Boolean) =
-    ColorProvider(if (dark) Color(0xFF0A1322) else Color(0xFFF4F1EA))
+    ColorProvider(if (dark) Color(0xFF1C1A18) else Color(0xFFF7F5F2))
 private fun compactWidgetTextPrimary(dark: Boolean) =
-    ColorProvider(if (dark) Color(0xFFF4F6F8) else Color(0xFF1A2230))
+    ColorProvider(if (dark) Color(0xFFF5F3F0) else Color(0xFF1C1917))
 private fun compactWidgetTextSecondary(dark: Boolean) =
-    ColorProvider(if (dark) Color(0xFF8A94A4) else Color(0xFF7C8696))
+    ColorProvider(if (dark) Color(0xFFA8A29E) else Color(0xFF57534E))
 
 private fun compactBandColor(recovery: Int, dark: Boolean): ColorProvider = ColorProvider(
     when {
-        recovery >= 67 -> if (dark) Color(0xFF34D399) else Color(0xFF047857)
-        recovery >= 34 -> if (dark) Color(0xFFFACC15) else Color(0xFFA16207)
-        else -> if (dark) Color(0xFFF87171) else Color(0xFFDC2626)
+        recovery >= 67 -> if (dark) Color(0xFF57DDA3) else Color(0xFF0A6B43)
+        recovery >= 34 -> if (dark) Color(0xFFF5C451) else Color(0xFF7F5300)
+        else -> if (dark) Color(0xFFFF8F87) else Color(0xFFB42B2B)
     },
 )
 
 private fun compactEffortColor(dark: Boolean): ColorProvider =
-    ColorProvider(if (dark) Color(0xFF60A5FA) else Color(0xFF2563EB))
+    ColorProvider(if (dark) Color(0xFF8FB3E8) else Color(0xFF2B4C7E))
 
 @Composable
 private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {

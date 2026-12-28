@@ -90,7 +90,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 // (mock rgba(13,14,20,.80)) so it floats over the day-of-sky; the vessel + the white count-up number read
 // crisp on it. Radius 26 + a white@0.11 hairline give the frosted-glass edge. (Twins of the liquid Today
 // LIQUID_HERO_FILL / LIQUID_HERO_RADIUS, redeclared here since those are file-private to TodayScreen.)
-private val LIVE_HERO_RADIUS: Dp = 26.dp
+private val LIVE_HERO_RADIUS: Dp = Metrics.cardRadius
 
 @Composable
 fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
@@ -399,7 +399,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
             NoopCard(tint = Palette.effortColor) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(uiString(R.string.l10n_live_screen_w_sport_name_uppercase_e59bc678, w.sport.name.uppercase()), style = NoopType.overline, color = Palette.statusCritical)
+                        Text(uiString(R.string.l10n_live_screen_w_sport_name_uppercase_e59bc678, w.sport.name), style = NoopType.overline, color = Palette.statusCritical)
                         // A frozen clock alone is ambiguous with a STALLED one, so say which it is. Reuses
                         // the string #1533 already localized rather than minting new copy for a tag.
                         if (w.pausedAtMs != null) {
@@ -411,7 +411,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                             // Shared clock: M:SS up to an hour, H:MM:SS past it (so a long session reads
                             // "1:30:00", not "90:00"), the same format the Today indicator uses.
                             elapsedClock(elapsedS),
-                            style = NoopType.number(22f), color = Palette.textPrimary,
+                            style = NoopType.clock(22f), color = Palette.textPrimary,
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
@@ -875,7 +875,7 @@ private fun ConsoleHeader(
 @Composable
 private fun HeaderStat(title: String, value: String, charging: Boolean = false) {
     Column(horizontalAlignment = Alignment.Start) {
-        Text(title.uppercase(), style = NoopType.footnote, color = Palette.textTertiary)
+        Text(title, style = NoopType.footnote, color = Palette.textTertiary)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 value, style = NoopType.captionNumber, color = Palette.textSecondary,
@@ -1236,7 +1236,7 @@ private fun RRStrip(rrRecent: List<Int>) {
     val values = rrRecent.takeLast(18)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (values.size >= 2) {
-            // Live thread — flows (glint + pulse) as new intervals land. Heart-pink (LiquidThread default).
+            // Live thread: flows (glint + pulse) as new intervals land.
             LiquidThread(
                 bpm = values.map { it.toDouble() },
                 animated = true,
@@ -1286,7 +1286,7 @@ private fun LiveProofMetric(modifier: Modifier, label: String, value: String, ti
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(label.uppercase(), style = NoopType.footnote, color = Palette.textTertiary)
+        Text(label, style = NoopType.footnote, color = Palette.textTertiary)
         Text(
             value,
             style = NoopType.captionNumber,

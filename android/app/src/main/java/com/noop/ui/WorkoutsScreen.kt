@@ -699,7 +699,7 @@ private fun ColHeader(text: String, modifier: Modifier, align: TextAlign) {
     // Built from the overline style directly (not the Overline composable) so the
     // numeric columns can right-align their headers over the right-aligned cells.
     Text(
-        text = text.uppercase(),
+        text = text,
         style = NoopType.overline,
         color = Palette.textSecondary,
         textAlign = align,
@@ -746,8 +746,8 @@ private fun SessionRow(
             ) {
                 if (selectionMode) { if (selectable) onToggleRow(row) } else onClick(row)
             }
-            .height(56.dp)
-            .padding(start = Metrics.cardPadding)
+            .heightIn(min = 56.dp)
+            .padding(start = Metrics.cardPadding, top = Metrics.space6, bottom = Metrics.space6)
             .semantics { contentDescription = rowLabel },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -784,23 +784,15 @@ private fun SessionRow(
                     WorkoutEditing.displaySport(row.sport),
                     style = NoopType.subhead,
                     color = Palette.textPrimary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(timeRangeLabel(row.startTs, row.endTs), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
             }
         }
         Cell(durationLabel(row.durationS), Modifier.weight(1.1f))
-        Cell(
-            row.avgHr?.toString() ?: "–",
-            Modifier.weight(0.8f),
-            color = if (row.avgHr != null) Palette.metricRose else null,
-        )
-        Cell(
-            row.energyKcal?.let { grouped(it) } ?: "–",
-            Modifier.weight(1.1f),
-            color = if (row.energyKcal != null) Palette.metricAmber else null,
-        )
+        Cell(row.avgHr?.toString() ?: "–", Modifier.weight(0.8f))
+        Cell(row.energyKcal?.let { grouped(it) } ?: "–", Modifier.weight(1.1f))
         Box(modifier = Modifier.weight(1.3f), contentAlignment = Alignment.CenterEnd) {
             val (srcLabel, srcTint) = row.sourceBadge
             ScoreSourceBadge(srcLabel, tint = srcTint)
@@ -1299,11 +1291,11 @@ private fun RowActionsMenu(
 }
 
 @Composable
-private fun Cell(text: String, modifier: Modifier, color: Color? = null) {
+private fun Cell(text: String, modifier: Modifier) {
     Text(
         text,
         style = NoopType.number(13f, androidx.compose.ui.text.font.FontWeight.Normal),
-        color = color ?: if (text == "–") Palette.textTertiary else Palette.textPrimary,
+        color = if (text == "–") Palette.textTertiary else Palette.textPrimary,
         textAlign = TextAlign.End,
         maxLines = 1,
         modifier = modifier,
@@ -1680,7 +1672,7 @@ private fun CardDivider() {
 
 @Composable
 private fun FullDivider(alpha: Float = 1f) {
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Palette.hairline.copy(alpha = alpha)))
+    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Palette.hairline.copy(alpha = Palette.hairline.alpha * alpha)))
 }
 
 // MARK: - Range model

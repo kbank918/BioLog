@@ -1,12 +1,19 @@
 package com.noop.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
@@ -33,6 +40,20 @@ internal val Verdict?.ink: Color
         Verdict.BAD -> Palette.statusCritical
         null -> Palette.effortColor
     }
+
+/** A few words about a number, with the verdict as a dot and in the colour of the words. */
+@Composable
+internal fun VerdictNote(text: String, verdict: Verdict?, style: TextStyle = NoopType.caption) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Level with the first line, also when the words wrap.
+        val dotTop = with(LocalDensity.current) { (style.fontSize * 0.63f).toDp() } - 4.dp
+        if (verdict != null) Box(Modifier.padding(top = dotTop).size(8.dp).background(verdict.fill, CircleShape))
+        Text(
+            text, style = if (verdict != null) style.copy(fontWeight = FontWeight.SemiBold) else style,
+            color = if (verdict != null) verdict.ink else Palette.textSecondary,
+        )
+    }
+}
 
 /** The verdict as a dot in a tile's corner; nothing when there is no verdict. */
 @Composable

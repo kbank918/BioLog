@@ -97,60 +97,60 @@ data class PaletteTokens(
     val heroBorder: Color,
 )
 
-// BioLog design: "Dark Pro" and "Light Clean". Green, yellow and red only ever say good, careful or bad
+// BioLog design: "Calm Paper", warm paper and one ink blue. Green, yellow and red only ever say good, careful or bad
 // (see Verdict.kt); every other colour is a blue or a grey. The status* tokens are darker (light) or lighter (dark) steps of the same hues because they colour TEXT.
 val DarkTokens = PaletteTokens(
-    surfaceBase = Color(0xFF0B0E14), surfaceRaised = Color(0xFF141923), surfaceOverlay = Color(0xFF1B2130),
-    surfaceInset = Color(0xFF232A39), hairline = Color(0x14FFFFFF), hairlineStrong = Color(0x33FFFFFF),
-    textPrimary = Color(0xFFF1F4F9), textSecondary = Color(0xFFC3CBD8), textTertiary = Color(0xFF9AA5B6),
-    glowAmbient = Color(0xFF16233F), accent = Color(0xFF60A5FA), accentHover = Color(0xFF93C5FD),
-    accentMuted = Color(0xFF16233F), focusRing = Color(0xFF60A5FA), recovery000 = Color(0xFFEF4444),
-    recovery030 = Color(0xFFEF4444), recovery055 = Color(0xFFFACC15), recovery078 = Color(0xFF10B981),
-    recovery100 = Color(0xFF10B981), strain000 = Color(0xFF2563EB), strain033 = Color(0xFF3B82F6),
-    strain066 = Color(0xFF60A5FA), strain100 = Color(0xFF93C5FD), sleepAwake = Color(0xFF94A3B8),
-    sleepLight = Color(0xFF93C5FD), sleepDeep = Color(0xFF1D4ED8), sleepREM = Color(0xFF3B82F6),
-    zone1 = Color(0xFF1E40AF), zone2 = Color(0xFF2563EB), zone3 = Color(0xFF3B82F6), zone4 = Color(0xFF60A5FA),
-    zone5 = Color(0xFFBFDBFE), statusPositive = Color(0xFF34D399), statusWarning = Color(0xFFFACC15),
-    statusCritical = Color(0xFFF87171), metricCyan = Color(0xFF3B82F6), metricPurple = Color(0xFF3B82F6),
-    metricAmber = Color(0xFF3B82F6), metricRose = Color(0xFF3B82F6), chargeColor = Color(0xFF3B82F6),
-    chargeDeep = Color(0xFF1D4ED8), chargeBright = Color(0xFF60A5FA), chargeGlow = Color(0xFF3B82F6),
-    effortColor = Color(0xFF3B82F6), effortDeep = Color(0xFF1D4ED8), effortBright = Color(0xFF60A5FA),
-    effortGlow = Color(0xFF3B82F6), restColor = Color(0xFF3B82F6), restDeep = Color(0xFF1D4ED8),
-    restBright = Color(0xFF60A5FA), restGlow = Color(0xFF3B82F6), stressColor = Color(0xFF3B82F6),
-    stressDeep = Color(0xFF1D4ED8), stressBright = Color(0xFF60A5FA), stressGlow = Color(0xFF3B82F6),
-    scenicCenter = Color(0xFF141923), scenicEdge = Color(0xFF0B0E14), scenicStar = Color(0xFFC3CBD8),
-    cardFillTop = Color(0xFF141923), cardFillBottom = Color(0xFF141923), gold = Color(0xFF60A5FA),
-    goldLight = Color(0xFF60A5FA), goldDeep = Color(0xFF60A5FA), goldDeepText = Color(0xFF0B0E14),
-    signalYellow = Color(0xFFFACC15), titaniumTop = Color(0xFFE6E9EF), titaniumMid = Color(0xFFCBD2DD),
-    titaniumLow = Color(0xFF94A0B2), titaniumDeep = Color(0xFF5B6474), tipCore = Color(0xFFFFFFFF),
-    heroFill = Color(0xFF141923), heroBorder = Color(0x14FFFFFF),
+    surfaceBase = Color(0xFF121110), surfaceRaised = Color(0xFF1C1A18), surfaceOverlay = Color(0xFF24211E),
+    surfaceInset = Color(0xFF2A2724), hairline = Color(0x1FFFFFFF), hairlineStrong = Color(0x33FFFFFF),
+    textPrimary = Color(0xFFF5F3F0), textSecondary = Color(0xFFB8B2AC), textTertiary = Color(0xFFA29C96),
+    glowAmbient = Color(0xFF22304A), accent = Color(0xFF8FB3E8), accentHover = Color(0xFFB9D0F2),
+    accentMuted = Color(0xFF22304A), focusRing = Color(0xFF8FB3E8), recovery000 = Color(0xFFEF6461),
+    recovery030 = Color(0xFFEF6461), recovery055 = Color(0xFFF0B429), recovery078 = Color(0xFF34C98A),
+    recovery100 = Color(0xFF34C98A), strain000 = Color(0xFF5F7CA8), strain033 = Color(0xFF7797C8),
+    strain066 = Color(0xFF8FB3E8), strain100 = Color(0xFFB9D0F2), sleepAwake = Color(0xFF8E9097),
+    sleepLight = Color(0xFF4A576B), sleepDeep = Color(0xFF8FB3E8), sleepREM = Color(0xFF617695),
+    zone1 = Color(0xFF4A5F80), zone2 = Color(0xFF5F7CA8), zone3 = Color(0xFF7797C8), zone4 = Color(0xFF8FB3E8),
+    zone5 = Color(0xFFD3E2F8), statusPositive = Color(0xFF57DDA3), statusWarning = Color(0xFFF5C451),
+    statusCritical = Color(0xFFFF8F87), metricCyan = Color(0xFF8FB3E8), metricPurple = Color(0xFF8FB3E8),
+    metricAmber = Color(0xFF8FB3E8), metricRose = Color(0xFF8FB3E8), chargeColor = Color(0xFF8FB3E8),
+    chargeDeep = Color(0xFF5F7CA8), chargeBright = Color(0xFF8FB3E8), chargeGlow = Color(0xFF8FB3E8),
+    effortColor = Color(0xFF8FB3E8), effortDeep = Color(0xFF5F7CA8), effortBright = Color(0xFF8FB3E8),
+    effortGlow = Color(0xFF8FB3E8), restColor = Color(0xFF8FB3E8), restDeep = Color(0xFF5F7CA8),
+    restBright = Color(0xFF8FB3E8), restGlow = Color(0xFF8FB3E8), stressColor = Color(0xFF8FB3E8),
+    stressDeep = Color(0xFF5F7CA8), stressBright = Color(0xFF8FB3E8), stressGlow = Color(0xFF8FB3E8),
+    scenicCenter = Color(0xFF1C1A18), scenicEdge = Color(0xFF121110), scenicStar = Color(0xFFB8B2AC),
+    cardFillTop = Color(0xFF1C1A18), cardFillBottom = Color(0xFF1C1A18), gold = Color(0xFF8FB3E8),
+    goldLight = Color(0xFF8FB3E8), goldDeep = Color(0xFF8FB3E8), goldDeepText = Color(0xFF121110),
+    signalYellow = Color(0xFFF0B429), titaniumTop = Color(0xFFE7E4DF), titaniumMid = Color(0xFFD3CEC7),
+    titaniumLow = Color(0xFFA29C94), titaniumDeep = Color(0xFF6B6560), tipCore = Color(0xFFFFFFFF),
+    heroFill = Color(0xFF1C1A18), heroBorder = Color(0x00000000),
 )
 
 val LightTokens = PaletteTokens(
-    surfaceBase = Color(0xFFF6F7FA), surfaceRaised = Color(0xFFFFFFFF), surfaceOverlay = Color(0xFFFFFFFF),
-    surfaceInset = Color(0xFFECEEF3), hairline = Color(0x140F172A), hairlineStrong = Color(0x330F172A),
-    textPrimary = Color(0xFF0F172A), textSecondary = Color(0xFF475063), textTertiary = Color(0xFF5B6474),
-    glowAmbient = Color(0xFFE6EEFD), accent = Color(0xFF2563EB), accentHover = Color(0xFF1D4ED8),
-    accentMuted = Color(0xFFE6EEFD), focusRing = Color(0xFF3B82F6), recovery000 = Color(0xFFEF4444),
-    recovery030 = Color(0xFFEF4444), recovery055 = Color(0xFFEAB308), recovery078 = Color(0xFF10B981),
-    recovery100 = Color(0xFF10B981), strain000 = Color(0xFF60A5FA), strain033 = Color(0xFF3B82F6),
-    strain066 = Color(0xFF2563EB), strain100 = Color(0xFF1D4ED8), sleepAwake = Color(0xFF94A3B8),
-    sleepLight = Color(0xFF93C5FD), sleepDeep = Color(0xFF1E3A8A), sleepREM = Color(0xFF3B82F6),
-    zone1 = Color(0xFF93C5FD), zone2 = Color(0xFF60A5FA), zone3 = Color(0xFF3B82F6), zone4 = Color(0xFF1D4ED8),
-    zone5 = Color(0xFF1E3A8A), statusPositive = Color(0xFF047857), statusWarning = Color(0xFFA16207),
-    statusCritical = Color(0xFFDC2626), metricCyan = Color(0xFF2563EB), metricPurple = Color(0xFF2563EB),
-    metricAmber = Color(0xFF2563EB), metricRose = Color(0xFF2563EB), chargeColor = Color(0xFF2563EB),
-    chargeDeep = Color(0xFF1D4ED8), chargeBright = Color(0xFF60A5FA), chargeGlow = Color(0xFF2563EB),
-    effortColor = Color(0xFF2563EB), effortDeep = Color(0xFF1D4ED8), effortBright = Color(0xFF60A5FA),
-    effortGlow = Color(0xFF2563EB), restColor = Color(0xFF2563EB), restDeep = Color(0xFF1D4ED8),
-    restBright = Color(0xFF60A5FA), restGlow = Color(0xFF2563EB), stressColor = Color(0xFF2563EB),
-    stressDeep = Color(0xFF1D4ED8), stressBright = Color(0xFF60A5FA), stressGlow = Color(0xFF2563EB),
-    scenicCenter = Color(0xFFFFFFFF), scenicEdge = Color(0xFFF6F7FA), scenicStar = Color(0xFFCBD2DD),
-    cardFillTop = Color(0xFFFFFFFF), cardFillBottom = Color(0xFFFFFFFF), gold = Color(0xFF2563EB),
-    goldLight = Color(0xFF2563EB), goldDeep = Color(0xFF2563EB), goldDeepText = Color(0xFFFFFFFF),
-    signalYellow = Color(0xFFEAB308), titaniumTop = Color(0xFFE6E9EF), titaniumMid = Color(0xFFCBD2DD),
-    titaniumLow = Color(0xFF94A0B2), titaniumDeep = Color(0xFF5B6474), tipCore = Color(0xFFFFFFFF),
-    heroFill = Color(0xFFFFFFFF), heroBorder = Color(0x140F172A),
+    surfaceBase = Color(0xFFF7F5F2), surfaceRaised = Color(0xFFFFFFFF), surfaceOverlay = Color(0xFFFFFFFF),
+    surfaceInset = Color(0xFFEFEBE5), hairline = Color(0x1F1C1917), hairlineStrong = Color(0x331C1917),
+    textPrimary = Color(0xFF1C1917), textSecondary = Color(0xFF57534E), textTertiary = Color(0xFF6B6560),
+    glowAmbient = Color(0xFFE6ECF5), accent = Color(0xFF2B4C7E), accentHover = Color(0xFF1F3A63),
+    accentMuted = Color(0xFFE6ECF5), focusRing = Color(0xFF5E7FAF), recovery000 = Color(0xFFD64545),
+    recovery030 = Color(0xFFD64545), recovery055 = Color(0xFFE0A100), recovery078 = Color(0xFF12A366),
+    recovery100 = Color(0xFF12A366), strain000 = Color(0xFF8299BC), strain033 = Color(0xFF5E7FAF),
+    strain066 = Color(0xFF2B4C7E), strain100 = Color(0xFF1F3A63), sleepAwake = Color(0xFF8E9097),
+    sleepLight = Color(0xFFAAB7CB), sleepDeep = Color(0xFF2B4C7E), sleepREM = Color(0xFF5E7FAF),
+    zone1 = Color(0xFFAAB7CB), zone2 = Color(0xFF8299BC), zone3 = Color(0xFF5E7FAF), zone4 = Color(0xFF2B4C7E),
+    zone5 = Color(0xFF162B4D), statusPositive = Color(0xFF0A6B43), statusWarning = Color(0xFF7F5300),
+    statusCritical = Color(0xFFB42B2B), metricCyan = Color(0xFF2B4C7E), metricPurple = Color(0xFF2B4C7E),
+    metricAmber = Color(0xFF2B4C7E), metricRose = Color(0xFF2B4C7E), chargeColor = Color(0xFF2B4C7E),
+    chargeDeep = Color(0xFF1F3A63), chargeBright = Color(0xFF8299BC), chargeGlow = Color(0xFF2B4C7E),
+    effortColor = Color(0xFF2B4C7E), effortDeep = Color(0xFF1F3A63), effortBright = Color(0xFF8299BC),
+    effortGlow = Color(0xFF2B4C7E), restColor = Color(0xFF2B4C7E), restDeep = Color(0xFF1F3A63),
+    restBright = Color(0xFF8299BC), restGlow = Color(0xFF2B4C7E), stressColor = Color(0xFF2B4C7E),
+    stressDeep = Color(0xFF1F3A63), stressBright = Color(0xFF8299BC), stressGlow = Color(0xFF2B4C7E),
+    scenicCenter = Color(0xFFFFFFFF), scenicEdge = Color(0xFFF7F5F2), scenicStar = Color(0xFFD3CEC7),
+    cardFillTop = Color(0xFFFFFFFF), cardFillBottom = Color(0xFFFFFFFF), gold = Color(0xFF2B4C7E),
+    goldLight = Color(0xFF2B4C7E), goldDeep = Color(0xFF2B4C7E), goldDeepText = Color(0xFFFFFFFF),
+    signalYellow = Color(0xFFE0A100), titaniumTop = Color(0xFFE7E4DF), titaniumMid = Color(0xFFD3CEC7),
+    titaniumLow = Color(0xFFA29C94), titaniumDeep = Color(0xFF6B6560), tipCore = Color(0xFFFFFFFF),
+    heroFill = Color(0xFFFFFFFF), heroBorder = Color(0x00000000),
 )
 
 // MARK: - Chart style (data-viz colour mode) + the Classic throwback ramps
@@ -259,31 +259,11 @@ enum class AppearanceMode(val storageValue: String, val label: String) {
     }
 }
 
-/**
- * How heavy the numeral over a gauge is drawn (#2346).
- *
- * `BOLD` is the shipped look and stays the default, so nothing moves for anyone who does not ask. `SOFT`
- * drops to `NoopType.number`'s own default weight, which is what every other number in the app uses.
- *
- * Named for the effect rather than a font weight: the reporter asked for "softer", and the two platforms
- * reach it through different weight vocabularies. Twin of the Apple `GaugeNumeralStyle`.
- */
-enum class GaugeNumeralStyle(val storageValue: String) {
-    BOLD("bold"),
-    SOFT("soft");
-
-    companion object {
-        fun fromStorage(raw: String?): GaugeNumeralStyle =
-            entries.firstOrNull { it.storageValue == raw } ?: BOLD
-    }
-}
-
 /** Theme preference, persisted in `biolog_prefs` and mirrored in snapshot state so the toggle is live.
  *  [load] is called once from MainActivity before first composition (no flash); [set] writes + flips. */
 object AppearancePrefs {
     private const val FILE = "biolog_prefs"
     private const val KEY = "theme.appearance"
-    private const val GAUGE_KEY = "appearance.gaugeNumerals"
 
     private fun prefs(ctx: Context): SharedPreferences =
         ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -292,24 +272,8 @@ object AppearancePrefs {
     var mode by mutableStateOf(AppearanceMode.SYSTEM)
         private set
 
-    /**
-     * Gauge numeral weight (#2346). Deliberately NOT in the `.noopbak` whitelist, matching [mode] beside
-     * it: that contract carries profile, units and anything that changes a NUMBER, while a display choice
-     * is device-local. Adding it would touch a byte-identical cross-platform contract for a preference
-     * that means nothing on another device.
-     */
-    var gaugeNumerals by mutableStateOf(GaugeNumeralStyle.BOLD)
-        private set
-
     fun load(ctx: Context) {
         mode = AppearanceMode.fromStorage(prefs(ctx).getString(KEY, AppearanceMode.SYSTEM.storageValue))
-        gaugeNumerals = GaugeNumeralStyle.fromStorage(
-            prefs(ctx).getString(GAUGE_KEY, GaugeNumeralStyle.BOLD.storageValue))
-    }
-
-    fun setGaugeNumerals(ctx: Context, value: GaugeNumeralStyle) {
-        gaugeNumerals = value
-        prefs(ctx).edit().putString(GAUGE_KEY, value.storageValue).apply()
     }
 
     fun set(ctx: Context, value: AppearanceMode) {

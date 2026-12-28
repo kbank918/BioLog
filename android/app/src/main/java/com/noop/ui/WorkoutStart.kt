@@ -226,7 +226,7 @@ fun WorkoutStartSection(vm: AppViewModel, onAdd: () -> Unit) {
                         Spacer(Modifier.width(10.dp))
                         // elapsedClock, not a local %d:%02d — that one had no hour roll-over at all, so a
                         // 90-minute session read "90:00" here while every other surface read "1:30:00".
-                        Text(elapsedClock(elapsedS), style = NoopType.title2, color = Palette.textPrimary)
+                        Text(elapsedClock(elapsedS), style = NoopType.clock(20f), color = Palette.textPrimary)
                         Spacer(Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

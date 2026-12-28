@@ -310,7 +310,7 @@ internal enum class StressDaytimeState {
 // translucent near-black (mock rgba(13,14,20,.80)) so it floats over the day-of-sky; the vessel + white
 // count-up number read crisp on it. Radius 26 + a white@0.11 hairline give the frosted-glass edge. Same
 // numbers as the Today pilot's hero card.
-private val LIQUID_HERO_RADIUS = 26.dp
+private val LIQUID_HERO_RADIUS = Metrics.cardRadius
 
 // MARK: - 1 · Hero — the liquid stress VESSEL (the flat PipBar is gone)
 //
@@ -794,12 +794,15 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
     //   • a thin DYNAMIC overlay Canvas — just the crosshair, dot and tooltip — that reads `scrubFrac`.
     // The geometry (yAxisPx, 8dp top/bot pad, yFor, stepX) is byte-identical to the old single Canvas,
     // and the two layers share the same Box bounds, so the rendered pixels are unchanged. Hoisted Paints.
+    val plainFace = canvasTypeface()
+    val boldFace = canvasTypeface(FontWeight.SemiBold)
     val labelPaint = remember(textTertiary) {
         android.graphics.Paint().apply {
             isAntiAlias = true
             textSize = 22f
             textAlign = android.graphics.Paint.Align.RIGHT
             color = textTertiary.toArgb()
+            typeface = plainFace
         }
     }
     val tooltipPaint = remember(textPrimary) {
@@ -807,7 +810,7 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
             isAntiAlias = true
             textSize = 26f
             color = textPrimary.toArgb()
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            typeface = boldFace
             textAlign = android.graphics.Paint.Align.CENTER
         }
     }
@@ -1256,9 +1259,9 @@ private fun StressEmpty() {
 // MARK: - Stress band
 
 internal enum class StressBand(val title: String, val tone: StrandTone) {
-    Low("LOW", StrandTone.Positive),
-    Medium("MEDIUM", StrandTone.Warning),
-    High("HIGH", StrandTone.Critical);
+    Low("Low", StrandTone.Positive),
+    Medium("Medium", StrandTone.Warning),
+    High("High", StrandTone.Critical);
 
     companion object {
         fun forScore(score: Double): StressBand = when {
