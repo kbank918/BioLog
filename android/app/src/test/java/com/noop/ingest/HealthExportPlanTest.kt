@@ -65,6 +65,19 @@ class HealthExportPlanTest {
         assertEquals(5L, plan.newFrontierSec)  // frontier past the decimated-away tail
     }
 
+    @Test fun heartRate_dropsWhatHealthConnectRefusesButMovesPastIt() {
+        val plan = HealthExportPlan.heartRate(
+            listOf(hr(0, 60), hr(40, 0), hr(80, 301), hr(120, 61), hr(160, 0)), emptyList(), frontierSec = -1L)
+        assertEquals(listOf(60, 61), plan.chunks.flatMap { it.points }.map { it.bpm })
+        assertEquals(160L, plan.newFrontierSec)
+    }
+
+    @Test fun heartRate_onlyZerosExportNothingAndAreNotReadAgain() {
+        val plan = HealthExportPlan.heartRate(listOf(hr(10, 0), hr(20, 0)), emptyList(), frontierSec = 5L)
+        assertTrue(plan.chunks.isEmpty())
+        assertEquals(20L, plan.newFrontierSec)
+    }
+
     @Test fun heartRate_chunksByTimeSpan() {
         val samples = listOf(hr(0, 60), hr(10, 60), hr(4000, 60)) // gap > 3600s
         val plan = HealthExportPlan.heartRate(samples, listOf(HealthExportPlan.Window(0, 5000)),
@@ -102,6 +115,17 @@ class HealthExportPlanTest {
         assertEquals(900L, out[0].endSec)
         assertTrue(out[0].stages.isEmpty()) // null stagesJSON -> session bounds only
         assertTrue(out[0].absorbedClientIds.isEmpty())
+    }
+
+    @Test fun sleep_nightCorrectedToEndEarlierHasTheNewerVersion() {
+        val zone = java.time.ZoneId.of("UTC")
+        fun write(end: Long, at: Long) = HealthConnectWriter.buildSleepRecords(
+            HealthExportPlan.sleepSessions(listOf(input(100, end)), nowSec = 2000L, offsetSec = 0L), at, zone,
+        ).single().metadata
+        val first = write(end = 900, at = 1000)
+        val corrected = write(end = 700, at = 1100)
+        assertEquals(first.clientRecordId, corrected.clientRecordId)
+        assertTrue(corrected.clientRecordVersion > first.clientRecordVersion)
     }
 
     @Test fun sleep_preservesDetailedStagesAndCoalescesAwakeAliases() {

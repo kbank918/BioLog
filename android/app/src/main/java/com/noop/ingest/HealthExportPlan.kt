@@ -26,11 +26,16 @@ object HealthExportPlan {
     )
     data class HrPlan(val chunks: List<HrChunk>, val newFrontierSec: Long)
 
+    /** What Health Connect takes as a heart rate; one sample outside it fails the whole export. The strap
+     *  sends 0 for "no pulse found". */
+    private val VALID_BPM = 1..300
+
     /**
      * Build chunked HR series from samples newer than [frontierSec]. Inside any [windows] interval
      * every sample is kept; outside, at most one sample per [decimateSec]. Each chunk spans at most
      * [chunkSec] seconds and holds at most [maxSamplesPerChunk] points. [HrPlan.newFrontierSec]
-     * advances past every fresh sample seen (so decimated-away tail samples are not revisited).
+     * advances past every fresh sample seen (so decimated-away tail samples and values outside
+     * [VALID_BPM] are not revisited).
      */
     fun heartRate(
         samples: List<HrPoint>,
@@ -48,6 +53,7 @@ object HealthExportPlan {
         val kept = ArrayList<HrPoint>()
         var lastOut = Long.MIN_VALUE / 2
         for (p in fresh) {
+            if (p.bpm !in VALID_BPM) continue
             if (inWindow(p.tsSec)) {
                 kept.add(p); lastOut = p.tsSec
             } else if (p.tsSec - lastOut >= decimateSec) {

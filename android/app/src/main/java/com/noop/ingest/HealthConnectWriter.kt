@@ -185,7 +185,7 @@ object HealthConnectWriter {
         }
         runCatching { writeHeartRate(client, context, repo, deviceId, version) }
             .fold({ total += it }, { failures += it.writebackCategory() })
-        runCatching { writeSleep(client, context, repo, deviceId) }
+        runCatching { writeSleep(client, context, repo, deviceId, version) }
             .fold({ total += it }, { failures += it.writebackCategory() })
         // #1525: separate attempt on purpose. The daily records above go in ONE insertRecords call, so a
         // missing permission there loses resting HR, HRV, SpO2 and respiratory rate together. On its own,
@@ -283,6 +283,7 @@ object HealthConnectWriter {
         context: Context,
         repo: WhoopRepository,
         deviceId: String,
+        version: Long,
     ): Int {
         val now = System.currentTimeMillis() / 1000
         val floor = now - WINDOW_DAYS * 86_400
@@ -295,30 +296,7 @@ object HealthConnectWriter {
         // night this window covers. Saying nothing is the recoverable failure; deleting is not.
         if (plans.isEmpty()) return 0
 
-        val zone = ZoneId.systemDefault()
-        val records = plans.map { p ->
-            val start = Instant.ofEpochSecond(p.startSec)
-            val end = Instant.ofEpochSecond(p.endSec)
-            SleepSessionRecord(
-                startTime = start, startZoneOffset = zone.rules.getOffset(start),
-                endTime = end, endZoneOffset = zone.rules.getOffset(end),
-                title = null, notes = null,
-                stages = p.stages.map { s ->
-                    SleepSessionRecord.Stage(
-                        startTime = Instant.ofEpochSecond(s.startSec),
-                        endTime = Instant.ofEpochSecond(s.endSec),
-                        stage = when (s.kind) {
-                            HealthExportPlan.StageKind.AWAKE -> SleepSessionRecord.STAGE_TYPE_AWAKE
-                            HealthExportPlan.StageKind.SLEEPING -> SleepSessionRecord.STAGE_TYPE_SLEEPING
-                            HealthExportPlan.StageKind.LIGHT -> SleepSessionRecord.STAGE_TYPE_LIGHT
-                            HealthExportPlan.StageKind.DEEP -> SleepSessionRecord.STAGE_TYPE_DEEP
-                            HealthExportPlan.StageKind.REM -> SleepSessionRecord.STAGE_TYPE_REM
-                        },
-                    )
-                },
-                metadata = Metadata(clientRecordId = p.clientId, clientRecordVersion = p.endSec),
-            )
-        }
+        val records = buildSleepRecords(plans, version, ZoneId.systemDefault())
         // Clear absorbed fragments' old records BEFORE the merged upsert, so a night previously
         // exported as two entries never lingers as one merged + one stale fragment. (#364)
         val absorbed = plans.flatMap { it.absorbedClientIds }
@@ -367,6 +345,36 @@ object HealthConnectWriter {
             HealthConnectLedger.ledgerAfterExport(currentIds, unretracted),
         )
         return written
+    }
+
+    /** Pure: the sleep records for [plans]. [version] is the write time, so a night corrected to end earlier
+     *  still replaces the copy Health Connect holds. */
+    internal fun buildSleepRecords(
+        plans: List<HealthExportPlan.SleepPlan>,
+        version: Long,
+        zone: ZoneId,
+    ): List<SleepSessionRecord> = plans.map { p ->
+        val start = Instant.ofEpochSecond(p.startSec)
+        val end = Instant.ofEpochSecond(p.endSec)
+        SleepSessionRecord(
+            startTime = start, startZoneOffset = zone.rules.getOffset(start),
+            endTime = end, endZoneOffset = zone.rules.getOffset(end),
+            title = null, notes = null,
+            stages = p.stages.map { s ->
+                SleepSessionRecord.Stage(
+                    startTime = Instant.ofEpochSecond(s.startSec),
+                    endTime = Instant.ofEpochSecond(s.endSec),
+                    stage = when (s.kind) {
+                        HealthExportPlan.StageKind.AWAKE -> SleepSessionRecord.STAGE_TYPE_AWAKE
+                        HealthExportPlan.StageKind.SLEEPING -> SleepSessionRecord.STAGE_TYPE_SLEEPING
+                        HealthExportPlan.StageKind.LIGHT -> SleepSessionRecord.STAGE_TYPE_LIGHT
+                        HealthExportPlan.StageKind.DEEP -> SleepSessionRecord.STAGE_TYPE_DEEP
+                        HealthExportPlan.StageKind.REM -> SleepSessionRecord.STAGE_TYPE_REM
+                    },
+                )
+            },
+            metadata = Metadata(clientRecordId = p.clientId, clientRecordVersion = version),
+        )
     }
 
     /**
