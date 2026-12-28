@@ -327,7 +327,7 @@ struct StressView: View {
                     )
                 }
                 SegmentedPillControl(Self.ranges, selection: $range, adaptsToAvailableWidth: true) { $0.label }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 NoopCard {
                     Text("Not enough recent days to chart a trend yet. Import a history or keep wearing your strap.")
