@@ -51,8 +51,8 @@ struct LiveWorkoutView: View {
                 clock
                 heartCard
                 WorkoutStats([
-                    ("Avg", (model.activeWorkout?.avgHr).flatMap { $0 > 0 ? "\($0)" : nil } ?? "–"),
-                    ("Peak", (model.activeWorkout?.peakHr).flatMap { $0 > 0 ? "\($0)" : nil } ?? "–"),
+                    ("Avg", beats(model.activeWorkout?.avgHr)),
+                    ("Peak", beats(model.activeWorkout?.peakHr)),
                     ("Strain", UnitFormatter.effortDisplay(model.activeWorkout?.liveStrain ?? 0, scale: effortScale)),
                 ])
                 // These two watch their own source, so a GPS fix or a sensor packet redraws only them.
@@ -193,6 +193,11 @@ struct LiveWorkoutView: View {
     }
 
     // MARK: - Helpers
+
+    private func beats(_ value: Int?) -> String {
+        guard let value, value > 0 else { return "–" }
+        return "\(value)"
+    }
 
     static func zoneLabel(_ zone: Int) -> String {
         zone >= 1 ? String(localized: "Zone \(zone) · \(zoneName(zone))") : String(localized: "Below Zone 1")
