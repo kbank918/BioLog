@@ -512,6 +512,8 @@ struct TodayPage: View {
 
 private extension TodayPage {
     func load() async {
+        // Until the first read is done an empty store looks like a new user: "0 of 4 nights", "No data".
+        guard repo.loaded else { return }
         let isToday = offset == 0
         let key = selectedDayKey
         let days = repo.days

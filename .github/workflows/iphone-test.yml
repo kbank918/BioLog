@@ -56,9 +56,9 @@ jobs:
           - part: 2
             list: stress live live+ alarms devices datasources backup backup+ settings settings+ automations coach addwizard dark:home dark:sleep+ dark:workout
           - part: 3
-            list: metric-recovery metric-sleep_performance metric-strain metric-hrv metric-fitness_age metric-vitality metric-steps setup1 setup2 setup5 setup7 setup8 setup10 dark:trends dark:settings dark:metric-hrv
+            list: metric-sleep_performance metric-strain metric-hrv metric-fitness_age metric-vitality metric-steps metric-recovery setup1 setup2 setup5 setup7 setup8 setup10 dark:trends dark:settings dark:metric-hrv
           - part: 1
-            list: first-run home home+ sleep sleep+ trends trends+ vitals more journal journal+ labbook workouts workouts+ workout workout+
+            list: first-run home+ home sleep sleep+ trends trends+ vitals more journal journal+ labbook workouts workouts+ workout workout+
     steps:
       - uses: actions/download-artifact@v4
         with: { name: app }

@@ -20,7 +20,9 @@ struct VitalsPage: View {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                 if repo.days.isEmpty {
                     SyncStatusSection()
-                    ComingSoon(what: "No biometrics yet. Import your WHOOP export (and Apple Health if you have it) in Data Sources to fill this in.")
+                    ComingSoon(what: repo.loaded
+                               ? "No biometrics yet. Import your WHOOP export (and Apple Health if you have it) in Data Sources to fill this in."
+                               : "Loading your history…")
                 } else {
                     OvernightVitals()
                     WeeklyScores()

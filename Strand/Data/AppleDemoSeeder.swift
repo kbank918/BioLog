@@ -226,6 +226,10 @@ enum AppleDemoSeeder {
         _ = try await store.upsertSleepSessions(sleeps, deviceId: whoop)
         _ = try await store.upsertMetricSeries(series, deviceId: whoop)
         _ = try await store.upsertAppleDaily(appleRows, deviceId: apple)
+        // The real Apple Health import writes both; the Steps page reads this one.
+        _ = try await store.upsertMetricSeries(appleRows.compactMap { row in
+            row.steps.map { MetricPoint(day: row.day, key: "steps", value: Double($0)) }
+        }, deviceId: apple)
         if !workouts.isEmpty { _ = try await store.upsertWorkouts(workouts, deviceId: whoop) }
         if !journal.isEmpty { _ = try await store.upsertJournal(journal, deviceId: whoop) }
         NSLog("AppleDemoSeeder: seeded \(daily.count) days, \(workouts.count) workouts.")
