@@ -160,25 +160,9 @@ struct ScoringGuideView: View {
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                // The three accents as a quick legend, echoing the section colours below.
-                HStack(spacing: 16) {
-                    legendDot(.charge, String(localized: "Recovery"))
-                    legendDot(.effort, String(localized: "Strain"))
-                    legendDot(.rest, String(localized: "Sleep"))
-                }
-                .padding(.top, 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-    }
-
-    private func legendDot(_ section: ScoreSection, _ label: String) -> some View {
-        HStack(spacing: 6) {
-            Circle().fill(section.accent).frame(width: 8, height: 8)
-            Text(label).font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
     }
 
     /// One score: its icon and name, how it works, and how it compares with WHOOP.
