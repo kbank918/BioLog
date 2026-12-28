@@ -317,7 +317,7 @@ struct IntervalTimerView: View {
             //
             // Not yet reported here; found by sweeping for the shape after the Intelligence card was
             // seen rendering "CHARGEEFFORT" on a device. Larger Dynamic Type is where either bites.
-            Text(label.uppercased())
+            Text(label)
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .lineLimit(1)

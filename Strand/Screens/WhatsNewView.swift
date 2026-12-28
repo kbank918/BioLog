@@ -10,11 +10,6 @@ struct WhatsNewView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-                // A scenic Charge-tinted hero behind the title region — the same premium backdrop
-                // the Today rings float over, so the changelog opens on-brand.
-                .background {
-                    ScenicHeroBackground(domain: .charge, starCount: 28, fadesToBase: true)
-                }
             Divider().overlay(StrandPalette.hairline)
             ScrollView {
                 // PERF: the changelog grows with every release, so this is an ever-lengthening column.
@@ -57,7 +52,6 @@ struct WhatsNewView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("WHAT'S NEW").font(StrandFont.overline)
-                    .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textTertiary)
                 Text("BioLog \(AppChangelog.currentVersion)")
                     .font(StrandFont.rounded(26, weight: .bold))
@@ -81,7 +75,6 @@ struct WhatsNewView: View {
         NoopCard(tint: StrandPalette.accent) {
             VStack(alignment: .leading, spacing: 14) {
                 Text("WHAT TO EXPECT").font(StrandFont.overline)
-                    .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textSecondary)
                 ForEach(AppChangelog.expectations) { e in
                     HStack(alignment: .top, spacing: 12) {

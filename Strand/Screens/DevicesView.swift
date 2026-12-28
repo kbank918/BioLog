@@ -108,9 +108,7 @@ private struct DevicesContent: View {
         return (String(localized: "Clock latched: \(latched) · last frame \(frame)"), warning)
     }
 
-    /// #802: same shape and copy as `LiveView.reconnectGuideBanner`. Duplicated rather than hoisted
-    /// because the two live in different view files with no shared banner container today; the STRING is
-    /// shared, which is the part that must not drift.
+    /// #802: the same words as the strap card on Live.
     private func repairGuideBanner(_ guide: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
@@ -127,8 +125,6 @@ private struct DevicesContent: View {
         }
         .padding(NoopMetrics.space3)
         .background(NoopPanelSurface(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .strokeBorder(StrandPalette.statusWarning.opacity(0.5), lineWidth: 1))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Reconnect help: \(guide)")
     }
@@ -138,8 +134,7 @@ private struct DevicesContent: View {
             // #802: the re-pair guide belongs HERE too, not only on Live. A strap that connects but never
             // finishes bonding leaves the user on this screen — it is where you go to fix a device — while
             // the four steps that resolve it were rendered one tab away. The reporter in #802 filed an issue
-            // with the guide already armed, because nothing on Devices said so. Same state and same string
-            // as LiveView's banner; no new copy.
+            // with the guide already armed, because nothing on Devices said so.
             if let guide = live.reconnectGuide { repairGuideBanner(guide) }
             DeviceSyncStatusCard()
                 // #1300 tier 2: compute the two-strap comparison off the giant body-modifier chain (attaching
@@ -570,10 +565,8 @@ private struct DevicesContent: View {
                         .lineLimit(1)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 7)
-                        .background(isActive ? StrandPalette.accent.opacity(0.18) : Color.clear,
+                        .background(isActive ? StrandPalette.accent.opacity(0.18) : StrandPalette.surfaceInset,
                                     in: Capsule(style: .continuous))
-                        .overlay(Capsule(style: .continuous).strokeBorder(
-                            isActive ? StrandPalette.accent.opacity(0.45) : StrandPalette.hairline, lineWidth: 1))
                         .foregroundStyle(isActive ? StrandPalette.accent : StrandPalette.textSecondary)
                 }
                 .buttonStyle(.plain)
@@ -1749,8 +1742,7 @@ struct DeviceCardCatalog: View {
 
     var body: some View {
         ScreenScaffold(title: "Devices",
-                       subtitle: "What each band captures (and what BioLog uses it for).",
-                       topBackground: liquidScaffoldSky()) {
+                       subtitle: "What each band captures (and what BioLog uses it for).") {
             VStack(spacing: NoopMetrics.gap) {
                 DeviceCard(device: Self.dev("whoop-4d", "WHOOP", "4.0", Self.whoopCaps),
                            isActive: true, isLiveConnected: true,
@@ -1793,8 +1785,7 @@ struct DeviceCardCatalog: View {
 struct OuraDeviceDemoScreen: View {
     var body: some View {
         ScreenScaffold(title: "Devices",
-                       subtitle: "A locally-adopted Oura ring, in beta.",
-                       topBackground: liquidScaffoldSky()) {
+                       subtitle: "A locally-adopted Oura ring, in beta.") {
             VStack(spacing: NoopMetrics.gap) {
                 // Active + connected so the card shows "Active · Live" + a live battery readout.
                 DeviceCard(device: DeviceCardCatalog.oura("Oura Ring 3"),
@@ -1816,8 +1807,7 @@ struct OuraDeviceDemoScreen: View {
 struct BondRefusedDemoScreen: View {
     var body: some View {
         ScreenScaffold(title: "Devices",
-                       subtitle: "A WHOOP 5/MG whose encrypted bond was refused (#78).",
-                       topBackground: liquidScaffoldSky()) {
+                       subtitle: "A WHOOP 5/MG whose encrypted bond was refused (#78).") {
             DeviceCard(device: PairedDevice(id: "whoop-5-refused-solo", brand: "WHOOP", model: "5.0 MG",
                                             nickname: nil, peripheralId: nil, sourceKind: .liveBLE,
                                             capabilities: WhoopLiveCapabilities.metrics(forModel: "5.0 MG"),

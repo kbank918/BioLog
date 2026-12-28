@@ -126,12 +126,13 @@ struct SleepView: View {
         // synchronously, so the very first frame already shows content (no empty-state flash).
         let key = dataKey
         let resolved: SleepModel? = (key == modelKey) ? model : buildModel()
-        ScreenScaffold(title: "Sleep", subtitle: resolved == nil ? nil : nightRelativeLabel,
+        ScreenScaffold(title: resolved == nil ? "Sleep" : nil,
                        onRefresh: { ble.syncNow(); await repo.refresh() }, lazy: true) {
             Group {
                 if let resolved {
                     let night = shownNight(resolved)
                     VStack(alignment: .leading, spacing: NoopMetrics.sectionSpacing) {
+                        nightHeader(night)
                         if let sleepUndo { sleepUndoBanner(sleepUndo) }
                         if resultNoticeVisible {
                             DataPendingNote(title: "Sleep result updated",
@@ -337,40 +338,9 @@ struct SleepView: View {
         .padding(NoopMetrics.space3)
         .background(StrandPalette.restColor.opacity(0.10),
                     in: RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous)
-            .strokeBorder(StrandPalette.restColor.opacity(0.22), lineWidth: 1))
         .transition(.opacity)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(message)
-    }
-
-    /// A short night-relative label ("Last night" / "1 night ago" / "N nights ago") for the
-    /// ◀/▶-navigated night. Shared by the Rest hero overline and the hypnogram nav header so both
-    /// name the SAME night the hero's score is now resolved for.
-    private var nightRelativeLabel: LocalizedStringKey {
-        let n = nightsAgo(nightOffset)
-        return n == 0 ? "Last night" : (n == 1 ? "1 night ago" : "\(n) nights ago")
-    }
-
-    /// #1311: how many nights back the carousel night at `offset` is, counted in CALENDAR nights rather
-    /// than carousel index. The ◀/▶ carousel steps by RECORDED night (`navDays`, newest-first), so a
-    /// night with no data (strap off-body) is a gap the flat index can't see — labelling by index makes
-    /// two nights either side of a skipped night read as consecutive and desyncs the "N nights ago"
-    /// labels (and the Rest value they name).
-    ///
-    /// Counted FROM TODAY, not from the newest recorded night.
-    ///
-    /// Delegates to `SleepNightLabel.nightsAgo`, which is where this logic is tested. It lived inline
-    /// and private here, which is why the newest-anchored defect went uncaught on this platform.
-    /// Kotlin twin: `calendarNightsAgo`.
-    private func nightsAgo(_ offset: Int, now: Date = Date()) -> Int {
-        SleepNightLabel.nightsAgo(
-            // Optional per entry, NOT `?? 0`: a day group with no session must fall back to the offset
-            // the way the Kotlin twin does. Zero would be 1970 and would read as ~20,000 nights ago.
-            wakeTimestamps: navDays.map { $0.first.map { s in Int(s.endTs) } },
-            offset: offset,
-            today: Repository.logicalDay(now)
-        )
     }
 
     /// The sleep-performance score (0–100) for a SPECIFIC night: the imported WHOOP figure for that
@@ -426,23 +396,13 @@ struct SleepView: View {
         let verdict = Verdict.sleep(score)
         return Button { detail = .performance } label: {
             NoopCard {
-                HStack(spacing: 20) {
-                    if let score {
-                        GlowRing(fraction: score / 100, value: score, format: { "\(Int($0.rounded()))" },
-                                 color: verdict.fill, diameter: 104, lineWidth: 10)
+                ScoreHero(score.map { "\(Int($0.rounded()))" }, fraction: (score ?? 0) / 100, tint: verdict.fill) {
+                    if let score { VerdictNote(sleepScoreWord(score), verdict, font: StrandFont.headline) }
+                    if night.stages.asleep > 0 {
+                        Text("Slept \(sleepDurationText(night.stages.asleep))")
+                            .font(StrandFont.body).foregroundStyle(StrandPalette.textSecondary)
                     }
-                    VStack(alignment: .leading, spacing: 8) {
-                        if let score {
-                            Text(sleepScoreWord(score)).font(StrandFont.title2).foregroundStyle(StrandPalette.textPrimary)
-                        } else {
-                            Text(night.stages.asleep > 0 ? sleepDurationText(night.stages.asleep) : "—")
-                                .font(StrandFont.number(42)).foregroundStyle(StrandPalette.textPrimary)
-                            Text(nightOffset == 0 ? "asleep last night" : "asleep")
-                                .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
-                        }
-                        if isOuraNight(night) { SourceBadge("Oura", tint: StrandPalette.restColor) }
-                    }
-                    Spacer(minLength: 0)
+                    if isOuraNight(night) { SourceBadge("Oura", tint: StrandPalette.restColor) }
                 }
             }
         }
@@ -477,14 +437,13 @@ struct SleepView: View {
 
     // MARK: - The night
 
-    /// Pick a night, read its stages, and see the naps of its day.
+    /// The night's stages and the naps of its day.
     private func nightSection(_ model: SleepModel, _ night: Night) -> some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            nightNavigator(night)
             if night.stages.total > 0 {
                 StageDetailView(night: night, intervals: nightOffset == 0 ? model.intervals : night.intervals)
             } else {
-                NoopCard(tint: StrandPalette.restColor) {
+                NoopCard {
                     Text("No stage data recorded for this night.")
                         .font(StrandFont.subhead).foregroundStyle(StrandPalette.textTertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -989,26 +948,26 @@ struct SleepView: View {
                                   efficiency: nil, restingHr: nil, avgHrv: nil, stagesJSON: nil)
     }
 
-    /// Older and newer night, the date between them opens a calendar; under it the night's times and what
-    /// can be done with them.
-    private func nightNavigator(_ night: Night) -> some View {
+    /// The page's title with the night on screen. A tap on it opens a calendar, the arrows step one night, and the
+    /// menu corrects the night's times, adds a nap it missed or deletes it.
+    private func nightHeader(_ night: Night) -> some View {
         let lastIndex = max(navDays.count - 1, 0)
-        return VStack(spacing: 2) {
+        return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
-                nightButton("chevron.left", "Previous night", StrandPalette.accent) { nightOffset += 1 }
-                    .disabled(nightOffset >= lastIndex).opacity(nightOffset >= lastIndex ? 0.35 : 1)
                 Button { showNightPicker = true } label: {
-                    VStack(spacing: 2) {
-                        Text(nightRelativeLabel).font(StrandFont.caption).foregroundStyle(StrandPalette.textPrimary)
-                        Text(night.spanLabel).font(StrandFont.captionNumber).foregroundStyle(StrandPalette.accent)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Sleep").font(StrandFont.title1).foregroundStyle(StrandPalette.textPrimary)
+                        Group {
+                            Text(verbatim: night.spanLabel)
+                            Text(verbatim: "\(night.onsetText) - \(night.wakeText)")
+                        }
+                        .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
                     }
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(StrandPalette.surfaceInset, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(StrandPalette.hairline))
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(LiquidPressStyle())
+                .buttonStyle(.plain)
                 .accessibilityHint("Picks another night")
                 .popover(isPresented: $showNightPicker) {
                     DatePicker("", selection: pickedNight, in: ...Repository.logicalDay(Date()), displayedComponents: [.date])
@@ -1016,25 +975,30 @@ struct SleepView: View {
                         .padding(12).frame(minWidth: 320, minHeight: 360)
                         .liquidPopoverAdaptation()
                 }
-                nightButton("chevron.right", "Next night", StrandPalette.accent) { nightOffset -= 1 }
-                    .disabled(nightOffset == 0).opacity(nightOffset == 0 ? 0.35 : 1)
-            }
-            HStack(spacing: 0) {
-                Text("\(night.onsetText) - \(night.wakeText)")
-                    .font(StrandFont.captionNumber).foregroundStyle(StrandPalette.accent).lineLimit(1)
-                if let target = night.editTarget {
-                    nightButton("pencil", "Edit sleep times", StrandPalette.textTertiary) { wakeEdit = WakeEdit(target) }
-                    nightButton("trash", "Delete this sleep session", StrandPalette.textTertiary) { deleting = WakeEdit(target) }
+                if lastIndex > 0 {
+                    Button { nightOffset += 1 } label: { HeaderDisc("chevron.left") }
+                        .buttonStyle(.plain).disabled(nightOffset >= lastIndex).accessibilityLabel("Previous night")
+                    Button { nightOffset -= 1 } label: { HeaderDisc("chevron.right") }
+                        .buttonStyle(.plain).disabled(nightOffset == 0).accessibilityLabel("Next night")
                 }
-                nightButton("plus", "Add a nap", StrandPalette.textTertiary) { addNap = AddNapSeed(forNight: night) }
+                Menu {
+                    if let target = night.editTarget {
+                        Button { wakeEdit = WakeEdit(target) } label: { Label("Edit sleep times", systemImage: "pencil") }
+                    }
+                    Button { addNap = AddNapSeed(forNight: night) } label: { Label("Add a nap", systemImage: "plus") }
+                    if let target = night.editTarget {
+                        Button(role: .destructive) { deleting = WakeEdit(target) } label: {
+                            Label("Delete this sleep session", systemImage: "trash")
+                        }
+                    }
+                } label: { HeaderDisc("ellipsis") }
+                    .buttonStyle(.plain).menuIndicator(.hidden).fixedSize().accessibilityLabel("More")
             }
             if nightOffset >= lastIndex {
                 Text("No earlier night stored yet. Earlier nights sync in the morning.")
                     .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                    .multilineTextAlignment(.center)
             }
         }
-        .frame(maxWidth: .infinity)
     }
 
     private func nightButton(_ icon: String, _ label: LocalizedStringKey, _ color: Color,

@@ -120,7 +120,6 @@ struct RootTabView: View {
                     .foregroundStyle(StrandPalette.goldDeepText)
                     .frame(width: 58, height: 58)
                     .background(Circle().fill(StrandPalette.accent))
-                    .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
             }
             .buttonStyle(.plain)
             .padding(.bottom, 6)

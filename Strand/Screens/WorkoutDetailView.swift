@@ -64,10 +64,8 @@ struct WorkoutDetailView: View {
                        subtitle: "\(dateLabel(row.startTs))",
                        lazy: true,
                        trailing: { WorkoutSourceBadge(source: row.source) }) {
+            if let strain = row.strain { effortCard(strain: strain) }
             detailsCard
-            if let strain = row.strain {
-                effortCard(strain: strain)
-            }
             hrCurveCard
             zonesCard
             heartRateRecoveryCard
@@ -242,10 +240,9 @@ struct WorkoutDetailView: View {
                                                         style: .continuous))
                             .accessibilityLabel(routeAccessibilityLabel)
                         HStack(spacing: 0) {
-                            routeStat(String(localized: "Distance"), distanceLabel(row.distanceM),
-                                      tint: StrandPalette.metricCyan)
-                            routeStat(String(localized: "Avg pace"), paceLabel, tint: StrandPalette.effortBright)
-                            routeStat(String(localized: "Points"), "\(route.count)", tint: StrandPalette.textSecondary)
+                            routeStat(String(localized: "Distance"), distanceLabel(row.distanceM))
+                            routeStat(String(localized: "Avg pace"), paceLabel)
+                            routeStat(String(localized: "Points"), "\(route.count)")
                         }
                         .padding(NoopMetrics.cardPadding)
                     }
@@ -295,12 +292,12 @@ struct WorkoutDetailView: View {
         }
     }
 
-    private func routeStat(_ title: String, _ value: String, tint: Color) -> some View {
+    private func routeStat(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title.uppercased()).strandOverline()
+            Text(title).strandOverline()
             Text(value)
                 .font(StrandFont.number(15))
-                .foregroundStyle(tint)
+                .foregroundStyle(StrandPalette.textPrimary)
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -357,10 +354,9 @@ struct WorkoutDetailView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     if let gain = splits.gainM, let loss = splits.lossM {
                         HStack(spacing: 0) {
-                            routeStat(String(localized: "Gain"), metres(gain), tint: StrandPalette.textPrimary)
-                            routeStat(String(localized: "Loss"), metres(-loss), tint: StrandPalette.textPrimary)
-                            routeStat(String(localized: "High"), splits.maxAltM.map { "\(Int($0.rounded())) m" } ?? "–",
-                                      tint: StrandPalette.textPrimary)
+                            routeStat(String(localized: "Gain"), metres(gain))
+                            routeStat(String(localized: "Loss"), metres(-loss))
+                            routeStat(String(localized: "High"), splits.maxAltM.map { "\(Int($0.rounded())) m" } ?? "–")
                         }
                     }
                     if !splits.splits.isEmpty {
@@ -452,7 +448,6 @@ struct WorkoutDetailView: View {
     @ViewBuilder private var zonesCard: some View {
         if let z = zoneMinutes, z.reduce(0, +) > 0 {
             let total = z.reduce(0, +)
-            let busiest = z.indices.max(by: { z[$0] < z[$1] }) ?? 0
             VStack(alignment: .leading, spacing: NoopMetrics.gap) {
                 SectionHeader("HR Zones",
                               overline: zonesFromImport ? "Whoop import" : "From strap HR",
@@ -465,12 +460,6 @@ struct WorkoutDetailView: View {
                                     Rectangle()
                                         .fill(StrandPalette.hrZoneColor(i))
                                         .frame(width: max(0, CGFloat(z[i] / total) * geo.size.width))
-                                        .overlay {
-                                            if i == busiest {
-                                                Rectangle()
-                                                    .strokeBorder(StrandPalette.textPrimary.opacity(0.85), lineWidth: 1.5)
-                                            }
-                                        }
                                 }
                             }
                         }
@@ -516,26 +505,12 @@ struct WorkoutDetailView: View {
     // MARK: - Effort contribution
 
     private func effortCard(strain: Double) -> some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Strain", overline: "This session")
-            NoopCard {
-                HStack(alignment: .center, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        CountUpText(value: UnitFormatter.effortValue(strain, scale: effortScale),
-                                    format: { String(format: "%.1f", $0) },
-                                    font: StrandFont.number(34),
-                                    color: StrandPalette.effortBright)
-                        Text(effortScale == .whoop ? "of 21" : "of 100")
-                            .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                    }
-                    Text("This session's contribution to the day's Strain, as captured during the workout.")
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .accessibilityElement(children: .combine)
+        NoopCard(padding: 18) {
+            ScoreHero(UnitFormatter.effortDisplay(strain, scale: effortScale), fraction: strain / 100,
+                      tint: StrandPalette.effortColor, unit: effortScale == .whoop ? "of 21" : "of 100") {
+                Text("Strain").font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
             }
+            .accessibilityElement(children: .combine)
         }
     }
 

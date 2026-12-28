@@ -65,3 +65,77 @@ public struct VerdictDot: View {
         }
     }
 }
+
+/// A few words about a number, with the verdict as a dot and in the colour of the words.
+public struct VerdictNote: View {
+    private let text: String
+    private let verdict: Verdict?
+    private let font: Font
+    public init(_ text: String, _ verdict: Verdict?, font: Font = StrandFont.caption) {
+        self.text = text; self.verdict = verdict; self.font = font
+    }
+    public var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if verdict != nil {
+                Circle().fill(verdict.fill).frame(width: 8, height: 8).alignmentGuide(.firstTextBaseline) { $0.height }
+                    .accessibilityHidden(true)
+            }
+            Text(verbatim: text).font(verdict != nil ? font.weight(.semibold) : font)
+                .foregroundStyle(verdict != nil ? verdict.ink : StrandPalette.textSecondary)
+        }
+    }
+}
+
+/// A flat round bar filled to `fraction`, with the `target` stretch marked behind the fill.
+public struct BarGauge: View {
+    private let fraction: Double
+    private let tint: Color
+    private let height: CGFloat
+    private let target: ClosedRange<Double>?
+    public init(_ fraction: Double, tint: Color, height: CGFloat = 10, target: ClosedRange<Double>? = nil) {
+        self.fraction = fraction; self.tint = tint; self.height = height; self.target = target
+    }
+    public var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                StrandPalette.surfaceInset
+                if let target {
+                    StrandPalette.textPrimary.opacity(0.16)
+                        .frame(width: geo.size.width * (target.upperBound - target.lowerBound))
+                        .offset(x: geo.size.width * target.lowerBound)
+                }
+                Capsule().fill(tint).frame(width: geo.size.width * min(max(fraction, 0), 1))
+            }
+        }
+        .frame(height: height)
+        .clipShape(Capsule())
+        .accessibilityHidden(true)
+    }
+}
+
+/// A page's main number: `notes` on the left, the number on the right, one bar under both. A nil `value` shows a dash.
+public struct ScoreHero<Notes: View>: View {
+    private let value: String?
+    private let fraction: Double
+    private let tint: Color
+    private let unit: LocalizedStringKey?
+    private let notes: Notes
+    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 60
+    public init(_ value: String?, fraction: Double, tint: Color, unit: LocalizedStringKey? = nil,
+                @ViewBuilder notes: () -> Notes) {
+        self.value = value; self.fraction = fraction; self.tint = tint; self.unit = unit; self.notes = notes()
+    }
+    public var body: some View {
+        VStack(spacing: 12) {
+            HStack(alignment: .lastTextBaseline, spacing: 4) {
+                VStack(alignment: .leading, spacing: 4) { notes }.frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: value ?? "–").font(StrandFont.display(min(size, 84)))
+                    .tracking(StrandFont.displayTracking(min(size, 84)))
+                    .foregroundStyle(value == nil ? StrandPalette.textTertiary : StrandPalette.textPrimary)
+                    .lineLimit(1).fixedSize()
+                if let unit { Text(unit).font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary) }
+            }
+            BarGauge(fraction, tint: tint, height: 12)
+        }
+    }
+}

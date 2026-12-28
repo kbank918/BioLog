@@ -122,9 +122,7 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 if let title {
-                    // Match the liquid home's title face (SF Rounded 28) so every page's header reads
-                    // identically (2026-07-02 cohesion pass).
-                    Text(title).font(StrandFont.rounded(28)).foregroundStyle(StrandPalette.textPrimary)
+                    Text(title).font(StrandFont.title1).foregroundStyle(StrandPalette.textPrimary)
                 }
                 if let subtitle {
                     Text(subtitle).font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
@@ -144,6 +142,22 @@ extension ScreenScaffold where Trailing == EmptyView {
          @ViewBuilder content: @escaping () -> Content) {
         self.init(title: title, subtitle: subtitle, onRefresh: onRefresh, lazy: lazy,
                   topBackground: topBackground, trailing: { EmptyView() }, content: content)
+    }
+}
+
+/// The face of a round button in a page's header: 40 points to see, 44 to touch.
+struct HeaderDisc: View {
+    let symbol: String
+    @Environment(\.isEnabled) private var isEnabled
+
+    init(_ symbol: String) { self.symbol = symbol }
+
+    var body: some View {
+        Image(systemName: symbol).font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(StrandPalette.textPrimary.opacity(isEnabled ? 1 : 0.35))
+            .frame(width: 40, height: 40)
+            .background(StrandPalette.surfaceRaised, in: Circle())
+            .frame(width: 44, height: 44).contentShape(Rectangle())
     }
 }
 

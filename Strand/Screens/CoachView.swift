@@ -59,11 +59,7 @@ struct CoachView: View {
 
     var body: some View {
         ScreenScaffold(title: "Coach",
-                       subtitle: "Ask about your recovery, strain, sleep and workouts, grounded in your own numbers.",
-                       // Liquid finish: the same full-bleed day-of-sky backdrop Today + the other liquid
-                       // tabs carry, so Coach sits in one atmosphere. Static + non-interactive; the frosted
-                       // message/setup cards below sit on the opaque canvas and stay legible.
-                       topBackground: liquidScaffoldSky()) {
+                       subtitle: "Ask about your recovery, strain, sleep and workouts, grounded in your own numbers.") {
             if coach.isConfigured {
                 connectedHeader
                 transcript
@@ -687,7 +683,6 @@ struct CoachView: View {
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
                             .background(StrandPalette.surfaceInset, in: Capsule(style: .continuous))
-                            .overlay(Capsule(style: .continuous).strokeBorder(StrandPalette.hairline, lineWidth: 1))
                     }
                     // Liquid tap response: the physical settle-inward every tappable liquid
                     // affordance gets, replacing the flat `.plain` press.
@@ -723,7 +718,6 @@ struct CoachView: View {
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
                             .background(StrandPalette.surfaceInset, in: Capsule(style: .continuous))
-                            .overlay(Capsule(style: .continuous).strokeBorder(StrandPalette.hairline, lineWidth: 1))
                     }
                     .buttonStyle(LiquidPressStyle())
                     .disabled(coach.sending)
@@ -801,8 +795,7 @@ struct CoachView: View {
         }
         .padding(8)
         .background(NoopPanelSurface(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .strokeBorder(StrandPalette.hairline, lineWidth: 1))
+
     }
 
     // MARK: - K4: Voice input (iOS only)
@@ -829,8 +822,7 @@ struct CoachView: View {
             .frame(width: 36, height: 38)
             .background(StrandPalette.surfaceInset,
                         in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(StrandPalette.hairline, lineWidth: 1))
+
         }
         .buttonStyle(.plain)
         .disabled(!micButtonEnabled)

@@ -1,10 +1,7 @@
 //  LiquidPrimitives.swift
 //  NOOP · Liquid design language
 //
-//  The Canvas renderers + SwiftUI view wrappers for the signature elements:
-//  the circular vessel gauge, the horizontal tube, and the live heart-rate thread.
-//  Each view owns a LiquidSim, steps it from a TimelineView clock, and reads the
-//  one shared tilt source. Colours come from StrandDesign tokens at the call site.
+//  The ring gauge and the heart-rate line, drawn flat. Colours come from StrandDesign tokens at the call site.
 
 import SwiftUI
 import StrandDesign   // NoopMotionState — the shared quiet-motion gate
@@ -13,166 +10,19 @@ import StrandDesign   // NoopMotionState — the shared quiet-motion gate
 
 enum LiquidRender {
 
-    /// A softly sculpted circular progress ring. Geometry is fixed (`radius`, `lineWidth`, arc span);
-    /// this pass only deepens the material — recessed track, frosted inner disc, semantic progress
-    /// gradient — without neon bloom, tip dots, or layout changes.
-    static func vessel(_ base: GraphicsContext, _ size: CGSize, _ sim: LiquidSim, now: Double, tint: Color) {
-        let diameter = max(2, min(size.width, size.height) - 3)
-        let rect = CGRect(x: (size.width - diameter) / 2, y: (size.height - diameter) / 2,
-                          width: diameter, height: diameter)
-        let center = CGPoint(x: size.width / 2, y: size.height / 2)
-        let radius = diameter * 0.39
-        let lineWidth = max(5, diameter * 0.105)
-        let cap = StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-        var ctx = base
-
-        // Restrained outer lift — light gray shadow, not deep black.
-        let shadowRect = rect.offsetBy(dx: 0, dy: max(1, diameter * 0.010))
-        ctx.fill(Path(ellipseIn: shadowRect), with: .color(Color.black.opacity(0.14)))
-
-        // One continuous centre disc — soft 3D: light top face, gentle rim shade.
-        // No separate inset circle / hard ring line.
-        ctx.fill(Path(ellipseIn: rect), with: .linearGradient(
-            Gradient(colors: [
-                NoopVisualStyle.surfaceTop,
-                NoopVisualStyle.surfaceBottom
-            ]),
-            startPoint: CGPoint(x: rect.midX, y: rect.minY),
-            endPoint: CGPoint(x: rect.midX, y: rect.maxY)
-        ))
-        // Soft radial lift — brighter near the upper face, slightly deeper at the rim.
-        ctx.fill(Path(ellipseIn: rect), with: .radialGradient(
-            Gradient(stops: [
-                .init(color: Color.white.opacity(0.07), location: 0.00),
-                .init(color: Color.white.opacity(0.02), location: 0.42),
-                .init(color: Color.clear, location: 0.72),
-                .init(color: Color.black.opacity(0.10), location: 1.00)
-            ]),
-            center: CGPoint(x: rect.midX, y: rect.minY + diameter * 0.32),
-            startRadius: 0,
-            endRadius: diameter * 0.52
-        ))
-        // Very soft lower-edge shade for a lightly recessed read.
-        ctx.fill(Path(ellipseIn: rect), with: .linearGradient(
-            Gradient(stops: [
-                .init(color: Color.clear, location: 0.00),
-                .init(color: Color.clear, location: 0.55),
-                .init(color: Color.black.opacity(0.06), location: 1.00)
-            ]),
-            startPoint: CGPoint(x: rect.midX, y: rect.minY),
-            endPoint: CGPoint(x: rect.midX, y: rect.maxY)
-        ))
-
-        let track = fullArc(center: center, radius: radius)
-
-        // Recessed track — gray channel (original border tone), not black.
-        ctx.stroke(track, with: .linearGradient(
-            Gradient(colors: [
-                Color.white.opacity(0.08),
-                NoopVisualStyle.border.opacity(0.18),
-                NoopVisualStyle.border.opacity(0.50)
-            ]),
-            startPoint: CGPoint(x: rect.midX, y: rect.minY),
-            endPoint: CGPoint(x: rect.midX, y: rect.maxY)
-        ), style: StrokeStyle(lineWidth: lineWidth + 1.6, lineCap: .round))
-
-        ctx.stroke(track, with: .color(NoopVisualStyle.border.opacity(0.72)), style: cap)
-
+    /// A flat progress ring: a quiet track and one arc in the metric's colour.
+    static func vessel(_ ctx: GraphicsContext, _ size: CGSize, _ sim: LiquidSim, now: Double, tint: Color) {
+        let diameter = max(2, min(size.width, size.height))
+        let width = max(4, diameter * 0.1)
+        let ring = CGRect(x: (size.width - diameter + width) / 2, y: (size.height - diameter + width) / 2,
+                          width: diameter - width, height: diameter - width)
+        ctx.stroke(Path(ellipseIn: ring), with: .color(StrandPalette.surfaceInset), lineWidth: width)
         let level = max(0, min(1, sim.level))
-        if level > 0.004 {
-            let progress = partialArc(center: center, radius: radius, level: level)
-
-            // Contained under-lift — wider stroke, low opacity, no blur.
-            ctx.stroke(progress, with: .color(tint.opacity(0.18)),
-                       style: StrokeStyle(lineWidth: lineWidth + 2.0, lineCap: .round))
-
-            // Progress arc — harsh semantic gradient (visible dark ↔ light bands).
-            ctx.stroke(progress, with: .linearGradient(
-                progressGradient(tint),
-                startPoint: CGPoint(x: rect.minX, y: rect.maxY),
-                endPoint: CGPoint(x: rect.maxX, y: rect.minY)
-            ), style: cap)
-        }
-
-        // Outer instrument rim (unchanged placement).
-        ctx.stroke(Path(ellipseIn: rect.insetBy(dx: 0.5, dy: 0.5)),
-                   with: .color(NoopVisualStyle.borderHighlight.opacity(0.55)), lineWidth: 1)
-    }
-
-    /// Full-span track arc — geometry unchanged from the original vessel.
-    private static func fullArc(center: CGPoint, radius: CGFloat) -> Path {
-        var p = Path()
-        p.addArc(center: center, radius: radius, startAngle: .degrees(-90),
-                 endAngle: .degrees(270), clockwise: false)
-        return p
-    }
-
-    private static func partialArc(center: CGPoint, radius: CGFloat, level: Double) -> Path {
-        var p = Path()
-        p.addArc(center: center, radius: radius, startAngle: .degrees(-90),
-                 endAngle: .degrees(-90 + 360 * level), clockwise: false)
-        return p
-    }
-
-    /// Harsh semantic gradient — tight stops so dark/light bands read clearly on the arc.
-    private static func progressGradient(_ tint: Color) -> Gradient {
-        Gradient(stops: [
-            .init(color: tint.liquidDarker(0.48), location: 0.00),
-            .init(color: tint.liquidLighter(0.38), location: 0.34),
-            .init(color: tint.liquidDarker(0.22), location: 0.58),
-            .init(color: tint.liquidLighter(0.28), location: 0.82),
-            .init(color: tint.liquidDarker(0.35), location: 1.00)
-        ])
-    }
-
-    /// A horizontal capsule tube filled to `frac`; tilt pushes the liquid along it.
-    static func tube(_ base: GraphicsContext, _ size: CGSize, _ sim: LiquidSim, now: Double,
-                     frac: Double, tint: Color, showsHighlight: Bool = true,
-                     usesCleanFill: Bool = false) {
-        let w = size.width, h = size.height, r = h / 2
-        let outline = Path(roundedRect: CGRect(x: 0.5, y: 0.5, width: w - 1, height: h - 1), cornerRadius: r)
-        var ctx = base
-        ctx.fill(outline, with: .color(NoopVisualStyle.inset))
-        ctx.stroke(
-            outline,
-            with: .color(NoopVisualStyle.border.opacity(0.72)),
-            lineWidth: NoopMetrics.hairlineWidth
-        )
-
-        var clip = ctx
-        clip.clip(to: outline)
-        let shift = -sim.a * h * 1.3
-        let edge = max(r * 0.8, min(w - 2, frac * (w - 4) + shift))
-        let bulge = r * 0.6 + sin(sim.p1 * 2) * sim.energy * h * 0.3 - 0.01 * h * 6
-        var p = Path()
-        p.move(to: CGPoint(x: 0, y: 0))
-        p.addLine(to: CGPoint(x: edge - r * 0.3, y: 0))
-        p.addQuadCurve(to: CGPoint(x: edge - r * 0.3, y: h), control: CGPoint(x: edge + bulge, y: h / 2))
-        p.addLine(to: CGPoint(x: 0, y: h))
-        p.closeSubpath()
-        let fillGradient = usesCleanFill
-            ? progressGradient(tint)
-            : Gradient(colors: [tint.opacity(0.84), tint.liquidDarker(0.28).opacity(0.86)])
-        clip.fill(p, with: .linearGradient(
-            fillGradient,
-            startPoint: CGPoint(x: 0, y: usesCleanFill ? h / 2 : 0),
-            endPoint: CGPoint(x: usesCleanFill ? w : 0, y: usesCleanFill ? h / 2 : h)
-        ))
-        if showsHighlight {
-            clip.fill(Path(CGRect(x: 2, y: 1.2, width: max(0, edge - r * 0.6), height: 1)),
-                      with: .color(.white.opacity(0.12)))
-        }
-        if !usesCleanFill {
-            for i in 0..<min(8, sim.flecks.count) {
-                let f = sim.flecks[i]
-                let spark = pow(max(0, sin(f.ph + sim.a * 5 + now * f.sp)), 10)
-                if spark < 0.08 { continue }
-                let fx = 3 + (f.x + 1.05) / 2.1 * max(1, edge - 8)
-                clip.fill(Path(CGRect(x: fx, y: h * 0.15 + f.z * h * 0.7,
-                                      width: 1 + spark, height: 1 + spark)),
-                          with: .color(.white.opacity(spark * 0.6)))
-            }
-        }
+        guard level > 0.004 else { return }
+        var arc = Path()
+        arc.addArc(center: CGPoint(x: ring.midX, y: ring.midY), radius: ring.width / 2,
+                   startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * level), clockwise: false)
+        ctx.stroke(arc, with: .color(tint), style: StrokeStyle(lineWidth: width, lineCap: .round))
     }
 
     /// The plot mapping [thread] draws with, exposed so anything pointing AT the drawn curve reads the
@@ -223,12 +73,12 @@ enum LiquidRender {
         }
     }
 
-    /// The live heart-rate curve as a glowing liquid thread with a travelling glint.
+    /// The live heart-rate curve: one line with a dot at the newest reading.
     /// - Parameter segments: per-value line identity from `hrGapSegments`, or nil for a series known to be
     ///   contiguous. Values whose ids differ are stroked as SEPARATE subpaths, so a stretch the strap never
     ///   recorded reads as a break instead of a straight climb across it (#2082). Nil produces byte-for-byte
     ///   the path this drew before, which is what keeps the live 1 Hz stream untouched.
-    static func thread(_ base: GraphicsContext, _ size: CGSize, values: [Double], now: Double, tint: Color,
+    static func thread(_ base: GraphicsContext, _ size: CGSize, values: [Double], tint: Color,
                        segments: [String]? = nil) {
         guard values.count >= 2 else { return }
         let plot = ThreadPlot(size: size, values: values)
@@ -254,34 +104,13 @@ enum LiquidRender {
             }
             p.addLine(to: CGPoint(x: px(hi), y: py(values[hi])))
         }
-        // Resolved ONCE, outside `curve()`. That closure is called twice per frame and this runs inside a
-        // 60fps TimelineView, so leaving the walk in there re-split the whole series 120 times a second for
-        // an answer that cannot change between strokes.
-        // One run when nothing says otherwise, and that run is the exact path this drew before.
+        // One run when nothing says otherwise.
         var runs: [ClosedRange<Int>] = [0...(n - 1)]
         if let segs = segments, segs.count == n { runs = hrGapRuns(segments: segs) }
-        func curve() -> Path {
-            var p = Path()
-            for r in runs { appendRun(&p, r.lowerBound, r.upperBound) }
-            return p
-        }
-        var ctx = base
-        // Built ONCE. The glint strokes the same geometry as the line under it, and this runs inside a
-        // 60fps TimelineView, so building it per stroke walked the whole series twice a frame for two
-        // identical paths.
-        let line = curve()
-        ctx.stroke(line, with: .color(tint.opacity(0.9)), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
-        // Travelling glint. The dash pattern restarts at each subpath, so a day broken into several runs
-        // shows a tick per run rather than one glint travelling the whole line. Cosmetic, and the honest
-        // alternative (one glint walking across gaps) would re-assert the continuity this change removes.
-        let phase = -(now * 55).truncatingRemainder(dividingBy: 414)
-        ctx.stroke(line, with: .color(.white.opacity(0.55)),
-                   style: StrokeStyle(lineWidth: 1.1, lineCap: .round, dash: [14, 400], dashPhase: phase))
-        // endpoint pulse
-        let ex = px(n - 1), ey = py(values[n - 1])
-        let pr = 3 + sin(now * 6) * 1.1
-        ctx.fill(Path(ellipseIn: CGRect(x: ex - pr - 4, y: ey - pr - 4, width: (pr + 4) * 2, height: (pr + 4) * 2)), with: .color(tint.opacity(0.15)))
-        ctx.fill(Path(ellipseIn: CGRect(x: ex - pr, y: ey - pr, width: pr * 2, height: pr * 2)), with: .color(tint))
+        var line = Path()
+        for r in runs { appendRun(&line, r.lowerBound, r.upperBound) }
+        base.stroke(line, with: .color(tint), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
+        base.fill(Path(ellipseIn: CGRect(x: px(n - 1) - 4, y: py(values[n - 1]) - 4, width: 8, height: 8)), with: .color(tint))
     }
 }
 
@@ -407,51 +236,6 @@ struct LiquidVessel: View {
     }
 }
 
-/// A horizontal liquid tube filled to `frac` (0...1).
-///
-/// `animated: false` poses it still and lets CoreAnimation cache the layer — the 8pt grid tubes
-/// and 12pt workout bar don't need a live 30fps Canvas each. Hero-adjacent tubes can stay live.
-struct LiquidTube: View {
-    let frac: Double
-    let tint: Color
-    var height: CGFloat = 14
-    var animated: Bool = true
-    var showsHighlight: Bool = true
-    var usesCleanFill: Bool = false
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ObservedObject private var motion = NoopMotionState.shared
-    @State private var sim = LiquidSim(target: 0)
-
-    var body: some View {
-        if animated && !motion.poseStill(reduceMotion) { liveTube } else { staticTube }
-    }
-
-    private var liveTube: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
-            let now = liquidSeconds(tl.date)
-            Canvas { context, size in
-                sim.step(now: now, tilt: LiquidMotion.shared.tilt, target: frac)
-                LiquidRender.tube(context, size, sim, now: now, frac: max(0, min(1, frac)),
-                                  tint: tint, showsHighlight: showsHighlight,
-                                  usesCleanFill: usesCleanFill)
-            }
-        }
-        .frame(height: height)
-        .onAppear { LiquidMotion.shared.acquire() }
-        .onDisappear { LiquidMotion.shared.release() }
-    }
-
-    private var staticTube: some View {
-        Canvas { context, size in
-            LiquidRender.tube(context, size, LiquidSim.posed(frac), now: 0,
-                              frac: max(0, min(1, frac)), tint: tint,
-                              showsHighlight: showsHighlight, usesCleanFill: usesCleanFill)
-        }
-        .frame(height: height)
-    }
-}
-
 /// The live heart-rate thread. `bpm` is the recent series (any length ≥ 2).
 struct LiquidThread: View {
     let bpm: [Double]
@@ -461,29 +245,10 @@ struct LiquidThread: View {
     var segments: [String]? = nil
     var tint: Color = Color(.sRGB, red: 1, green: 107/255, blue: 129/255, opacity: 1)
     var height: CGFloat = 96
-    var animated: Bool = true
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ObservedObject private var motion = NoopMotionState.shared
 
     var body: some View {
-        if animated && !motion.poseStill(reduceMotion) { liveThread } else { staticThread }
-    }
-
-    private var liveThread: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { tl in   // 60fps to flow smoothly on ProMotion
-            let now = liquidSeconds(tl.date)
-            Canvas { context, size in
-                LiquidRender.thread(context, size, values: bpm, now: now, tint: tint, segments: segments)
-            }
-        }
-        .frame(height: height)
-    }
-
-    /// One-shot render (no travelling glint / pulse) — used until first data load settles.
-    private var staticThread: some View {
         Canvas { context, size in
-            LiquidRender.thread(context, size, values: bpm, now: 0, tint: tint, segments: segments)
+            LiquidRender.thread(context, size, values: bpm, tint: tint, segments: segments)
         }
         .frame(height: height)
     }
@@ -603,7 +368,6 @@ struct LiquidScoreGauge: View {
                 }
             }
             .foregroundStyle(numberColor)
-            .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .allowsHitTesting(false)

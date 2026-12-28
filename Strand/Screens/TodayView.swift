@@ -110,14 +110,12 @@ private struct ActiveWorkoutIndicatorCard: View {
                         .accessibilityHidden(true)
                     Text("WORKOUT IN PROGRESS")
                         .font(StrandFont.overline)
-                        .tracking(StrandFont.overlineTracking)
                         .foregroundStyle(StrandPalette.metricRose)
                     // A frozen clock alone is ambiguous with a STALLED one, so say which it is. Reuses the
                     // "Paused" string #1533 already localized rather than minting new copy for a tag.
                     if model.isPaused {
                         Text("Paused")
                             .font(StrandFont.overline)
-                            .tracking(StrandFont.overlineTracking)
                             .foregroundStyle(StrandPalette.textSecondary)
                     }
                     Spacer(minLength: NoopMetrics.space2)
@@ -2410,7 +2408,6 @@ struct TodayView: View {
         } label: {
             Text(word)
                 .font(StrandFont.overline)
-                .tracking(StrandFont.overlineTracking)
                 .foregroundStyle(readinessColor(readiness.level))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
@@ -2444,7 +2441,6 @@ struct TodayView: View {
                     } label: {
                         Label(String(localized: "Edit").uppercased(), systemImage: "slider.horizontal.3")   // #492/#563: unified "EDIT"
                             .font(StrandFont.overline)
-                            .tracking(StrandFont.overlineTracking)
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(StrandPalette.accent)
@@ -2829,7 +2825,6 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title.uppercased())
                     .font(StrandFont.overline)
-                    .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textPrimary)
                     .lineLimit(1)
                 Text(subtitle)
@@ -3043,7 +3038,6 @@ struct TodayView: View {
             // translated word in the current locale rather than baking an English "HRV"/"RESTING HR" in.
             Text(label)
                 .font(StrandFont.footnote.weight(.semibold))
-                .textCase(.uppercase)
                 .tracking(0.6)
                 .foregroundStyle(StrandPalette.textSecondary)
             Spacer(minLength: 8)
@@ -3334,9 +3328,7 @@ struct TodayView: View {
                     // domain word (Charge/Effort/Rest) and `.textCase(.uppercase)` does the uppercasing in
                     // the current locale, so a de/es/ru build shows the translated word, not the English id.
                     Text(Self.domainLabel(domain))
-                        .textCase(.uppercase)
                         .font(StrandFont.overline)
-                        .tracking(StrandFont.overlineTracking)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 9, weight: .bold))
                         .opacity(0.6)

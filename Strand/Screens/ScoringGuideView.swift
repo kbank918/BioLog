@@ -34,21 +34,6 @@ enum ScoreSection: String, CaseIterable, Identifiable {
         }
     }
 
-    /// A representative sample fraction (0–1) for the section's illustrative gauge — a
-    /// "what a strong day looks like" reading, purely decorative in the guide.
-    var sampleFraction: Double {
-        switch self {
-        case .charge: return 0.82
-        case .effort: return 0.64
-        case .rest:   return 0.88
-        }
-    }
-
-    /// The number shown inside the sample gauge (the 0–100 score the fraction maps to).
-    var sampleNumber: String {
-        "\(Int((sampleFraction * 100).rounded()))"
-    }
-
     /// The SF Symbol for the section header (heart/spark · flame · moon).
     var icon: String {
         switch self {
@@ -133,7 +118,6 @@ struct ScoringGuideView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("YOUR DAILY SCORES").font(StrandFont.overline)
-                    .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textTertiary)
                 Text("How your scores work").font(StrandFont.rounded(26, weight: .bold))
                     .foregroundStyle(StrandPalette.textPrimary)
@@ -171,7 +155,6 @@ struct ScoringGuideView: View {
         NoopCard {
             VStack(alignment: .leading, spacing: 14) {
                 Text("THE THREE SCORES").font(StrandFont.overline)
-                    .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textSecondary)
                 Text("BioLog gives you three daily scores: Recovery, Strain and Sleep. Recovery and Sleep run from 0 to 100, and Strain from 0 to 21 unless you change its scale in Settings. They are worked out on your device from your strap's signals. They are independent approximations, not WHOOP's own scores, so the numbers can differ.")
                     .font(StrandFont.subhead)
@@ -198,37 +181,17 @@ struct ScoringGuideView: View {
         .accessibilityLabel(label)
     }
 
-    /// One colour-accented score section: a FLAT WHOOP-grey card (faintly washed with the section's Reset
-    /// accent) carrying a clean sample ring of that score beside an accent-tinted headline, the body, and
-    /// an italic "vs WHOOP" line set off by a hairline rule. The ring is illustrative — a "what a strong
-    /// day reads like" preview in the section's own colour — so a glance maps a card to its Today ring.
-    /// Design Reset: a flat GlowRing (no bloom) replaces the old BevelGauge; the accent is a Reset score
-    /// token, never gold / strain / sleep-purple.
+    /// One score: its icon and name, how it works, and how it compares with WHOOP.
     private func scoreCard(_ section: ScoreSection, headline: String, body: String, vsWhoop: String) -> some View {
         NoopCard(tint: section.accent) {
             VStack(alignment: .leading, spacing: 14) {
-                // Header row — the flat sample ring sits beside the accent icon + headline.
-                HStack(alignment: .center, spacing: 14) {
-                    sampleRing(section)
+                HStack(spacing: 8) {
+                    Image(systemName: section.icon).font(.system(size: 16)).foregroundStyle(section.accent)
                         .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 8) {
-                            Image(systemName: section.icon)
-                                .font(.system(size: 16))
-                                .foregroundStyle(section.accent)
-                                .accessibilityHidden(true)
-                            Text(section.displayName)
-                                .font(StrandFont.overline)
-                                .tracking(StrandFont.overlineTracking)
-                                .textCase(.uppercase)
-                                .foregroundStyle(section.accent)
-                        }
-                        Text(headline).font(StrandFont.headline)
-                            .foregroundStyle(StrandPalette.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
+                    Text(section.displayName).font(StrandFont.overline).foregroundStyle(section.accent)
                 }
+                Text(headline).font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(body)
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
@@ -236,8 +199,6 @@ struct ScoringGuideView: View {
                 Divider().overlay(StrandPalette.hairline)
                 HStack(alignment: .top, spacing: 8) {
                     Text("vs WHOOP").font(StrandFont.overline)
-                        .tracking(StrandFont.overlineTracking)
-                        .textCase(.uppercase)
                         .foregroundStyle(section.accent)
                         .padding(.top, 1)
                     Text(vsWhoop)
@@ -257,28 +218,6 @@ struct ScoringGuideView: View {
         )
         .animation(.easeOut(duration: 0.35), value: highlighted)
         .id(section.id)
-    }
-
-    /// The flat illustrative ring for a score section — a clean GlowRing (Design Reset: solid crisp arc,
-    /// NO bloom) in the section's Reset accent, with the score name as a small caption below, matching the
-    /// Today hero rings. Decorative ("what a strong day looks like"), so it's hidden from VoiceOver by the
-    /// caller. Replaces the old per-section BevelGauge(bloomActive: true).
-    private func sampleRing(_ section: ScoreSection) -> some View {
-        VStack(spacing: 5) {
-            GlowRing(
-                fraction: section.sampleFraction,
-                value: section.sampleFraction * 100,
-                format: { "\(Int($0.rounded()))" },
-                color: section.accent,
-                diameter: 76,
-                lineWidth: 8
-            )
-            Text(section.displayName)
-                .font(StrandFont.overline)
-                .tracking(StrandFont.overlineTracking)
-                .textCase(.uppercase)
-                .foregroundStyle(StrandPalette.textTertiary)
-        }
     }
 
     private var confidenceCard: some View {

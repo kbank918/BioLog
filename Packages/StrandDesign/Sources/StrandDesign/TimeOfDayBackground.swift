@@ -363,7 +363,6 @@ public extension View {
                 VStack(spacing: 4) {
                     Text(part.rawValue.uppercased())
                         .font(StrandFont.overline)
-                        .tracking(StrandFont.overlineTracking)
                         .foregroundStyle(StrandPalette.textPrimary)
                     Text("88")
                         .font(StrandFont.display(44))

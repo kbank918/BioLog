@@ -260,39 +260,18 @@ struct WorkoutsView: View {
 
     // MARK: - The chosen day
 
-    private enum Col {
-        static let duration: CGFloat = 48
-        static let hr: CGFloat = 32
-        static let kcal: CGFloat = 44
-        static let source: CGFloat = 52
-        static let menu: CGFloat = 40
-    }
-
     private func dayTable(_ sessions: [WorkoutRow]) -> some View {
         NoopCard(padding: 0) {
             VStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    if selectionMode { Color.clear.frame(width: 30, height: 1) }
-                    Text("SPORT").strandOverline().frame(maxWidth: .infinity, alignment: .leading)
-                    Text("DUR").strandOverline().frame(width: Col.duration, alignment: .trailing)
-                    Text("HR").strandOverline().frame(width: Col.hr, alignment: .trailing)
-                    Text("KCAL").strandOverline().frame(width: Col.kcal, alignment: .trailing)
-                    Text("SRC").strandOverline().frame(width: Col.source, alignment: .trailing)
-                    Color.clear.frame(width: Col.menu, height: 1)
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(.leading, NoopMetrics.cardPadding)
-                .frame(height: 34)
-                .accessibilityHidden(true)
-                Divider().overlay(StrandPalette.hairline)
                 ForEach(Array(sessions.enumerated()), id: \.offset) { index, row in
-                    if index > 0 { Divider().overlay(StrandPalette.hairline.opacity(0.5)) }
+                    if index > 0 { Divider().overlay(StrandPalette.hairline) }
                     sessionRow(row)
                 }
             }
         }
     }
+
+    private static let menuWidth: CGFloat = 44
 
     private func sessionRow(_ row: WorkoutRow) -> some View {
         let selectable = WorkoutMerge.isMergeable(row)
@@ -302,30 +281,30 @@ struct WorkoutsView: View {
             guard selectable else { return }
             if isSelected { selected.remove(selectionKey(row)) } else { selected.insert(selectionKey(row)) }
         } label: {
-            HStack(spacing: 0) {
+            HStack(spacing: 12) {
                 if selectionMode { selectionGlyph(selectable: selectable, isSelected: isSelected) }
-                Image(systemName: sportSymbol(row.sport))
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .frame(width: 18)
-                    .padding(.trailing, 6)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(WorkoutSource.displaySport(row.sport)).font(StrandFont.subhead)
+                Image(systemName: sportSymbol(row.sport)).font(.system(size: 20))
+                    .foregroundStyle(StrandPalette.accent).frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(WorkoutSource.displaySport(row.sport)).font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
-                    Text(timeRange(row)).font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary).minimumScaleFactor(0.7)
+                    Text(verbatim: when(row))
+                        .font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                cell(durationLabel(row.durationS), width: Col.duration, color: StrandPalette.textPrimary)
-                cell(row.avgHr.map(String.init), width: Col.hr, color: StrandPalette.metricRose)
-                cell(row.energyKcal.map(grouped), width: Col.kcal, color: StrandPalette.metricAmber)
-                // The stack keeps the column when there is no badge to show.
-                ZStack { WorkoutSourceBadge(source: row.source) }.frame(width: Col.source, alignment: .trailing)
-                Color.clear.frame(width: Col.menu, height: 1)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(verbatim: durationLabel(row.durationS) ?? "–").font(StrandFont.number(17))
+                        .foregroundStyle(StrandPalette.textPrimary)
+                    Text(verbatim: vitals(row).joined(separator: " · ")).font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                }
+                .layoutPriority(1)
             }
+            .minimumScaleFactor(0.8)
+            .padding(.trailing, Self.menuWidth)
             .lineLimit(1)
             .padding(.leading, NoopMetrics.cardPadding)
-            .frame(minHeight: 56)
+            .frame(minHeight: 60)
             .contentShape(Rectangle())
         }
         .buttonStyle(LiquidPressStyle())
@@ -336,7 +315,7 @@ struct WorkoutsView: View {
                     Image(systemName: "ellipsis").font(.system(size: 14, weight: .semibold))
                         .rotationEffect(.degrees(90))
                         .foregroundStyle(StrandPalette.textTertiary)
-                        .frame(width: Col.menu, height: 56)
+                        .frame(width: Self.menuWidth, height: 60)
                         .contentShape(Rectangle())
                 }
                 .menuStyle(.borderlessButton)
@@ -350,12 +329,15 @@ struct WorkoutsView: View {
         .accessibilityHint(selectionMode ? "" : "Opens workout detail")
     }
 
-    private func cell(_ text: String?, width: CGFloat, color: Color) -> some View {
-        Text(text ?? "–")
-            .font(StrandFont.number(13, weight: .regular))
-            .foregroundStyle(text == nil ? StrandPalette.textTertiary : color)
-            .minimumScaleFactor(0.7)
-            .frame(width: width, alignment: .trailing)
+    /// The time, and where the session came from unless the user entered it.
+    private func when(_ row: WorkoutRow) -> String {
+        let word = WorkoutSource.classify(row.source) == .manual ? nil : WorkoutSourceBadge.word(row.source)
+        return [timeRange(row), word].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func vitals(_ row: WorkoutRow) -> [String] {
+        [row.avgHr.map { String(localized: "\($0) bpm") }, row.energyKcal.map { String(localized: "\(grouped($0)) kcal") }]
+            .compactMap { $0 }
     }
 
     private func selectionGlyph(selectable: Bool, isSelected: Bool) -> some View {
@@ -368,8 +350,7 @@ struct WorkoutsView: View {
     private func rowLabel(_ row: WorkoutRow, selectable: Bool, isSelected: Bool) -> String {
         var parts = [WorkoutSource.displaySport(row.sport), timeRange(row)]
         if let d = durationLabel(row.durationS) { parts.append(d) }
-        if let hr = row.avgHr { parts.append(String(localized: "\(hr) bpm")) }
-        if let k = row.energyKcal { parts.append(String(localized: "\(grouped(k)) kcal")) }
+        parts += vitals(row)
         if selectionMode {
             parts.append(!selectable ? String(localized: "Imported, can't be merged")
                          : isSelected ? String(localized: "Selected") : String(localized: "Not selected"))
@@ -544,23 +525,23 @@ struct WorkoutsView: View {
     private func grouped(_ v: Double) -> String { Int(v.rounded()).formatted() }
 }
 
-/// Where a session came from. WHOOP history is the normal source, so only the exceptions get a badge.
+/// Where a session came from. WHOOP history is the normal source, so only the exceptions are named.
 struct WorkoutSourceBadge: View {
     let source: String
 
     var body: some View {
-        switch WorkoutSource.classify(source) {
-        case .whoop:        EmptyView()
-        case .apple:        badge("APL", "Source Apple Health", StrandPalette.accent)
-        case .detected:     badge("AUTO", "Source on-device detected", StrandPalette.accent)
-        case .manual:       badge("MAN", "Source manual entry", StrandPalette.textSecondary)
-        case .lifting:      badge("LIFT", "Source imported lifting log", StrandPalette.accent)
-        case .activityFile: badge("FILE", "Source imported activity file", StrandPalette.accent)
-        }
+        if let word = Self.word(source) { SourceBadge(LocalizedStringKey(word), tint: StrandPalette.accent).fixedSize() }
     }
 
-    private func badge(_ text: LocalizedStringKey, _ spoken: LocalizedStringKey, _ tint: Color) -> some View {
-        SourceBadge(text, tint: tint).fixedSize().accessibilityLabel(spoken)
+    static func word(_ source: String) -> String? {
+        switch WorkoutSource.classify(source) {
+        case .whoop:        return nil
+        case .apple:        return String(localized: "Apple Health")
+        case .detected:     return String(localized: "Auto")
+        case .manual:       return String(localized: "Manual")
+        case .lifting:      return String(localized: "Lift log")
+        case .activityFile: return String(localized: "File")
+        }
     }
 }
 

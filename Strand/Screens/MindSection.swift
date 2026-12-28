@@ -42,9 +42,7 @@ struct MindSection: View {
                     Button { save(value) } label: {
                         Text(verbatim: MoodStore.face(for: value)).font(StrandFont.number(22))
                             .frame(width: 48, height: 44)
-                            .background(StrandPalette.surfaceInset, in: Capsule())
-                            .overlay(Capsule().strokeBorder(today == value ? StrandPalette.hairlineStrong : StrandPalette.hairline,
-                                                            lineWidth: today == value ? 2 : 1))
+                            .background(today == value ? StrandPalette.accent.opacity(0.24) : StrandPalette.surfaceInset, in: Capsule())
                     }
                     .buttonStyle(LiquidPressStyle())
                     .accessibilityLabel("\(MoodStore.label(for: value)), mood \(value) of 5")

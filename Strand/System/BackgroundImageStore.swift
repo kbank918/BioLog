@@ -14,7 +14,7 @@ import StrandDesign
 // deliberately NOT in the `.noopbak` whitelist.
 //
 // A single shared, @MainActor ObservableObject: the decoded `Image` is cached once and every scaffold's
-// backdrop (LiquidScaffoldSky) + Today's inline sky observe THE SAME instance, so the identical picture
+// backdrop + Today's inline sky observe THE SAME instance, so the identical picture
 // is drawn on every tab (seamless at the crossfade) with zero per-tab re-decode.
 
 @MainActor

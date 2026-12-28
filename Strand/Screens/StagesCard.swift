@@ -15,7 +15,7 @@ struct StagesCard: View {
     }
 }
 
-/// One night: the stage card and the notes about how far to trust it. The heart rate, the four stages and
+/// One night: the stage card and the notes about how far to trust it. The four stages, the heart rate and
 /// the movement share one time line, so a finger sliding along the night reads all of them.
 struct StageDetailView: View {
     let night: Night
@@ -32,13 +32,13 @@ struct StageDetailView: View {
         let style = SleepChartStyle.resolve(sleepChartStyleRaw)
         let onTimeline = isTimed && style == .classic
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            NoopCard(tint: StrandPalette.restColor) {
-                VStack(alignment: .leading, spacing: 14) {
-                    header
-                    if onTimeline {
-                        StageTimeline(night: night, intervals: intervals, hr: nightHR)
-                            .id(night.session.startTs)
-                    } else {
+            NoopCard {
+                if onTimeline {
+                    StageTimeline(night: night, intervals: intervals, hr: nightHR, subtitle: inBedText)
+                        .id(night.session.startTs)
+                } else {
+                    VStack(alignment: .leading, spacing: 14) {
+                        header
                         if isTimed {
                             Hypnogram(intervals: intervals, height: NoopMetrics.chartHeight,
                                       showsStageAxis: false, showsHover: true,
@@ -69,14 +69,17 @@ struct StageDetailView: View {
         }
     }
 
+    private var inBedText: String {
+        repo.activeDeviceIsOura && isTimed
+            ? String(localized: "\(sleepDurationText(night.timeInBed)) in bed · raw on-device stages")
+            : String(localized: "\(sleepDurationText(night.timeInBed)) in bed")
+    }
+
     private var header: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Stage breakdown").font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
-                Text(repo.activeDeviceIsOura && isTimed
-                     ? String(localized: "\(sleepDurationText(night.timeInBed)) in bed · raw on-device stages")
-                     : String(localized: "\(sleepDurationText(night.timeInBed)) in bed"))
-                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+                Text(inBedText).font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
             }
             Spacer(minLength: 8)
             Text(sleepDurationText(night.stages.asleep))
@@ -190,90 +193,134 @@ struct StageDetailView: View {
 
 // MARK: - The night as one time line
 
+/// A lane per stage, the heart rate and the movement under them, and each stage's total at the bottom. A tap or a
+/// slide marks one moment through all of them and reads its time, heart rate and stage. A tap on a total picks that
+/// stage out.
 private struct StageTimeline: View {
     let night: Night
     let intervals: [SleepInterval]
     let hr: [HRBucket]
+    let subtitle: String
 
     @State private var selected: SleepStage?
     /// Where the finger is: 0 at bedtime, 1 at wake time. The line stays where it was let go.
     @State private var scrub: Double?
+    /// The names stand left of the tracks and grow with the text size, so every track starts at the same place.
+    @ScaledMetric(relativeTo: .caption) private var gutter: CGFloat = 50
 
-    private let inset: CGFloat = 10
+    init(night: Night, intervals: [SleepInterval], hr: [HRBucket], subtitle: String) {
+        self.night = night; self.intervals = intervals; self.hr = hr; self.subtitle = subtitle
+    }
+
+    private let stages: [SleepStage] = [.awake, .rem, .light, .deep]
 
     var body: some View {
         let smooth = Hypnogram.displaySmoothed(intervals.sorted { $0.start < $1.start }, minDuration: 90)
-        VStack(alignment: .leading, spacing: NoopMetrics.space2) {
-            if hr.count >= 2 {
-                NightHeartRate(night: night, hr: hr, intervals: smooth, selected: selected, scrub: scrub) { scrub = $0 }
-                    .padding(.horizontal, inset)
-            }
-            ForEach([SleepStage.awake, .rem, .light, .deep], id: \.self) { stage in
-                row(stage, smooth.filter { $0.stage == stage })
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Move, relative to tonight")
-                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                if night.motionEpochs.count >= 2 {
-                    MotionTrace(epochs: night.motionEpochs, height: 40, tint: StrandPalette.restColor)
-                        .overlay { ScrubLine(at: scrub) }
+        let slidable = hr.count >= 2
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(slidable ? "Stages and heart rate" : "Stage breakdown")
+                        .font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
+                    Text(verbatim: subtitle).font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+                }
+                Spacer(minLength: 8)
+                if slidable {
+                    NightReading(night: night, hr: hr, intervals: smooth, scrub: scrub)
                 } else {
-                    Text("No movement detail for this night")
-                        .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                    Text(verbatim: sleepDurationText(night.stages.asleep))
+                        .font(StrandFont.number(18)).foregroundStyle(StrandPalette.textPrimary)
+                        .accessibilityLabel(Text("\(sleepDurationText(night.stages.asleep)) asleep"))
                 }
             }
-            .padding(.horizontal, inset)
-            NightClockLabels(night: night, showsMiddle: false).padding(.horizontal, inset)
-        }
-        .onSlideAcross(inset: inset, isEnabled: hr.count >= 2) { scrub = $0 }
-    }
-
-    private func row(_ stage: SleepStage, _ parts: [SleepInterval]) -> some View {
-        let minutes = night.stages.minutes(stage), percent = night.stages.percent(stage)
-        let span = nightSpanSeconds(night)
-        let isSelected = selected == stage
-        let dimmed = selected != nil && !isSelected
-        let color = dimmed ? StrandPalette.textTertiary.opacity(0.55) : StrandPalette.sleepStageColor(stage)
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Text(stage.label.uppercased())
-                    .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
-                    .foregroundStyle(StrandPalette.textPrimary)
-                Text("\(percent)%")
-                    .font(StrandFont.captionNumber)
-                    .foregroundStyle(dimmed ? StrandPalette.textTertiary : StrandPalette.textSecondary)
-                Spacer()
-                Text(sleepDurationText(minutes))
-                    .font(StrandFont.captionNumber).foregroundStyle(StrandPalette.textPrimary)
-            }
-            GeometryReader { geo in
-                ZStack(alignment: .topLeading) {
-                    HatchedTrack()
-                    ForEach(parts) { part in
-                        RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                            .fill(color)
-                            .frame(width: max(2, CGFloat((part.end - part.start) / span) * geo.size.width),
-                                   height: geo.size.height)
-                            .offset(x: CGFloat(part.start / span) * geo.size.width)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(stages, id: \.self) { stage in
+                    lane(stage.label) {
+                        StageTrack(parts: smooth.filter { $0.stage == stage }, span: nightSpanSeconds(night),
+                                   color: selected == nil || selected == stage
+                                       ? StrandPalette.sleepStageColor(stage) : StrandPalette.textTertiary.opacity(0.3))
+                            .overlay { ScrubLine(at: scrub) }
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                if slidable {
+                    NightHeartRate(night: night, hr: hr, shaded: smooth.filter { $0.stage == selected },
+                                   gutter: gutter, scrub: scrub)
+                }
+                lane(String(localized: "Move")) {
+                    if night.motionEpochs.count >= 2 {
+                        MotionTrace(epochs: night.motionEpochs, height: 40, tint: StrandPalette.accent)
+                            .overlay { ScrubLine(at: scrub) }
+                    } else {
+                        Text("No movement detail for this night")
+                            .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                    }
+                }
+                NightClockLabels(night: night, showsMiddle: false).padding(.leading, gutter).padding(.top, 4)
             }
-            .frame(height: 20)
-            .overlay { ScrubLine(at: scrub) }
+            .onSlideAcross(leading: gutter, taps: true, isEnabled: slidable) { scrub = $0 }
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(stages, id: \.self) { total($0) }
+            }
         }
-        .padding(.vertical, 8)
-        .padding(.horizontal, inset)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(StrandPalette.textPrimary.opacity(0.045)))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .stroke(isSelected ? StrandPalette.hairlineStrong : Color.clear, lineWidth: 1.5))
-        .contentShape(Rectangle())
-        .onTapGesture { withAnimation(StrandMotion.fade) { selected = isSelected ? nil : stage } }
+    }
+
+    private func lane<Track: View>(_ name: String, @ViewBuilder track: () -> Track) -> some View {
+        HStack(spacing: 0) {
+            Text(verbatim: name).font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
+                .lineLimit(1).minimumScaleFactor(0.7).frame(width: gutter, alignment: .leading)
+            track()
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// A stage's share of the night. The colour square ties it to its lane.
+    private func total(_ stage: SleepStage) -> some View {
+        let minutes = night.stages.minutes(stage), percent = night.stages.percent(stage)
+        let isSelected = selected == stage
+        return Button { withAnimation(StrandMotion.fade) { selected = isSelected ? nil : stage } } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(StrandPalette.sleepStageColor(stage)).frame(width: 8, height: 8)
+                    Text(verbatim: stage.label).font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
+                }
+                Text(verbatim: sleepDurationText(minutes)).font(StrandFont.number(16, weight: .bold))
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text(verbatim: "\(percent)%").font(StrandFont.captionNumber).foregroundStyle(StrandPalette.textSecondary)
+            }
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .background(isSelected ? StrandPalette.surfaceInset : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(stage.label): \(sleepDurationText(minutes)), \(percent) percent of the night")
         .accessibilityHint("Highlights this stage on the sleep chart")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// One stage through the night: a line for the whole night and a block where the stage was. One drawing, because a
+/// broken night has hundreds of parts.
+private struct StageTrack: View {
+    let parts: [SleepInterval]
+    let span: Double
+    let color: Color
+
+    var body: some View {
+        Canvas { ctx, size in
+            ctx.fill(Path(CGRect(x: 0, y: size.height - 1, width: size.width, height: 1)), with: .color(StrandPalette.hairline))
+            for part in parts {
+                let width = min(size.width, max(2, CGFloat((part.end - part.start) / span) * size.width))
+                let x = min(size.width - width, max(0, CGFloat(part.start / span) * size.width))
+                ctx.fill(Path(roundedRect: CGRect(x: x, y: (size.height - 20) / 2, width: width, height: 20),
+                              cornerRadius: min(5, width / 2)), with: .color(color))
+            }
+        }
+        .frame(height: 34)
     }
 }
 
@@ -282,70 +329,96 @@ private struct HeartRateCard: View {
     let night: Night
     let hr: [HRBucket]
     @State private var scrub: Double?
+    private let gutter: CGFloat = 32
+
+    init(night: Night, hr: [HRBucket]) { self.night = night; self.hr = hr }
 
     var body: some View {
-        NoopCard(tint: StrandPalette.restColor) {
-            VStack(alignment: .leading, spacing: NoopMetrics.space2) {
-                NightHeartRate(night: night, hr: hr, scrub: scrub) { scrub = $0 }
-                NightClockLabels(night: night, showsMiddle: false)
+        NoopCard {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top) {
+                    Text("Heart rate").font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
+                    Spacer(minLength: 8)
+                    NightReading(night: night, hr: hr, intervals: [], scrub: scrub)
+                }
+                VStack(spacing: 0) {
+                    NightHeartRate(night: night, hr: hr, shaded: [], gutter: gutter, scrub: scrub)
+                    NightClockLabels(night: night, showsMiddle: false).padding(.leading, gutter)
+                }
+                .onSlideAcross(leading: gutter, taps: true) { scrub = $0 }
             }
         }
     }
 }
 
-/// The night's heart rate, with one line of text over it: the night's range, or the moment under the finger.
+private func averageHeartRate(_ hr: [HRBucket]) -> Int {
+    Int((hr.map(\.bpm).reduce(0, +) / Double(max(1, hr.count))).rounded())
+}
+
+/// What the marked moment reads: its time and heart rate, and its stage. The night's average until one is marked.
+private struct NightReading: View {
+    let night: Night
+    let hr: [HRBucket]
+    let intervals: [SleepInterval]
+    let scrub: Double?
+
+    var body: some View {
+        let seconds = scrub.map { $0 * nightSpanSeconds(night) }
+        VStack(alignment: .trailing, spacing: 2) {
+            Text(verbatim: reading(seconds)).font(StrandFont.number(15)).foregroundStyle(StrandPalette.textPrimary)
+            Text(verbatim: detail(seconds)).font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func reading(_ seconds: Double?) -> String {
+        guard let seconds else { return "\(averageHeartRate(hr)) bpm" }
+        let ts = night.session.effectiveStartTs + Int(seconds)
+        return [Night.clockString(ts), nightHeartRate(hr, at: ts).map { "\($0) bpm" }].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func detail(_ seconds: Double?) -> String {
+        guard let seconds else { return String(localized: "Average") }
+        return intervals.first { seconds >= $0.start && seconds < $0.end }?.stage.label ?? ""
+    }
+}
+
+/// The night's heart rate on the lanes' own time axis. `shaded` is the stage picked out below.
 private struct NightHeartRate: View {
     let night: Night
     let hr: [HRBucket]
-    var intervals: [SleepInterval] = []
-    var selected: SleepStage?
+    let shaded: [SleepInterval]
+    let gutter: CGFloat
     let scrub: Double?
-    let onTap: (Double) -> Void
 
     var body: some View {
-        let moment = scrub.map { momentText($0 * nightSpanSeconds(night)) }
-        VStack(alignment: .leading, spacing: 2) {
-            Text("Heart rate").strandOverline()
-            Text(moment ?? rangeText)
-                .font(StrandFont.captionNumber)
-                .foregroundStyle(moment == nil ? StrandPalette.textSecondary : StrandPalette.textPrimary)
-                .lineLimit(1).minimumScaleFactor(0.8)
-            GeometryReader { geo in
-                Canvas { ctx, size in draw(ctx, size) }
-                    .overlay { ScrubLine(at: scrub) }
-                    .contentShape(Rectangle())
-                    .onTapGesture(coordinateSpace: .local) { point in
-                        onTap(min(1, max(0, Double(point.x / max(1, geo.size.width)))))
-                    }
+        let low = Int((hr.map(\.minBpm).min() ?? 40).rounded())
+        let high = max(Int((hr.map(\.maxBpm).max() ?? 90).rounded()), low + 1)
+        HStack(spacing: 0) {
+            VStack(alignment: .leading) {
+                Text(verbatim: "\(high)")
+                Spacer(minLength: 0)
+                Text(verbatim: "\(low)")
             }
-            .frame(height: 110)
+            .font(StrandFont.captionNumber).foregroundStyle(StrandPalette.textSecondary)
+            .padding(.vertical, 8)
+            .frame(width: gutter, alignment: .leading)
+            Canvas { ctx, size in draw(ctx, size, low: Double(low), high: Double(high)) }
+                .overlay { ScrubLine(at: scrub) }
         }
+        .frame(height: 110)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Heart rate during sleep")
-        .accessibilityValue(Text(moment ?? rangeText))
+        .accessibilityValue(Text("Low \(low) · Average \(averageHeartRate(hr)) · High \(high) bpm"))
     }
 
-    private var rangeText: String {
-        let low = Int((hr.map(\.minBpm).min() ?? 0).rounded()), high = Int((hr.map(\.maxBpm).max() ?? 0).rounded())
-        let average = Int((hr.map(\.bpm).reduce(0, +) / Double(max(1, hr.count))).rounded())
-        return String(localized: "Low \(low) · Average \(average) · High \(high) bpm")
-    }
-
-    private func momentText(_ seconds: Double) -> String {
-        let ts = night.session.effectiveStartTs + Int(seconds)
-        let parts: [String?] = [
-            Night.clockString(ts),
-            intervals.first(where: { seconds >= $0.start && seconds < $0.end })?.stage.label,
-            nightHeartRate(hr, at: ts).map { "\($0) bpm" },
-        ]
-        return parts.compactMap { $0 }.joined(separator: " · ")
-    }
-
-    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize, low: Double, high: Double) {
         let onset = night.session.effectiveStartTs, span = nightSpanSeconds(night)
-        let low = (hr.map(\.bpm).min() ?? 40) - 2, high = (hr.map(\.bpm).max() ?? 90) + 2
+        // The line runs from the middle of the upper number to the middle of the lower one.
+        let inset: CGFloat = 16
         func x(_ seconds: Double) -> CGFloat { min(size.width, max(0, CGFloat(seconds / span) * size.width)) }
-        for part in intervals where part.stage == selected {
+        for part in shaded {
             let left = x(part.start)
             ctx.fill(Path(CGRect(x: left, y: 0, width: max(1, x(part.end) - left), height: size.height)),
                      with: .color(StrandPalette.accent.opacity(0.16)))
@@ -354,7 +427,7 @@ private struct NightHeartRate: View {
         var last: Int?
         for bucket in hr {
             let point = CGPoint(x: x(Double(bucket.ts + 30 - onset)),
-                                y: size.height * CGFloat(1 - (bucket.bpm - low) / (high - low)))
+                                y: inset + (size.height - 2 * inset) * CGFloat(1 - (bucket.bpm - low) / (high - low)))
             // A minute without a reading is a gap, not a straight line.
             if let last, bucket.ts - last <= 60 { line.addLine(to: point) } else { line.move(to: point) }
             last = bucket.ts
@@ -407,24 +480,6 @@ private struct NightClockLabels: View {
     }
 }
 
-private struct HatchedTrack: View {
-    var body: some View {
-        ZStack {
-            Rectangle().fill(StrandPalette.surfaceInset)
-            Canvas { ctx, size in
-                var path = Path()
-                var x = -size.height
-                while x < size.width {
-                    path.move(to: CGPoint(x: x, y: size.height))
-                    path.addLine(to: CGPoint(x: x + size.height, y: 0))
-                    x += 6
-                }
-                ctx.stroke(path, with: .color(StrandPalette.hairline), lineWidth: 1)
-            }
-        }
-    }
-}
-
 // MARK: - A night with totals only
 
 /// The stages in their usual order as one band: the lengths are real, the places in the night are not.
@@ -460,8 +515,8 @@ private struct StageRows: View {
                 let color = StrandPalette.sleepStageColor(stage, palette: palette)
                 HStack(spacing: 10) {
                     RoundedRectangle(cornerRadius: 3, style: .continuous).fill(color).frame(width: 12, height: 12)
-                    Text(stage.label.uppercased())
-                        .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+                    Text(verbatim: stage.label)
+                        .font(StrandFont.overline)
                         .foregroundStyle(StrandPalette.textPrimary)
                         .frame(width: 56, alignment: .leading)
                     Text("\(percent)%")

@@ -207,8 +207,6 @@ public struct PipBarRow: View {
             // UPPERCASE label.
             Text(label)
                 .font(StrandFont.overline)
-                .tracking(StrandFont.overlineTracking)
-                .textCase(.uppercase)
                 .foregroundStyle(StrandPalette.textSecondary)
 
             // Big white value + smaller-weight unit suffix.

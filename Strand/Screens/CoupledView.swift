@@ -128,10 +128,7 @@ struct CoupledView: View {
     }
 
     private var scaffold: some View {
-        ScreenScaffold(title: "Day", subtitle: subtitleText,
-                       // The day-of-sky liquid backdrop, matching Today / Health / Sleep / Trends: a fixed,
-                       // full-bleed time-of-day sky behind the scroll content (does not scroll).
-                       topBackground: liquidScaffoldSky()) {
+        ScreenScaffold(title: "Day", subtitle: subtitleText) {
             ViewThatFits(in: .horizontal) {
                 // Regular width (macOS / iPad): hero left, strain + sleep stacked right in a 2-column grid.
                 HStack(alignment: .top, spacing: NoopMetrics.gap) {
@@ -220,19 +217,16 @@ struct CoupledView: View {
                 CountUpText(value: r,
                             format: { "\(Int($0.rounded()))%" },
                             font: StrandFont.number(48),
-                            color: .white)
-                    .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
+                            color: StrandPalette.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
             } else {
                 Text("—")
                     .font(StrandFont.number(48))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
+                    .foregroundStyle(StrandPalette.textPrimary)
             }
             Text("RECOVERY")
                 .font(StrandFont.overline)
-                .tracking(StrandFont.overlineTracking)
                 .foregroundStyle(sampled)
             if let word = TodayView.readinessWord(readinessLevel) {
                 readinessPill(word)
@@ -270,9 +264,8 @@ struct CoupledView: View {
     /// Today hero pill chrome. Reuses TodayView's word + level colour so the read stays consistent.
     private func readinessPill(_ word: String) -> some View {
         let tint = readinessTint(readinessLevel)
-        return Text(word.uppercased())
+        return Text(word)
             .font(StrandFont.overline)
-            .tracking(StrandFont.overlineTracking)
             .foregroundStyle(tint)
             .padding(.horizontal, 12).padding(.vertical, 5)
             .background(Capsule(style: .continuous).fill(tint.opacity(0.12)))
@@ -309,12 +302,11 @@ struct CoupledView: View {
                                 CountUpText(value: s,
                                             format: { String(format: "%.1f", $0) },
                                             font: StrandFont.number(34),
-                                            color: .white)
+                                            color: StrandPalette.textPrimary)
                             } else {
-                                Text("—").font(StrandFont.number(34)).foregroundStyle(.white)
+                                Text("—").font(StrandFont.number(34)).foregroundStyle(StrandPalette.textPrimary)
                             }
                         }
-                        .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
                         .lineLimit(1).minimumScaleFactor(0.5)
                         .allowsHitTesting(false)
                     }
@@ -323,7 +315,7 @@ struct CoupledView: View {
                     // Right: the coupled stat stack, OPTIMAL range (with a liquid tube band), calories, workouts.
                     VStack(alignment: .leading, spacing: 14) {
                         optimalStat
-                        // heroStat renders `Text(title.uppercased())`, so `title` is a plain String and
+                        // heroStat renders `Text(title)`, so `title` is a plain String and
                         // a bare literal would NOT localize — pass the resolved localized value (the
                         // catalog already carries Calories/Workouts) so German shows KALORIEN, not CALORIES.
                         heroStat(String(localized: "Calories"),
@@ -357,13 +349,13 @@ struct CoupledView: View {
     private var optimalStat: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("OPTIMAL")
-                .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+                .font(StrandFont.overline)
                 .foregroundStyle(StrandPalette.textSecondary)
             Text(Self.optimalStrainRangeText(recovery: recovery))
                 .font(StrandFont.number(20))
                 .foregroundStyle(StrandPalette.chargeColor)
                 .lineLimit(1).minimumScaleFactor(0.6)
-            LiquidTube(frac: optimalUpperFraction, tint: StrandPalette.chargeColor, height: 8, animated: false)
+            BarGauge(optimalUpperFraction, tint: StrandPalette.chargeColor, height: 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -379,8 +371,8 @@ struct CoupledView: View {
     /// number. Reproduced here so the coupled stat stack reads identically to the Workouts hero stats.
     private func heroStat(_ title: String, _ value: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title.uppercased())
-                .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+            Text(title)
+                .font(StrandFont.overline)
                 .foregroundStyle(StrandPalette.textSecondary)
             Text(value).font(StrandFont.number(20))
                 .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.6)
@@ -418,8 +410,7 @@ struct CoupledView: View {
                                 CountUpText(value: p,
                                             format: { "\(Int($0.rounded()))" },
                                             font: StrandFont.number(24),
-                                            color: .white)
-                                    .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
+                                            color: StrandPalette.textPrimary)
                                     .allowsHitTesting(false)
                             }
                         }

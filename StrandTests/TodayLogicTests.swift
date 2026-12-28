@@ -86,7 +86,7 @@ final class TodayLogicTests: XCTestCase {
     }
 
     func testStressNamesItsBandOnceItLeavesLow() {
-        XCTAssertNil(HealthTile.stress(0.6).note)
+        XCTAssertNotNil(HealthTile.stress(0.6).note)
         XCTAssertEqual(HealthTile.stress(1.8).verdict, .watch)
         XCTAssertNotNil(HealthTile.stress(1.8).note)
         XCTAssertEqual(HealthTile.stress(2.4).verdict, .bad)

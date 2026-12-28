@@ -157,7 +157,7 @@ struct TrendsView: View {
 
     private func dayValue(_ label: LocalizedStringKey, _ value: String?, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(label).textCase(.uppercase).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+            Text(label).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
             Text(value ?? "—").font(StrandFont.number(19))
                 .foregroundStyle(value == nil ? StrandPalette.textSecondary : color)
         }

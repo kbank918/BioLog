@@ -131,13 +131,13 @@ public enum AccentColor: String, CaseIterable, Identifiable, Sendable {
     /// composites over whatever surface is behind it — the same 0.18 the mint world uses.
     public var accentMuted: Color {
         switch self {
-        case .mint:      return Color(light: "#E6EEFD", dark: "#16233F")
+        case .mint:      return Color(light: "#E6ECF5", dark: "#22304A")
         case .whoopBlue: return Color(light: "#234F9E", dark: "#60A0E0").opacity(0.18)
         case .custom:    return Color(hex: StrandPalette.customAccentHex).opacity(0.18)
         }
     }
 
-    public var focusRing: Color { accent }
+    public var focusRing: Color { self == .mint ? Color(light: "#5E7FAF", dark: "#8FB3E8") : accent }
 
     /// Blend an sRGB hex toward white by `amount` (0…1) — the deterministic "hover" derivation for a
     /// custom accent, so a single picked colour still gets a sensible brighter pressed state.

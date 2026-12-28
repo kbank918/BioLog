@@ -81,7 +81,7 @@ enum ChargeBreakdownFormat {
     /// solid -> REL. (reliable). Unit-tested.
     static func tierTag(_ confidence: ScoreConfidence) -> String {
         switch confidence {
-        case .calibrating: return String(localized: "CALIBRATING")
+        case .calibrating: return String(localized: "Calibrating")
         case .building:    return String(localized: "EST.")
         case .solid:       return String(localized: "REL.")
         }
@@ -293,7 +293,6 @@ struct ConfidenceTierChip: View {
             Circle()
                 .fill(hue)
                 .frame(width: 7, height: 7)
-                .shadow(color: hue.opacity(0.8), radius: 2)
                 .accessibilityHidden(true)
             Text(tag)
                 .font(StrandFont.overline)
@@ -303,7 +302,6 @@ struct ConfidenceTierChip: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
         .background(Capsule(style: .continuous).fill(hue.opacity(0.12)))
-        .overlay(Capsule(style: .continuous).stroke(hue.opacity(0.32), lineWidth: 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibility)
     }

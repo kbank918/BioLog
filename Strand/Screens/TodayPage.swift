@@ -55,9 +55,7 @@ struct TodayPage: View {
     @State private var showDayPicker = false
     @State private var showRecovery = false
     @State private var showCoach = false
-    @State private var guide: ScoreSection?
     @State private var editing: LayoutEditor?
-    @State private var heroWidth: CGFloat = 0
 
     private enum LayoutEditor: String, Identifiable { case cards, tiles; var id: String { rawValue } }
 
@@ -97,16 +95,14 @@ struct TodayPage: View {
         .task(id: "\(repo.refreshSeq)-\(offset)-\(repo.hydrationSeq)-\(hydrationEnabled)-\(coachEnabled)-\(dayCycleModeRaw)-\(tilesRaw)") {
             await load()
         }
-        .sheet(item: $guide) { section in
-            NavigationStack { ScoringGuideView(initialSection: section, onClose: { guide = nil }) }
-        }
         .sheet(isPresented: $showRecovery) { recoverySheet }
         .sheet(isPresented: $showCoach) { CoachLauncherSheet() }
         .sheet(item: $editing) { editor in
             switch editor {
             case .cards:
                 LayoutEditSheet(title: "Customize Today", items: TodayCard.decode(cardsRaw), all: TodayCard.allCases,
-                                defaults: TodayCard.allCases, name: \.title, icon: \.icon) {
+                                defaults: TodayCard.allCases, name: \.title, icon: \.icon,
+                                canEdit: { $0 == .health }, onEdit: { _ in editing = .tiles }) {
                     cardsRaw = TodayCard.encode($0)
                 }
             case .tiles:
@@ -132,12 +128,15 @@ struct TodayPage: View {
     // MARK: Header
 
     private var header: some View {
-        HStack(spacing: 8) {
-            if offset < maxOffset { arrow("chevron.left", "Previous day") { move(1) } }
+        HStack(spacing: 4) {
             Button { showDayPicker = true } label: {
-                Text(verbatim: dayTitle).font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                    .frame(minHeight: 44).contentShape(Rectangle())
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: dayTitle).font(StrandFont.title1).foregroundStyle(StrandPalette.textPrimary)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                    Text(verbatim: dayDate).font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityHint("Choose a day")
@@ -150,11 +149,11 @@ struct TodayPage: View {
                     .padding(12).frame(minWidth: 320, minHeight: 360)
                     .liquidPopoverAdaptation()
             }
+            if offset < maxOffset { arrow("chevron.left", "Previous day") { move(1) } }
             if offset > 0 { arrow("chevron.right", "Next day") { move(-1) } }
-            Spacer(minLength: 0)
             LiquidBatteryButton()
             Button { router.openMore() } label: {
-                ProfileAvatarView(imageData: profile.avatarImageData, size: 36)
+                ProfileAvatarView(imageData: profile.avatarImageData, size: 40)
                     .frame(width: 44, height: 44).contentShape(Circle())
             }
             .buttonStyle(.plain)
@@ -163,26 +162,23 @@ struct TodayPage: View {
     }
 
     private var dayTitle: String {
-        let date = selectedDay.formatted(.dateTime.day().month(.abbreviated).locale(AppLanguage.activeLocale))
         switch offset {
-        case 0: return String(localized: "Today, \(date)")
-        case 1: return String(localized: "Yesterday, \(date)")
-        default: return selectedDay.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)
-            .locale(AppLanguage.activeLocale))
+        case 0: return String(localized: "Today")
+        case 1: return String(localized: "Yesterday")
+        default: return selectedDay.formatted(.dateTime.weekday(.wide).locale(AppLanguage.activeLocale))
         }
     }
 
+    private var dayDate: String {
+        let style = Date.FormatStyle.dateTime.locale(AppLanguage.activeLocale)
+        return selectedDay.formatted(offset == 0 ? style.weekday(.abbreviated).day().month(.abbreviated)
+                                                 : style.day().month(.wide))
+    }
+
     private func arrow(_ symbol: String, _ label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(StrandPalette.textPrimary)
-                .frame(width: 36, height: 36)
-                .background(StrandPalette.surfaceRaised, in: Circle())
-                .overlay(Circle().strokeBorder(StrandPalette.hairline, lineWidth: 1))
-                .frame(width: 44, height: 44).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(label))
+        Button(action: action) { HeaderDisc(symbol) }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(label))
     }
 
     private func move(_ delta: Int) {
@@ -254,97 +250,58 @@ struct TodayPage: View {
     // MARK: Scores
 
     private func scores(_ data: TodayData) -> some View {
-        let columnWidth = max(0, (heroWidth - 28) / 3)
-        let size = min(max((heroWidth - 28) / 3.1, 90), 112, max(columnWidth, 60))
         let strain21 = data.strain.map { UnitFormatter.effortValue($0, scale: .whoop) }
         let band = CoupledView.optimalStrainRange(recovery: data.targetRecovery)
+        let carried: Bool = { if case .carried = data.charge { return true } else { return false } }()
+        let shownStrain = data.strain ?? data.lastStrain?.value
         return NoopCard(padding: 0) {
-            VStack(spacing: 10) {
-                HStack(alignment: .top, spacing: 14) {
-                    column("Recovery", caption: recoveryWord(data), guide: .charge) {
-                        Button { showRecovery = true } label: { recoveryRing(data, size: size) }
-                    }
-                    column("Sleep", caption: sleepWord(data), guide: .rest) {
-                        NavigationLink(value: TabRoute.metric(HeroRingMetric.rest)) {
-                            ScoreRing(value: data.rest, text: data.rest.map { "\(Int($0.rounded()))" }, fraction: (data.rest ?? 0) / 100,
-                                      verdict: Verdict.sleep(data.rest), size: size)
-                        }
-                    }
-                    column("Strain", caption: band.map { String(localized: "Target \($0.lowerBound)–\($0.upperBound)") },
-                           guide: .effort) {
-                        NavigationLink(value: TabRoute.metric(HeroRingMetric.effort)) {
-                            ScoreRing(value: data.strain,
-                                      text: data.strain.map { UnitFormatter.effortDisplay($0, scale: effortScale) },
-                                      fraction: (data.strain ?? 0) / 100,
-                                      verdict: strainVerdict(strain21, recovery: data.targetRecovery), size: size,
-                                      target: band.map { Double($0.lowerBound) / 21...Double($0.upperBound) / 21 },
-                                      emptyText: data.lastStrain.map { UnitFormatter.effortDisplay($0.value, scale: effortScale) },
-                                      emptyNote: data.lastStrain.map { shortDate($0.day) })
-                        }
-                    }
+            VStack(spacing: 0) {
+                Button { showRecovery = true } label: {
+                    ScoreBar("Recovery", text: data.charge.pct.map { "\(Int($0.rounded()))" },
+                             fraction: (data.charge.pct ?? 0) / 100, note: recoveryWord(data),
+                             verdict: Verdict.recovery(data.charge.pct), carried: carried)
                 }
-                .buttonStyle(.plain)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { heroWidth = $0 }
-                if offset == 0, let strain21, strain21 < 1 {
-                    Text("No cardio load yet. Strain rises when your heart rate stays up.")
-                        .font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
-                        .multilineTextAlignment(.center)
+                NavigationLink(value: TabRoute.metric(HeroRingMetric.rest)) {
+                    ScoreBar("Sleep", text: data.rest.map { "\(Int($0.rounded()))" }, fraction: (data.rest ?? 0) / 100,
+                             note: sleepWord(data), verdict: Verdict.sleep(data.rest))
+                }
+                NavigationLink(value: TabRoute.metric(HeroRingMetric.effort)) {
+                    ScoreBar("Strain", text: shownStrain.map { UnitFormatter.effortDisplay($0, scale: effortScale) },
+                             fraction: (shownStrain ?? 0) / 100, note: strainWord(data, band: band),
+                             verdict: strainVerdict(strain21, recovery: data.targetRecovery), carried: data.strain == nil,
+                             target: band.map { Double($0.lowerBound) / 21...Double($0.upperBound) / 21 })
                 }
             }
-            .padding(.horizontal, 12).padding(.vertical, 16)
+            .buttonStyle(.plain)
+            .padding(.vertical, 8)
         }
     }
 
-    private func column<Ring: View>(_ title: LocalizedStringKey, caption: String?, guide section: ScoreSection,
-                                    @ViewBuilder ring: () -> Ring) -> some View {
-        VStack(spacing: 6) {
-            ring()
-            Button { guide = section } label: {
-                VStack(spacing: 2) {
-                    HStack(spacing: 4) {
-                        Text(title).font(StrandFont.overline).tracking(1).textCase(.uppercase)
-                            .lineLimit(1).minimumScaleFactor(0.7)
-                        Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(StrandPalette.textTertiary)
-                    }
-                    if let caption {
-                        Text(verbatim: caption).font(StrandFont.caption).lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                }
-                .foregroundStyle(StrandPalette.textSecondary)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .top).contentShape(Rectangle())
-            }
-            .accessibilityHint("Explains this score")
+    private func strainWord(_ data: TodayData, band: ClosedRange<Int>?) -> String {
+        if data.strain == nil {
+            return data.lastStrain.map { shortDate($0.day) } ?? String(localized: "No data")
         }
-        .frame(maxWidth: .infinity)
+        return band.map { String(localized: "Target \($0.lowerBound)–\($0.upperBound)") } ?? ""
     }
 
-    @ViewBuilder private func recoveryRing(_ data: TodayData, size: CGFloat) -> some View {
-        let pct = data.charge.pct
-        if case .calibrating(let nights) = data.charge {
-            ScoreRing(value: nil, text: nil, fraction: 0, verdict: nil, size: size,
-                      emptyText: String(localized: "\(nights) of \(Baselines.minNightsSeed)"),
-                      emptyNote: String(localized: "nights"))
-        } else {
-            let carried: Bool = { if case .carried = data.charge { return true } else { return false } }()
-            ScoreRing(value: pct, text: pct.map { "\(Int($0.rounded()))" }, fraction: (pct ?? 0) / 100,
-                      verdict: Verdict.recovery(pct), size: size)
-                .opacity(carried ? 0.8 : 1)
+    private func recoveryWord(_ data: TodayData) -> String {
+        switch data.charge {
+        case .carried(_, let caption): return caption
+        case .calibrating(let nights):
+            return String(localized: "Calibrating") + " · "
+                + String(localized: "\(nights) of \(Baselines.minNightsSeed) nights")
+        default: break
         }
-    }
-
-    private func recoveryWord(_ data: TodayData) -> String? {
-        if case .calibrating = data.charge { return String(localized: "Calibrating") }
         switch Verdict.recovery(data.row?.recovery) {
         case .good?: return String(localized: "Peak")
         case .watch?: return String(localized: "Balanced")
         case .bad?: return String(localized: "Rest advised")
-        case nil: return nil
+        case nil: return String(localized: "No data")
         }
     }
 
-    private func sleepWord(_ data: TodayData) -> String? {
-        guard let rest = data.rest else { return nil }
+    private func sleepWord(_ data: TodayData) -> String {
+        guard let rest = data.rest else { return String(localized: "No data") }
         if TodayView.restPendingSync(restScore: rest, backfilling: ble.state.backfilling,
                                      historyPendingSync: ble.state.historyPendingSync, isTodaySelected: offset == 0) {
             return String(localized: "Pending sync")
@@ -385,47 +342,35 @@ struct TodayPage: View {
 
     // MARK: Health monitor
 
+    /// The small numbers straight on the page. The count only shows when a reading is not normal.
     private func health(_ data: TodayData) -> some View {
         let judged = data.tiles.compactMap(\.verdict) + data.vitals
         let normal = judged.filter { $0 == .good }.count
-        return NoopCard(padding: 16) {
-            VStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    Button { router.openVitals() } label: {
-                        HStack(spacing: 4) {
-                            Text("Health monitor").font(StrandFont.title2).foregroundStyle(StrandPalette.textPrimary)
-                                .lineLimit(1).minimumScaleFactor(0.7)
-                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(StrandPalette.textTertiary).accessibilityHidden(true)
-                        }
-                        .frame(minHeight: 48).contentShape(Rectangle())
+        return VStack(alignment: .leading, spacing: 4) {
+            HealthTileRows(tiles: data.tiles, route: { card in
+                switch card {
+                case .stress: return .stress
+                case .steps: return data.stepsRoute
+                case .stepsAverage30: return .metricSourced(key: "steps", source: MetricCatalog.combinedStepsSource)
+                case .calories: return data.caloriesRoute
+                case .hydration: return .hydration
+                default: return nil
+                }
+            }, onOpen: { if $0 == .coach { showCoach = true } })
+            if normal < judged.count {
+                Button { router.openVitals() } label: {
+                    HStack(spacing: 4) {
+                        VerdictNote(String(localized: "\(normal)/\(judged.count) Normal"),
+                                    judged.contains(.bad) ? .bad : .watch, font: StrandFont.subhead)
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(StrandPalette.textTertiary).accessibilityHidden(true)
                     }
-                    Spacer(minLength: 0)
-                    if !judged.isEmpty {
-                        StatePill("\(normal)/\(judged.count) Normal",
-                                  tone: normal == judged.count ? .positive : judged.contains(.bad) ? .critical : .warning)
-                            .fixedSize()
-                    }
-                    Button { editing = .tiles } label: {
-                        Image(systemName: "slider.horizontal.3").font(.system(size: 16))
-                            .foregroundStyle(StrandPalette.textSecondary)
-                            .frame(width: 44, height: 44).contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("Customize the health monitor")
+                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                HealthTileRows(tiles: data.tiles, route: { card in
-                    switch card {
-                    case .stress: return .stress
-                    case .steps: return data.stepsRoute
-                    case .stepsAverage30: return .metricSourced(key: "steps", source: MetricCatalog.combinedStepsSource)
-                    case .calories: return data.caloriesRoute
-                    case .hydration: return .hydration
-                    default: return nil
-                    }
-                }, onOpen: { if $0 == .coach { showCoach = true } })
             }
         }
+        .padding(.horizontal, 16)
     }
 
     // MARK: Activities
@@ -435,7 +380,7 @@ struct TodayPage: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(offset == 0 ? "Today's activities" : "Activities")
-                        .font(StrandFont.title2).foregroundStyle(StrandPalette.textPrimary)
+                        .font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
                     Spacer(minLength: 8)
                     NavigationLink(value: TabRoute.workouts) {
                         Text("See all").font(StrandFont.subhead).foregroundStyle(StrandPalette.accent)
@@ -447,6 +392,7 @@ struct TodayPage: View {
                         .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
                 }
                 ForEach(data.activities) { activity in
+                    if activity.id != data.activities.first?.id { Rectangle().fill(StrandPalette.hairline).frame(height: 1) }
                     switch activity {
                     case .sleep(let sleep):
                         Button { router.openSleep() } label: { sleepRow(sleep) }
@@ -479,10 +425,8 @@ struct TodayPage: View {
 
     private func activityRow(icon: String, title: String, detail: String, value: String?, unit: String?) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon).font(.system(size: 17)).foregroundStyle(StrandPalette.accent)
-                .frame(width: 40, height: 40)
-                .background(StrandPalette.surfaceInset, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .accessibilityHidden(true)
+            Image(systemName: icon).font(.system(size: 18)).foregroundStyle(StrandPalette.accent)
+                .frame(width: 28).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: title).font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary).lineLimit(1)
                 Text(verbatim: detail).font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary).lineLimit(2)
@@ -643,39 +587,43 @@ private extension TodayPage {
 
 // MARK: - Pieces
 
-/// One of the three rings. Without a value it is an empty track with a short text in the middle.
-private struct ScoreRing: View {
-    let value: Double?
-    let text: String?
-    let fraction: Double
-    let verdict: Verdict?
-    let size: CGFloat
-    var target: ClosedRange<Double>? = nil
-    var emptyText: String? = nil
-    var emptyNote: String? = nil
+/// One score: its name and what it says about you, the number, and a bar. `carried` is an earlier day's number, dimmed.
+private struct ScoreBar: View {
+    private let label: LocalizedStringKey
+    private let text: String?
+    private let fraction: Double
+    private let note: String
+    private let verdict: Verdict?
+    private let carried: Bool
+    private let target: ClosedRange<Double>?
+    @ScaledMetric(relativeTo: .title) private var size: CGFloat = 36
+
+    init(_ label: LocalizedStringKey, text: String?, fraction: Double, note: String, verdict: Verdict?,
+         carried: Bool = false, target: ClosedRange<Double>? = nil) {
+        self.label = label; self.text = text; self.fraction = fraction; self.note = note
+        self.verdict = verdict; self.carried = carried; self.target = target
+    }
 
     var body: some View {
-        ZStack {
-            GlowRing(fraction: value == nil ? 0 : fraction, value: value ?? 0, format: { _ in "" }, color: verdict.fill,
-                     diameter: size, lineWidth: size * 0.1, showsLabel: false, targetRange: target)
-            VStack(spacing: 0) {
-                Text(verbatim: text ?? emptyText ?? String(localized: "No data"))
-                    .font(StrandFont.rounded(size * (text != nil ? 0.34 : emptyText != nil ? 0.22 : 0.17)))
-                    .foregroundStyle(text == nil ? StrandPalette.textTertiary : StrandPalette.textPrimary)
-                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
-                if text == nil, let emptyNote {
-                    Text(verbatim: emptyNote).font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
-                        .lineLimit(1).minimumScaleFactor(0.7)
+        let judged = text == nil || carried ? nil : verdict
+        VStack(spacing: 8) {
+            HStack(alignment: .lastTextBaseline, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label).font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
+                    if !note.isEmpty { VerdictNote(note, judged) }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: text ?? "–").font(StrandFont.display(size)).tracking(StrandFont.displayTracking(size))
+                    .foregroundStyle(text == nil || carried ? StrandPalette.textTertiary : StrandPalette.textPrimary)
+                    .lineLimit(1).fixedSize()
             }
-            .padding(.horizontal, size * 0.16)
+            BarGauge(fraction, tint: verdict.fill, target: target).opacity(carried ? 0.5 : 1)
         }
-        .frame(width: size, height: size)
-        .contentShape(Circle())
+        .padding(.horizontal, 16).padding(.vertical, 10)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: [text ?? emptyText ?? String(localized: "No data"),
-                                            text == nil ? emptyNote : verdict.spoken]
-            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")))
+        .accessibilityLabel(Text(label))
+        .accessibilityValue(Text(verbatim: [text ?? "", note, judged.spoken].filter { !$0.isEmpty }.joined(separator: ", ")))
     }
 }
 
@@ -691,8 +639,8 @@ private struct HeartRateRow: View {
             NoopCard(padding: 16) {
                 HStack(spacing: 12) {
                     Image(systemName: "heart.fill").font(.system(size: 20))
-                        .foregroundStyle(bpm == nil ? StrandPalette.textTertiary : StrandPalette.metricRose)
-                        .accessibilityHidden(true)
+                        .foregroundStyle(bpm == nil ? StrandPalette.textTertiary : StrandPalette.accent)
+                        .frame(width: 28).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Heart Rate").font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
                         Text(verbatim: detail(bpm)).font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
@@ -833,13 +781,17 @@ struct LayoutEditSheet<Item: Identifiable & Equatable>: View {
     let all: [Item]
     let name: (Item) -> String
     let icon: (Item) -> String
+    let canEdit: (Item) -> Bool
+    let onEdit: (Item) -> Void
     let onSave: ([Item]) -> Void
     @State private var draft: EditableLayoutDraft<Item>
     @Environment(\.dismiss) private var dismiss
 
     init(title: LocalizedStringKey, items: [Item], all: [Item], defaults: [Item], name: @escaping (Item) -> String,
-         icon: @escaping (Item) -> String, onSave: @escaping ([Item]) -> Void) {
+         icon: @escaping (Item) -> String, canEdit: @escaping (Item) -> Bool = { _ in false },
+         onEdit: @escaping (Item) -> Void = { _ in }, onSave: @escaping ([Item]) -> Void) {
         self.title = title; self.defaults = defaults; self.all = all; self.name = name; self.icon = icon
+        self.canEdit = canEdit; self.onEdit = onEdit
         self.onSave = onSave
         _draft = State(initialValue: EditableLayoutDraft(visible: items, allItems: all))
     }
@@ -849,7 +801,8 @@ struct LayoutEditSheet<Item: Identifiable & Equatable>: View {
             EditableLayoutList(
                 draft: $draft, shownTitle: String(localized: "Shown"), hiddenTitle: String(localized: "Hidden"),
                 title: name, subtitle: { _ in nil }, icon: icon, tint: { _ in StrandPalette.accent },
-                configurationLabel: { _ in nil }, onConfigure: { _ in },
+                configurationLabel: { canEdit($0) ? String(localized: "Edit") : nil },
+                onConfigure: { onSave(draft.visible); onEdit($0) },
                 onReset: { draft = EditableLayoutDraft(visible: defaults, allItems: all) }
             ) { EmptyView() }
                 .navigationTitle(title)

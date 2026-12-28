@@ -25592,6 +25592,12 @@
             "value": " ANSTRENGUNG"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " strain"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -43499,6 +43505,12 @@
             "value": "180 TAGE"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "180 days"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -44015,6 +44027,12 @@
             "value": "30 TAGE"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 days"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -44245,6 +44263,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "365 TAGE"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "365 days"
           }
         },
         "es": {
@@ -44653,6 +44677,12 @@
             "value": "7 TAGE"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 days"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -44941,6 +44971,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "90 TAGE"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 days"
           }
         },
         "es": {
@@ -49105,6 +49141,12 @@
             "value": "ALLE"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -49161,6 +49203,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "GESAMTER ZEITRAUM"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All time"
           }
         },
         "es": {
@@ -49224,7 +49272,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ALL YOUR DATA · NONE OF THE CLOUD"
+            "value": "All your data · none of the cloud"
           }
         },
         "es": {
@@ -49463,6 +49511,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "APPLE WATCH"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch"
           }
         },
         "es": {
@@ -58649,6 +58703,12 @@
             "value": "BANISTER-TRIMP / HF-ZONEN"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banister TRIMP / HR zones"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -58705,6 +58765,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "SCHLAG ZU SCHLAG"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beat-to-beat"
           }
         },
         "es": {
@@ -58765,6 +58831,12 @@
             "value": "SCHLAG-ZU-SCHLAG-STREUUNG"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beat-to-beat scatter"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -58821,6 +58893,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "SCHLÄGE PRO MINUTE"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beats per minute"
           }
         },
         "es": {
@@ -58881,6 +58959,12 @@
             "value": "GELESENE SCHLÄGE"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beats read"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -58937,6 +59021,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "BETA"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta"
           }
         },
         "es": {
@@ -67021,6 +67111,12 @@
             "value": "KALIBRIERUNG"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calibrating"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -67077,6 +67173,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "WOLKENFORM"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud shape"
           }
         },
         "es": {
@@ -67193,6 +67295,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "VERBUNDEN"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected"
           }
         },
         "es": {
@@ -81216,6 +81324,12 @@
             "value": "DATENQUELLEN"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data sources"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -81396,6 +81510,12 @@
             "value": "DESKRIPTIVE STATISTIK"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descriptive stats"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -81452,6 +81572,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "DIAGNOSEWERKZEUGE"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostic tools"
           }
         },
         "es": {
@@ -81570,6 +81696,12 @@
             "value": "FERTIG"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -81684,6 +81816,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "DAUER + EFFIZIENZ + PHASEN"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duration + efficiency + stages"
           }
         },
         "es": {
@@ -87578,6 +87716,12 @@
             "value": "FRÜHER"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earlier"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -87810,6 +87954,12 @@
             "value": "ANSTRENGUNG"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effort"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -87926,6 +88076,12 @@
             "value": "GESCH."
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Est."
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -87982,6 +88138,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "EXPERIMENTALGORITHMEN"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental algorithms"
           }
         },
         "es": {
@@ -88106,6 +88268,12 @@
             "value": "EXPORTIEREN"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -88162,6 +88330,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "EXTRA / AUSGELASSEN"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra / skipped"
           }
         },
         "es": {
@@ -99724,7 +99898,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "HEART RATE"
+            "value": "Heart rate"
           }
         },
         "es": {
@@ -99841,6 +100015,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "HOCH"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High"
           }
         },
         "es": {
@@ -107976,6 +108156,12 @@
             "value": "INAKTIV"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idle"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -108032,6 +108218,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "EINGANG"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inbox"
           }
         },
         "es": {
@@ -112377,6 +112569,12 @@
             "value": "KCAL"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kcal"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -112433,6 +112631,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "KERNMETRIKEN"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key metrics"
           }
         },
         "es": {
@@ -113183,6 +113387,12 @@
             "value": "LETZTE NACHT"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last night"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -113239,6 +113449,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "LETZTE WORKOUTS"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last workouts"
           }
         },
         "es": {
@@ -113415,6 +113631,12 @@
             "value": "LIVE-SESSION"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live session"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -113531,6 +113753,12 @@
             "value": "LANGE ACHSE"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long axis"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -113587,6 +113815,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "NIEDRIG"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low"
           }
         },
         "es": {
@@ -121402,6 +121636,12 @@
             "value": "MITTEL"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -121458,6 +121698,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "METHODE"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Method"
           }
         },
         "es": {
@@ -127035,6 +127281,12 @@
             "value": "NES / HUNT VO2MAX"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NES / HUNT VO2max"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -127091,6 +127343,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "NEU"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New"
           }
         },
         "es": {
@@ -127154,7 +127412,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "NO DATA"
+            "value": "No data"
           }
         },
         "es": {
@@ -139345,6 +139603,12 @@
             "value": "OFFLINE"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -139523,6 +139787,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "OPTIMAL"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimal"
           }
         },
         "ru": {
@@ -144690,6 +144960,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "HERKUNFT"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provenance"
           }
         },
         "es": {
@@ -150333,6 +150609,12 @@
             "value": "AUFNAHME"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -150449,6 +150731,12 @@
             "value": "ERHOLUNG"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -150499,6 +150787,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ERHOLUNGSWERTE"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery vitals"
           }
         },
         "es": {
@@ -150557,6 +150851,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "REL."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rel."
           }
         },
         "es": {
@@ -150797,6 +151097,12 @@
             "value": "RUHE"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -150853,6 +151159,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "RUHE-HF + SCHLAF + HRV"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resting HR + sleep + HRV"
           }
         },
         "es": {
@@ -151352,7 +151664,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ROUND"
+            "value": "Round"
           }
         },
         "es": {
@@ -151411,6 +151723,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "RSA-REAKTION NACH TEMPO"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RSA response by pace"
           }
         },
         "es": {
@@ -162925,6 +163243,12 @@
             "value": "WERTE"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scores"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -163218,7 +163542,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "SECONDS"
+            "value": "Seconds"
           }
         },
         "es": {
@@ -163340,7 +163664,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "SESSION DONE"
+            "value": "Session done"
           }
         },
         "es": {
@@ -163401,6 +163725,12 @@
             "value": "SITZUNGEN"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -163457,6 +163787,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "KURZE ACHSE"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short axis"
           }
         },
         "es": {
@@ -163581,6 +163917,12 @@
             "value": "STILLER WÄCHTER"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silent guardian"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -163637,6 +163979,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "SCHLAF"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep"
           }
         },
         "es": {
@@ -163871,6 +164219,12 @@
             "value": "SCHRITTE-SCHÄTZUNG"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps estimate"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -163932,7 +164286,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "STRAP LOG"
+            "value": "Strap log"
           }
         },
         "es": {
@@ -163991,6 +164345,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "STREAMT"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streaming"
           }
         },
         "es": {
@@ -164165,6 +164525,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "SYNTHESE"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synthesis"
           }
         },
         "es": {
@@ -182863,6 +183229,12 @@
             "value": "TESTMODI"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test modes"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -182919,6 +183291,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "DIE GRUNDLAGEN"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The basics"
           }
         },
         "es": {
@@ -182979,6 +183357,12 @@
             "value": "DIE EINE REGEL"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The one rule"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -183037,6 +183421,12 @@
             "value": "DIE DREI WERTE"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The three scores"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -183093,6 +183483,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ZEIT"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
           }
         },
         "es": {
@@ -195935,6 +196331,12 @@
             "value": "WORIN SIE GLÄNZT"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What it's great at"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -196051,6 +196453,12 @@
             "value": "WAS DIE UHR KANN"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the watch can do"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -196112,7 +196520,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "WHAT TO EXPECT"
+            "value": "What to expect"
           }
         },
         "es": {
@@ -196173,6 +196581,12 @@
             "value": "NEUIGKEITEN"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's new"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -196229,6 +196643,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "WO SIE LEICHTER IST ALS EIN STRAP"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where it's lighter than a strap"
           }
         },
         "es": {
@@ -197269,6 +197689,12 @@
             "value": "ARBEIT"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -197325,6 +197751,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "WORKOUT LÄUFT"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout in progress"
           }
         },
         "es": {
@@ -204909,6 +205341,12 @@
             "value": "DEINE KARTEN"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your cards"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -204967,6 +205405,12 @@
             "value": "DEINE TAGESWERTE"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your daily scores"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -205023,6 +205467,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "DEINE MESSUNG"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your reading"
           }
         },
         "es": {
@@ -225958,6 +226408,12 @@
             "value": "LEGENDE"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legend"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -239091,6 +239547,12 @@
             "value": "5/MG-ROHDATEN-COLLECTOR"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5/MG raw data collector"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -239384,6 +239846,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "5/MG-PROTOKOLLDIAGNOSE"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5/MG protocol diagnostics"
           }
         },
         "es": {
@@ -244884,6 +245352,12 @@
             "value": "OURA"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oura"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -247408,6 +247882,12 @@
             "value": "DEINE BÄNDER"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your bands"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -247464,6 +247944,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ENTFERNT"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed"
           }
         },
         "es": {
@@ -264797,16 +265283,16 @@
     },
     "HOW YOUR STRAPS COMPARE": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HOW YOUR STRAPS COMPARE"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "SO SCHNEIDEN DEINE BÄNDER AB"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How your straps compare"
           }
         },
         "es": {

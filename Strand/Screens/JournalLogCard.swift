@@ -122,7 +122,7 @@ struct JournalLogCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 Button { toggleCollapsed(group) } label: {
                     HStack(spacing: 6) {
-                        Text(verbatim: group.title.uppercased()).font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+                        Text(verbatim: group.title).font(StrandFont.overline)
                         Text(verbatim: "\(items.count)").font(StrandFont.caption)
                         Spacer()
                         Image(systemName: collapsed ? "chevron.right" : "chevron.down").font(.system(size: 10, weight: .semibold))
@@ -356,7 +356,6 @@ struct JournalLogCard: View {
                 .padding(.horizontal, 16)
                 .frame(minHeight: 36)
                 .background(selected ? StrandPalette.accent : StrandPalette.surfaceInset, in: Capsule())
-                .overlay(Capsule().stroke(selected ? StrandPalette.accent : StrandPalette.hairline, lineWidth: 1))
                 .fixedSize()
                 .padding(.vertical, 4)
                 .contentShape(Rectangle())

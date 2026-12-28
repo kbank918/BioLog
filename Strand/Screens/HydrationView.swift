@@ -4,12 +4,6 @@ import StrandAnalytics
 
 // MARK: - Hydration detail (MVP, opt-in, local-only)
 //
-// Liquid finish: water in a vessel is the literal metaphor, so the hero is the canonical `LiquidVessel`
-// tinted the action blue, filling to today's fraction of goal with the litre figure counting up over it.
-// The day total sits in a filling `LiquidTube` (the same horizontal vessel Today's grid uses), the three
-// quick-log buttons (Sip / Cup / Bottle) stay in the secondary NoopButton style, and the 7-day mini bars
-// remain. Frosted `card {}` surfaces (rounded 22 + resting hairline), the day-of-sky backdrop, and
-// `LiquidPressStyle` on the tappable drink rows line the screen up with the liquid Today + batch-1 tabs.
 // BYTE-PARITY twin of the Android `HydrationScreen`: the day total + history come from the local-only
 // `HydrationStore` series (additive day total), and the goal is the pure `HydrationGoal` engine (profile
 // sex + today's Effort bump). Per-tap rows aren't separately persisted on either platform — the day total
@@ -23,9 +17,6 @@ struct HydrationView: View {
     @State private var totalML: Double = 0
     @State private var history: [(day: String, value: Double)] = []
     @State private var reloadTick = 0
-    /// The animated fill the hero vessel + tube drive to on appear and after each log, so the liquid
-    /// rises smoothly rather than snapping (the Today HeroScoreCell idiom).
-    @State private var heroFraction: Double = 0
     /// #798 - today's individual logged drinks (for swipe-to-delete + tap-to-edit), and the entry being
     /// edited in the amount sheet (nil when the sheet is closed).
     @State private var entries: [HydrationEntry] = []
@@ -49,10 +40,7 @@ struct HydrationView: View {
     var body: some View {
         ScreenScaffold(title: "Hydration",
                        subtitle: "Your fluid intake today, on \(Platform.deviceNounPhrase) only.",
-                       onRefresh: { await reload() },
-                       // Liquid finish: the same full-bleed day-of-sky backdrop Today + the other liquid
-                       // tabs carry, so Hydration sits in one atmosphere.
-                       topBackground: liquidScaffoldSky()) {
+                       onRefresh: { await reload() }) {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                 ringSection
                 logSection
@@ -63,14 +51,6 @@ struct HydrationView: View {
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-            // Rise the hero vessel + tube to the current fill on appear, and re-draw when a log moves it.
-            // macOS-13-safe single-param onChange.
-            .onChangeCompat(of: fraction) { newFraction in
-                withAnimation(.easeOut(duration: 0.9)) { heroFraction = newFraction }
-            }
-            .onAppear {
-                withAnimation(.easeOut(duration: 0.9)) { heroFraction = fraction }
             }
         }
         .task(id: reloadTick) { await reload() }
@@ -90,39 +70,18 @@ struct HydrationView: View {
         }
     }
 
-    // MARK: - Hero (the vessel: water filling toward the goal, in litres)
+    // MARK: - Hero
 
     private var ringSection: some View {
-        card {
-            VStack(spacing: NoopMetrics.cardInnerSpacing) {
-                // The signature liquid gauge, filling the "of goal" fraction in the action blue. Water in
-                // a vessel is the literal metaphor here, so it replaces the old flat progress ring. The
-                // litre figure counts up over it; the vessel fills to the SAME animated `heroFraction`
-                // driven on appear / after a log, so the fill and the number roll-up land together.
-                ZStack {
-                    LiquidVessel(value: heroFraction, tint: StrandPalette.accent, animated: true)
-                        .frame(width: 184, height: 184)
-                    VStack(spacing: 2) {
-                        CountUpText(value: HydrationGoal.litres(fromML: totalML),
-                                    format: { String(format: "%.1f", $0) },
-                                    font: StrandFont.rounded(40, weight: .bold),
-                                    color: StrandPalette.textPrimary)
-                            .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
-                        Text(String(localized: "of \(String(format: "%.1f", HydrationGoal.litres(fromML: Double(goalML)))) L"))
-                            .font(StrandFont.subhead)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                    }
-                    .allowsHitTesting(false)   // taps fall through to the vessel → splash
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Hydration today")
-                .accessibilityValue("\(String(format: "%.1f", HydrationGoal.litres(fromML: totalML))) of \(String(format: "%.1f", HydrationGoal.litres(fromML: Double(goalML)))) litres")
-
-                Text("\(percent)% of today's goal")
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+        let total = String(format: "%.1f", HydrationGoal.litres(fromML: totalML))
+        let goal = String(format: "%.1f", HydrationGoal.litres(fromML: Double(goalML)))
+        return card(padding: 18) {
+            ScoreHero(total, fraction: fraction, tint: StrandPalette.accent, unit: "of \(goal) L") {
+                Text("\(percent)% of today's goal").font(StrandFont.body).foregroundStyle(StrandPalette.textSecondary)
             }
-            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Hydration today")
+            .accessibilityValue("\(total) of \(goal) litres")
         }
     }
 
@@ -351,11 +310,6 @@ struct HydrationView: View {
                             .foregroundStyle(StrandPalette.textPrimary)
                             .monospacedDigit()
                     }
-                    // Progress toward goal as the liquid tube (the same horizontal vessel Today's Key
-                    // Metrics use), filling to the animated `heroFraction` so it rises with the hero.
-                    LiquidTube(frac: heroFraction, tint: StrandPalette.accent, height: 8, animated: false)
-                        .accessibilityLabel("Progress toward today's goal")
-                        .accessibilityValue("\(percent) percent")
                 }
             }
         }

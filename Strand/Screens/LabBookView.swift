@@ -756,7 +756,7 @@ private struct MarkerDetailView: View {
                 .fixedSize(horizontal: false, vertical: true)
             // The association strength as a liquid tube (the horizontal magnitude idiom), reading |r|
             // from no link (0) to a perfect one (1). Decorative and non-clinical.
-            LiquidTube(frac: min(abs(c.r), 1), tint: tint, height: 8, animated: false)
+            BarGauge(min(abs(c.r), 1), tint: tint, height: 8)
                 .accessibilityHidden(true)
             // The mandatory clause for markers (spec §"On-device algorithm").
             Text("\(n) readings used · \(LabBookSignals.strengthWord(c.r)) \(LabBookSignals.directionWord(c.r)) association. This is your own data sitting side by side. It's not a medical finding, and it shows association, not cause.")

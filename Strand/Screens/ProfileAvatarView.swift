@@ -41,15 +41,12 @@ struct ProfileAvatarView: View {
                 .scaledToFill()
                 .frame(width: size, height: size)
                 .clipShape(Circle())
-                // A faint hairline ring so the photo edge reads cleanly on any card/canvas.
-                .overlay(Circle().strokeBorder(StrandPalette.hairline, lineWidth: 1))
         } else {
             Image(systemName: "person.fill")
                 .font(.system(size: size * 0.42))
                 .foregroundStyle(fallbackTint)
                 .frame(width: size, height: size)
                 .background(StrandPalette.surfaceRaised, in: Circle())
-                .overlay(Circle().strokeBorder(StrandPalette.hairline, lineWidth: 1))
         }
     }
 

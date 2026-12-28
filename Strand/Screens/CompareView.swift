@@ -176,10 +176,7 @@ struct CompareView: View {
                        // alignment/spacing/header). The content is one inner eager VStack; no staggered
                        // reveals, and the only GeometryReaders are chart-local (.chartOverlay plot rects),
                        // so nothing depends on eager layout of the scroll column.
-                       lazy: true,
-                       // Liquid finish: the day-of-sky backdrop carries the liquid atmosphere across the
-                       // analysis tabs, exactly like Today and the batch-1 screens.
-                       topBackground: liquidScaffoldSky()) {
+                       lazy: true) {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                 metricSection
 
@@ -621,7 +618,7 @@ struct CompareView: View {
 
                 // The strength magnitude drawn as a liquid tube — the horizontal progress idiom Today
                 // uses for its key-metric fills, here reading |r| from none (0) to a perfect link (1).
-                LiquidTube(frac: min(abs(p.r), 1), tint: tint, height: 8, animated: false)
+                BarGauge(min(abs(p.r), 1), tint: tint, height: 8)
                     .accessibilityHidden(true)
 
                 Text("\(p.n) overlapping days · \(strengthWord(p.r)) \(directionWord(p.r)) correlation")

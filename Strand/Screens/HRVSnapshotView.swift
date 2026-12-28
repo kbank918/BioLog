@@ -132,18 +132,13 @@ struct HRVSnapshotView: View {
     private var captureCard: some View {
         StrandCard(padding: 24, tint: StrandPalette.restColor) {
             VStack(spacing: 18) {
-                ZStack {
-                    ScenicHeroBackground(domain: .rest, starCount: 48)
-                        .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
-                    captureDial
-                        .padding(.vertical, 6)
-                }
-                .frame(height: 260)
+                captureDial
+                .frame(height: 220)
                 .frame(maxWidth: .infinity)
 
                 Text(instruction)
                     .font(StrandFont.subhead)
-                    .foregroundStyle(phase == .capturing ? StrandPalette.restBright : StrandPalette.textSecondary)
+                    .foregroundStyle(phase == .capturing ? StrandPalette.textPrimary : StrandPalette.textSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -157,16 +152,13 @@ struct HRVSnapshotView: View {
             let d = min(geo.size.width, geo.size.height)
             ZStack {
                 Circle()
-                    .strokeBorder(StrandPalette.restColor.opacity(0.20), lineWidth: 10)
+                    .strokeBorder(StrandPalette.surfaceInset, lineWidth: 10)
                     .frame(width: d, height: d)
 
                 Circle()
                     .trim(from: 0, to: captureFraction)
-                    .stroke(
-                        AngularGradient(colors: [StrandPalette.restDeep, StrandPalette.restBright],
-                                        center: .center),
-                        style: StrokeStyle(lineWidth: 10, lineCap: .round)
-                    )
+                    .stroke(StrandPalette.accent, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                    .padding(5)   // `strokeBorder` above draws inside the circle, `stroke` on its edge
                     .rotationEffect(.degrees(-90))
                     .frame(width: d, height: d)
                     .animation(.easeInOut(duration: 0.4), value: captureFraction)
@@ -174,7 +166,7 @@ struct HRVSnapshotView: View {
                 VStack(spacing: 2) {
                     Text(dialValue)
                         .font(StrandFont.number(48))
-                        .foregroundStyle(StrandPalette.metricPurple)
+                        .foregroundStyle(StrandPalette.textPrimary)
                         .contentTransition(.numericText())
                         .animation(.snappy, value: dialValue)
                     Text(dialUnit)
@@ -322,7 +314,7 @@ struct HRVSnapshotView: View {
 
     private func metricTile(_ label: String, _ value: String, _ unit: String, _ accent: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(label.uppercased()).strandOverline()
+            Text(label).strandOverline()
             Spacer(minLength: 6)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
@@ -378,10 +370,6 @@ struct HRVSnapshotView: View {
         .padding(14)
         .background(StrandPalette.statusWarning.opacity(0.08),
                     in: RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous)
-                .strokeBorder(StrandPalette.statusWarning.opacity(0.25), lineWidth: 1)
-        )
     }
 
     // MARK: - Capture control

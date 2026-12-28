@@ -277,12 +277,7 @@ struct StressView: View {
             : String(localized: "The line is each waking hour's 0-3 proxy, scored against your own calm hours today. The bar below splits your day into calm, moderate and high stress time.")
     }
 
-    // MARK: 1 · Hero — the liquid stress-level vessel.
-    //
-    // The 0–3 stress score reads as the signature liquid gauge: a LiquidVessel that fills to score/3
-    // and is tinted by the live band (calm blue → steady green → tense amber), with the count-up value +
-    // "of 3" over it (the Today HeroScoreCell / Live BPM-gauge idiom). The band pill sits top-trailing and
-    // one plain-English line explains the number below. Frosted card, liquid finish.
+    // MARK: 1 · Hero
 
     private func heroCard(_ model: StressModel) -> some View {
         NoopCard {
@@ -290,20 +285,10 @@ struct StressView: View {
                 HStack(spacing: 0) {
                     Text("Stress monitor").strandOverline()
                     InfoButton("How stress is worked out", info: String(localized: "We compare today's resting heart rate and HRV to your own 30-day baseline. A higher-than-usual resting HR and a lower-than-usual HRV both push the score up, classic signs the body is activated. The combined shift is mapped onto a 0-3 scale: 0 is calm, 1.5 sits at your baseline, 3 is highly activated."))
-                    Spacer(minLength: 8)
-                    StatePill("\(model.band.title)", tone: model.band.tone, showsDot: true)
-                }
-                HStack(spacing: 18) {
-                    GlowRing(fraction: model.score / 3, value: model.score,
-                             format: { StressTrace.formatLevel($0) },
-                             color: model.band.verdict.fill, diameter: 112, lineWidth: 12)
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(model.band.title)
-                            .font(StrandFont.title1).foregroundStyle(StrandPalette.textPrimary)
-                        Text("of 3")
-                            .font(StrandFont.captionNumber).foregroundStyle(StrandPalette.textTertiary)
-                    }
                     Spacer(minLength: 0)
+                }
+                ScoreHero(StressTrace.formatLevel(model.score), fraction: model.score / 3, tint: model.band.verdict.fill, unit: "of 3") {
+                    VerdictNote(model.band.title, model.band.verdict, font: StrandFont.headline)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "Stress \(StressTrace.formatLevel(model.score)) of 3") + ", " + model.band.title)

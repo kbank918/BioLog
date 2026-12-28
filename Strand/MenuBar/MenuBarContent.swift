@@ -158,7 +158,6 @@ public struct MenuBarContent: View {
                     .foregroundStyle(StrandPalette.textPrimary)
                 Text("ALL YOUR DATA · NONE OF THE CLOUD")
                     .font(StrandFont.overline)
-                    .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textTertiary)
             }
             Spacer(minLength: 8)
@@ -179,7 +178,6 @@ public struct MenuBarContent: View {
             VStack(alignment: .trailing, spacing: 2) {
                 Text("HEART RATE")
                     .font(StrandFont.overline)
-                    .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textTertiary)
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(displayHR.map(String.init) ?? "—")
@@ -206,7 +204,6 @@ public struct MenuBarContent: View {
                     .foregroundStyle(StrandPalette.textTertiary)
                 Text("NO DATA")
                     .font(StrandFont.overline)
-                    .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textTertiary)
             }
         }
@@ -241,7 +238,6 @@ public struct MenuBarContent: View {
         VStack(spacing: 3) {
             Text(label)
                 .font(StrandFont.overline)
-                .tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)

@@ -29,11 +29,7 @@ struct IntelligenceView: View {
         // the app when ALL was tapped (#345); LazyVStack only materialises what's on screen.
         ScreenScaffold(title: "Intelligence",
                        subtitle: "Your Recovery, Strain and Sleep for each day, worked out by BioLog itself on this device. Nothing is sent online.",
-                       lazy: true,
-                       // Liquid finish: the same full-bleed day-of-sky backdrop Today + the other liquid
-                       // tabs carry, so Intelligence sits in one atmosphere. Static + non-interactive; the
-                       // frosted cards below sit on the opaque canvas and stay legible.
-                       topBackground: liquidScaffoldSky()) {
+                       lazy: true) {
             if let f = forecast { forecastCard(f) }
             explainerCard
             if intelligence.computing {
@@ -161,7 +157,6 @@ struct IntelligenceView: View {
                                 font: StrandFont.rounded(52),
                                 color: StrandPalette.textPrimary
                             )
-                            .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
                             Text("± \(Int(f.band.rounded())) · \(StrandPalette.recoveryState(f.charge))")
                                 .font(StrandFont.captionNumber)
                                 .foregroundStyle(StrandPalette.textSecondary)
@@ -239,7 +234,7 @@ struct IntelligenceView: View {
             // The horizontal liquid tube — the same vessel Today's Key Metrics + Sleep's stage bars use —
             // tinted to the input's accent. The Charge weights span 0…0.55, so the tube reads each input's
             // share of the model. Static (posed): a still fill line, no live canvas per row.
-            LiquidTube(frac: min(1, max(0, fraction / 0.55)), tint: color, height: 8, animated: false)
+            BarGauge(min(1, max(0, fraction / 0.55)), tint: color, height: 8)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label): \(percent) of Recovery")
@@ -284,13 +279,12 @@ struct IntelligenceView: View {
                     stat(String(localized: "HRV"), d.hrv.map { "\(Int($0.rounded()))" } ?? "—", StrandPalette.metricPurple)
                     stat(String(localized: "RHR"), d.rhr.map { "\($0)" } ?? "—", StrandPalette.metricRose)
                 }
-                // Effort load meter (0–100) as a filling LiquidTube — the horizontal liquid vessel Today's
+                // Effort load meter (0–100) as a flat bar — the horizontal vessel Today's
                 // Key Metrics + Sleep's stage bars use — tinted along the strain ramp so it reads as
                 // at-a-glance cardio load. Static (posed) so each day row costs a cached frame, not a live
                 // canvas; a real metric, so it earns a liquid accent.
                 if let s = d.strain {
-                    LiquidTube(frac: min(1, max(0, s / 100)), tint: StrandPalette.strainColor(s),
-                               height: 8, animated: false)
+                    BarGauge(min(1, max(0, s / 100)), tint: StrandPalette.strainColor(s), height: 8)
                         .accessibilityHidden(true)
                 }
                 // A1: "What shaped it" , one row per engine-supplied Charge driver. Gated on a non-empty
@@ -322,7 +316,7 @@ struct IntelligenceView: View {
             // Scaled rather than truncated, matching how the value directly beneath is treated: "CHARG…"
             // reads worse than a slightly smaller "CHARGE". Larger Dynamic Type is where this bites, so
             // the floor has to leave room for the longest label at the widest text size.
-            Text(label.uppercased())
+            Text(label)
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .lineLimit(1)

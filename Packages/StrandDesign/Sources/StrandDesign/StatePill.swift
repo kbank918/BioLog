@@ -47,7 +47,6 @@ public struct StatePill: View {
             }
             Text(title)
                 .font(StrandFont.overline)
-                .tracking(0.4)
                 .foregroundStyle(tone.color)
         }
         .padding(.horizontal, 10)
@@ -55,10 +54,6 @@ public struct StatePill: View {
         .background(
             Capsule(style: .continuous)
                 .fill(tone.color.opacity(0.12))
-        )
-        .overlay(
-            Capsule(style: .continuous)
-                .stroke(tone.color.opacity(0.28), lineWidth: 1)
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
@@ -109,7 +104,6 @@ public struct ConnectionDot: View {
             Circle()
                 .fill(tone.color)
                 .frame(width: size, height: size)
-                .shadow(color: tone.color.opacity(0.8), radius: pulsing ? 4 : 2)
         }
         .frame(width: size, height: size)
         // Honour the quiet-motion gate (system Reduce Motion, Low Power Mode, or the in-app

@@ -19,7 +19,7 @@ import SwiftUI
 public enum NoopButtonKind: Sendable {
     /// Filled accent (blue), white label — the one primary action on a screen.
     case primary
-    /// Raised-surface fill, primary-text label, hairline edge — secondary actions.
+    /// A quiet grey fill, primary-text label — secondary actions.
     case secondary
     /// No fill, accent label — low-emphasis / inline actions.
     case tertiary
@@ -52,58 +52,41 @@ public enum NoopButtonMetrics {
     public static let disabledOpacity: Double = 0.4
 }
 
-/// Resolves a `NoopButtonKind` to its concrete fill / label / border tokens. Internal
+/// Resolves a `NoopButtonKind` to its concrete fill / label tokens. Internal
 /// so the fill model stays in one place; both the style and the view read from here.
 struct NoopButtonAppearance {
     let fill: Color?          // nil = no fill (tertiary)
     let label: Color
-    let border: Color?        // nil = no hairline edge
-    let usesPanelSurface: Bool
 
     init(_ kind: NoopButtonKind) {
         switch kind {
         case .primary:
             fill = StrandPalette.accent
             label = StrandPalette.goldDeepText   // designated crisp white for text on accent fills
-            border = nil
-            usesPanelSurface = false
         case .secondary:
-            fill = nil
+            fill = StrandPalette.surfaceInset
             label = StrandPalette.textPrimary
-            border = nil
-            usesPanelSurface = true
         case .tertiary:
             fill = nil
             label = StrandPalette.accent
-            border = nil
-            usesPanelSurface = false
         case .destructive:
             fill = StrandPalette.statusCritical
             label = StrandPalette.goldDeepText   // crisp white on the critical fill
-            border = nil
-            usesPanelSurface = false
         }
     }
 }
 
 // MARK: - The crisp background (no glow, ever)
 
-/// The flat, glow-free button background: a filled (or unfilled) rounded rect with an
-/// optional hairline edge. No shadow, no blur halo, no additive bloom — restraint only.
+/// The flat button background: a filled (or unfilled) rounded rect.
 private struct NoopButtonBackground: View {
     let appearance: NoopButtonAppearance
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: NoopButtonMetrics.cornerRadius, style: .continuous)
         ZStack {
-            if appearance.usesPanelSurface {
-                NoopPanelSurface(cornerRadius: NoopButtonMetrics.cornerRadius)
-            }
             if let fill = appearance.fill {
                 shape.fill(fill)
-            }
-            if let border = appearance.border {
-                shape.strokeBorder(border, lineWidth: 1)
             }
         }
     }

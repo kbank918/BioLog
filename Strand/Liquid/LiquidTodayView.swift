@@ -1490,8 +1490,7 @@ struct LiquidTodayView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            LiquidTube(frac: frac ?? 0, tint: tint, height: 9, animated: false,
-                       showsHighlight: false, usesCleanFill: true)
+            BarGauge(frac ?? 0, tint: tint, height: 9)
             // #430 parity: DETAILED tiles grow the trend graph under the bar, tinted to the metric and
             // windowed to the editor's 1-week / 2-week / 1-month choice (the Android twin). A metric with no
             // windowed series keeps a clear placeholder of the same height so every tile in a detailed row
@@ -1561,7 +1560,7 @@ struct LiquidTodayView: View {
                         + Text(" STRAIN").font(StrandFont.overlineScaled(9)))
                         .foregroundStyle(StrandPalette.textPrimary)
                 }
-                LiquidTube(frac: (w.strain ?? 0) / 100, tint: StrandPalette.effortColor, height: 12, animated: false)
+                BarGauge((w.strain ?? 0) / 100, tint: StrandPalette.effortColor, height: 12)
             }
         }
     }
@@ -2541,7 +2540,7 @@ private struct LiquidLiveHR: View {
                     LiquidThread(bpm: series,
                                  segments: isLive ? nil : (fallbackSegments.count == series.count
                                                            ? fallbackSegments : nil),
-                                 tint: tint, height: 92, animated: animated && isLive)
+                                 tint: tint, height: 92)
                 }
                 .frame(height: 92)
                 .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.space2, style: .continuous))
@@ -3056,7 +3055,6 @@ private extension View {
         self
             .buttonStyle(.plain)
             .background(StrandPalette.surfaceRaised, in: Capsule())
-            .overlay(Capsule().strokeBorder(StrandPalette.hairline, lineWidth: 1))
             .frame(minWidth: 44, minHeight: 44)
         #else
         self

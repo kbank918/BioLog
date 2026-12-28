@@ -562,13 +562,10 @@ private struct BondedStep: View {
     var body: some View {
         StepShell {
             VStack(spacing: 24) {
-                ZStack {
-                    RecoveryRing(score: 100, supporting: nil, diameter: 200, lineWidth: 14, showsLabel: false)
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 44, weight: .bold))
-                        .foregroundStyle(StrandPalette.statusPositive)
-                }
-                .accessibilityHidden(true)
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 88))
+                    .foregroundStyle(StrandPalette.statusPositive)
+                    .accessibilityHidden(true)
                 VStack(spacing: 8) {
                     Text("You're connected.")
                         .font(StrandFont.title1)

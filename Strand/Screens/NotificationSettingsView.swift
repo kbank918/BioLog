@@ -86,8 +86,6 @@ struct NotificationSettingsView: View {
         .padding(NoopMetrics.space3)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(NoopPanelSurface(tint: StrandPalette.accent, cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .stroke(StrandPalette.accent.opacity(0.22), lineWidth: 1))
     }
 
     /// Strap status — mirrors SettingsView's three-state mapping so the pill, its tone and its
@@ -201,7 +199,6 @@ struct NotificationSettingsView: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(StrandPalette.surfaceInset, in: Capsule())
-            .overlay(Capsule().strokeBorder(StrandPalette.hairline, lineWidth: 1))
             .foregroundStyle(StrandPalette.textSecondary)
         }
         .menuStyle(.borderlessButton)

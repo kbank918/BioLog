@@ -26,14 +26,14 @@ struct HealthTile: Identifiable {
 
     static func encode(_ cards: [DashboardCard]) -> String { cards.map(\.rawValue).joined(separator: ",") }
 
-    /// Stress names its band once it leaves Low, so the yellow or red dot is never the only sign.
+    /// Stress names its band, so the dot is never the only sign.
     static func stress(_ score: Double?) -> HealthTile {
         guard let score else {
             return HealthTile(card: .stress, value: nil, note: String(localized: "Calibrating"))
         }
         let value = String(format: "%.1f", score)
         switch StressBand(score: score) {
-        case .low: return HealthTile(card: .stress, value: value, verdict: .good)
+        case .low: return HealthTile(card: .stress, value: value, verdict: .good, note: String(localized: "Low"))
         case .medium: return HealthTile(card: .stress, value: value, verdict: .watch, note: String(localized: "Medium"))
         case .high: return HealthTile(card: .stress, value: value, verdict: .bad, note: String(localized: "High"))
         }
@@ -89,24 +89,20 @@ struct HealthTileRows: View {
             HStack(spacing: 4) {
                 Text(verbatim: tile.card.title).font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
                     .lineLimit(1).minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
-                VerdictDot(tile.verdict)
+                if tile.note == nil { VerdictDot(tile.verdict) }
             }
             if tile.card == .coach {
                 Image(systemName: "bubble.left.and.text.bubble.right").font(.system(size: 18))
                     .foregroundStyle(StrandPalette.accent)
             } else {
-                Text(verbatim: tile.value ?? "—").font(StrandFont.number(18))
+                Text(verbatim: tile.value ?? "—").font(StrandFont.number(22, weight: .bold))
                     .foregroundStyle(tile.value == nil ? StrandPalette.textTertiary : StrandPalette.textPrimary)
                     .lineLimit(1).minimumScaleFactor(0.6)
             }
-            if let note = tile.note {
-                Text(verbatim: note).font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary).lineLimit(2)
-            }
+            if let note = tile.note { VerdictNote(note, tile.verdict) }
         }
-        .padding(.horizontal, 10).padding(.vertical, 9)
+        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity, alignment: .topLeading)
-        .background(StrandPalette.surfaceInset, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [

@@ -30,10 +30,7 @@ struct HealthView: View {
                        // alignment/spacing/header); builds the trailing vitals/skin-temp/age sections on
                        // demand instead of all up-front.
                        onRefresh: { await repo.refresh() },
-                       lazy: true,
-                       // The day-of-sky liquid backdrop, matching Today / Sleep / Trends: a fixed,
-                       // full-bleed time-of-day sky behind the scroll content (does not scroll).
-                       topBackground: liquidScaffoldSky()) {
+                       lazy: true) {
             if repo.days.isEmpty {
                 // First run / no history: whether to show the empty state or the full live stack depends
                 // on whether a strap is streaming live HR — a `live`-dependent choice. It's isolated to
@@ -658,7 +655,7 @@ private struct RecoveryContributorsSection: View {
     }
 }
 
-/// One README "zone / stage bar": a label + qualitative word on top, the signature liquid `LiquidTube`
+/// One README "zone / stage bar": a label + qualitative word on top, a flat bar
 /// (a metric-tinted horizontal tube that fills to the 0…100 strength, matching Today's Key-Metrics and
 /// Last-Workouts tubes), and a right-aligned raw reading. Used for the recovery contributors. A nil
 /// strength (calibrating) renders an empty tube — no fabricated fill.
@@ -685,7 +682,7 @@ private struct ContributorBar: View {
             // The signature liquid tube: fills to the 0…1 strength, tinted to the contributor's world.
             // Static (posed) — a row of small bars shouldn't each run a live 30fps Canvas. Calibrating
             // (nil) reads as an empty 0 tube.
-            LiquidTube(frac: (strength ?? 0) / 100, tint: tint, height: 10, animated: false)
+            BarGauge((strength ?? 0) / 100, tint: tint, height: 10)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(detail), \(word)")
@@ -903,8 +900,7 @@ private struct FitnessAgeSection: View {
                                      animated: true, tapPassesThrough: true)
                             .frame(width: 96, height: 96)
                         CountUpNumber(value: Double(shown), font: StrandFont.rounded(30), prefix: bound)
-                            .foregroundStyle(.white)
-                            .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
+                            .foregroundStyle(StrandPalette.textPrimary)
                             .allowsHitTesting(false)
                     }
                     VStack(alignment: .leading, spacing: NoopMetrics.space1) {
@@ -1270,8 +1266,7 @@ private struct VitalitySection: View {
                             .frame(width: 108, height: 108)
                         VStack(spacing: 0) {
                             CountUpNumber(value: v, font: StrandFont.rounded(38))
-                                .foregroundStyle(.white)
-                                .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
+                                .foregroundStyle(StrandPalette.textPrimary)
                             Text("of 100").font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
                         }
                         .allowsHitTesting(false)
