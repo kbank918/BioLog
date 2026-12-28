@@ -1,5 +1,6 @@
 import XCTest
 import StrandAnalytics
+import WhoopProtocol
 import WhoopStore
 @testable import Strand
 
@@ -84,6 +85,30 @@ final class DayCycleRecoveryTests: XCTestCase {
         }
         XCTAssertTrue(result.stepsByWakeDay.isEmpty)
         XCTAssertTrue(result.onsetByWakeDay.isEmpty)
+    }
+
+    /// A midnight-to-midnight day keeps the strain it was scored with, unless it holds muscle work.
+    func testMidnightDaysCountMuscleWork() async throws {
+        let daily = recoveryDailyFixture()
+        let start = AnalyticsEngine.dayStartUtcSeconds(daily.day) + 36_000
+        let hr = (0..<3600).map { HRSample(ts: start + $0, bpm: 110) }
+        let store = try await WhoopStore.inMemory()
+        _ = try await store.insert(Streams(hr: hr), deviceId: "strap")
+        func strain(_ sport: String) async -> Double? {
+            await DayCycleIntelligenceIntegration.compute(
+                nights: [.init(daily: daily, sleeps: [], workouts: [], owner: "strap")], editedRows: [], store: store,
+                candidates: [(owner: "strap", priority: 0)], physiologyOwners: ["strap"],
+                workouts: [WorkoutRow(startTs: start, endTs: start + 3600, sport: sport, source: "manual",
+                                      durationS: 3600, energyKcal: nil, avgHr: nil, maxHr: nil, strain: nil,
+                                      distanceM: nil, zonesJSON: nil, notes: nil, steps: nil)],
+                windowStart: start - 86_400, now: start + 7_200, offsetSec: 0, habitualMidsleepSec: nil,
+                ticksPerStep: 1, mode: .midnight, cache: DayCycleIntelligenceIntegration.Cache(),
+                profile: UserProfile(), maxHROverride: 190, effortMethod: .whoop).strainByWakeDay[daily.day]
+        }
+        let walk = await strain("Walking"), lift = await strain("Weightlifting")
+        XCTAssertNil(walk)
+        let plain = try XCTUnwrap(StrainScorer.strain(hr, maxHR: 190, restingHR: 58, method: .whoop))
+        XCTAssertEqual(try XCTUnwrap(lift), plain + 20, accuracy: 0.05)
     }
 
     func testPass2SkinTempDeviationBeforeRecoveryScoring() throws {

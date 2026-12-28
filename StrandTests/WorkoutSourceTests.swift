@@ -347,6 +347,17 @@ final class WorkoutSourceTests: XCTestCase {
         XCTAssertEqual(merged.strain, 13.5)      // carried over from old
     }
 
+    /// Renaming to a muscle activity adds its extra strain, renaming back takes it off.
+    func testPreservingCapturedMovesTheStrainWithTheName() throws {
+        let walk = row(start: 100, end: 3700, sport: "Walking", source: "manual", strain: 30)
+        let lift = WorkoutSource.preservingCaptured(
+            row(start: 100, end: 3700, sport: "Weightlifting", source: "manual"), from: walk)
+        XCTAssertEqual(try XCTUnwrap(lift.strain), 50, accuracy: 0.01)
+        let back = WorkoutSource.preservingCaptured(
+            row(start: 100, end: 3700, sport: "Walking", source: "manual"), from: lift)
+        XCTAssertEqual(try XCTUnwrap(back.strain), 30, accuracy: 0.01)
+    }
+
     func testPreservingCapturedIsNoOpForFreshAdd() {
         let rebuilt = row(start: 100, end: 3700, sport: "Running", source: "manual", avgHr: 140)
         XCTAssertEqual(WorkoutSource.preservingCaptured(rebuilt, from: nil), rebuilt)

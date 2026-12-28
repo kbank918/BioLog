@@ -78,8 +78,8 @@ final class ImportedEfficiencyUnitTests: XCTestCase {
         let stored = try await day(store, "oura-import")
         let rest = try XCTUnwrap(AnalyticsEngine.Rest.composite(daily: stored))
         let asPercent = try XCTUnwrap(AnalyticsEngine.Rest.composite(daily: stored.withEfficiency(92)))
-        // WHOOP-style Sleep: -23.72 + 51.6 x 0.875 of need + 38.78 x 0.92 + 35.51 x typical 0.79.
-        XCTAssertEqual(rest, 85.16)
+        // WHOOP-style Sleep: -23.72 + 16.6 + 35 x 0.875 of need + 38.78 x 0.92 + 35.51 x typical 0.79.
+        XCTAssertEqual(rest, 87.24)
         XCTAssertEqual(asPercent - rest, 3.10, accuracy: 0.011, "38.78 x the missing 0.08 of efficiency")
     }
 

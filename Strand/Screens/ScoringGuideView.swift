@@ -94,7 +94,8 @@ struct ScoringGuideView: View {
                                   vsWhoop: String(localized: "Same core idea as WHOOP's Recovery % (HRV-led recovery), but our weighting and baseline maths are our own, and openly documented."))
                         scoreCard(.effort,
                                   headline: String(localized: "Strain: how hard did your heart work?"),
-                                  body: String(localized: "Your cardiovascular load. Every minute of raised heart rate counts, and minutes close to your own maximum count far more. The total goes on a logarithmic 0-21 scale (0-100 if you pick it in Settings), so easy days sit low and the top stays rare."),
+                                  body: String(localized: "Your cardiovascular load. Every minute of raised heart rate counts, and minutes close to your own maximum count far more. The total goes on a logarithmic 0-21 scale (0-100 if you pick it in Settings), so easy days sit low and the top stays rare.")
+                                    + " " + String(localized: "Weights, yoga, Pilates and HIIT add a little more, because heart rate misses muscle work."),
                                   vsWhoop: String(localized: "The idea and the 0-21 scale are the same as WHOOP's Day Strain, but our calculation is independent."))
                         scoreCard(.rest,
                                   headline: String(localized: "Sleep: how restorative was your sleep?"),

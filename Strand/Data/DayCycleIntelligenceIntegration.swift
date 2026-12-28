@@ -89,6 +89,21 @@ import WhoopStore
         return output
     }
 
+    nonisolated private static func hasMuscleExtra(_ row: WorkoutRow) -> Bool {
+        StrainScorer.activityExtra(sport: row.sport, seconds: row.endTs - row.startTs) > 0
+    }
+
+    /// The heart rate of `owners` in time order, the first owner's where two hold the same second.
+    private static func heartRate(_ store: WhoopStore, owners: [String], from: Int, to: Int) async -> [HRSample] {
+        var byTimestamp: [Int: HRSample] = [:]
+        guard to >= from else { return [] }
+        for owner in owners {
+            let rows = (try? await store.hrSamples(deviceId: owner, from: from, to: to, limit: 200_000)) ?? []
+            for row in rows where byTimestamp[row.ts] == nil { byTimestamp[row.ts] = row }
+        }
+        return byTimestamp.values.sorted { $0.ts < $1.ts }
+    }
+
     static func compute(nights: [Night], editedRows: [CachedSleepSession], store: WhoopStore,
                         candidates: [(owner: String, priority: Int)], physiologyOwners: [String],
                         workouts: [WorkoutRow], windowStart: Int,
@@ -98,7 +113,21 @@ import WhoopStore
                         recoveryReader: BoundaryRecoveryReader? = nil,
                         trace: ((String) -> Void)? = nil) async -> Result {
         guard mode == .sleepOnset else {
-            return Result(stepsByWakeDay: [:], strainByWakeDay: [:], caloriesByWakeDay: [:],
+            // Only the days with muscle work differ from the strain they were scored with.
+            var strain: [String: Double] = [:]
+            for night in nights {
+                let from = AnalyticsEngine.dayStartUtcSeconds(night.daily.day) - offsetSec
+                let activities = workouts.filter { $0.startTs >= from && $0.startTs < from + 86_400 }
+                guard activities.contains(where: hasMuscleExtra) else { continue }
+                let hr = await heartRate(store, owners: [night.owner] + physiologyOwners,
+                                         from: from, to: from + 86_399)
+                strain[night.daily.day] = StrainScorer.dayStrain(
+                    hr, activities: activities,
+                    maxHR: maxHROverride ?? (profile.age > 0 ? StrainScorer.tanakaHRmax(age: profile.age) : nil),
+                    restingHR: night.daily.restingHr.map(Double.init) ?? StrainScorer.defaultRestingHR,
+                    method: effortMethod, sex: profile.sex)
+            }
+            return Result(stepsByWakeDay: [:], strainByWakeDay: strain, caloriesByWakeDay: [:],
                           workoutCountByWakeDay: [:], onsetByWakeDay: [:], firstWakeDay: nil,
                           markerUpdate: .replace(points: [], sourceIds: Array(Set(
                             candidates.map { computedId($0.owner) })).sorted()))
@@ -215,33 +244,29 @@ import WhoopStore
                     hrWitness.append("\(owner)=\(fp.map { "\($0.count):\($0.maxTs)" } ?? "unread")")
                 }
             }
+            let activities = workouts.filter { $0.startTs >= window.onset && $0.startTs < window.endExclusive }
             let loadKey = "\(window.onset)-\(window.endExclusive)|\(hrWitness.joined(separator: ","))"
                 + "|rhr=\(restingHR)|max=\(effectiveMaxHR.map { "\($0)" } ?? "nil")|\(effortMethod)|\(profile.cacheKey)"
+                + activities.filter(hasMuscleExtra).map { "|\($0.startTs)-\($0.endTs):\($0.sport)" }.joined()
             let load: CachedLoad
             if let hit = cache.loads[window.sleepId], hit.key == loadKey, !hrWitness.contains(where: { $0.hasSuffix("=unread") }) {
                 load = hit
             } else {
-                var hrByTimestamp: [Int: HRSample] = [:]
-                if hrEndInclusive >= window.onset {
-                    for owner in owners {
-                        let rows = (try? await store.hrSamples(
-                            deviceId: owner, from: window.onset, to: hrEndInclusive, limit: 200_000)) ?? []
-                        for row in rows where hrByTimestamp[row.ts] == nil { hrByTimestamp[row.ts] = row }
-                    }
-                }
-                let cycleHR = hrByTimestamp.values.sorted { $0.ts < $1.ts }
+                let cycleHR = await heartRate(store, owners: owners, from: window.onset, to: hrEndInclusive)
+                let cycleSteps = (try? await store.stepSamples(
+                    deviceId: fallback, from: window.onset, to: hrEndInclusive, limit: 200_000)) ?? []
                 load = CachedLoad(
                     key: loadKey,
-                    strain: StrainScorer.strain(cycleHR, maxHR: effectiveMaxHR, restingHR: restingHR,
-                                                method: effortMethod, sex: profile.sex),
+                    strain: StrainScorer.dayStrain(cycleHR, activities: activities, maxHR: effectiveMaxHR,
+                                                   restingHR: restingHR, method: effortMethod, sex: profile.sex),
                     calories: cycleHR.isEmpty ? nil : Calories.estimateDayCalories(
-                        cycleHR, profile: profile, hrmax: effectiveMaxHR, restingHR: restingHR))
+                        cycleHR, profile: profile, hrmax: effectiveMaxHR, restingHR: restingHR,
+                        stepsPerMinute: StepsCounter.stepsPerMinute(cycleSteps, ticksPerStep: ticksPerStep)))
                 cache.loads[window.sleepId] = load
             }
             if let strain = load.strain { strains[day] = strain }
             if let kcal = load.calories { calories[day] = kcal }
-            let persistedWorkoutKeys = workouts
-                .filter { $0.startTs >= window.onset && $0.startTs < window.endExclusive }
+            let persistedWorkoutKeys = activities
                 .map { "\($0.startTs):\($0.endTs)" }
             let freshDetectedKeys = nights.flatMap(\.workouts)
                 .filter { $0.start >= window.onset && $0.start < window.endExclusive }
@@ -349,7 +374,7 @@ import WhoopStore
     static func applying(_ result: Result, to daily: DailyMetric) -> DailyMetric {
         let established = result.firstWakeDay.map { daily.day >= $0 } ?? false
         let steps = established ? result.stepsByWakeDay[daily.day] : daily.steps
-        let strain = established ? result.strainByWakeDay[daily.day] : daily.strain
+        let strain = result.strainByWakeDay[daily.day] ?? (established ? nil : daily.strain)
         let calories = established ? result.caloriesByWakeDay[daily.day] : daily.activeKcalEst
         let workouts = established ? result.workoutCountByWakeDay[daily.day] : daily.exerciseCount
         return DailyMetric(day: daily.day, totalSleepMin: daily.totalSleepMin, efficiency: daily.efficiency,

@@ -132,11 +132,13 @@ extension Repository {
             }
             let suggested = WorkoutLabelSuggester.suggest(startSec: w.startSec, avgBpm: w.avgBpm,
                                                           durationMin: w.durationMin, history: history)
+            let sport = AutoWorkoutSave.label(suggested: suggested, stepsPerMin: stepsPerMin)
             let row = WorkoutRow(
-                startTs: w.startSec, endTs: w.endSec,
-                sport: AutoWorkoutSave.label(suggested: suggested, stepsPerMin: stepsPerMin), source: id,
+                startTs: w.startSec, endTs: w.endSec, sport: sport, source: id,
                 durationS: Double(w.endSec - w.startSec), energyKcal: scored?.kcal, avgHr: w.avgBpm,
-                maxHr: w.peakBpm, strain: scored?.strain, distanceM: nil, zonesJSON: nil, notes: nil, steps: nil)
+                maxHr: w.peakBpm,
+                strain: StrainScorer.renamedStrain(scored?.strain, from: "", to: sport, seconds: w.endSec - w.startSec),
+                distanceM: nil, zonesJSON: nil, notes: nil, steps: nil)
             // Written first, so a failed write keeps the shorter version.
             guard (try? await store.upsertWorkouts([row], deviceId: id)) != nil else { continue }
             changed = true

@@ -1098,7 +1098,9 @@ public enum AnalyticsEngine {
         let dayHrFiltered = (dayHr ?? hr).filter { tsInDay($0.ts) }
         let activeKcalEst: Double? = dayHrFiltered.isEmpty ? nil : Calories.estimateDayCalories(
             dayHrFiltered, profile: profile, hrmax: effMaxHR,
-            restingHR: restingHRDaily.map(Double.init))
+            restingHR: restingHRDaily.map(Double.init),
+            stepsPerMinute: StepsCounter.stepsPerMinute((daySteps ?? steps).filter { tsInDay($0.ts) },
+                                                       ticksPerStep: profile.stepTicksPerStep))
 
         // ── Assemble DailyMetric ──────────────────────────────────────────────
         let daily = DailyMetric(
@@ -1291,9 +1293,16 @@ public enum AnalyticsEngine {
             let asleepShare = sufficiency(tstSeconds: tstSeconds, needHours: needHours)
             let eff = max(0.0, min(1.0, efficiency))
             let cons = max(0.0, min(1.0, consistency ?? typicalConsistency))
-            let score = -23.72 + 51.6 * asleepShare + 38.78 * eff + 35.51 * cons
+            // Falls slowly to `hoursBend` of need and steeply below, because a straight line read nights at
+            // 60-80% of need about 5 low and nights under half of it 8 high. Kotlin twin: RestScorer.rest.
+            let hours = 51.6 - 35.0 * (1.0 - max(asleepShare, hoursBend))
+                - 100.0 * (hoursBend - min(asleepShare, hoursBend))
+            let score = -23.72 + hours + 38.78 * eff + 35.51 * cons
             return (max(0.0, min(100.0, score)) * 100.0).rounded() / 100.0
         }
+
+        /// Share of the needed sleep below which every missing hour costs about three times as much.
+        static let hoursBend = 0.7
 
         /// Hours asleep ÷ need, at most 1.
         static func sufficiency(tstSeconds: Double, needHours: Double) -> Double {

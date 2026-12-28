@@ -373,11 +373,17 @@ final class AnalyticsEngineTests: XCTestCase {
         AnalyticsEngine.Rest.composite(tstSeconds: hours * 3600, efficiency: eff, needHours: 8.0, consistency: cons)
     }
 
-    func testRestCompositeIsTheFittedLineClampedToAHundred() {
+    func testRestCompositeIsTheFittedFormulaClampedToAHundred() {
         XCTAssertEqual(rest(8, eff: 1.0, cons: 1.0), 100.0, accuracy: 1e-9)
-        // -23.72 + 51.6 x (6/8) + 38.78 x 0.9 + 35.51 x 0.8
-        XCTAssertEqual(rest(6, eff: 0.9, cons: 0.8), 78.29, accuracy: 0.011)
+        // -23.72 + 16.6 + 35 x (6/8) + 38.78 x 0.9 + 35.51 x 0.8
+        XCTAssertEqual(rest(6, eff: 0.9, cons: 0.8), 82.44, accuracy: 0.011)
         XCTAssertEqual(rest(0, eff: 0.0, cons: 0.0), 0.0, accuracy: 1e-9)
+    }
+
+    /// A missing hour of an eight hour need: a few points near a full night, three times that under 70% of it.
+    func testRestCompositeMissingHoursCostMoreOnAShortNight() {
+        XCTAssertEqual(rest(8, eff: 0.9, cons: 0.8) - rest(7, eff: 0.9, cons: 0.8), 4.38, accuracy: 0.011)
+        XCTAssertEqual(rest(5, eff: 0.9, cons: 0.8) - rest(4, eff: 0.9, cons: 0.8), 12.5, accuracy: 0.011)
     }
 
     func testRestCompositeSleepingPastTheNeedAddsNothing() {

@@ -544,8 +544,10 @@ private extension TodayPage {
             let hr = await repo.hrSamples(from: from, to: max(from, Int(Date().timeIntervalSince1970)), limit: 200_000)
             let maxHR = profile.effortHRmax, sex = profile.sex, method = PuffinExperiment.effortMethod
             let restingHR = row?.restingHr.map(Double.init) ?? StrainScorer.defaultRestingHR
+            let activities = await repo.storedWorkouts(from: from, to: Int(Date().timeIntervalSince1970))
             let live = await Task.detached(priority: .utility) {
-                StrainScorer.strain(hr, maxHR: maxHR, restingHR: restingHR, method: method, sex: sex)
+                StrainScorer.dayStrain(hr, activities: activities, maxHR: maxHR, restingHR: restingHR,
+                                       method: method, sex: sex)
             }.value
             next.strain = StrainScorer.effectiveEffort(live: live, stored: row?.strain)
             if next.strain == nil, let last = days.last(where: { $0.day < key && $0.strain != nil }), let value = last.strain {

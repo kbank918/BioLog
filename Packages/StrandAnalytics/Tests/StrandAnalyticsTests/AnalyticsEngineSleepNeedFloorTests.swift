@@ -29,11 +29,11 @@ final class AnalyticsEngineSleepNeedFloorTests: XCTestCase {
 
     func testSleepNeedUsesPointOneHourFloorAtAndAcrossBoundary() throws {
         let cases: [(need: Double, expectedRest: Double)] = [
-            (-1.0, 47.41),
-            (0.0, 47.41),
-            (0.099, 47.41),
-            (0.1, 47.41),
-            (0.101, 47.37),
+            (-1.0, 22.55),
+            (0.0, 22.55),
+            (0.099, 22.55),
+            (0.1, 22.55),
+            (0.101, 22.46),
         ]
 
         let actual = try cases.map { try rest(sleepNeedHours: $0.need) }

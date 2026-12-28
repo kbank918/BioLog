@@ -330,7 +330,10 @@ enum WorkoutSource: Equatable {
         return WorkoutRow(startTs: row.startTs, endTs: row.endTs, sport: row.sport,
                           source: row.source, durationS: row.durationS,
                           energyKcal: row.energyKcal, avgHr: row.avgHr,
-                          maxHr: old.maxHr, strain: old.strain, distanceM: row.distanceM,
+                          maxHr: old.maxHr,
+                          strain: StrainScorer.renamedStrain(old.strain, from: old.sport, to: row.sport,
+                                                             seconds: old.endTs - old.startTs),
+                          distanceM: row.distanceM,
                           zonesJSON: old.zonesJSON, notes: old.notes, steps: old.steps)
     }
 

@@ -51,14 +51,18 @@ public enum ManualWorkoutRescore {
     public static func scored(windowSamples: [HRSample], profile: UserProfile, hrMax: Double,
                               restingHR: Double? = nil,
                               // #1545: see WorkoutDetector.detect — Edwards by default, threaded by the app.
-                              effortMethod: StrainScorer.Method = .edwards) -> Scored? {
-        guard windowSamples.count >= 2 else { return nil }
+                              effortMethod: StrainScorer.Method = .edwards,
+                              sport: String = "") -> Scored? {
+        guard let first = windowSamples.first, let last = windowSamples.last, windowSamples.count >= 2
+        else { return nil }
         let bpms = windowSamples.map(\.bpm)
         let avg = Int((Double(bpms.reduce(0, +)) / Double(bpms.count)).rounded())
         let peak = bpms.max() ?? 0
-        let strain = StrainScorer.strain(windowSamples, maxHR: hrMax,
-                                         restingHR: restingHR ?? StrainScorer.defaultRestingHR,
-                                         method: effortMethod, sex: profile.sex)
+        let strain = StrainScorer.renamedStrain(
+            StrainScorer.strain(windowSamples, maxHR: hrMax,
+                                restingHR: restingHR ?? StrainScorer.defaultRestingHR,
+                                method: effortMethod, sex: profile.sex),
+            from: "", to: sport, seconds: last.ts - first.ts)
         let kcalRaw = Calories.estimateBoutCalories(windowSamples, profile: profile,
                                                     hrmax: hrMax, restingHR: restingHR).0
         return Scored(avgHr: avg, maxHr: peak, strain: strain, kcal: kcalRaw > 0 ? kcalRaw : nil)
@@ -73,7 +77,7 @@ public enum ManualWorkoutRescore {
         guard let newest = windowSamples.last?.ts, newest >= row.endTs - 60,
               windowSamples.count * 2 >= row.endTs - row.startTs,
               let s = scored(windowSamples: windowSamples, profile: profile, hrMax: hrMax,
-                             restingHR: restingHR, effortMethod: effortMethod),
+                             restingHR: restingHR, effortMethod: effortMethod, sport: row.sport),
               let strain = s.strain else { return nil }
         return WorkoutRow(startTs: row.startTs, endTs: row.endTs, sport: row.sport, source: row.source,
                           durationS: row.durationS, energyKcal: row.energyKcal ?? s.kcal,

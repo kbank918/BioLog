@@ -3289,7 +3289,7 @@ final class IntelligenceEngine: ObservableObject {
                                                            to: row.endTs, limit: 20_000),
                   let s = ManualWorkoutRescore.scored(windowSamples: samples, profile: up, hrMax: hrMax,
                                                       restingHR: restingHR,
-                                                      effortMethod: effortMethod),
+                                                      effortMethod: effortMethod, sport: row.sport),
                   ManualWorkoutRescore.improves(s, over: row.energyKcal, currentStrain: strain,
                                                 allowStrainOnlyFill: s.strain != row.strain)
             else { continue }

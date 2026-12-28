@@ -1643,7 +1643,8 @@ final class HealthKitBridge: ObservableObject {
             // rate to account for it. So when the fallback is what scores the session, it reports that
             // session's mean and peak too.
             var samples = appleSamples
-            var effort = profile.flatMap { Self.scoredEffort(appleSamples, profile: $0) }
+            let sport = Self.sportName(workout.workoutActivityType)
+            var effort = profile.flatMap { Self.scoredEffort(appleSamples, sport: sport, profile: $0) }
             if effort == nil, let profile {
                 let hrDeviceIds = Repository.workoutHrDeviceIds(
                     source: Self.appleWorkoutSource,
@@ -1652,7 +1653,7 @@ final class HealthKitBridge: ObservableObject {
                 let strapSamples = await repo.hrSamples(deviceIds: hrDeviceIds,
                                                         from: startTs, to: endTs,
                                                         limit: 20_000)
-                if let strapEffort = Self.scoredEffort(strapSamples, profile: profile) {
+                if let strapEffort = Self.scoredEffort(strapSamples, sport: sport, profile: profile) {
                     effort = strapEffort
                     samples = strapSamples
                 }
@@ -1675,7 +1676,7 @@ final class HealthKitBridge: ObservableObject {
             }()
             rows.append(WorkoutRow(
                 startTs: startTs, endTs: endTs,
-                sport: Self.sportName(workout.workoutActivityType),
+                sport: sport,
                 source: HealthKitBridge.appleWorkoutSource,
                 durationS: workout.duration > 0 ? workout.duration : Double(endTs - startTs),
                 energyKcal: workout.totalEnergyBurned?.doubleValue(for: .kilocalorie()),
@@ -1700,14 +1701,16 @@ final class HealthKitBridge: ObservableObject {
     /// Score a workout only when its source stream has enough independent coverage to represent the
     /// session. Used first for HealthKit-associated HR and then for the WHOOP fallback; source samples
     /// are intentionally never combined.
-    private static func scoredEffort(_ samples: [HRSample],
+    private static func scoredEffort(_ samples: [HRSample], sport: String,
                                      profile: Repository.StrainProfile) -> Double? {
         guard let first = samples.first, let last = samples.last,
               samples.count >= effortMinimumSamples,
               last.ts - first.ts >= effortMinimumSpanSeconds else { return nil }
-        return StrainScorer.strain(samples, maxHR: profile.hrMax,
-                                   method: PuffinExperiment.effortMethod,
-                                   sex: profile.sex)
+        return StrainScorer.renamedStrain(
+            StrainScorer.strain(samples, maxHR: profile.hrMax,
+                                method: PuffinExperiment.effortMethod,
+                                sex: profile.sex),
+            from: "", to: sport, seconds: last.ts - first.ts)
     }
 
     /// HealthKit has no direct step-count property on HKWorkout; query step samples for its time window.

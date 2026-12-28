@@ -27,6 +27,19 @@ final class DayCaloriesTests: XCTestCase {
         XCTAssertEqual(estimate.observedSeconds, 0, accuracy: 1e-12)
     }
 
+    func testDayCaloriesCountTheStepsOfASlowWalk() {
+        let profile = UserProfile(weightKg: 80, heightCm: 180, age: 35, sex: "male")
+        func active(_ bpm: Int, _ steps: Double) -> Double {
+            Calories.estimateDayEnergy(hrDay(bpm: bpm, n: 3600), profile: profile, hrmax: 185, restingHR: 55,
+                                       stepsPerMinute: Dictionary(uniqueKeysWithValues: (0..<60).map { ($0, steps) }))
+                .activeKcal
+        }
+        XCTAssertEqual(active(85, 0), 0, accuracy: 1e-9)
+        // An hour at 100 steps a minute, 1.5 METs above resting, at 80 kg.
+        XCTAssertEqual(active(85, 100), 126, accuracy: 1e-6)
+        XCTAssertEqual(active(150, 100), active(150, 0), accuracy: 1e-9, "a run is not counted twice")
+    }
+
     func testDayCaloriesMatchesBoutAtOneHz() {
         // At a steady 1 Hz stream the day and bout estimators agree exactly: the bout path's
         // elapsed-time weighting caps every ~1 s interval at 1 s, so it collapses to the day

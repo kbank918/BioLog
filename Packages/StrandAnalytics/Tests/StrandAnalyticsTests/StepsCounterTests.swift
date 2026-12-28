@@ -17,6 +17,13 @@ final class StepsCounterTests: XCTestCase {
         XCTAssertEqual(StepsCounter.stepsInWindow([step(0, 100), step(60, 150), step(120, 220)]), 120)
     }
 
+    func testPerMinuteAddsUpToTheTotal() {
+        // 50 ticks land in minute 1 and 70 in minute 2; two ticks to a step.
+        XCTAssertEqual(StepsCounter.stepsPerMinute([step(0, 100), step(60, 150), step(120, 220)], ticksPerStep: 2),
+                       [1: 25, 2: 35])
+        XCTAssertEqual(StepsCounter.stepsPerMinute([], ticksPerStep: 1), [:])
+    }
+
     func testSortsUnorderedInput() {
         // Same three samples shuffled — the kernel sorts by ts, so the result is identical (120).
         XCTAssertEqual(StepsCounter.stepsInWindow([step(120, 220), step(0, 100), step(60, 150)]), 120)

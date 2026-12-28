@@ -1,5 +1,6 @@
 import Foundation
 import WhoopProtocol
+import WhoopStore
 
 // StrainScorer.swift — cardiovascular load on a 0–100 logarithmic strain ("Effort") scale.
 //
@@ -236,6 +237,57 @@ public enum StrainScorer {
     static func whoopLoadToStrain(_ load: Double) -> Double {
         guard load > 0 else { return 0 }
         return (maxStrain * (1.0 - exp(-pow(load / whoopLoadScale, whoopShape))) * 100.0).rounded() / 100.0
+    }
+
+    /// The inverse of `whoopLoadToStrain`.
+    private static func whoopStrainToLoad(_ strain: Double) -> Double {
+        whoopLoadScale * pow(-log(1.0 - min(max(strain, 0.0), 99.99) / maxStrain), 1.0 / whoopShape)
+    }
+
+    /// What WHOOP adds to the heart rate of muscle work, on its 0-21 scale, for an hour or more; a shorter one
+    /// gets its share. From 181 such activities in four WHOOP exports, against walks and runs at the same heart
+    /// rate. WHOOP's own "Strength Trainer" showed no extra, so it is not listed. Kotlin twin:
+    /// `StrainScorer.muscleExtra`.
+    private static let muscleExtra: [String: Double] = [
+        "strength": 4.2, "strengthtraining": 4.2, "traditionalstrengthtraining": 4.2,
+        "functionalstrengthtraining": 4.2, "weightlifting": 4.2, "powerlifting": 4.2, "bodybuilding": 4.2,
+        "functionalfitness": 4.2, "crossfit": 4.2,
+        "yoga": 4.3, "pilates": 4.3,
+        "hiit": 1.5, "highintensityintervaltraining": 1.5,
+    ]
+
+    /// Points (0-100) to add to the heart-rate strain of `seconds` of `sport`; 0 for everything but muscle work.
+    public static func activityExtra(sport: String, seconds: Int) -> Double {
+        let anHour = (muscleExtra[sport.lowercased().filter(\.isLetter)] ?? 0.0) * maxStrain / 21.0
+        return anHour * min(max(Double(seconds) / 3600.0, 0.0), 1.0)
+    }
+
+    /// An activity's saved strain after its name went `from` one sport `to` another.
+    public static func renamedStrain(_ strain: Double?, from: String, to: String, seconds: Int) -> Double? {
+        strain.map {
+            min(max($0 - activityExtra(sport: from, seconds: seconds) + activityExtra(sport: to, seconds: seconds),
+                    0.0), maxStrain)
+        }
+    }
+
+    /// A day's strain from its heart rate `hr` in time order, plus the extra of the muscle work among its
+    /// `activities`. Added as load, so a day never reads less than an activity in it.
+    public static func dayStrain(_ hr: [HRSample], activities: [WorkoutRow], maxHR: Double?, restingHR: Double,
+                                 method: Method, sex: String) -> Double? {
+        guard let base = strain(hr, maxHR: maxHR, restingHR: restingHR, method: method, sex: sex) else { return nil }
+        guard method == .whoop else { return base }
+        var added = 0.0
+        var countedTo = Int.min
+        for activity in activities.sorted(by: { $0.startTs < $1.startTs }) {
+            let extra = activityExtra(sport: activity.sport, seconds: activity.endTs - activity.startTs)
+            // The same session can be stored twice, by the strap and by another app.
+            guard extra > 0, activity.startTs >= countedTo,
+                  let own = strain(hr.filter { $0.ts >= activity.startTs && $0.ts <= activity.endTs },
+                                   maxHR: maxHR, restingHR: restingHR, method: method, sex: sex) else { continue }
+            added += whoopStrainToLoad(own + extra) - whoopStrainToLoad(own)
+            countedTo = activity.endTs
+        }
+        return added > 0 ? whoopLoadToStrain(whoopStrainToLoad(base) + added) : base
     }
 
     // MARK: - HRmax helpers

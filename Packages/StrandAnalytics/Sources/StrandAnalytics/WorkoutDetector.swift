@@ -640,6 +640,12 @@ public enum Calories {
     /// on its own it gave an easy walk about twice the kcal WHOOP does (hard running 1.15 times). WHOOP's own
     /// numbers bend at 0.25 to 0.28 in four people's exports.
     static let activeHRRFraction = 0.26
+
+    /// The least a step burns above resting, per kg: 1.5 METs at 100 steps a minute, where the usual figure for
+    /// walking that fast is 2. Kept low because the strap also counts some arm movement as steps.
+    ///
+    /// A slow walk stays under `activeHRRFraction`, so heart rate alone read a day of slow walking as rest.
+    static let activeKcalPerStepPerKg = 1.5 * 3.5 / 200.0 / 100.0
     /// Longest gap over which one daily HR reading may carry RESTING energy.
     ///
     /// Resting metabolism continues across a dropout, so a reading may carry the BMR rate into the gap
@@ -765,10 +771,13 @@ public enum Calories {
     ///
     /// This is an on-device estimate from heart rate alone — NOT laboratory calorimetry, NOT
     /// Apple/WHOOP cloud parity, NOT medical advice.
+    ///
+    /// `stepsPerMinute` is from `StepsCounter.stepsPerMinute`; empty when the strap counts none.
     public static func estimateDayEnergy(_ hrSamples: [HRSample],
                                          profile: UserProfile,
                                          hrmax: Double?,
-                                         restingHR: Double?) -> DayEnergyEstimate {
+                                         restingHR: Double?,
+                                         stepsPerMinute: [Int: Double] = [:]) -> DayEnergyEstimate {
         if hrSamples.isEmpty {
             return DayEnergyEstimate(restingKcal: 0, activeKcal: 0, observedSeconds: 0)
         }
@@ -826,8 +835,10 @@ public enum Calories {
                 durationS = nominalSampleS
             }
             let bpm = Double(ordered[i].bpm)
-            activeKcal += (kcalPerS(hr: bpm, hrmax: effHRmax, restingHR: effResting,
-                                    restingRate: restingRate, peakRate: peakRate) - restingRate) * durationS
+            let fromSteps = stepsPerMinute[ordered[i].ts / 60, default: 0] * activeKcalPerStepPerKg * weightKg / 60.0
+            let fromHeartRate = kcalPerS(hr: bpm, hrmax: effHRmax, restingHR: effResting,
+                                         restingRate: restingRate, peakRate: peakRate) - restingRate
+            activeKcal += max(fromHeartRate, fromSteps) * durationS
         }
         return DayEnergyEstimate(restingKcal: restingKcal, activeKcal: activeKcal,
                                  observedSeconds: observedSeconds)
@@ -837,8 +848,9 @@ public enum Calories {
     public static func estimateDayCalories(_ hrSamples: [HRSample],
                                            profile: UserProfile,
                                            hrmax: Double?,
-                                           restingHR: Double?) -> Double {
+                                           restingHR: Double?,
+                                           stepsPerMinute: [Int: Double] = [:]) -> Double {
         estimateDayEnergy(hrSamples, profile: profile, hrmax: hrmax,
-                          restingHR: restingHR).totalKcal
+                          restingHR: restingHR, stepsPerMinute: stepsPerMinute).totalKcal
     }
 }

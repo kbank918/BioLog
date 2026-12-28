@@ -44,10 +44,22 @@ public enum StepsCounter {
     /// window is legacy-unclassed, all valid increments retain the historical counter-only fallback. Sorts
     /// by `ts` internally and returns `nil` for fewer than two samples or no retained movement.
     public static func stepsInWindow(_ samples: [StepSample]) -> Int? {
-        let sorted = samples.sorted { $0.ts < $1.ts }
-        if sorted.count < 2 { return nil }
-        let hasActivityClasses = hasActivityClasses(sorted)
         var total = 0
+        forEachStep(samples) { _, delta in total += delta }
+        return total > 0 ? total : nil
+    }
+
+    /// Steps in each minute of the clock (`ts / 60`), counted by the rules of `stepsInWindow`.
+    public static func stepsPerMinute(_ samples: [StepSample], ticksPerStep: Double) -> [Int: Double] {
+        var out: [Int: Double] = [:]
+        forEachStep(samples) { ts, delta in out[ts / 60, default: 0] += Double(delta) / max(ticksPerStep, 0.5) }
+        return out
+    }
+
+    private static func forEachStep(_ samples: [StepSample], _ count: (_ ts: Int, _ delta: Int) -> Void) {
+        let sorted = samples.sorted { $0.ts < $1.ts }
+        if sorted.count < 2 { return }
+        let hasActivityClasses = hasActivityClasses(sorted)
         for i in 1..<sorted.count {
             let delta = (sorted[i].counter - sorted[i - 1].counter) & 0xFFFF  // wrap-aware u16 increment
             let isLocomotion = shouldCountDelta(
@@ -55,9 +67,8 @@ public enum StepsCounter {
                 hasActivityClasses: hasActivityClasses)
             if isLocomotion && isPlausibleDelta(
                 previousTs: sorted[i - 1].ts, currentTs: sorted[i].ts, delta: delta) {
-                total += delta
+                count(sorted[i].ts, delta)
             }
         }
-        return total > 0 ? total : nil
     }
 }

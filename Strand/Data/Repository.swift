@@ -2880,6 +2880,7 @@ final class Repository: ObservableObject {
                 for idx in chunk {
                     let startTs = rows[idx].startTs
                     let endTs = rows[idx].endTs
+                    let sport = rows[idx].sport
                     // Only strap-native rows still missing a strain get one computed (the fill target); an
                     // imported row, or one that already has a strain, returns nil for the slot and keeps its
                     // own. Resolve this on the main actor (WorkoutSource.classify) and capture the plain Bool,
@@ -2916,8 +2917,10 @@ final class Repository: ObservableObject {
                             let samples = (try? await store.hrSamples(deviceId: hrIds[0],
                                                                       from: startTs, to: endTs,
                                                                       limit: 8000)) ?? []
-                            strain = StrainScorer.strain(samples, maxHR: p.hrMax,
-                                                method: PuffinExperiment.effortMethod, sex: p.sex)
+                            strain = StrainScorer.renamedStrain(
+                                StrainScorer.strain(samples, maxHR: p.hrMax,
+                                                    method: PuffinExperiment.effortMethod, sex: p.sex),
+                                from: "", to: sport, seconds: endTs - startTs)
                         } else {
                             strain = nil
                         }
@@ -3045,7 +3048,9 @@ final class Repository: ObservableObject {
         guard !trimmed.isEmpty else { return }
         let manual = WorkoutRow(startTs: row.startTs, endTs: row.endTs, sport: trimmed, source: "manual",
                                 durationS: row.durationS, energyKcal: row.energyKcal,
-                                avgHr: row.avgHr, maxHr: row.maxHr, strain: row.strain,
+                                avgHr: row.avgHr, maxHr: row.maxHr,
+                                strain: StrainScorer.renamedStrain(row.strain, from: row.sport, to: trimmed,
+                                                                   seconds: row.endTs - row.startTs),
                                 distanceM: row.distanceM, zonesJSON: row.zonesJSON, notes: row.notes,
                                 steps: row.steps)
         do { _ = try await store.upsertWorkouts([manual], deviceId: deviceId) }
