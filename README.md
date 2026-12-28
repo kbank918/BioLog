@@ -35,7 +35,9 @@ Look
 Taken out
 - The update check and the first-run terms page are gone, and features I never opened are off the menus.
 
-Only the Android app is worked on here. The iPhone and Mac code comes with the fork and is not tested.
+There is also a test version for iPhone. Its code is on the
+[`iphone-app`](https://github.com/kbank918/BioLog/tree/iphone-app) branch. It passes the automatic tests on simulated
+iPhones, but nobody has tried it on a real one yet. The Mac code comes with the fork and is not worked on.
 
 **Install on Android**
 
@@ -45,7 +47,16 @@ Only the Android app is worked on here. The iPhone and Mac code comes with the f
 3. For a new version, install the new `.apk` over the old one. Your data stays. Removing the app deletes its data, so
    make a backup first.
 
-Close or remove the WHOOP app before you connect, because the strap talks to one app at a time.
+**Install on iPhone (test version)**
+
+Apple does not let you open the file directly, so it goes in with [SideStore](https://sidestore.io), which is free and
+uses your own Apple ID. The file and the steps are on
+[the iPhone release page](https://github.com/kbank918/BioLog/releases/tag/v1.0.0-iphone-test) (iOS 17 or newer). With a
+free Apple ID you renew the app in SideStore every 7 days.
+
+**Before you connect**
+
+Close or remove the WHOOP app, because the strap talks to one app at a time.
 
 **First use**
 
