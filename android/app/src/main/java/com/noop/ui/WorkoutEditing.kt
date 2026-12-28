@@ -1,5 +1,6 @@
 package com.noop.ui
 
+import com.noop.analytics.StrainScorer
 import com.noop.analytics.WorkoutsTrace
 import com.noop.data.DismissedWorkout
 import com.noop.data.WorkoutRow
@@ -347,7 +348,7 @@ object WorkoutEditing {
         if (old == null) return row
         return row.copy(
             maxHr = old.maxHr,
-            strain = old.strain,
+            strain = StrainScorer.renamedStrain(old.strain, old.sport, row.sport, old.endTs - old.startTs),
             distanceM = row.distanceM,
             zonesJSON = old.zonesJSON,
             notes = old.notes,

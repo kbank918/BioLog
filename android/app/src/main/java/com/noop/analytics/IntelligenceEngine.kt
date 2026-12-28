@@ -2328,7 +2328,7 @@ object IntelligenceEngine {
             val samples = runCatching { repo.hrSamplesForDevice(deviceId, row.startTs, row.endTs, 20_000) }
                 .getOrNull() ?: continue
             val s = ManualWorkoutRescore.scored(
-                samples, profile, hrMax, restingHR, effortMethod) ?: continue
+                samples, profile, hrMax, restingHR, effortMethod, row.sport) ?: continue
             if (!ManualWorkoutRescore.improves(s, row.energyKcal, strain, allowStrainOnlyFill = s.strain != row.strain)) continue
             // Never lower a summed kcal: only take the recomputed kcal when it genuinely beats the stored
             // value; a strain-only fill (merged row) keeps the existing summed energyKcal.

@@ -21,6 +21,13 @@ class StepsCounterTest {
         assertEquals(120, StepsCounter.stepsInWindow(listOf(step(0, 100), step(60, 150), step(120, 220))))
     }
 
+    @Test fun perMinuteAddsUpToTheTotal() {
+        // 50 ticks land in minute 1 and 70 in minute 2; two ticks to a step.
+        assertEquals(mapOf(1L to 25.0, 2L to 35.0),
+            StepsCounter.stepsPerMinute(listOf(step(0, 100), step(60, 150), step(120, 220)), ticksPerStep = 2.0))
+        assertEquals(emptyMap<Long, Double>(), StepsCounter.stepsPerMinute(emptyList(), 1.0))
+    }
+
     @Test fun sortsUnorderedInput() {
         // Same three samples shuffled — the kernel sorts by ts, so the result is identical (120).
         assertEquals(120, StepsCounter.stepsInWindow(listOf(step(120, 220), step(0, 100), step(60, 150))))

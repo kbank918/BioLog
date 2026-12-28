@@ -13,6 +13,8 @@ contributors, whose names are kept in the commit history. The projects NOOP itse
 
 Scores
 - Recovery, Sleep, Strain and activity calories are tuned to read closer to WHOOP's own numbers.
+- Weights, yoga, Pilates and HIIT add extra Strain, because heart rate misses muscle work.
+- Every step counts towards the day's calories, so a slow walk is no longer read as rest.
 - The longest sleep of the day is the main sleep. Sleep hours, resting heart rate and HRV come from it alone.
 - Max heart rate and the heart rate zones adjust by themselves as activities show a higher peak.
 - An imported WHOOP history carries on into the app's own scores.
@@ -76,7 +78,9 @@ Where the main changes are, under [`android/app/src/main/java/com/noop`](android
 **Where the scoring numbers come from**
 
 - **WHOOP exports from four people, more than 300 nights each, about 1,360 nights in all.** The Sleep score and Strain
-  were fitted to all four, then checked on each person with that person left out.
+  were fitted to all four, then checked on each person with that person left out. The extra Strain of weights, yoga,
+  Pilates and HIIT comes from 181 such activities by the same four people. How the Sleep score falls on short nights was
+  also checked on two WHOOP exports that others made public: closer to WHOOP on one, further from it on the other.
 - **My own WHOOP export.** The Recovery curve and the sleep need were fitted to it, then compared with the other three.
 - **My own nights recorded with BioLog.** After I moved from WHOOP to BioLog, my first nights in the app were used to
   bring it closer to WHOOP: resting heart rate is the average of the night, the longest sleep is the main one, and naps

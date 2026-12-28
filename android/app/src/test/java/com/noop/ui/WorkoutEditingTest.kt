@@ -393,6 +393,15 @@ class WorkoutEditingTest {
         assertEquals(4_200, WorkoutEditing.preservingCaptured(edited, old).steps)
     }
 
+    /** Renaming to a muscle activity adds its extra strain, renaming back takes it off. */
+    @Test
+    fun preservingCaptured_movesTheStrainWithTheName() {
+        val walk = row("my-whoop", 100, 3700, "Walking", "manual", strain = 30.0)
+        val lift = WorkoutEditing.preservingCaptured(row("my-whoop", 100, 3700, "Weightlifting", "manual"), walk)
+        assertEquals(50.0, lift.strain!!, 0.01)
+        assertEquals(30.0, WorkoutEditing.preservingCaptured(walk.copy(strain = null), lift).strain!!, 0.01)
+    }
+
     @Test
     fun preservingCaptured_carriesUnexposedFieldsOnEdit() {
         val old = row("my-whoop", 100, 3700, "Workout", "manual", avgHr = 130, maxHr = 175, strain = 13.5)

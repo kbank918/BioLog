@@ -2409,10 +2409,10 @@
     <string name="scoring_guide_charge_body">Recovery is led by HRV compared with your personal baseline, plus resting heart rate, last night’s Sleep, breathing rate and skin temperature. Higher HRV means more Recovery. BioLog needs a few nights to learn your baseline; until then it shows “Calibrating”.</string>
     <string name="scoring_guide_charge_vs_whoop">The idea is similar to WHOOP’s Recovery %, but our weighting and baseline calculations are independent and openly documented.</string>
     <string name="scoring_guide_effort_headline">Strain: how hard did your heart work?</string>
-    <string name="scoring_guide_effort_body">Strain measures cardiovascular load. Heart rate is converted into a training impulse using heart-rate-reserve zones, with harder zones weighted more heavily, then mapped to a logarithmic 0–21 scale (0–100 if you pick it in Settings). Steps and active energy provide a floor for long, low-cardio activity.</string>
+    <string name="scoring_guide_effort_body">Every minute of raised heart rate counts, and minutes close to your own maximum count far more. The total goes on a logarithmic 0–21 scale (0–100 if you pick it in Settings). Weights, yoga, Pilates and HIIT add a little more, because heart rate misses muscle work.</string>
     <string name="scoring_guide_effort_vs_whoop">The idea and the 0–21 scale are the same as WHOOP’s Day Strain, but our calculation is independent.</string>
     <string name="scoring_guide_rest_headline">Sleep: how restorative was your sleep?</string>
-    <string name="scoring_guide_rest_body">Sleep combines sleep duration versus your need, sleep efficiency, restorative deep and REM sleep, and the consistency of sleep and wake times.</string>
+    <string name="scoring_guide_rest_body">Mostly how long you slept against the sleep you need, with a smaller part for how much of your time in bed you were asleep and how regular your bed and wake times are.</string>
     <string name="scoring_guide_rest_vs_whoop">The idea is similar to WHOOP’s Sleep Performance %, but our calculation is independent.</string>
     <string name="scoring_guide_solid">Solid</string>
     <string name="scoring_guide_building">Building</string>

@@ -1021,6 +1021,8 @@ object AnalyticsEngine {
             null
         } else {
             Calories.estimateDayCalories(
+                stepsPerMinute = StepsCounter.stepsPerMinute(
+                    (daySteps ?: steps).filter { tsInDay(it.ts) }, profile.stepTicksPerStep),
                 hrSamples = dayHrFiltered,
                 profile = profile,
                 hrmax = effMaxHR,
@@ -1680,13 +1682,21 @@ object RestScorer {
         // WHOOP's Sleep Performance, fitted on four WHOOP exports (~1,340 nights; within ~3 points of WHOOP on
         // each person it was NOT fitted to): sufficiency vs need, efficiency and consistency. Deep/REM do not
         // enter WHOOP's figure, so they no longer move Rest. Need includes carried debt (WhoopSleepModel).
+        // A straight line read nights at 60-80% of need about 5 low and nights under half of it 8 high, so the
+        // hours part falls slowly to [HOURS_BEND] of need and steeply below. A full night scores as before. On
+        // short nights not used for the fit the error went from 7.0 to 3.8 for the owner, and down for three
+        // of three friends and one of two public exports.
         val needHours = (sleepNeedHours ?: defaultSleepNeedHours).coerceAtLeast(0.1)
         val sufficiency = min(1.0, asleepSeconds / 3600.0 / needHours)
         val eff = efficiency.coerceIn(0.0, 1.0)
         val cons = (consistency ?: TYPICAL_WHOOP_CONSISTENCY).coerceIn(0.0, 1.0)
-        val score = (-23.72 + 51.6 * sufficiency + 38.78 * eff + 35.51 * cons).coerceIn(0.0, 100.0)
+        val hours = 51.6 - 35.0 * (1.0 - max(sufficiency, HOURS_BEND)) - 100.0 * (HOURS_BEND - min(sufficiency, HOURS_BEND))
+        val score = (-23.72 + hours + 38.78 * eff + 35.51 * cons).coerceIn(0.0, 100.0)
         return (score * 100.0).roundToInt() / 100.0
     }
+
+    /** Share of the needed sleep below which every missing hour costs about three times as much. */
+    const val HOURS_BEND: Double = 0.7
 
     /** Consistency assumed when none is known: the mean WHOOP reported across the four exports (79%). */
     const val TYPICAL_WHOOP_CONSISTENCY: Double = 0.79

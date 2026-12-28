@@ -648,6 +648,14 @@ object Calories {
     const val activeHRRFraction: Double = 0.26
 
     /**
+     * The least a step burns above resting, per kg: 1.5 METs at 100 steps a minute, where the usual figure for
+     * walking that fast is 2. Kept low because the strap also counts some arm movement as steps.
+     *
+     * A slow walk stays under [activeHRRFraction], so heart rate alone read a day of slow walking as rest.
+     */
+    const val activeKcalPerStepPerKg: Double = 1.5 * 3.5 / 200.0 / 100.0
+
+    /**
      * Longest gap over which one daily HR reading may carry RESTING energy.
      *
      * Resting metabolism continues across a dropout, so a reading may carry the BMR rate into the
@@ -784,12 +792,14 @@ object Calories {
      * @param profile weight/height/age/sex for the BMR + active-EE coefficients.
      * @param hrmax effective HRmax (bpm); null → 220.
      * @param restingHR resting HR (bpm); null → 60.
+     * @param stepsPerMinute from [StepsCounter.stepsPerMinute]; empty when the strap counts none.
      */
     fun estimateDayEnergy(
         hrSamples: List<HrSample>,
         profile: UserProfile,
         hrmax: Double?,
         restingHR: Double?,
+        stepsPerMinute: Map<Long, Double> = emptyMap(),
     ): DayEnergyEstimate {
         if (hrSamples.isEmpty()) return DayEnergyEstimate(0.0, 0.0, 0.0)
 
@@ -849,7 +859,9 @@ object Calories {
                 nominalSampleS
             }
             val bpm = ordered[i].bpm.toDouble()
-            activeKcal += (kcalPerS(bpm, effHRmax, effResting, restingRate, peakRate) - restingRate) * durationS
+            val fromSteps = (stepsPerMinute[ordered[i].ts / 60] ?: 0.0) * activeKcalPerStepPerKg * weightKg / 60.0
+            val fromHeartRate = kcalPerS(bpm, effHRmax, effResting, restingRate, peakRate) - restingRate
+            activeKcal += maxOf(fromHeartRate, fromSteps) * durationS
         }
         return DayEnergyEstimate(restingKcal, activeKcal, observedSeconds)
     }
@@ -860,7 +872,8 @@ object Calories {
         profile: UserProfile,
         hrmax: Double?,
         restingHR: Double?,
+        stepsPerMinute: Map<Long, Double> = emptyMap(),
     ): Double {
-        return estimateDayEnergy(hrSamples, profile, hrmax, restingHR).totalKcal
+        return estimateDayEnergy(hrSamples, profile, hrmax, restingHR, stepsPerMinute).totalKcal
     }
 }

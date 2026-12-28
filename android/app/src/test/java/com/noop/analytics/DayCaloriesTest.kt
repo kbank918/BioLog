@@ -34,6 +34,19 @@ class DayCaloriesTest {
     }
 
     @Test
+    fun dayCalories_countTheStepsOfASlowWalk() {
+        val profile = UserProfile(weightKg = 80.0, heightCm = 180.0, age = 35.0, sex = "male")
+        fun active(bpm: Int, stepsPerMinute: Double) = Calories.estimateDayEnergy(
+            hrDay(bpm, 3600), profile, hrmax = 185.0, restingHR = 55.0,
+            stepsPerMinute = (0L until 60L).associateWith { stepsPerMinute },
+        ).activeKcal
+        assertEquals(0.0, active(85, 0.0), 1e-9)
+        // An hour at 100 steps a minute, 1.5 METs above resting, at 80 kg.
+        assertEquals(126.0, active(85, 100.0), 1e-6)
+        assertEquals("a run is not counted twice", active(150, 0.0), active(150, 100.0), 1e-9)
+    }
+
+    @Test
     fun dayCalories_matchesBoutAtOneHz() {
         // At a steady 1 Hz stream the day and bout estimators agree exactly: the bout path's
         // elapsed-time weighting caps every ~1 s interval at 1 s, so it collapses to the day

@@ -295,7 +295,18 @@ class ChargeEffortRestScoringTest {
 
     /** This fork's WHOOP-style Rest, written out independently of RestScorer so the tests check the formula. */
     private fun whoopRest(sufficiency: Double, eff: Double, cons: Double): Double =
-        Math.round((-23.72 + 51.6 * sufficiency + 38.78 * eff + 35.51 * cons).coerceIn(0.0, 100.0) * 100.0) / 100.0
+        Math.round(
+            (-23.72 + (if (sufficiency > 0.7) 16.6 + 35 * sufficiency else 100 * sufficiency - 28.9) +
+                38.78 * eff + 35.51 * cons).coerceIn(0.0, 100.0) * 100.0,
+        ) / 100.0
+
+    /** A missing hour of an eight hour need: a few points near a full night, three times that under 70% of it. */
+    @Test
+    fun rest_missingHoursCostMoreOnAShortNight() {
+        fun rest(hours: Double) = RestScorer.rest(hours * 3600.0, 0.90, 2.0 * 3600.0, 2.5 * 3600.0)!!
+        assertEquals(4.38, rest(8.0) - rest(7.0), 0.011)
+        assertEquals(12.5, rest(5.0) - rest(4.0), 0.011)
+    }
 
     // ── ScoreConfidence tiers ──────────────────────────────────────────────────
 

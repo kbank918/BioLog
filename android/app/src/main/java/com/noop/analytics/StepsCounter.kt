@@ -51,15 +51,25 @@ object StepsCounter {
      * Sorts by `ts` internally and returns `null` for fewer than two samples or no retained movement.
      */
     fun stepsInWindow(samples: List<StepSample>): Int? {
-        val sorted = samples.sortedBy { it.ts }
-        if (sorted.size < 2) return null
-        val hasActivityClasses = hasActivityClasses(sorted)
         var total = 0
+        forEachStep(samples) { _, delta -> total += delta }
+        return if (total > 0) total else null
+    }
+
+    /** Steps in each minute of the clock (`ts / 60`), counted by the rules of [stepsInWindow]. */
+    fun stepsPerMinute(samples: List<StepSample>, ticksPerStep: Double): Map<Long, Double> {
+        val out = HashMap<Long, Double>()
+        forEachStep(samples) { ts, delta -> out.merge(ts / 60, delta / maxOf(ticksPerStep, 0.5), Double::plus) }
+        return out
+    }
+
+    private inline fun forEachStep(samples: List<StepSample>, count: (ts: Long, delta: Int) -> Unit) {
+        val sorted = samples.sortedBy { it.ts }
+        val hasActivityClasses = hasActivityClasses(sorted)
         for (i in 1 until sorted.size) {
             val delta = (sorted[i].counter - sorted[i - 1].counter) and 0xFFFF // wrap-aware u16 increment
             val isLocomotion = shouldCountDelta(sorted[i].activityClass, hasActivityClasses)
-            if (isLocomotion && isPlausibleDelta(sorted[i - 1].ts, sorted[i].ts, delta)) total += delta
+            if (isLocomotion && isPlausibleDelta(sorted[i - 1].ts, sorted[i].ts, delta)) count(sorted[i].ts, delta)
         }
-        return if (total > 0) total else null
     }
 }

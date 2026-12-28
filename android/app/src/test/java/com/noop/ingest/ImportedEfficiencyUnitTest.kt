@@ -104,8 +104,8 @@ class ImportedEfficiencyUnitTest {
         val stored = oura().days.single()
         val rest = RestScorer.restFromDaily(stored)!!
         val asPercent = RestScorer.restFromDaily(stored.copy(efficiency = 92.0))!!
-        // This fork's WHOOP-style Rest: -23.72 + 51.6 x 0.875 of need + 38.78 x 0.92 + 35.51 x typical 0.79.
-        assertEquals(85.16, rest, 0.0)
+        // This fork's WHOOP-style Rest: -23.72 + 16.6 + 35 x 0.875 of need + 38.78 x 0.92 + 35.51 x typical 0.79.
+        assertEquals(87.24, rest, 0.0)
         assertEquals("38.78 x the missing 0.08 of efficiency", 3.10, asPercent - rest, 0.011)
     }
 

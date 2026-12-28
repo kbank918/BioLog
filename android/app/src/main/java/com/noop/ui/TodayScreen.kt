@@ -796,9 +796,12 @@ fun TodayScreen(
                 val effMaxHR = profileStore.hrMaxKnown?.toDouble()
                     ?: if (profileStore.age > 0) StrainScorer.tanakaHRmax(profileStore.age.toDouble()) else null
                 val restingHr = displayMetric?.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR
+                val activities = runCatching { viewModel.repo.workoutsAllSources(viewModel.activeStrapId, start, now) }
+                    .getOrDefault(emptyList())
                 liveTodayStrain = withContext(Dispatchers.Default) {
-                    StrainScorer.strain(
+                    StrainScorer.dayStrain(
                         hr = todayHr,
+                        activities = activities,
                         maxHR = effMaxHR,
                         restingHR = restingHr,
                         method = NoopPrefs.effortMethod,

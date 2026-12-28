@@ -1,6 +1,7 @@
 package com.noop.analytics
 
 import com.noop.data.HrSample
+import com.noop.data.WorkoutRow
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -258,6 +259,56 @@ object StrainScorer {
     fun whoopLoadToStrain(load: Double): Double =
         if (load <= 0) 0.0
         else (maxStrain * (1.0 - exp(-(load / whoopLoadScale).pow(whoopShape))) * 100).roundToLong() / 100.0
+
+    /** The inverse of [whoopLoadToStrain]. */
+    private fun whoopStrainToLoad(strain: Double): Double =
+        whoopLoadScale * (-ln(1.0 - strain.coerceIn(0.0, 99.99) / maxStrain)).pow(1.0 / whoopShape)
+
+    /**
+     * What WHOOP adds to the heart rate of muscle work, on its 0-21 scale, for an hour or more; a shorter one gets
+     * its share. From 181 such activities in four WHOOP exports, against walks and runs at the same heart rate.
+     * With the tested person left out it takes the strain error of the days that hold one from 2.3-3.4 to 1.1-1.8.
+     * WHOOP's own "Strength Trainer" showed no extra, so it is not listed.
+     */
+    private val muscleExtra: Map<String, Double> = buildMap {
+        for (name in listOf(
+            "strength", "strengthtraining", "traditionalstrengthtraining", "functionalstrengthtraining",
+            "weightlifting", "powerlifting", "bodybuilding", "functionalfitness", "crossfit",
+        )) put(name, 4.2)
+        for (name in listOf("yoga", "pilates")) put(name, 4.3)
+        for (name in listOf("hiit", "highintensityintervaltraining")) put(name, 1.5)
+    }
+
+    /** Points (0-100) to add to the heart-rate strain of [seconds] of [sport]; 0 for everything but muscle work. */
+    fun activityExtra(sport: String, seconds: Long): Double =
+        effortValueFromWhoopStrain(muscleExtra[sport.lowercase().filter { it.isLetter() }] ?: 0.0) *
+            (seconds / 3600.0).coerceIn(0.0, 1.0)
+
+    /** An activity's saved [strain] after its name went [from] one sport [to] another. */
+    fun renamedStrain(strain: Double?, from: String, to: String, seconds: Long): Double? =
+        strain?.let { (it - activityExtra(from, seconds) + activityExtra(to, seconds)).coerceIn(0.0, maxStrain) }
+
+    /**
+     * A day's strain from its heart rate [hr] in time order, plus the extra of the muscle work among its
+     * [activities]. Added as load, so a day never reads less than an activity in it.
+     */
+    fun dayStrain(
+        hr: List<HrSample>, activities: List<WorkoutRow>, maxHR: Double?, restingHR: Double, method: Method, sex: String,
+    ): Double? {
+        val base = strain(hr, maxHR, restingHR, method, sex) ?: return null
+        if (method != Method.WHOOP) return base
+        var added = 0.0
+        var countedTo = Long.MIN_VALUE
+        for (a in activities.sortedBy { it.startTs }) {
+            val extra = activityExtra(a.sport, a.endTs - a.startTs)
+            // The same session can be stored twice, by the strap and by another app.
+            if (extra <= 0.0 || a.startTs < countedTo) continue
+            val own = strain(hr.filter { it.ts in a.startTs..a.endTs }, maxHR, restingHR, method, sex) ?: continue
+            added += whoopStrainToLoad(own + extra) - whoopStrainToLoad(own)
+            countedTo = a.endTs
+        }
+        return if (added > 0.0) whoopLoadToStrain(whoopStrainToLoad(base) + added) else base
+    }
 
     /** Strain calibration / fit errors. Mirrors Swift `StrainError`. */
     enum class StrainError { TOO_FEW_PAIRS, DEGENERATE }

@@ -37,11 +37,11 @@ class AnalyticsEngineSleepNeedFloorTest {
     fun sleepNeedUsesPointOneHourFloorAtAndAcrossBoundary() {
         val cases = listOf(
             // WHOOP-style Rest (this fork): the 0.1 h floor still holds below and at the boundary.
-            -1.0 to 47.41,
-            0.0 to 47.41,
-            0.099 to 47.41,
-            0.1 to 47.41,
-            0.101 to 47.37,
+            -1.0 to 22.55,
+            0.0 to 22.55,
+            0.099 to 22.55,
+            0.1 to 22.55,
+            0.101 to 22.46,
         )
 
         assertEquals(cases.map { it.second }, cases.map { rest(it.first) })

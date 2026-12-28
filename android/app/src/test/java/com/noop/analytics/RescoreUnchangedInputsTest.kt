@@ -1,6 +1,7 @@
 package com.noop.analytics
 
 import com.noop.data.SleepSession
+import com.noop.data.WorkoutRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -22,11 +23,13 @@ class RescoreUnchangedInputsTest {
     @Test
     fun theCycleLoadKeyMovesOnlyWithItsInputs() {
         val profile = UserProfile()
-        fun key(witness: String, rhr: Double = 55.0) = PhysiologicalStepCycleEngine.loadCacheKey(
-            1_000L, 87_400L, witness, rhr, 192.6, StrainScorer.Method.EDWARDS, profile)
+        fun key(witness: String, rhr: Double = 55.0, sport: String = "Walking") = PhysiologicalStepCycleEngine.loadCacheKey(
+            1_000L, 87_400L, witness, rhr, 192.6, StrainScorer.Method.EDWARDS, profile,
+            listOf(WorkoutRow("my-whoop", 2_000L, 5_600L, sport, "manual")))
         assertEquals(key("my-whoop=86000:87399"), key("my-whoop=86000:87399"))
         assertNotEquals(key("my-whoop=86000:87399"), key("my-whoop=86001:87399"))
         assertNotEquals(key("my-whoop=86000:87399"), key("my-whoop=86000:87399", rhr = 56.0))
+        assertNotEquals("a rename that changes the strain", key("my-whoop=1:2"), key("my-whoop=1:2", sport = "Yoga"))
     }
 
     /** Each profile field moves the key: calories read weight, height, age and sex. */

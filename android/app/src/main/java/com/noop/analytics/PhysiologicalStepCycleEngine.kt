@@ -3,6 +3,8 @@ package com.noop.analytics
 import com.noop.data.MetricSeriesRow
 import com.noop.data.SleepSession
 import com.noop.data.WhoopRepository
+import com.noop.data.WorkoutRow
+import java.time.LocalDate
 import kotlin.math.roundToLong
 
 /**
@@ -46,8 +48,19 @@ internal object PhysiologicalStepCycleEngine {
      */
     internal fun loadCacheKey(
         onset: Long, endExclusive: Long, hrWitness: String, restingHr: Double, maxHr: Double?,
-        effortMethod: StrainScorer.Method, profile: UserProfile,
-    ): String = "$onset-$endExclusive|$hrWitness|rhr=$restingHr|max=${maxHr ?: "nil"}|$effortMethod|${profile.cacheKey}"
+        effortMethod: StrainScorer.Method, profile: UserProfile, activities: List<WorkoutRow> = emptyList(),
+    ): String = "$onset-$endExclusive|$hrWitness|rhr=$restingHr|max=${maxHr ?: "nil"}|$effortMethod|${profile.cacheKey}" +
+        activities.filter { StrainScorer.activityExtra(it.sport, it.endTs - it.startTs) > 0.0 }
+            .joinToString("") { "|${it.startTs}-${it.endTs}:${it.sport}" }
+
+    /** The activities stored by every source that start in [from]..[to]. */
+    private suspend fun activitiesIn(repo: WhoopRepository, owner: String, from: Long, to: Long): List<WorkoutRow> = (
+        repo.workoutsUnion(owner, from, to, 100_000) +
+            repo.detectedWorkoutsUnion(owner, from, to, 100_000) +
+            listOf("apple-health", "health-connect", "lifting", "activity-file").flatMap { source ->
+                repo.workouts(source, from, to, 100_000)
+            }
+        ).distinctBy { Triple(it.startTs, it.endTs, it.sport) }
 
     suspend fun compute(
         scoredNights: List<DayResult>,
@@ -68,7 +81,21 @@ internal object PhysiologicalStepCycleEngine {
         effortMethod: StrainScorer.Method,
     ): Result {
         if (dayCycleMode == DayCycleMode.MIDNIGHT) {
-            return Result(emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), null, emptyList())
+            // Only the days with muscle work differ from the strain they were scored with.
+            val strain = HashMap<String, Double>()
+            for (daily in scoredNights.map { it.daily }) {
+                val owner = resolvedScoreOwnerByDay[daily.day] ?: continue
+                val from = LocalDate.parse(daily.day).toEpochDay() * 86_400L - tzOffsetSeconds
+                val to = from + 86_399L
+                val activities = activitiesIn(repo, owner, from, to)
+                if (activities.none { StrainScorer.activityExtra(it.sport, it.endTs - it.startTs) > 0.0 }) continue
+                StrainScorer.dayStrain(
+                    repo.hrSamplesUnion(owner, from, to, 200_000), activities,
+                    maxHROverride ?: profile.age.takeIf { it > 0 }?.let(StrainScorer::tanakaHRmax),
+                    daily.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR, effortMethod, profile.sex,
+                )?.let { strain[daily.day] = it }
+            }
+            return Result(emptyMap(), strain, emptyMap(), emptyMap(), emptyMap(), null, emptyList())
         }
         val editedRowsByDay = editedRows.groupBy {
             AnalyticsEngine.dayString(it.endTs, tzOffsetSeconds)
@@ -217,10 +244,14 @@ internal object PhysiologicalStepCycleEngine {
                 ?: StrainScorer.defaultRestingHR
             val effectiveMaxHr = maxHROverride
                 ?: profile.age.takeIf { it > 0 }?.let { StrainScorer.tanakaHRmax(it.toDouble()) }
+            // Count the persisted all-source workout union, not only analyzer-detected bouts. Repository
+            // reads are inclusive, while ownership is [onset, nextOnset).
+            val workoutEndInclusive = window.endExclusive - 1L
+            val cycleWorkouts = activitiesIn(repo, fallbackOwner, window.onset, workoutEndInclusive)
             val loadKey = loadCacheKey(
                 window.onset, window.endExclusive,
                 repo.hrUnionFingerprint(fallbackOwner, window.onset, window.endExclusive - 1L, fromMemo = true),
-                restingHr, effectiveMaxHr, effortMethod, profile,
+                restingHr, effectiveMaxHr, effortMethod, profile, cycleWorkouts,
             )
             val load = loadCache[window.sleepId]?.takeIf { it.key == loadKey } ?: run {
                 val cycleHr = repo.hrSamplesUnion(
@@ -228,24 +259,20 @@ internal object PhysiologicalStepCycleEngine {
                 )
                 CachedLoad(
                     key = loadKey,
-                    strain = StrainScorer.strain(cycleHr, effectiveMaxHr, restingHr, effortMethod, profile.sex),
+                    strain = StrainScorer.dayStrain(
+                        cycleHr, cycleWorkouts, effectiveMaxHr, restingHr, effortMethod, profile.sex,
+                    ),
                     calories = if (cycleHr.isNotEmpty()) {
-                        Calories.estimateDayCalories(cycleHr, profile, effectiveMaxHr, restingHr)
+                        val steps = StepsCounter.stepsPerMinute(
+                            repo.stepSamples(fallbackOwner, window.onset, window.endExclusive - 1L, 200_000),
+                            stepTicksPerStep,
+                        )
+                        Calories.estimateDayCalories(cycleHr, profile, effectiveMaxHr, restingHr, steps)
                     } else null,
                 ).also { loadCache[window.sleepId] = it }
             }
             load.strain?.let { strainByWakeDay[wakeDay] = it }
             load.calories?.let { caloriesByWakeDay[wakeDay] = it }
-            // Count the persisted all-source workout union, not only analyzer-detected bouts. Repository
-            // reads are inclusive, while ownership is [onset, nextOnset).
-            val workoutEndInclusive = window.endExclusive - 1L
-            val cycleWorkouts = (
-                repo.workoutsUnion(fallbackOwner, window.onset, workoutEndInclusive, 100_000) +
-                    repo.detectedWorkoutsUnion(fallbackOwner, window.onset, workoutEndInclusive, 100_000) +
-                    listOf("apple-health", "health-connect", "lifting", "activity-file").flatMap { source ->
-                        repo.workouts(source, window.onset, workoutEndInclusive, 100_000)
-                    }
-                ).distinctBy { Triple(it.startTs, it.endTs, it.sport) }
             val freshDetectedKeys = scoredNights.asSequence().flatMap { it.workouts.asSequence() }
                 .filter { it.start >= window.onset && it.start < window.endExclusive }
                 .filter { detected ->

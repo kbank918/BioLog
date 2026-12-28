@@ -1500,8 +1500,10 @@ class WhoopRepository(
             // let StrainScorer return null on a still-too-thin window (never a fabricated number).
             val filledStrain = if (needsStrainFill && strainMaxHR != null) {
                 val samples = dao.hrSamples(hrIds[0], row.startTs, row.endTs, 8000)
-                com.noop.analytics.StrainScorer.strain(
-                    samples, maxHR = strainMaxHR, method = effortMethod, sex = strainSex)
+                com.noop.analytics.StrainScorer.renamedStrain(
+                    com.noop.analytics.StrainScorer.strain(
+                        samples, maxHR = strainMaxHR, method = effortMethod, sex = strainSex),
+                    "", row.sport, row.endTs - row.startTs)
             } else null
             if (strapNative) {
                 // True mean / peak of the very samples the graph + zones + effort use; FILL a null Effort
@@ -1760,7 +1762,11 @@ class WhoopRepository(
     suspend fun relabelDetected(row: WorkoutRow, sport: String, strapDeviceId: String = "my-whoop") {
         val trimmed = sport.trim()
         if (trimmed.isEmpty()) return
-        val manual = row.copy(deviceId = strapDeviceId, sport = trimmed, source = "manual")
+        val manual = row.copy(
+            deviceId = strapDeviceId, sport = trimmed, source = "manual",
+            strain = com.noop.analytics.StrainScorer.renamedStrain(
+                row.strain, row.sport, trimmed, row.endTs - row.startTs),
+        )
         dao.upsertWorkouts(listOf(manual))
         dismissDetected(row)
     }

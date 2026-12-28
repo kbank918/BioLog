@@ -139,21 +139,22 @@ internal suspend fun autoSaveWorkouts(context: Context, repo: WhoopRepository, d
         )
         val steps = repo.stepSamples(deviceId, w.startSec, w.endSec).takeIf { it.size > 1 }
             ?.let { (StepsCounter.stepsInWindow(it) ?: 0) / profile.stepTicksPerStep }
+        val sport = autoWorkoutLabel(
+            WorkoutLabelSuggester.suggest(w.startSec, w.avgBpm, w.durationMin, history),
+            steps?.div(w.durationMin),
+        )
         repo.saveDetectedWorkout(
             WorkoutRow(
                 deviceId = id,
                 startTs = w.startSec,
                 endTs = w.endSec,
-                sport = autoWorkoutLabel(
-                    WorkoutLabelSuggester.suggest(w.startSec, w.avgBpm, w.durationMin, history),
-                    steps?.div(w.durationMin),
-                ),
+                sport = sport,
                 source = id,
                 durationS = (w.endSec - w.startSec).toDouble(),
                 energyKcal = scored?.kcal,
                 avgHr = w.avgBpm,
                 maxHr = w.peakBpm,
-                strain = scored?.strain,
+                strain = StrainScorer.renamedStrain(scored?.strain, "", sport, w.endSec - w.startSec),
             ),
             replaces,
         )
