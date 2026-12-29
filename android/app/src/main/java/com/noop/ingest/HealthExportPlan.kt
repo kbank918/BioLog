@@ -30,10 +30,13 @@ object HealthExportPlan {
      *  sends 0 for "no pulse found". */
     private val VALID_BPM = 1..300
 
+    private const val HR_CHUNK_SEC = 3600L
+
     /**
      * Build chunked HR series from samples newer than [frontierSec]. Inside any [windows] interval
-     * every sample is kept; outside, at most one sample per [decimateSec]. Each chunk spans at most
-     * [chunkSec] seconds and holds at most [maxSamplesPerChunk] points. [HrPlan.newFrontierSec]
+     * every sample is kept; outside, at most one sample per [decimateSec]. Each chunk stays inside one
+     * clock hour ([chunkSec]) and holds at most [maxSamplesPerChunk] points, so whole hours can be written
+     * again when late history arrives ([filledHours], [markBefore]). [HrPlan.newFrontierSec]
      * advances past every fresh sample seen (so decimated-away tail samples and values outside
      * [VALID_BPM] are not revisited).
      */
@@ -42,7 +45,7 @@ object HealthExportPlan {
         windows: List<Window>,
         frontierSec: Long,
         decimateSec: Long = 30,
-        chunkSec: Long = 3600,
+        chunkSec: Long = HR_CHUNK_SEC,
         maxSamplesPerChunk: Int = 1000,
     ): HrPlan {
         val fresh = samples.filter { it.tsSec > frontierSec }.sortedBy { it.tsSec }
@@ -70,7 +73,7 @@ object HealthExportPlan {
         }
         for (p in kept) {
             if (cur.isNotEmpty() &&
-                (p.tsSec - cur.first().tsSec >= chunkSec || cur.size >= maxSamplesPerChunk)) {
+                (p.tsSec / chunkSec != cur.first().tsSec / chunkSec || cur.size >= maxSamplesPerChunk)) {
                 flush()
             }
             cur.add(p)
@@ -78,6 +81,25 @@ object HealthExportPlan {
         flush()
 
         return HrPlan(chunks, fresh.last().tsSec)
+    }
+
+    /** The mark that makes the next export start at the clock hour holding [tsSec]. */
+    fun markBefore(tsSec: Long): Long = tsSec - tsSec % HR_CHUNK_SEC - 1
+
+    /** The clock hours [chunks] fill above [frontierSec], neighbours joined. The writer empties these before
+     *  it inserts; an hour BioLog has no samples for is not in the list, so what stands there stays. */
+    fun filledHours(chunks: List<HrChunk>, frontierSec: Long): List<Window> {
+        val out = ArrayList<Window>()
+        for (c in chunks) {
+            val hour = c.startSec - c.startSec % HR_CHUNK_SEC
+            val last = out.lastOrNull()
+            if (last != null && hour <= last.endSec) {
+                out[out.lastIndex] = last.copy(endSec = hour + HR_CHUNK_SEC)
+            } else {
+                out.add(Window(maxOf(hour, frontierSec + 1), hour + HR_CHUNK_SEC))
+            }
+        }
+        return out
     }
 
     // ---- Sleep sessions: preserve detailed stages for Health Connect writeback ----

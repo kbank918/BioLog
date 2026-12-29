@@ -875,7 +875,8 @@ object NoopPrefs {
     }
 
     /** #528, last HR sample epoch-second exported to Health Connect (0 = nothing exported yet). The
-     *  HR share-back only emits samples newer than this, so each writeback is incremental. */
+     *  HR share-back only emits samples newer than this, so each writeback is incremental. Older strap
+     *  history moves it back (HealthConnectWriter.onStrapHistory). */
     const val KEY_HC_HR_FRONTIER = "biolog.hcHrFrontierTs"
 
     fun hcHrFrontier(context: Context): Long =

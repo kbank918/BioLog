@@ -17,6 +17,7 @@ import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
 import com.noop.data.MetricSeriesRow
 import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.health.connect.client.units.Length
 import androidx.health.connect.client.units.Percentage
 import com.noop.data.WhoopRepository
@@ -77,6 +78,9 @@ object HealthConnectWriter {
 
     /** How far back to write. Recomputation only ever touches recent nights; 60 days is generous. */
     private const val WINDOW_DAYS = 60L
+
+    /** Heart-rate samples read per export; the mark lets the next export carry on from there. */
+    private const val HR_READ_LIMIT = 200_000
 
     private val WRITE_RECORDS: List<KClass<out Record>> = listOf(
         RestingHeartRateRecord::class,
@@ -225,14 +229,18 @@ object HealthConnectWriter {
      * frontier. Inside workout/sleep windows the series is kept at full resolution; elsewhere it is
      * decimated to ~1 sample / 30 s so a continuous day doesn't flood Health Connect. The frontier
      * (a single epoch-second cursor in [NoopPrefs]) advances past every sample seen, so each 15-min
-     * writeback only emits NEW samples and decimated-away points are never reconsidered.
+     * writeback only emits NEW samples and decimated-away points are never reconsidered. Older strap
+     * history moves it back ([onStrapHistory]); those hours are then emptied and written again.
      */
     private suspend fun writeHeartRate(client: HealthConnectClient, context: Context, repo: WhoopRepository, deviceId: String, version: Long): Int {
         val now = System.currentTimeMillis() / 1000
         val floor = now - WINDOW_DAYS * 86_400
-        val frontier = maxOf(NoopPrefs.hcHrFrontier(context), floor)
+        val frontier = beginHrExport(context, floor)
 
-        val samples = repo.hrSamplesForDevice(deviceId, from = frontier + 1, to = now, limit = 200_000)
+        // Every registered WHOOP, because an hour written again replaces what an earlier strap put there.
+        // Each strap's read stops at the limit, so only the first [HR_READ_LIMIT] of the union are complete.
+        val samples = repo.hrSamplesUnion(deviceId, from = frontier + 1, to = now, limit = HR_READ_LIMIT)
+            .take(HR_READ_LIMIT)
             .map { HealthExportPlan.HrPoint(it.ts, it.bpm) }
         if (samples.isEmpty()) return 0
 
@@ -244,7 +252,7 @@ object HealthConnectWriter {
 
         val plan = HealthExportPlan.heartRate(samples, windows, frontier)
         if (plan.chunks.isEmpty()) {
-            if (plan.newFrontierSec > frontier) NoopPrefs.setHcHrFrontier(context, plan.newFrontierSec)
+            finishHrExport(context, plan.newFrontierSec)
             return 0
         }
 
@@ -263,9 +271,51 @@ object HealthConnectWriter {
                 metadata = Metadata(clientRecordId = c.clientId, clientRecordVersion = version),
             )
         }
+        // Record ids follow the first sample, so late history would leave the old records beside the new ones.
+        // Health Connect deletes only this app's own records.
+        for (h in HealthExportPlan.filledHours(plan.chunks, frontier)) {
+            client.deleteRecords(
+                HeartRateRecord::class,
+                TimeRangeFilter.between(Instant.ofEpochSecond(h.startSec), Instant.ofEpochSecond(h.endSec)),
+            )
+        }
         val n = insertChunked(client, records)
-        NoopPrefs.setHcHrFrontier(context, plan.newFrontierSec)
+        finishHrExport(context, plan.newFrontierSec)
         return n
+    }
+
+    /** Guards the heart-rate mark and [earliestArrival]: strap history lands while an export runs. */
+    private val hrMarkLock = Any()
+
+    /** Oldest strap history that arrived since the running export read its samples. */
+    private var earliestArrival = Long.MAX_VALUE
+
+    /**
+     * Strap history with heart rate at [timesSec] was stored. If any of it is older than what was already
+     * shared, move the mark back so the next export writes from that hour again. Called once per downloaded
+     * chunk; the oldest chunk comes first, so the later ones change nothing.
+     */
+    fun onStrapHistory(context: Context, timesSec: List<Long>) {
+        if (!NoopPrefs.hcWriteback(context)) return
+        val floor = System.currentTimeMillis() / 1000 - WINDOW_DAYS * 86_400
+        val oldest = timesSec.filter { it >= floor }.minOrNull() ?: return
+        synchronized(hrMarkLock) {
+            earliestArrival = minOf(earliestArrival, oldest)
+            if (oldest <= NoopPrefs.hcHrFrontier(context)) {
+                NoopPrefs.setHcHrFrontier(context, HealthExportPlan.markBefore(oldest))
+            }
+        }
+    }
+
+    /** The mark to read from. Call before the samples are read. */
+    internal fun beginHrExport(context: Context, floorSec: Long): Long = synchronized(hrMarkLock) {
+        earliestArrival = Long.MAX_VALUE
+        maxOf(NoopPrefs.hcHrFrontier(context), floorSec)
+    }
+
+    /** Move the mark to [newFrontierSec], but never past history that arrived while the export ran. */
+    internal fun finishHrExport(context: Context, newFrontierSec: Long) = synchronized(hrMarkLock) {
+        NoopPrefs.setHcHrFrontier(context, minOf(newFrontierSec, HealthExportPlan.markBefore(earliestArrival)))
     }
 
     /**

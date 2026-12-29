@@ -3197,8 +3197,8 @@ class WhoopBleClient(
      * UI's 15-min analysis tick (which also doesn't run at all with the app UI closed and only the
      * foreground service alive). Mirrors the AppViewModel loop's profile + writeback behaviour. (#78 fork)
      */
-    @Suppress("UNUSED_PARAMETER")
     private fun onBackfillChunkCommitted(batch: StreamBatch) {
+        HealthConnectWriter.onStrapHistory(context, batch.hr.map { it.ts } + batch.ppgHr.map { it.ts })
         decodedChunksThisSession += 1   // invoked once per non-empty decoded chunk (#77 family tally)
         schedulePostBackfillAnalysis()
     }

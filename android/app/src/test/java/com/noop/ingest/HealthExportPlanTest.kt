@@ -87,6 +87,26 @@ class HealthExportPlanTest {
         assertEquals("biolog-hr-4000", plan.chunks[1].clientId)
     }
 
+    @Test fun heartRate_lateHistoryRewritesWholeHoursAndNothingElse() {
+        val hour = 3600L
+        // Shared before: 00:50, 01:10 and 03:00. History for 01:05 arrives late.
+        val mark = HealthExportPlan.markBefore(hour + 300)
+        assertEquals(hour - 1, mark)
+        val plan = HealthExportPlan.heartRate(
+            listOf(hr(3000, 60), hr(hour + 300, 61), hr(hour + 600, 62), hr(3 * hour, 63)),
+            emptyList(), frontierSec = mark)
+        assertEquals(listOf(61, 62, 63), plan.chunks.flatMap { it.points }.map { it.bpm })
+        // Hour 2 has no samples here, so whatever another source wrote there is not touched.
+        assertEquals(
+            listOf(HealthExportPlan.Window(hour, 2 * hour), HealthExportPlan.Window(3 * hour, 4 * hour)),
+            HealthExportPlan.filledHours(plan.chunks, mark))
+        // An ordinary export starts right after the mark and leaves the earlier part of that hour alone.
+        assertEquals(
+            listOf(HealthExportPlan.Window(hour + 301, 2 * hour)),
+            HealthExportPlan.filledHours(
+                HealthExportPlan.heartRate(listOf(hr(hour + 600, 62)), emptyList(), hour + 300).chunks, hour + 300))
+    }
+
     @Test fun heartRate_chunksBySampleCount() {
         val samples = (0 until 5L).map { hr(it, 60) }
         val plan = HealthExportPlan.heartRate(samples, listOf(HealthExportPlan.Window(0, 10)),
