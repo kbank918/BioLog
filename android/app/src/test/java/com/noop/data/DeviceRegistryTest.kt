@@ -353,9 +353,11 @@ class DeviceRegistryTest {
             // every logged set behind.
             "liftExercise", "liftProgram", "liftProgramItem", "liftSession", "liftSet",
         )
-        assertEquals(expectedTables, dao.deletedTables.map { it.first }.toSet())
-        // Every delete was scoped to the requested device, not the seeded my-whoop.
-        assertEquals(setOf("apple-health"), dao.deletedTables.map { it.second }.toSet())
+        // Every delete was scoped to the requested device and its scores, not the seeded my-whoop.
+        assertEquals(
+            expectedTables.flatMap { listOf(it to "apple-health", it to "apple-health-biolog") }.toSet(),
+            dao.deletedTables.toSet(),
+        )
         // I4: the pairedDevice registry row is left intact (apple-health is a source, not a device row).
         assertEquals(1, reg.all().size)
         assertEquals("my-whoop", reg.all().first().id)
