@@ -1,0 +1,17 @@
+com.biolog.app on iPhone 17 Pro iOS-26-5
+metric-sleep_performance open
+metric-strain open
+metric-hrv open
+metric-fitness_age open
+metric-vitality open
+metric-steps open
+metric-recovery open
+setup1 open
+setup2 open
+setup5 open
+setup7 open
+setup8 open
+setup10 open
+dark:trends open
+dark:settings open
+dark:metric-hrv open

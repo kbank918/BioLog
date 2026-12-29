@@ -1,0 +1,17 @@
+com.biolog.app on iPhone 17 Pro iOS-26-5
+stress open
+live open
+live+ open
+alarms open
+devices open
+datasources open
+backup open
+backup+ open
+settings open
+settings+ open
+automations open
+coach open
+addwizard open
+dark:home open
+dark:sleep+ open
+dark:workout open

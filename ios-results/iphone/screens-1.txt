@@ -1,0 +1,17 @@
+com.biolog.app on iPhone 17 Pro iOS-26-5
+first-run open
+home+ open
+home open
+sleep open
+sleep+ open
+trends open
+trends+ open
+vitals open
+more open
+journal open
+journal+ open
+labbook open
+workouts open
+workouts+ open
+workout open
+workout+ open
