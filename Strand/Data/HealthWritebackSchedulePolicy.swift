@@ -15,4 +15,14 @@ enum HealthWritebackSchedulePolicy {
     static func earliestBeginDate(after date: Date) -> Date {
         date.addingTimeInterval(refreshInterval)
     }
+
+    /// The heart-rate export remembers how far it has written, per strap, and looks at most 48 h behind that mark.
+    static let heartRateMarkPrefix = "hkHRWriteCursor.v1."
+
+    /// For when older heart rate was added: without a mark the next export writes its whole window again.
+    static func forgetHeartRateMarks(in defaults: UserDefaults = .standard) {
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(heartRateMarkPrefix) {
+            defaults.removeObject(forKey: key)
+        }
+    }
 }

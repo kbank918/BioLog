@@ -282,8 +282,14 @@ final class IntelligenceRRSourceTests: XCTestCase {
                 let rows = try await store.dailyMetrics(deviceId: canonical + "-noop", from: input.day, to: input.day)
                 return rows.first?.totalSleepMin
             }
+            func savedStart() async throws -> [Double] {
+                try await store.metricSeries(deviceId: canonical + "-noop",
+                                             key: DayCycleIntelligenceIntegration.onsetKey,
+                                             from: input.day, to: input.day).map(\.value)
+            }
             let scored = try await sleepAfterPass()
             XCTAssertGreaterThan(scored ?? 0, 1, "the fixture must actually score a night")
+            let start = try await savedStart()
 
             // The day as it was saved seven hours further east.
             _ = try await store.upsertDailyMetrics([DailyMetric(day: input.day, totalSleepMin: 1, efficiency: 1,
@@ -294,6 +300,8 @@ final class IntelligenceRRSourceTests: XCTestCase {
             UserDefaults.standard.set(before.text, forKey: IntelligenceEngine.savedZoneKey)
             let landed = try await sleepAfterPass()
             XCTAssertEqual(landed, 1, "a day saved before the flight is not cut again")
+            let startAfterLanding = try await savedStart()
+            XCTAssertEqual(startAfterLanding, start, "the next pass still needs the start the day was saved with")
 
             let wake = try XCTUnwrap(input.hr.last).ts
             let edited = try await sleepAfterPass(edited: [(start: wake - 8 * 3_600, end: wake)])

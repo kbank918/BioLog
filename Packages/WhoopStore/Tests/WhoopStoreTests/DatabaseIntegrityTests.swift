@@ -45,6 +45,16 @@ final class DatabaseIntegrityTests: XCTestCase {
                      "A freshly written database must pass quick_check")
     }
 
+    func testAMigrationThisBuildDoesNotKnowMeansANewerVersion() throws {
+        let db = tmp.appendingPathComponent("newer.sqlite")
+        try makeMultiPageDatabase(at: db)
+        XCTAssertFalse(DatabaseIntegrity.isFromNewerVersion(atPath: db.path), "an older backup is migrated on opening")
+        try DatabaseQueue(path: db.path).write { db in
+            try db.execute(sql: "INSERT INTO grdb_migrations (identifier) VALUES ('v9999-from-the-future')")
+        }
+        XCTAssertTrue(DatabaseIntegrity.isFromNewerVersion(atPath: db.path))
+    }
+
     func testTruncatedDatabaseFailsQuickCheck() throws {
         // Build a multi-page DB, then chop it to its first page: the magic bytes AND sqlite_master
         // both still read fine (so the import's header + origin gates pass), but the pages the

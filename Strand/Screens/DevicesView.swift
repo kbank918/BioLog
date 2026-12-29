@@ -388,6 +388,7 @@ private struct DevicesContent: View {
                 Task {
                     guard let store = await model.repo.storeHandle() else { return }
                     await registry.deleteDeviceData(deviceId, store: store)
+                    await model.repo.refresh()
                 }
                 deleteDataTarget = nil
             }
@@ -1351,6 +1352,7 @@ private struct ForgetDeviceSheet: ViewModifier {
                     Task {
                         guard let store = await model.repo.storeHandle() else { return }
                         await registry.forget(deviceId, store: store)
+                        await model.repo.refresh()
                     }
                     target = nil
                 }

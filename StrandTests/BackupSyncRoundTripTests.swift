@@ -259,6 +259,23 @@ final class BackupSyncRoundTripTests: XCTestCase {
                        "The live DB must be unchanged after the integrity rejection")
     }
 
+    func testBackupFromANewerVersionIsRejectedAndLiveDbIntact() throws {
+        let sourceDB = tmp.appendingPathComponent("newer.sqlite")
+        try makeNoopDatabase(at: sourceDB, deviceRows: ["my-whoop"], migration: "v9999-from-the-future")
+        let backup = tmp.appendingPathComponent("newer.noopbak")
+        try DataBackup.writeBackupForTesting(databaseAt: sourceDB, to: backup)
+
+        let liveDB = tmp.appendingPathComponent("live.sqlite")
+        try makeNoopDatabase(at: liveDB, deviceRows: ["original"])
+        let before = try Data(contentsOf: liveDB)
+
+        let result = DataBackup.restore(from: backup, toDatabaseAt: liveDB.path)
+        guard case .failure = result else {
+            return XCTFail("A backup from a newer version must be rejected, got \(result)")
+        }
+        XCTAssertEqual(try Data(contentsOf: liveDB), before)
+    }
+
     // MARK: - Prune deletes the oldest files past keep-N (real files)
 
     func testPruneDeletesOldestRealFilesPastKeepN() throws {
@@ -295,14 +312,14 @@ final class BackupSyncRoundTripTests: XCTestCase {
 
     /// Build a minimal valid GRDB-origin NOOP DB: a `grdb_migrations` bookkeeping table (so the origin
     /// gate accepts it as this app's backup) plus a `device` table holding the given identifiers.
-    private func makeNoopDatabase(at url: URL, deviceRows: [String]) throws {
+    private func makeNoopDatabase(at url: URL, deviceRows: [String], migration: String = "v1") throws {
         var db: OpaquePointer?
         guard sqlite3_open(url.path, &db) == SQLITE_OK else {
             throw TestError("open failed: \(url.path)")
         }
         defer { sqlite3_close(db) }
         try exec(db, "CREATE TABLE grdb_migrations (identifier TEXT NOT NULL PRIMARY KEY)")
-        try exec(db, "INSERT INTO grdb_migrations (identifier) VALUES ('v1')")
+        try exec(db, "INSERT INTO grdb_migrations (identifier) VALUES ('\(migration)')")
         try exec(db, "CREATE TABLE device (id TEXT NOT NULL PRIMARY KEY)")
         for id in deviceRows {
             try exec(db, "INSERT INTO device (id) VALUES ('\(id)')")

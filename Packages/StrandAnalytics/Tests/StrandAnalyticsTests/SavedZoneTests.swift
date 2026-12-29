@@ -6,10 +6,10 @@ import WhoopStore
 final class SavedZoneTests: XCTestCase {
     private let bangkok = 7 * 3_600
 
-    private func d(_ day: String, _ slept: Double?, strain: Double = 10) -> DailyMetric {
+    private func d(_ day: String, _ slept: Double?, strain: Double = 10, exercises: Int? = nil) -> DailyMetric {
         DailyMetric(day: day, totalSleepMin: slept, efficiency: nil, deepMin: nil, remMin: nil, lightMin: nil,
                     disturbances: nil, restingHr: nil, avgHrv: nil, recovery: slept.map { _ in 50 }, strain: strain,
-                    exerciseCount: nil)
+                    exerciseCount: exercises)
     }
 
     private func byDay(_ rows: [DailyMetric]) -> [String: DailyMetric] {
@@ -26,15 +26,29 @@ final class SavedZoneTests: XCTestCase {
         let saved = byDay([d("2026-07-06", 400), d("2026-07-07", 410), d("2026-07-08", 420)])
         // In London time Wednesday's night ended on Tuesday, so Tuesday has it and Wednesday has none.
         var fresh = [d("2026-07-08", nil, strain: 12), d("2026-07-07", 420), d("2026-07-06", 410), d("2026-07-05", 400)]
-        XCTAssertEqual(landed.keepSaved(&fresh, saved: saved), "2026-07-08")
+        XCTAssertEqual(landed.keepSaved(&fresh, saved: saved, savedCycleDays: []), ["2026-07-08"])
         // Tuesday and Monday are left alone, Sunday had no row yet, Wednesday keeps its night and gets the new strain.
         XCTAssertEqual(fresh, [d("2026-07-08", 420, strain: 12), d("2026-07-05", 400)])
     }
 
     func testDaysAfterTheChangeAreWrittenAsUsual() {
         var fresh = [d("2026-07-09", 300), d("2026-07-08", 430)]
-        XCTAssertNil(landed.keepSaved(&fresh, saved: byDay([d("2026-07-09", 400), d("2026-07-08", 420)])))
+        let saved = byDay([d("2026-07-09", 400), d("2026-07-08", 420)])
+        XCTAssertEqual(landed.keepSaved(&fresh, saved: saved, savedCycleDays: []), [])
         XCTAssertEqual(fresh.map(\.totalSleepMin), [300, 430])
+    }
+
+    func testAnActivityAddedLaterStillReachesAKeptDay() {
+        let saved = byDay([d("2026-07-06", 400), d("2026-07-07", 410)])
+        var fresh = [d("2026-07-07", 420, strain: 14, exercises: 2), d("2026-07-06", 410, strain: 11)]
+        // Only Tuesday was counted from the start it was saved with; Monday stays as it is.
+        XCTAssertEqual(landed.keepSaved(&fresh, saved: saved, savedCycleDays: ["2026-07-07"]), ["2026-07-07"])
+        XCTAssertEqual(fresh, [d("2026-07-07", 410, strain: 14, exercises: 2)])
+    }
+
+    func testASecondNightOnASavedDayIsNoNap() {
+        XCTAssertEqual(landed.napsOnly(["2026-07-06": 45, "2026-07-07": 400, "2026-07-08": 200]),
+                       ["2026-07-06": 45, "2026-07-08": 200])
     }
 
     func testClockChangesAndTheSameZoneKeepNothing() {
@@ -91,20 +105,24 @@ final class SavedZoneTests: XCTestCase {
 
     func testTheFirstDayAfterTheFlightCountsFromItsOwnNight() {
         let tuesdayNight = 1_783_440_000 // 2026-07-07 16:00 UTC, 23:00 in Bangkok
-        var boundaries: [PhysiologicalSteps.CycleBoundary] = []
-        var days: [String: String] = [:]
-        var owners: [String: String] = [:]
-        PhysiologicalSteps.addSavedCycles(
-            &boundaries, dayById: &days, ownerById: &owners,
-            markers: [(owner: "w", onsets: ["2026-07-07": tuesdayNight - 86_400, "2026-07-08": tuesdayNight,
-                                            "2026-07-09": 1])],
-            lastKeptDay: landed.keepBefore)
+        // A sleep on the plane looks like Wednesday's night in London; the hours before it are Wednesday's too.
+        var boundaries = [PhysiologicalSteps.CycleBoundary(sleepId: "plane", onset: tuesdayNight + 14 * 3_600)]
+        var days = ["plane": "2026-07-08"]
+        var owners = ["plane": "w"]
+        func put(_ zone: SavedZone) -> Set<String> {
+            PhysiologicalSteps.addSavedCycles(
+                &boundaries, dayById: &days, ownerById: &owners,
+                markers: [(owner: "w", onsets: ["2026-07-07": tuesdayNight - 86_400, "2026-07-08": tuesdayNight,
+                                                "2026-07-09": 1])],
+                zone: zone)
+        }
+        XCTAssertEqual(put(landed), ["2026-07-07", "2026-07-08"])
         let added = boundaries.sorted { $0.onset < $1.onset }
         XCTAssertEqual(added.map(\.onset), [tuesdayNight - 86_400, tuesdayNight])
         XCTAssertEqual(added.map { days[$0.sleepId] }, ["2026-07-07", "2026-07-08"])
-        // Without a change of zone nothing is added.
-        PhysiologicalSteps.addSavedCycles(&boundaries, dayById: &days, ownerById: &owners,
-                                          markers: [(owner: "w", onsets: ["2026-07-06": 1])], lastKeptDay: "")
-        XCTAssertEqual(boundaries.count, 2)
+        // A day edited since keeps the start found now, and without a change of zone nothing is put back.
+        XCTAssertEqual(put(SavedZone(offsetSec: 0, lastDay: "2026-07-08", keepBefore: landed.keepBefore,
+                                     editedDays: ["2026-07-08"])), ["2026-07-07"])
+        XCTAssertEqual(put(SavedZone(offsetSec: 0, lastDay: "2026-07-08")), [])
     }
 }

@@ -25,6 +25,8 @@ import WhoopStore
         let onsetByWakeDay: [String: Int]
         let firstWakeDay: String?
         let markerUpdate: MarkerUpdate
+        /// Days counted over the cycle they were saved with, see `PhysiologicalSteps.addSavedCycles`.
+        var savedCycleDays: Set<String> = []
     }
     struct PersistedBoundary {
         let boundary: PhysiologicalSteps.CycleBoundary
@@ -113,7 +115,7 @@ import WhoopStore
                         now: Int, offsetSec: Int, habitualMidsleepSec: Int?, ticksPerStep: Double,
                         mode: DayCycleMode, cache: Cache,
                         profile: UserProfile, maxHROverride: Double?, effortMethod: StrainScorer.Method,
-                        storedDays: [DailyMetric] = [], lastKeptDay: String = "",
+                        storedDays: [DailyMetric] = [], zone: SavedZone? = nil,
                         recoveryReader: BoundaryRecoveryReader? = nil,
                         trace: ((String) -> Void)? = nil) async -> Result {
         // This pass's own nights come first, so they win over the stored row of the same day.
@@ -199,8 +201,15 @@ import WhoopStore
             boundaries.append(item.boundary); wakeDayById[item.boundary.sleepId] = item.wakeDay
             ownerById[item.boundary.sleepId] = item.owner; sleepContexts.append(item.sleepContext)
         }
-        PhysiologicalSteps.addSavedCycles(&boundaries, dayById: &wakeDayById, ownerById: &ownerById,
-                                          markers: recovered.markers, lastKeptDay: lastKeptDay)
+        var savedCycleDays = Set<String>()
+        if let zone {
+            savedCycleDays = PhysiologicalSteps.addSavedCycles(
+                &boundaries, dayById: &wakeDayById, ownerById: &ownerById, markers: recovered.markers, zone: zone)
+            // The starts of every strap are saved under one id, so whose steps to read comes from the day itself.
+            for night in nights where savedCycleDays.contains(night.daily.day) {
+                ownerById["saved:\(night.daily.day)"] = night.owner
+            }
+        }
         PhysiologicalSteps.addMissedNights(&boundaries, dayById: &wakeDayById, ownerById: &ownerById,
                                            now: now, offsetSec: offsetSec)
 
@@ -227,7 +236,10 @@ import WhoopStore
             let owners = ([fallback] + physiologyOwners).reduce(into: [String]()) {
                 if !$0.contains($1) { $0.append($1) }
             }
-            let restingHR = StrainScorer.lastRestingHR(restingDays, on: day) ?? StrainScorer.defaultRestingHR
+            // On a kept day the night of the same date may be another one in the new zone.
+            let restingHR = StrainScorer.lastRestingHR(
+                savedCycleDays.contains(day) ? storedDays + restingDays : restingDays, on: day)
+                ?? StrainScorer.defaultRestingHR
             let effectiveMaxHR = maxHROverride ?? (profile.age > 0 ? StrainScorer.tanakaHRmax(age: profile.age) : nil)
             // Every pass re-read each cycle's full day of 1 Hz heart rate from every owner and re-scored it,
             // for all 21 cycles, although only the open one gains samples between syncs. On a replayed
@@ -367,7 +379,8 @@ import WhoopStore
             workoutCountByWakeDay: workoutCounts, onsetByWakeDay: onsets,
             firstWakeDay: wakeDayById.values.min(), markerUpdate: .replace(
                 points: recoveredMarkers,
-                sourceIds: Array(Set(candidates.map { computedId($0.owner) })).sorted()))
+                sourceIds: Array(Set(candidates.map { computedId($0.owner) })).sorted()),
+            savedCycleDays: savedCycleDays)
     }
 
     static func applying(_ result: Result, to daily: DailyMetric) -> DailyMetric {

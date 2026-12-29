@@ -155,6 +155,43 @@ final class DeviceRegistryStoreTests: XCTestCase {
         XCTAssertEqual(try store.activeDeviceId(), "my-whoop")
     }
 
+    /// The scores of all straps are stored under one computed id. Deleting a strap's data takes the days it
+    /// supplied, and leaves those of the other strap.
+    func testDeleteAllDataTakesTheScoresOfThatStrapOnly() throws {
+        let dbq = try makeDB()
+        let store = DeviceRegistryStore(dbQueue: dbq)
+        let noon = 1_781_524_800 // 2026-06-15 12:00 UTC, the same day in nearly every zone
+        try dbq.write { db in
+            for (index, source) in ["my-whoop", "whoop-2", nil].enumerated() {
+                let day = "2026-06-\(15 + index)", ts = noon + index * 86_400
+                try db.execute(sql: "INSERT INTO dailyMetric (deviceId, day) VALUES ('my-whoop-noop', ?)", arguments: [day])
+                try db.execute(sql: "INSERT INTO sleepSession (deviceId, startTs, endTs) VALUES ('my-whoop-noop', ?, ?)",
+                               arguments: [ts - 3_600, ts])
+                if let source {
+                    try db.execute(sql: """
+                        INSERT INTO scoreInputProvenance (deviceId, day, key, sourceId)
+                        VALUES ('my-whoop-noop', ?, 'recovery', ?)
+                        """, arguments: [day, source])
+                }
+            }
+        }
+        func left() throws -> (days: [String], sleeps: Int) {
+            try dbq.read { db in
+                (try String.fetchAll(db, sql: "SELECT day FROM dailyMetric ORDER BY day"),
+                 try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sleepSession") ?? 0)
+            }
+        }
+
+        try store.deleteAllData(deviceId: "whoop-2")
+        XCTAssertEqual(try left().days, ["2026-06-15", "2026-06-17"])
+        XCTAssertEqual(try left().sleeps, 2)
+
+        // Also the day nobody is noted for: the computed id carries this strap's name.
+        try store.deleteAllData(deviceId: "my-whoop")
+        XCTAssertEqual(try left().days, [])
+        XCTAssertEqual(try left().sleeps, 0)
+    }
+
     // Regression guard (audit finding): every table with a `deviceId` column MUST appear in
     // `deviceScopedTables`, or `deleteAllData` silently leaves that device's rows behind — a privacy
     // defect for a delete-means-gone app. Enumerate the live schema and fail if any deviceId-keyed table

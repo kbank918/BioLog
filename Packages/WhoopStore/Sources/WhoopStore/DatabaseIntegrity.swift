@@ -51,6 +51,24 @@ public enum DatabaseIntegrity {
         }
     }
 
+    /// Whether the database at `path` holds a migration this build does not know, so a newer version of the app
+    /// wrote it. Such a file opens here, but its tables may no longer be the ones this build reads and writes.
+    /// `false` when it cannot be read: whether it is healthy is for `quickCheckFailure` to say.
+    public static func isFromNewerVersion(atPath path: String) -> Bool {
+        func superseded(readonly: Bool) throws -> Bool {
+            var config = Configuration()
+            config.readonly = readonly
+            let dbQueue = try DatabaseQueue(path: path, configuration: config)
+            return try dbQueue.read { db in try WhoopStore.makeMigrator().hasBeenSuperseded(db) }
+        }
+        guard FileManager.default.fileExists(atPath: path) else { return false }
+        if let answer = try? superseded(readonly: true) { return answer }
+        // A backup without its -wal/-shm needs a writable open, see `quickCheckFailure`. One that still has them is
+        // the file the user picked, and a writable open would change it.
+        guard !FileManager.default.fileExists(atPath: path + "-wal") else { return false }
+        return (try? superseded(readonly: false)) ?? false
+    }
+
     /// Pure classification of the rows `PRAGMA quick_check` returned: `nil` = healthy (the single
     /// canonical `"ok"` row), otherwise the first complaint row verbatim — never a fabricated
     /// summary. An EMPTY result set is treated as a failure too: quick_check always answers, so

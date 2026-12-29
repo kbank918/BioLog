@@ -219,4 +219,23 @@ final class SmartAlarmWeekdayTests: XCTestCase {
         // Mixed set lists Monday-first short names.
         XCTAssertEqual(SmartAlarmView.alarmWeekdaySummary(Set([2, 4])), "Mon, Wed")
     }
+
+    // MARK: Turned off while the strap was away
+
+    /// It stays noted until the strap is back, also after the app was closed, and only an alarm this app has set.
+    @MainActor
+    func testAnAlarmTurnedOffWithTheStrapAwayStaysNotedUntilItIsCleared() {
+        let defaults = UserDefaults.standard, keys = ["alarm.lastArmSentEpoch", "alarm.lastArmDeviceId"]
+        defer { keys.forEach { defaults.removeObject(forKey: $0) } }
+        keys.forEach { defaults.removeObject(forKey: $0) }
+        XCTAssertFalse(BLEManager.ownStrapAlarmPending(deviceId: "my-whoop"), "none of ours: the WHOOP app's stays")
+
+        let wake = Date().addingTimeInterval(3_600)
+        defaults.set(Int(wake.timeIntervalSince1970), forKey: "alarm.lastArmSentEpoch")
+        defaults.set("my-whoop", forKey: "alarm.lastArmDeviceId")
+        BLEManager(state: LiveState(), collector: nil).disableStrapAlarm()   // not connected
+        XCTAssertTrue(BLEManager.ownStrapAlarmPending(deviceId: "my-whoop"))
+        XCTAssertFalse(BLEManager.ownStrapAlarmPending(deviceId: "whoop-2"))
+        XCTAssertFalse(BLEManager.ownStrapAlarmPending(deviceId: "my-whoop", now: wake.addingTimeInterval(1)))
+    }
 }

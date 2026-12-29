@@ -496,6 +496,7 @@ private struct iOSRootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.35), value: onboarded)
+        .modifier(RestoredNotice())
         .sheet(isPresented: $showWhatsNew, onDismiss: { automaticLaunchSheetResolved = true }) {
             WhatsNewView(onClose: {
                 lastSeenChangelog = AppChangelog.currentVersion

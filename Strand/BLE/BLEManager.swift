@@ -1030,11 +1030,6 @@ public final class BLEManager: NSObject, ObservableObject {
     private var commandChannelReady: Bool {
         state.connected && peripheral?.state == .connected && cmdCharacteristic != nil
     }
-    /// #730: a DISABLE_ALARM that `send` dropped because the link wasn't up. The connect-settle hook
-    /// re-issues ONLY this case, so a user who turned the alarm off while disconnected still gets the
-    /// strap disarmed — without making every connect emit a DISABLE_ALARM for the majority who never
-    /// armed one. Cleared once a disarm actually reaches the strap.
-    private(set) var disarmPending = false
     private var cmdNotifyCharacteristic: CBCharacteristic?
     private var eventNotifyCharacteristic: CBCharacteristic?
     private var dataNotifyCharacteristic: CBCharacteristic?
@@ -5640,11 +5635,21 @@ public final class BLEManager: NSObject, ObservableObject {
         d.set(state.heartRate, forKey: "alarm.lastArmHeartRate")
     }
 
-    /// Disarm the currently-armed firmware alarm.
+    /// True while an alarm this app set on this strap has yet to fire and was not cleared since. Read from what
+    /// `recordAlarmArm` stored, so it survives a restart of the app.
+    nonisolated static func ownStrapAlarmPending(deviceId: String, now: Date = Date(),
+                                                 defaults: UserDefaults = .standard) -> Bool {
+        defaults.double(forKey: "alarm.lastArmSentEpoch") > now.timeIntervalSince1970
+            && defaults.string(forKey: "alarm.lastArmDeviceId") == deviceId
+    }
+
+    /// Disarm the firmware alarm this app has set. Without one nothing is sent: it runs on every connect and every
+    /// time the app is opened, and would clear an alarm the official WHOOP app has set.
     func disableStrapAlarm() {
         // #34: clear the "strap keeps rejecting the alarm" streak/warning — it's about an ACTIVE arm being
         // refused, and there's nothing armed to refuse once disarmed.
         UserDefaults.standard.set(0, forKey: "alarm.rejectStreak")
+        guard Self.ownStrapAlarmPending(deviceId: deviceId) else { return }
         // #730: report the OUTCOME, not the intent — using the SAME `commandChannelReady` gate the arm
         // path already uses (it reports "queued" rather than a false "armed"). The disarm never adopted
         // it: `send` drops the write when the link isn't up and logs "ignored — not connected", then this
@@ -5652,9 +5657,7 @@ public final class BLEManager: NSObject, ObservableObject {
         // command never reached the strap — so a strap that IS armed would still buzz. (`applySmartAlarm`
         // now re-runs on connectSettled, so a deferred disarm is re-issued once the link is really up.)
         let willReach = commandChannelReady
-        // Latch a dropped disarm so the connect-settle hook can re-issue exactly this case, WITHOUT
-        // making every connect send a DISABLE_ALARM for the many users who never armed one.
-        disarmPending = !willReach
+        if willReach { UserDefaults.standard.removeObject(forKey: "alarm.lastArmSentEpoch") }
         if selectedModel.deviceFamily == .whoop5 {
             // 5/MG DISABLE_ALARM is REVISION_2 [0x02, 0xFF]; the rev-1 [0x01] form below is WHOOP4.
             send(.disableAlarm, payload: AlarmPayload.disableRev2())

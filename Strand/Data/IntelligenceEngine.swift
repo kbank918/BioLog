@@ -1147,7 +1147,7 @@ final class IntelligenceEngine: ObservableObject {
         if !repo.loaded { await repo.refresh() }
         let storedDays = repo.days
         let restNeed = WhoopSleepModel.NeedHours(
-            days: storedDays, napMinByDay: napMinByDay,
+            days: storedDays, napMinByDay: savedZone?.napsOnly(napMinByDay) ?? napMinByDay,
             fallback: AnalyticsEngine.Rest.personalizedNeedHours(nightlyHours: nightlyHours, age: profile.age),
             consistency: WhoopSleepModel.storedConsistency)
 
@@ -2310,7 +2310,7 @@ final class IntelligenceEngine: ObservableObject {
             maxHROverride: maxHR,
             effortMethod: effortMethodGlobal,
             storedDays: storedDays,
-            lastKeptDay: savedZone?.keepBefore ?? "",
+            zone: savedZone,
             trace: stepsTraceActive ? { self.diagnosticSink?($0, .steps) } : nil)
         // #299: `editsByStart` is now built PER DAY inside the scoring loop (scoped to the day each edit
         // belongs to), NOT window-wide here. sleepEditedDaily folds any edited row that isn't a twin of THIS
@@ -2632,9 +2632,9 @@ final class IntelligenceEngine: ObservableObject {
             }
         }
 
-        // Days saved before a time-zone change stay as they were saved. In place: the weekly scores and the steps
-        // estimate below must leave them alone too.
-        var keptDays = Set<String>()
+        // Nights saved before a time-zone change stay as they were saved. In place: the weekly scores and the steps
+        // estimate below must see them too.
+        var keptDays = Set<String>(), keptNights = Set<String>()
         if let savedZone, savedZone.keepBefore >= oldestDay {
             let savedRows: [DailyMetric]
             do {
@@ -2644,9 +2644,8 @@ final class IntelligenceEngine: ObservableObject {
                 return
             }
             let saved = Dictionary(savedRows.map { ($0.day, $0) }, uniquingKeysWith: { a, _ in a })
-            if let keptNight = savedZone.keepSaved(&dailies, saved: saved) {
-                restPoints.removeAll { $0.day == keptNight }
-            }
+            keptNights = savedZone.keepSaved(&dailies, saved: saved,
+                                             savedCycleDays: physiologicalSteps.savedCycleDays)
             keptDays = Set(saved.keys.filter { savedZone.keeps($0) })
         }
 
@@ -2702,6 +2701,10 @@ final class IntelligenceEngine: ObservableObject {
             guard let source = resolvedScoreOwnerByDay[point.day] else { continue }
             provenanceByCell["\(point.day)\u{1F}\(point.key)"] =
                 ScoreInputProvenanceRow(day: point.day, key: point.key, sourceId: source)
+        }
+        // Only now, so that a kept night still says which strap it came from. Its start is written again below.
+        restPoints.removeAll {
+            keptNights.contains($0.day) && $0.key != DayCycleIntelligenceIntegration.onsetKey
         }
         let markerKeys: [String]
         let markerPoints: [SourcedMetricPoint]

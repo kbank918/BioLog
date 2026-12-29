@@ -387,7 +387,10 @@ struct RawHistoryArchive {
             // Count rows ACTUALLY inserted, not decoded: under the per-app-version gate the archive
             // replays every release, and dedupe makes those re-runs insert 0 — counting decoded rows
             // would log a false "retro-decoded N" success on every update. (#152)
-            rows += (try await store.insert(streams, deviceId: deviceId)).gravity
+            let inserted = try await store.insert(streams, deviceId: deviceId)
+            rows += inserted.gravity
+            // Mostly older than the Apple Health export looks back.
+            if inserted.hr > 0 || !streams.ppgHr.isEmpty { HealthWritebackSchedulePolicy.forgetHeartRateMarks() }
         }
         return rows
     }

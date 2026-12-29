@@ -5,11 +5,14 @@ import WhoopStore
 /// zone, so after a flight west a night that ended in the morning ends on the day before, and saved days would
 /// be replaced by days with two nights or none. A change of up to an hour is the clocks changing, not a trip.
 /// Kotlin twin: `SavedZone`.
+///
+/// shortcut: a phone that shows a wrong zone for one pass counts as a trip and back, tell the two apart by how long
+/// the zone lasts if that is ever reported.
 public struct SavedZone: Equatable, Sendable {
     public let offsetSec: Int
     /// Day of the newest heart rate at the last pass: later data may still belong to it, not to the days before.
     public let lastDay: String
-    /// Saved days before this one stay as they are; on the day itself only a longer saved night does.
+    /// Saved nights before this day stay as they are; on the day itself only a longer one does.
     public let keepBefore: String
     /// Days whose night the user has edited since the change. They are scored again, in the current zone.
     public let editedDays: Set<String>
@@ -41,22 +44,36 @@ public struct SavedZone: Equatable, Sendable {
 
     public func keeps(_ day: String) -> Bool { day < keepBefore && !editedDays.contains(day) }
 
-    /// Takes the days to keep out of `dailies`; a day without a `saved` row is still written. Returns the change
-    /// day when its longer saved night was put back, so that its night values are kept as well.
-    public func keepSaved(_ dailies: inout [DailyMetric], saved: [String: DailyMetric]) -> String? {
-        dailies.removeAll { keeps($0.day) && saved[$0.day] != nil }
-        guard !editedDays.contains(keepBefore), let old = saved[keepBefore],
-              let index = dailies.firstIndex(where: { $0.day == keepBefore }) else { return nil }
-        let fresh = dailies[index]
-        guard (old.totalSleepMin ?? 0) > (fresh.totalSleepMin ?? 0) else { return nil }
-        dailies[index] = DailyMetric(
-            day: old.day, totalSleepMin: old.totalSleepMin, efficiency: old.efficiency, deepMin: old.deepMin,
-            remMin: old.remMin, lightMin: old.lightMin, disturbances: old.disturbances, restingHr: old.restingHr,
-            avgHrv: old.avgHrv, recovery: old.recovery, strain: fresh.strain ?? old.strain,
-            exerciseCount: fresh.exerciseCount ?? old.exerciseCount, spo2Pct: old.spo2Pct,
-            skinTempDevC: old.skinTempDevC, respRateBpm: old.respRateBpm, steps: fresh.steps ?? old.steps,
-            activeKcalEst: fresh.activeKcalEst ?? old.activeKcalEst, spo2Red: old.spo2Red, spo2Ir: old.spo2Ir,
-            avgSdnn: old.avgSdnn, skinTempC: old.skinTempC, sleepHrOnly: old.sleepHrOnly)
-        return keepBefore
+    /// The naps among minutes of sleep outside the main night, by day. After a flight west two nights can end on
+    /// one saved day, and the second is no nap.
+    public func napsOnly(_ minutes: [String: Double]) -> [String: Double] {
+        minutes.filter { $0.key >= keepBefore || $0.value * 60 < Double(PhysiologicalSteps.minMainSleepSeconds) }
+    }
+
+    /// Puts the `saved` night back on the days to keep, and on the change day when it is the longer one. What was
+    /// counted over a saved cycle (`savedCycleDays`) is written, so an activity added later or another maximum
+    /// heart rate still reaches those days; the other kept days are taken out of `dailies` and stay as they are. A
+    /// day without a saved row is written as usual. Returns the days whose night was put back.
+    public func keepSaved(_ dailies: inout [DailyMetric], saved: [String: DailyMetric],
+                          savedCycleDays: Set<String>) -> Set<String> {
+        dailies.removeAll { keeps($0.day) && saved[$0.day] != nil && !savedCycleDays.contains($0.day) }
+        var putBack = Set<String>()
+        for index in dailies.indices {
+            let fresh = dailies[index]
+            guard let old = saved[fresh.day] else { continue }
+            let longerNight = fresh.day == keepBefore && !editedDays.contains(fresh.day)
+                && (old.totalSleepMin ?? 0) > (fresh.totalSleepMin ?? 0)
+            guard keeps(fresh.day) || longerNight else { continue }
+            putBack.insert(fresh.day)
+            dailies[index] = DailyMetric(
+                day: old.day, totalSleepMin: old.totalSleepMin, efficiency: old.efficiency, deepMin: old.deepMin,
+                remMin: old.remMin, lightMin: old.lightMin, disturbances: old.disturbances, restingHr: old.restingHr,
+                avgHrv: old.avgHrv, recovery: old.recovery, strain: fresh.strain ?? old.strain,
+                exerciseCount: fresh.exerciseCount ?? old.exerciseCount, spo2Pct: old.spo2Pct,
+                skinTempDevC: old.skinTempDevC, respRateBpm: old.respRateBpm, steps: fresh.steps ?? old.steps,
+                activeKcalEst: fresh.activeKcalEst ?? old.activeKcalEst, spo2Red: old.spo2Red, spo2Ir: old.spo2Ir,
+                avgSdnn: old.avgSdnn, skinTempC: old.skinTempC, sleepHrOnly: old.sleepHrOnly)
+        }
+        return putBack
     }
 }

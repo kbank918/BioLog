@@ -212,6 +212,8 @@ final class AppModel: ObservableObject {
     @Published var whoopImportFailed = false
     @Published var appleHealthImportFailed = false
     @Published var xiaomiImportFailed = false
+    /// A backup has replaced the database file, and the user has not been told yet (`RestoredNotice`).
+    @Published var backupRestored = false
     /// A decoded Health Shortcut import waiting for explicit user confirmation before it writes rows.
     @Published var pendingShortcutHealthImport: ShortcutHealthImport.PendingImport?
 
@@ -314,7 +316,8 @@ final class AppModel: ObservableObject {
             // PR #577 (iOS): mirror the strap's wake buzz to a local notification so a phone-in-pocket
             // user still gets woken; no-op on macOS / when wrist alerts are off.
             AppModel.postSmartAlarm()
-            self.applySmartAlarm()
+            // The strap's clock may run a little ahead: this morning's time must not be set a second time.
+            self.applySmartAlarm(after: Date().addingTimeInterval(120))
         }
         // Strap battery alerts (#368): low-battery warning + full-charge note. The notifier self-gates
         // on the user's setting and the OS authorization, and carries its own persisted once-per-
@@ -385,15 +388,10 @@ final class AppModel: ObservableObject {
         // `connectSettled` only bumps once that channel is confirmed live, so the readback (and the arm
         // itself) always goes out on a link that's actually ready. `dropFirst()` skips the initial
         // published value (0) at subscribe time, so this doesn't fire on app launch before any connection.
-        // #730: ALSO re-run when a DISARM was dropped. `applySmartAlarm()` branches internally (enabled →
-        // arm, disabled → disarm), but gating purely on `smartAlarmEnabled` meant a user who turned the
-        // alarm OFF while disconnected had the disarm swallowed by `send` and never retried — the strap
-        // kept the old firmware alarm and still buzzed, while the app logged "Alarm: disarmed".
-        // `disarmPending` latches exactly that dropped write, so this stays a no-op for the many users who
-        // never armed one (re-running unconditionally would put a DISABLE_ALARM on every connect).
+        // #730: with the alarm OFF too: one turned off while the strap was away is still on the strap.
+        // `disableStrapAlarm` sends nothing when there is no alarm of this app to clear.
         live.$connectSettled.dropFirst().sink { [weak self] _ in
-            guard let self, self.behavior.smartAlarmEnabled || self.ble.disarmPending else { return }
-            self.applySmartAlarm()
+            self?.applySmartAlarm()
         }.store(in: &hrCancellables)
         // The firmware alarm is a single absolute instant with no recurrence, and was re-armed ONLY on
         // a (re)bond or a settings change. A strap that stays continuously bonded (a Mac in range) would
@@ -1719,7 +1717,7 @@ final class AppModel: ObservableObject {
             enabled: behavior.batteryAlerts)
     }
 
-    func applySmartAlarm() {
+    func applySmartAlarm(after now: Date = Date()) {
         let overrides = WindDownNudge.perDayWakeOverrides
         guard behavior.smartAlarmEnabled else {
             ble.disableStrapAlarm()
@@ -1728,7 +1726,7 @@ final class AppModel: ObservableObject {
         }
         guard let next = Self.nextSmartAlarmDate(minutes: behavior.smartAlarmMinutes,
                                                  weekdays: behavior.smartAlarmWeekdays,
-                                                 overrides: overrides) else {
+                                                 overrides: overrides, from: now) else {
             // No enabled weekday in the next week (only possible from a corrupted set) , disarm rather
             // than arm a misleading time the user never asked for.
             ble.disableStrapAlarm()

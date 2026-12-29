@@ -173,8 +173,16 @@ public struct DeviceRegistryStore: Sendable {
         "liftExercise", "liftProgram", "liftProgramItem", "liftSession", "liftSet",
     ]
 
+    /// The tables the pages read scores from, each with the local day a row belongs to.
+    private static let scoreTables = [
+        (table: "dailyMetric", day: "dailyMetric.day"),
+        (table: "metricSeries", day: "metricSeries.day"),
+        (table: "sleepSession", day: "date(sleepSession.endTs, 'unixepoch', 'localtime')"),
+        (table: "workout", day: "date(workout.startTs, 'unixepoch', 'localtime')"),
+    ]
+
     /// Permanently delete every recorded sample/derived row belonging to one device, across all
-    /// `deviceId`-keyed tables, in a single transaction (all-or-nothing). The `pairedDevice` registry
+    /// `deviceId`-keyed tables, and its scores, in a single transaction (all-or-nothing). The `pairedDevice` registry
     /// row is left intact — the caller archives/removes that separately. Tables are deleted defensively
     /// with `DELETE FROM <table> WHERE deviceId = ?`; a missing table would throw, but every table here
     /// is created unconditionally by the migrator, so the set is stable.
@@ -184,6 +192,18 @@ public struct DeviceRegistryStore: Sendable {
         StreamEditJournal.shared.noteRemoval()
         defer { StreamEditJournal.shared.noteRemoval() }
         try dbQueue.write { db in
+            // The scores of every strap are stored under one computed id, so whose they are is read from the
+            // provenance of their day. A day without any belongs to the device the computed id is named after.
+            for (table, day) in Self.scoreTables {
+                try db.execute(sql: """
+                    DELETE FROM \(table) WHERE EXISTS (
+                        SELECT 1 FROM scoreInputProvenance p
+                        WHERE p.deviceId = \(table).deviceId AND p.day = \(day) AND p.sourceId = ?)
+                    OR (\(table).deviceId = ? AND NOT EXISTS (
+                        SELECT 1 FROM scoreInputProvenance p
+                        WHERE p.deviceId = \(table).deviceId AND p.day = \(day) AND p.key != 'vo2max_est'))
+                    """, arguments: [deviceId, deviceId + Self.computedSuffix])
+            }
             for table in Self.deviceScopedTables {
                 try db.execute(sql: "DELETE FROM \(table) WHERE deviceId = ?", arguments: [deviceId])
             }

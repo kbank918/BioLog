@@ -1105,7 +1105,7 @@ final class HealthKitBridge: ObservableObject {
 
     /// UserDefaults key for the HR write cursor (the newest bucket ts we've written). Per-strap so a
     /// device switch restarts the backfill for the new strap instead of resuming mid-stream.
-    private var hrWriteCursorKey: String { "hkHRWriteCursor.v1.\(noopDeviceId)" }
+    private var hrWriteCursorKey: String { HealthWritebackSchedulePolicy.heartRateMarkPrefix + noopDeviceId }
 
     /// Write the strap's continuous heart rate as 1-minute mean samples — the same `hrBuckets` SQL
     /// the charts read (measured-first, PPG fallback), so Health sees exactly what NOOP plots. Raw
@@ -1116,11 +1116,13 @@ final class HealthKitBridge: ObservableObject {
     /// samples in `[windowStart, now]` (source-scoped, date-range predicate — far cheaper than per-
     /// sample external-UUID keys at this volume) and rewrites the window, so a strap offload that
     /// backfills a recent night reconciles. Offloads older than 48 h behind the cursor are missed
-    /// until the cursor is cleared — accepted trade-off for not re-walking 14 days every sync.
+    /// until the cursor is cleared — accepted trade-off for not re-walking 14 days every sync. History decoded
+    /// again after an update clears it (`RawHistoryArchive.replay`).
     private func writeHeartRate(fromTs: Int, nowTs: Int) async throws {
         guard let type = HKQuantityType.quantityType(forIdentifier: .heartRate),
               store.authorizationStatus(for: type) == .sharingAuthorized else { return }
-        let cursor = UserDefaults.standard.integer(forKey: hrWriteCursorKey)
+        let cursorKey = hrWriteCursorKey
+        let cursor = UserDefaults.standard.integer(forKey: cursorKey)
         let windowStart = cursor > 0 ? max(fromTs, cursor - 48 * 3600) : fromTs
         // Use the same active/registered/canonical union as the charts (#2644). Re-pairing
         // banks HR under a registry id, so reading only `noopDeviceId` silently misses it.
@@ -1158,8 +1160,10 @@ final class HealthKitBridge: ObservableObject {
             pending = pending.dropFirst(chunk.count)
             pendingTs = pendingTs.dropFirst(chunk.count)
             try await store.save(chunk)
+            // A cursor cleared during the save stays cleared: the older heart rate is not in this run.
+            guard UserDefaults.standard.integer(forKey: cursorKey) == lastSaved else { continue }
             lastSaved = max(lastSaved, chunkTs.last ?? lastSaved)
-            UserDefaults.standard.set(lastSaved, forKey: hrWriteCursorKey)
+            UserDefaults.standard.set(lastSaved, forKey: cursorKey)
         }
     }
 

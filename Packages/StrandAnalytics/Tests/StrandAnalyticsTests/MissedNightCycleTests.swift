@@ -47,6 +47,15 @@ final class MissedNightCycleTests: XCTestCase {
                         "2026-06-04": [at(4, 5), at(4, 20)]])
     }
 
+    func testALateSleeperAndAFlightEastKeepTheDayWithoutANight() {
+        // Asleep from 06:30 to 14:00: the day after has its midnight only ten hours later.
+        let late = cycles([night(2, 6.5, 7.5), night(4, 6.5, 7.5)], now: at(4, 20))
+        XCTAssertEqual(late["2026-06-03"], [at(3, 0), at(4, 6.5)])
+        // Last night in London, none on the plane, to bed at 22:00 in Bangkok: 39.5 hours, but two days.
+        let east = cycles([night(2, 23.5, 8), night(4, 15, 8)], now: at(5, 6), tz: 7 * 3_600)
+        XCTAssertEqual(east["2026-06-04"], [at(3, 17), at(4, 15)])
+    }
+
     func testTwoMissedNightsAtTheEndGiveTwoDaysAndTheNewDayStartsAtFour() {
         let lastNight = [night(1, 23, 8)]
         XCTAssertEqual(cycles(lastNight, now: at(3, 14)).keys.sorted(), ["2026-06-02"], "39 h: still open")

@@ -479,6 +479,9 @@ enum DataBackup {
            let complaint = DatabaseIntegrity.quickCheckFailure(atPath: source.path) {
             return .failure(String(localized: "This backup file is damaged and can't be restored (SQLite reports: \(DatabaseIntegrity.readableComplaint(complaint))). Your current data was left untouched. Try an earlier backup file."))
         }
+        if DatabaseIntegrity.isFromNewerVersion(atPath: source.path) {
+            return .failure(String(localized: "This backup was made by a newer version of BioLog, so nothing was restored. Update the app first."))
+        }
 
         let dbURL = URL(fileURLWithPath: dbPath)
 

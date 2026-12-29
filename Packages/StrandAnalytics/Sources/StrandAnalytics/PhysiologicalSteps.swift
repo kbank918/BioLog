@@ -80,19 +80,20 @@ public enum PhysiologicalSteps {
         }
     }
 
-    /// Give every day after a missed night its own cycle. Where `DayCycleResolver.absoluteMaxOpenSeconds` or
-    /// more pass between a sleep and the next one (or `now`), the fallback midnight and each local midnight
-    /// after it become boundaries, except on a day that already has its own sleep. Kotlin twin:
-    /// `PhysiologicalStepCycleEngine.addMissedNights`.
+    /// Give every day after a missed night its own cycle: each local midnight between the day a sleep ended on
+    /// and the next sleep becomes a boundary, except on a day that already has its own sleep. After the last
+    /// sleep that waits for `DayCycleResolver.absoluteMaxOpenSeconds`, because tonight's may still come. Kotlin
+    /// twin: `PhysiologicalStepCycleEngine.addMissedNights`.
     public static func addMissedNights(_ boundaries: inout [CycleBoundary], dayById: inout [String: String],
                                        ownerById: inout [String: String], now: Int, offsetSec: Int) {
         let sleeps = boundaries.sorted { $0.onset < $1.onset }
         let sleepDays = Set(dayById.values)
         for (index, sleep) in sleeps.enumerated() {
-            guard let owner = ownerById[sleep.sleepId] else { continue }
-            let gapEnd = index + 1 < sleeps.count ? sleeps[index + 1].onset : now
-            guard gapEnd - sleep.onset >= DayCycleResolver.absoluteMaxOpenSeconds else { continue }
-            var midnight = DayCycleResolver.fallbackMidnight(after: sleep.onset, offsetSec: offsetSec)
+            guard let owner = ownerById[sleep.sleepId], let wakeDay = dayById[sleep.sleepId] else { continue }
+            let isLast = index + 1 == sleeps.count
+            if isLast && now - sleep.onset < DayCycleResolver.absoluteMaxOpenSeconds { continue }
+            let gapEnd = isLast ? now : sleeps[index + 1].onset
+            var midnight = AnalyticsEngine.dayStartUtcSeconds(wakeDay) + SleepStageTotals.secondsPerDay - offsetSec
             while midnight + missedNightRolloverSeconds <= gapEnd {
                 let day = AnalyticsEngine.dayString(midnight, offsetSec: offsetSec)
                 if !sleepDays.contains(day) {
@@ -106,22 +107,30 @@ public enum PhysiologicalSteps {
         }
     }
 
-    /// Days saved before a time-zone change, up to `lastKeptDay`, keep the cycle start they were saved with. In
-    /// the new zone their night may begin outside the overnight hours and give no start at all, and then the
-    /// first day after a flight would count from an older one. `markers`: each owner's saved starts by day, best
-    /// owner first. Kotlin twin: `PhysiologicalStepCycleEngine.addSavedCycles`.
+    /// Days saved before a time-zone change keep the cycle start they were saved with. In the new zone their
+    /// night may begin outside the overnight hours, or a sleep on the plane may look like that day's night, and
+    /// the hours before it would be lost. A day whose night was edited since keeps the start found now.
+    /// `markers`: each owner's saved starts by day, best owner first. Returns the days put back, each under the
+    /// sleep id `saved:<day>`. Kotlin twin: `PhysiologicalStepCycleEngine.addSavedCycles`.
     public static func addSavedCycles(_ boundaries: inout [CycleBoundary], dayById: inout [String: String],
                                       ownerById: inout [String: String],
-                                      markers: [(owner: String, onsets: [String: Int])], lastKeptDay: String) {
-        var claimed = Set(dayById.values)
+                                      markers: [(owner: String, onsets: [String: Int])],
+                                      zone: SavedZone) -> Set<String> {
+        var saved = Set<String>()
         for (owner, onsets) in markers {
-            for (day, onset) in onsets where day <= lastKeptDay && claimed.insert(day).inserted {
+            for (day, onset) in onsets where day <= zone.keepBefore && !saved.contains(day) {
+                let found = Set(dayById.filter { $0.value == day }.keys)
+                if zone.editedDays.contains(day) && !found.isEmpty { continue }
+                boundaries.removeAll { found.contains($0.sleepId) }
+                for id in found { dayById[id] = nil }
                 let id = "saved:\(day)"
                 boundaries.append(CycleBoundary(sleepId: id, onset: onset))
                 dayById[id] = day
                 ownerById[id] = owner
+                saved.insert(day)
             }
         }
+        return saved
     }
 
     /// Kotlin twin: `PhysiologicalSteps.cycleWindows`.

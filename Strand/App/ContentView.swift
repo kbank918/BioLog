@@ -25,6 +25,7 @@ struct ContentView: View {
         // Calm easing cubic-bezier(0.22,1,0.36,1) at the README sheet-present duration (~0.42s) for
         // the full-screen onboarding overlay — decelerating, nothing overshoots.
         .animation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.42), value: onboarded)
+        .modifier(RestoredNotice())
         .sheet(isPresented: $showWhatsNew) {
             WhatsNewView(onClose: {
                 lastSeenChangelog = AppChangelog.currentVersion

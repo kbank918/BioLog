@@ -71,4 +71,20 @@ final class FrameRouterWristEventTests: XCTestCase {
         let line = wristLines(live).last ?? ""
         XCTAssertTrue(line.hasSuffix("Strap: WRIST_OFF during a sync; live heart rate cleared"), line)
     }
+
+    /// The strap alarm that wakes the wearer while a sync runs sets the next morning too; an old one in the history
+    /// does not.
+    @MainActor
+    func testAStrapAlarmDuringASyncCountsOnlyWhenItFiredNow() {
+        let (live, router) = wristRouter(heartRate: nil)
+        var fired = 0
+        live.onSmartAlarmFired = { fired += 1 }
+        let alarm = wristEventFrame(57)
+        router.dispatchLiveGestureIfFresh(frame: alarm, now: eventTs + 600)
+        XCTAssertEqual(fired, 0)
+        router.dispatchLiveGestureIfFresh(frame: alarm, now: eventTs + 2)
+        XCTAssertEqual(fired, 1)
+        router.handle(frame: alarm)
+        XCTAssertEqual(fired, 1, "the strap can send one alarm live and with its history")
+    }
 }

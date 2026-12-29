@@ -969,6 +969,7 @@ final class Repository: ObservableObject {
         let chargeAnchorDay = AnalyticsEngine.dayString(nowTs, offsetSec: TimeZone.current.secondsFromGMT(for: now))
         let hrvEpoch = Baselines.hrvBaselineEpoch()
         let recoveryEpoch = Baselines.recoveryBaselineEpoch()
+        let savedZone = SavedZone(text: UserDefaults.standard.string(forKey: IntelligenceEngine.savedZoneKey))
 
         // Export-verbatim sleep figures (long-format metricSeries rows from WhoopImporter).
         // SleepView prefers these per day over its APPROXIMATE recomputations.
@@ -993,6 +994,10 @@ final class Repository: ObservableObject {
             let editedDays = Self.userEditedDays(compSleep)
             let sleeps = Self.mergeSleep(imported: impSleep, computed: compSleep)
             let offsetSec = TimeZone.current.secondsFromGMT()
+            // With the learned midsleep, so that the same blocks are naps here and on the Sleep page.
+            let naps = WhoopSleepModel.napMinutesByDay(
+                sleeps, offsetSec: offsetSec,
+                habitualMidsleepSec: Self.habitualMidsleepSec(impSleep + compSleep, offsetSec: offsetSec))
             return MergedCaches(
                 importedSleep: fig,
                 days: Self.mergeActivityFileSteps(
@@ -1006,10 +1011,7 @@ final class Repository: ObservableObject {
                                                          hrvEpoch: hrvEpoch, recoveryEpoch: recoveryEpoch),
                 sleeps: sleeps,
                 consistency: WhoopSleepModel.consistencyByDay(sleeps, offsetSec: offsetSec, habitualMidsleepSec: nil),
-                // With the learned midsleep, so that the same blocks are naps here and on the Sleep page.
-                napMinutes: WhoopSleepModel.napMinutesByDay(
-                    sleeps, offsetSec: offsetSec,
-                    habitualMidsleepSec: Self.habitualMidsleepSec(impSleep + compSleep, offsetSec: offsetSec)),
+                napMinutes: savedZone?.napsOnly(naps) ?? naps,
                 vitalRows: Self.sourceRows(imported: imported, computed: computed, apple: apple),
                 freshness: Self.computeFreshness(imported: imported, computed: computed, apple: apple,
                                                  importedSleeps: impSleep, computedSleeps: compSleep))

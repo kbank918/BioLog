@@ -542,18 +542,7 @@ public final class FrameRouter {
                 } else if ev.hasPrefix("WRIST_OFF") {
                     handleWrist(on: false, duringSync: false)
                 } else if ev.hasPrefix("STRAP_DRIVEN_ALARM_EXECUTED") {
-                    // Fire observability (#401 close-out): Android has always logged this line
-                    // (WhoopBleClient.handleFrame); iOS/macOS silently ran the callback, which is why a
-                    // "did it actually buzz?" report could never be settled from a strap log ("log
-                    // successes" forensics rule). With the armed line (armStrapAlarm) and the readback
-                    // line (GET_ALARM_TIME) this makes every future report one-log decidable. The re-arm
-                    // below writes a fresh "armed" line, so the two read as one sequence, not a bug.
-                    state.append(log: "Alarm: strap-driven wake fired (event 57), re-arming the next day's instant")
-                    UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "alarm.lastFiredAt")  // #34 debug export
-                    // The strap fired its firmware smart alarm → re-arm the next day's instant (the
-                    // alarm is a single absolute time with no recurrence). Belt-and-suspenders to the
-                    // daily/foreground re-arm in AppModel, since this event isn't always observed.
-                    state.onSmartAlarmFired?()
+                    handleStrapAlarmFired(eventTimestamp: parsed.parsed["event_timestamp"]?.intValue)
                 }
             }
 
@@ -728,7 +717,7 @@ public final class FrameRouter {
     /// gym session's syncs; anything older is ordinary history being offloaded, and stays silent.
     static let lateGestureLogSeconds = 600
 
-    /// Parse an EVENT frame and fire ONLY the live physical-gesture handlers (double-tap / wrist) iff the
+    /// Parse an EVENT frame and fire ONLY the live handlers (double-tap / wrist / strap alarm) iff the
     /// event is recent. Called for offload frames during backfill — where `handle(frame:)` is skipped —
     /// so a real-time gesture still works mid-offload (#69: the 5/MG offload runs for minutes). `now`
     /// MUST be in the SAME clock domain as event_timestamp (the strap's RTC): the caller passes the
@@ -861,7 +850,30 @@ public final class FrameRouter {
             handleWrist(on: true, duringSync: true)
         } else if ev.hasPrefix("WRIST_OFF") {
             handleWrist(on: false, duringSync: true)
+        } else if ev.hasPrefix("STRAP_DRIVEN_ALARM_EXECUTED") {
+            handleStrapAlarmFired(eventTimestamp: ts)
         }
+    }
+
+    /// Strap time of the alarm handled last: one sent live comes again with the history that is synced next.
+    private var lastAlarmEventTs: Int?
+
+    /// The strap fired its firmware alarm, live or during a sync.
+    private func handleStrapAlarmFired(eventTimestamp ts: Int?) {
+        if let ts, ts == lastAlarmEventTs { return }
+        lastAlarmEventTs = ts
+        // Fire observability (#401 close-out): Android has always logged this line
+        // (WhoopBleClient.handleFrame); iOS/macOS silently ran the callback, which is why a
+        // "did it actually buzz?" report could never be settled from a strap log ("log
+        // successes" forensics rule). With the armed line (armStrapAlarm) and the readback
+        // line (GET_ALARM_TIME) this makes every future report one-log decidable. The re-arm
+        // below writes a fresh "armed" line, so the two read as one sequence, not a bug.
+        state.append(log: "Alarm: strap-driven wake fired (event 57), re-arming the next day's instant")
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "alarm.lastFiredAt")  // #34 debug export
+        // The strap fired its firmware smart alarm → re-arm the next day's instant (the
+        // alarm is a single absolute time with no recurrence). Belt-and-suspenders to the
+        // daily/foreground re-arm in AppModel, since this event isn't always observed.
+        state.onSmartAlarmFired?()
     }
 
     /// A live WRIST_ON / WRIST_OFF, from either route. Each one leaves a line, always on: whether a strap sends them

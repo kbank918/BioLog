@@ -246,7 +246,7 @@ struct BackupSyncView: View {
             defer { busy = false }
             switch await DataBackup.runImport(allowOversize: allowOversize) {
             case .imported:
-                report(String(localized: "Restored"), String(localized: "Fully quit and reopen BioLog to load it."))
+                model.backupRestored = true
             case .failure(let message):
                 report(String(localized: "Restore problem"), message)
             case .restoreTooLarge(let name, let limit):
@@ -294,8 +294,8 @@ struct BackupSyncView: View {
             await MainActor.run {
                 switch result {
                 case .imported:
-                    alertTitle = String(localized: "Restored")
-                    alertMessage = String(localized: "Fully quit and reopen BioLog to load it.")
+                    model.backupRestored = true
+                    return
                 case .failure(let m):
                     alertTitle = String(localized: "Restore problem"); alertMessage = m
                 case .restoreTooLarge(let name, let limit):
@@ -327,6 +327,18 @@ struct BackupSyncView: View {
         f.dateStyle = .medium
         f.timeStyle = .short
         return f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000.0))
+    }
+}
+
+/// The "Restored" notice, on the root of the app and not on the page: a restore goes on when the page is left, and
+/// until the app is reopened everything it saves goes into the file that was replaced.
+struct RestoredNotice: ViewModifier {
+    @EnvironmentObject private var model: AppModel
+
+    func body(content: Content) -> some View {
+        content.alert("Restored", isPresented: $model.backupRestored) {
+            Button("OK", role: .cancel) {}
+        } message: { Text("Fully quit and reopen BioLog to load it.") }
     }
 }
 
