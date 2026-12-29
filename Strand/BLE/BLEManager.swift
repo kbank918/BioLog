@@ -992,6 +992,9 @@ public final class BLEManager: NSObject, ObservableObject {
     /// (`scanForWhoops()`) then off (`stopWhoopScan()`). Default false leaves the auto-connect path
     /// untouched. Must never overlap the normal connect flow (the wizard owns the central while true).
     private var isPresentingScan = false
+    /// What the Add-a-WHOOP scan interrupted: the saved strap family and whether the user had disconnected on
+    /// purpose. `endPresentScan` puts it back; nil while no scan has interrupted anything.
+    private var interruptedByPresentScan: (modelRaw: String?, userDisconnected: Bool)?
     /// The CBPeripheral.identifier.uuidString of the WHOOP we most recently CONNECTED to (`didConnect`).
     /// Published so the app/AppModel can persist it onto the active registry device
     /// (`registry.setPeripheralId`) — letting "my-whoop" adopt its strap's id on first connect and a
@@ -1889,7 +1892,25 @@ public final class BLEManager: NSObject, ObservableObject {
             log("Add-a-WHOOP scan: keeping the live \(selectedModel.displayName) connection (#74) — presenting nearby straps without dropping it")
             return
         }
+        // Only the first scan: on a Rescan both values are already the wizard's own.
+        if interruptedByPresentScan == nil {
+            interruptedByPresentScan = (modelRaw: UserDefaults.standard.string(forKey: "selectedWhoopModel"),
+                                        userDisconnected: intentionalDisconnect)
+        }
         prepareForModelSwitch()
+    }
+
+    /// Leaving the Add-a-WHOOP wizard: dial the saved strap again, in its own family, unless the user had
+    /// disconnected it on purpose. Without this nothing was left dialling after a scan that ended without a
+    /// pick. `adopted`: a WHOOP picked in the wizard is the active one now, so there is nothing to put back.
+    func endPresentScan(adopted: Bool) {
+        guard let before = interruptedByPresentScan else { return }
+        interruptedByPresentScan = nil
+        guard !adopted else { return }
+        // The strap came back by itself during the wizard and its command channel is up: leave it alone.
+        if !before.userDisconnected, state.connected, cmdCharacteristic != nil { return }
+        UserDefaults.standard.set(before.modelRaw, forKey: "selectedWhoopModel")
+        if before.userDisconnected { disconnect() } else { connectFromSystem() }
     }
 
     // MARK: Bond-loop salvage probe (#78 hole-4)

@@ -205,7 +205,8 @@ struct AddDeviceWizard: View {
         .background(StrandPalette.surfaceBase)
         // Stop whichever scan is live whenever the sheet goes away (belt-and-braces alongside the
         // per-transition stops below) so neither central keeps scanning after dismiss.
-        .onDisappear { stopAllScans() }
+        // Every way out ends here, so this is also where the strap the scan interrupted resumes.
+        .onDisappear { stopAllScans(); model.endWhoopScan(adopted: false) }
         // After adding, offer to make the new device active (generic non-Oura paths only).
         .alert("Make this your active device?",
                isPresented: $askMakeActive) {
@@ -1318,6 +1319,7 @@ struct AddDeviceWizard: View {
         }
 
         model.registerDevice(device, makeActive: makeActive)
+        if makeActive, pickedWhoop != nil { model.endWhoopScan(adopted: true) }
         onClose()
     }
 

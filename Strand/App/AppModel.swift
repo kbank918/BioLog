@@ -1252,14 +1252,18 @@ final class AppModel: ObservableObject {
     /// allowing present scan). The persisted `selectedWhoopModel` is updated too, so a later real
     /// connect to the chosen strap targets the right family. All via existing public methods.
     func presentWhoopScan(model: WhoopModel) {
-        UserDefaults.standard.set(model.rawValue, forKey: "selectedWhoopModel")
+        // Before the family is overwritten below: this also remembers the saved one for `endWhoopScan`.
         ble.prepareForPresentScan(model: model) // idle for a family switch, but KEEP a live same-family bond (#74)
+        UserDefaults.standard.set(model.rawValue, forKey: "selectedWhoopModel")
         ble.connect(model: model)             // select the family (sets engine selectedModel + framing)
         ble.scanForWhoops()                   // take over the central, present nearby straps only
     }
 
     /// End the WHOOP present-scan (idempotent). Call on leaving the wizard's pick step / on dismiss.
     func stopWhoopScan() { ble.stopWhoopScan() }
+
+    /// Leaving the wizard: the saved strap resumes, unless a WHOOP picked there is now the active one (`adopted`).
+    func endWhoopScan(adopted: Bool) { ble.endPresentScan(adopted: adopted) }
 
     /// Register a paired device and (optionally) make it the active one. The Add-a-device wizard's
     /// single write path: `add` upserts the row, and when `makeActive` is true `setActive` promotes it
