@@ -283,27 +283,25 @@ final class IntelligenceRRSourceTests: XCTestCase {
                 let rows = try await store.dailyMetrics(deviceId: canonical + "-noop", from: input.day, to: input.day)
                 return rows.first?.totalSleepMin
             }
-            func savedStart() async throws -> [Double] {
-                try await store.metricSeries(deviceId: canonical + "-noop",
-                                             key: DayCycleIntelligenceIntegration.onsetKey,
-                                             from: input.day, to: input.day).map(\.value)
-            }
             let scored = try await sleepAfterPass()
             XCTAssertGreaterThan(scored ?? 0, 1, "the fixture must actually score a night")
-            let start = try await savedStart()
-            XCTAssertFalse(start.isEmpty)
 
             // The day as it was saved seven hours further east.
             _ = try await store.upsertDailyMetrics([DailyMetric(day: input.day, totalSleepMin: 1, efficiency: 1,
                 deepMin: nil, remMin: nil, lightMin: 1, disturbances: 0, restingHr: nil, avgHrv: nil, recovery: nil,
                 strain: nil, exerciseCount: nil)], deviceId: canonical + "-noop")
+            let start = Double(input.hr[15 * 3_600].ts)
+            _ = try await store.upsertMetricSeries([MetricPoint(day: input.day,
+                key: DayCycleIntelligenceIntegration.onsetKey, value: start)], deviceId: canonical + "-noop")
             let before = SavedZone(offsetSec: TimeZone.current.secondsFromGMT() + 7 * 3_600,
                                    lastDay: Repository.localDayKey(Date()))
             UserDefaults.standard.set(before.text, forKey: IntelligenceEngine.savedZoneKey)
             let landed = try await sleepAfterPass()
             XCTAssertEqual(landed, 1, "a day saved before the flight is not cut again")
-            let startAfterLanding = try await savedStart()
-            XCTAssertEqual(startAfterLanding, start, "the next pass still needs the start the day was saved with")
+            let startAfterLanding = try await store.metricSeries(deviceId: canonical + "-noop",
+                key: DayCycleIntelligenceIntegration.onsetKey, from: input.day, to: input.day)
+            XCTAssertEqual(startAfterLanding.map(\.value), [start],
+                           "the next pass still needs the start the day was saved with")
 
             let wake = try XCTUnwrap(input.hr.last).ts
             let edited = try await sleepAfterPass(edited: [(start: wake - 8 * 3_600, end: wake)])

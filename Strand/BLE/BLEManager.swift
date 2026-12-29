@@ -5468,6 +5468,10 @@ public final class BLEManager: NSObject, ObservableObject {
             // provisional path instead of the legacy one. Kotlin reaches the identical call through
             // `SourceCoordinator.pointWhoop`, which re-points any non-legacy id.
             self.setActiveDeviceId(serialId)
+            // The note of the alarm this strap holds goes with it.
+            if UserDefaults.standard.string(forKey: "alarm.lastArmDeviceId") == currentId {
+                UserDefaults.standard.set(serialId, forKey: "alarm.lastArmDeviceId")
+            }
             // Prefix only. `serialId` embeds the full serial, which must never reach a shareable log.
             self.log("Adopted stable serial identity (serialPrefix=\(WhoopSerialIdentity.logSafe(serial: self.adoptableSerial))) - history re-pointed off the transient pairing id (#1303)")
             self.onSerialIdentityAdopted?(serialId)
@@ -5636,11 +5640,13 @@ public final class BLEManager: NSObject, ObservableObject {
         d.set(state.heartRate, forKey: "alarm.lastArmHeartRate")
     }
 
-    /// True while an alarm this app set on this strap has yet to fire and was not cleared since. Read from what
-    /// `recordAlarmArm` stored, so it survives a restart of the app.
+    /// True while an alarm this app set on this strap has yet to fire and was not cleared since. A time that never
+    /// left the phone counts too: the strap may still hold the one before it. Read from what `recordAlarmArm`
+    /// stored, so it survives a restart of the app.
     nonisolated static func ownStrapAlarmPending(deviceId: String, now: Date = Date(),
                                                  defaults: UserDefaults = .standard) -> Bool {
-        defaults.double(forKey: "alarm.lastArmSentEpoch") > now.timeIntervalSince1970
+        (defaults.double(forKey: "alarm.lastArmSentEpoch") > now.timeIntervalSince1970
+            || !defaults.bool(forKey: "alarm.lastArmConnected"))
             && defaults.string(forKey: "alarm.lastArmDeviceId") == deviceId
             && !defaults.bool(forKey: "alarm.lastArmCleared")
     }

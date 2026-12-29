@@ -2931,14 +2931,17 @@ final class IntelligenceEngine: ObservableObject {
             guard let s = refStepsByDay[day] else { return nil }
             return StepsEstimateEngine.CalibrationPoint(motion: motion, steps: s)
         }
+        // On a kept day the saved estimate was made over the day of the earlier time zone.
+        let savedEstimates = (try? await store.metricSeries(deviceId: computedId, key: "steps_est",
+                                                            from: calOldest, to: newestDay)) ?? []
+        let keptEstimates = Set(savedEstimates.map(\.day).filter { savedZone?.keeps($0) == true })
         if let cal = StepsEstimateEngine.calibrate(calPoints, manualOverride: profile.stepsManualOverride) {
             // Estimate + upsert for each recent scored day that has motion but NO real phone step count.
             // (Days the phone DID count keep their real value , surfaced directly by the Today tile, not
             // overwritten by an estimate.) This runs AFTER any timestamp-heal upstream, so the motion it
             // reads is the healed-day motion, never pre-heal.
             var estPts: [MetricPoint] = []
-            // On a kept day the estimate was made over the day of the earlier time zone.
-            for dm in dailies where refStepsByDay[dm.day] == nil && savedZone?.keeps(dm.day) != true {
+            for dm in dailies where refStepsByDay[dm.day] == nil && !keptEstimates.contains(dm.day) {
                 guard let motion = motionByDay[dm.day],
                       let est = StepsEstimateEngine.estimate(motion: motion, calibration: cal) else { continue }
                 estPts.append(MetricPoint(day: dm.day, key: "steps_est", value: Double(est)))
@@ -2975,7 +2978,7 @@ final class IntelligenceEngine: ObservableObject {
                 diagnosticSink?(line, .steps)
             }
             if let cal = StepsEstimateEngine.calibrate(calPoints, manualOverride: profile.stepsManualOverride) {
-                for dm in dailies where refStepsByDay[dm.day] == nil && savedZone?.keeps(dm.day) != true {
+                for dm in dailies where refStepsByDay[dm.day] == nil && !keptEstimates.contains(dm.day) {
                     guard let motion = motionByDay[dm.day],
                           let est = StepsEstimateEngine.estimate(motion: motion, calibration: cal) else { continue }
                     diagnosticSink?("stepsEst day=\(dm.day) steps=\(est) "
