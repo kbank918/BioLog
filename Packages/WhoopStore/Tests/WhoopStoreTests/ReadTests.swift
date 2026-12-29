@@ -215,6 +215,15 @@ final class ReadTests: XCTestCase {
         XCTAssertEqual(other, [HRBucket(ts: 200, bpm: 99, minBpm: 99, maxBpm: 99)])
     }
 
+    /// A stored 0 means "no pulse found". It is not a heart rate, so it may neither lower a bucket nor make one.
+    func testHrBucketsLeaveOutZeroHeartRates() async throws {
+        let store = try await WhoopStore.inMemory()
+        _ = try await store.insert(Streams(hr: [HRSample(ts: 100, bpm: 60), HRSample(ts: 101, bpm: 0),
+                                                HRSample(ts: 300, bpm: 0)]), deviceId: "dev1")
+        let buckets = try await store.hrBuckets(deviceId: "dev1", from: 0, to: 1000, bucketSeconds: 200)
+        XCTAssertEqual(buckets, [HRBucket(ts: 0, bpm: 60, minBpm: 60, maxBpm: 60)])
+    }
+
     /// Both same-second beats survive the v24 key. Since #823 the read order is EMISSION order, and
     /// `seeded()` happens to insert these two ascending — so the expectation is unchanged, but it now
     /// holds because 800 was sent first, not because 800 < 820.

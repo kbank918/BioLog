@@ -439,6 +439,7 @@ extension WhoopStore {
             // autocorrelation conf — so a bucket touched by ANY weak-optical estimate reads as weak
             // (conservative), and a purely-measured bucket stays 1.0. Purely additive projection:
             // the bpm aggregate and the anti-join semantics are byte-identical. (ryanAtriumAi #988)
+            // `bpm > 0`: a 0 is "no pulse found", not a heart rate; counted, it became the bucket's minimum.
             try Row.fetchAll(db, sql: """
                 SELECT (ts / ?) * ? AS bucket, AVG(bpm) AS avgBpm, MIN(conf) AS minConf,
                        MIN(bpm) AS minBpm, MAX(bpm) AS maxBpm FROM (
@@ -451,6 +452,7 @@ extension WhoopStore {
                         SELECT 1 FROM hrSample h
                         WHERE h.deviceId = p.deviceId AND h.ts = p.ts)
                 )
+                WHERE bpm > 0
                 GROUP BY ts / ?
                 ORDER BY bucket ASC
                 """, arguments: [bucket, bucket,
