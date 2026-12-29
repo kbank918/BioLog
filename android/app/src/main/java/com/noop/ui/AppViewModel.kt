@@ -444,6 +444,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** End the WHOOP present-scan (idempotent). Call on leaving the wizard's pick step / on dismiss. */
     fun stopWhoopScan() = ble.stopWhoopScan()
 
+    /** The wizard closed and the strap in use stays the same: connect to it again if the scan had put it to rest. */
+    fun resumeAfterWhoopScan() = ble.resumeAfterPresentScan()
+
     /**
      * Register a paired device and (optionally) make it the active one — the Add-a-device wizard's single
      * write path. [addPairedDevice] upserts the row; when [makeActive] is true [setActiveDevice] promotes

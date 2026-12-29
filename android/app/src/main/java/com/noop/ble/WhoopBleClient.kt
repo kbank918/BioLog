@@ -918,6 +918,11 @@ class WhoopBleClient(
             requested: WhoopModel,
         ): Boolean = connected && selected == requested
 
+        /** Whether closing the Add wizard must wake the strap its scan put to rest: not when the user had already
+         *  disconnected it. [restedByEarlierScan] covers a second scan in one visit, where the disconnect is ours. */
+        fun shouldResumeAfterPresentScan(intentionalDisconnect: Boolean, restedByEarlierScan: Boolean): Boolean =
+            restedByEarlierScan || !intentionalDisconnect
+
         /** Minimum time since the bond-loop pause tripped (or since the last probe) before another
          *  salvage probe may fire (#78 hole-4). 10 minutes: long enough that a still-held strap sees a
          *  handful of bounded attempts per day, short enough that a strap the user freed reconnects on
@@ -2873,6 +2878,8 @@ class WhoopBleClient(
      *  thread (handleDisconnect), so it must be @Volatile for cross-thread visibility. */
     @Volatile
     private var intentionalDisconnect = false
+    /** [intentionalDisconnect] is the Add wizard's doing, not the user's; [resumeAfterPresentScan] undoes it. */
+    private var restingForPresentScan = false
     /// The strap family the user chose to pair, remembered so an auto-reconnect after a
     /// dropout re-scans for the same model instead of falling back to WHOOP 4.0.
     private var selectedModel = WhoopModel.WHOOP4
@@ -4024,6 +4031,7 @@ class WhoopBleClient(
     fun disconnect() {
         noteLocalTeardown("userDisconnect")   // #1020
         intentionalDisconnect = true
+        restingForPresentScan = false
         handler.removeCallbacks(scanTimeoutRunnable)
         // #1030 (ryanbr): a user teardown supersedes any pending involuntary reconnect timer.
         cancelPendingReconnect()
@@ -4192,7 +4200,8 @@ class WhoopBleClient(
      * keep-path touches NOTHING (not [gatt], not [lastDevice], not [intentionalDisconnect]):
      * [scanForWhoops] only borrows the LE scanner and never disturbs the connection. A genuine model
      * switch (live 4.0 while scanning 5/MG, or nothing connected) still idles via [prepareForModelSwitch]
-     * so the scan starts clean. Decision extracted as the pure [shouldKeepLiveConnectionForPresentScan].
+     * so the scan starts clean, and [resumeAfterPresentScan] brings the strap back when the wizard closes.
+     * Decision extracted as the pure [shouldKeepLiveConnectionForPresentScan].
      * Kotlin twin of macOS `BLEManager.prepareForPresentScan`.
      */
     fun prepareForPresentScan(model: WhoopModel) {
@@ -4200,7 +4209,22 @@ class WhoopBleClient(
             log("Add-a-WHOOP scan: keeping the live ${selectedModel.displayName} connection (#74) - presenting nearby straps without dropping it")
             return
         }
+        val resumeLater = shouldResumeAfterPresentScan(intentionalDisconnect, restingForPresentScan)
         prepareForModelSwitch()
+        restingForPresentScan = resumeLater
+    }
+
+    /**
+     * The Add wizard closed and no other device took over: go back to the saved strap, if it was the wizard's scan
+     * that put it to rest. Not part of [stopWhoopScan], which also runs when a strap is picked.
+     */
+    fun resumeAfterPresentScan() {
+        if (!restingForPresentScan) return
+        restingForPresentScan = false
+        intentionalDisconnect = false
+        // The scan may have been for the other family.
+        NoopPrefs.lastDevice(context)?.let { (_, model) -> selectedModel = model }
+        redialSavedStrap()
     }
 
     /**

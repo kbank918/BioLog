@@ -45,4 +45,16 @@ class PresentScanKeepsConnectionTest {
         assertFalse(WhoopBleClient.shouldKeepLiveConnectionForPresentScan(
             connected = false, selected = WhoopModel.WHOOP4, requested = WhoopModel.WHOOP5_MG))
     }
+
+    /** The scan idles the engine like a user's Disconnect, so leaving the wizard has to know which one it was. */
+    @Test
+    fun leavingTheWizard_bringsTheStrapBack_unlessTheUserHadDisconnectedIt() {
+        assertTrue(WhoopBleClient.shouldResumeAfterPresentScan(
+            intentionalDisconnect = false, restedByEarlierScan = false))
+        assertFalse(WhoopBleClient.shouldResumeAfterPresentScan(
+            intentionalDisconnect = true, restedByEarlierScan = false))
+        // Rescan: the disconnect it sees is the first scan's own.
+        assertTrue(WhoopBleClient.shouldResumeAfterPresentScan(
+            intentionalDisconnect = true, restedByEarlierScan = true))
+    }
 }

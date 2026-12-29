@@ -213,8 +213,16 @@ fun AddDeviceWizard(
         ouraScanner.stop()
     }
 
+    // Another device takes over, so the strap in use must not be called back.
+    var switchesDevice by remember { mutableStateOf(false) }
+
     // Belt-and-braces: stop whichever scan is live whenever the wizard leaves composition.
-    DisposableEffect(Unit) { onDispose { stopAllScans() } }
+    DisposableEffect(Unit) {
+        onDispose {
+            stopAllScans()
+            if (!switchesDevice) viewModel.resumeAfterWhoopScan()
+        }
+    }
 
     fun goBack() {
         // The Oura type runs its own step machine; back walks that, falling out to the type list from Gate.
@@ -353,6 +361,7 @@ fun AddDeviceWizard(
             else -> null
         }
         if (device == null) { onClose(); return }
+        switchesDevice = makeActive && device.id != viewModel.activeStrapId
         scope.launch { viewModel.registerDevice(device, makeActive = makeActive) }
         onClose()
     }
@@ -411,6 +420,7 @@ fun AddDeviceWizard(
         )
         // The takeover always makes the ring active (it is the user's new live source); no make-active
         // prompt - the destructive gate already committed to "this is now your device".
+        switchesDevice = true
         scope.launch { viewModel.registerDevice(device, makeActive = true) }
         if (closeAfter) onClose()
     }
