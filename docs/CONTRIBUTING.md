@@ -228,13 +228,7 @@ disk and match `Strand/…/*.swift`. A twin under `StrandiOS/` does **not** matc
 pattern wants a `/` directly after `Strand`, so ask a maintainer rather than mislabelling it
 `platform_specific`.
 
-Finally, know what CI does *not* promise you here. `parity-governance.yml` is path-filtered to
-`Tools/parity_*`, yet what it measures is the declaration graph in **product** source, so it may not
-run on the very PR that moves it. The workflow additionally runs on a daily schedule against `main` so
-drift is found there rather than on the next contributor's PR. That does not close the window completely: a green
-PR can still sit on a base that has since drifted, so rebase before you conclude anything from a
-green run, and if `parity-governance` is red on `main` against a commit that changed none of it, that
-is the schedule doing its job and a maintainer's repair to make.
+No CI job runs the parity-governance tests in BioLog; run them by hand from `Tools/`.
 
 ---
 

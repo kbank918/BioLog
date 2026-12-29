@@ -208,7 +208,7 @@ The workflow has no push trigger; a direct non-release commit to `main` needs an
   `parity_ratchet.py --base upstream/main` got an error belonging to main rather than to their branch.
   NOOP shut that half by running the repository-acceptance suite, the one test in that workflow which is
   about PRODUCT source rather than about the scanner, on an unfiltered leg. BioLog removed that leg
-  (`tools-python.yml`), so here only the daily schedule finds such drift. On the day it
+  (`tools-python.yml`) and the workflow itself, so here nothing reports such drift. On the day it
   landed, a fourth merge had already turned main red by orphaning a function into a test-only call site,
   and three more PRs were then found drifting the authority before they merged, each with its own CI
   green against a base that no longer existed. The scanner's own unit tests stay path-filtered,

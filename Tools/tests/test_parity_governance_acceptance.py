@@ -8,7 +8,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from fnmatch import fnmatchcase
 from pathlib import Path
 from unittest import mock
 
@@ -100,71 +99,6 @@ class RepositoryBaselineTests(unittest.TestCase):
         parity_ratchet._validate_dispositions(registry, "fixture")
         self.assertEqual(1, registry["schema_version"])
         self.assertNotIn("exemptions", parity_ledger._load_json(TOOLS / "parity_twin_map.json", {}))
-
-    def test_core_tools_filter_covers_every_governance_tool_path(self) -> None:
-        windows = (REPOSITORY / ".github/workflows/tools-python-windows.yml").read_text(
-            encoding="utf-8"
-        )
-        governance = (REPOSITORY / ".github/workflows/parity-governance.yml").read_text(
-            encoding="utf-8"
-        )
-        # The Windows leg keeps a filter, because it runs ONLY the Tools/linux-capture tests and those
-        # read nothing outside their own package.
-        windows_paths = [
-            line.strip()[3:-1]
-            for line in windows.splitlines()
-            if line.startswith("      - '")
-        ]
-        self.assertEqual(
-            ["Tools/linux-capture/**", ".github/workflows/tools-python-windows.yml"] * 2,
-            windows_paths,
-        )
-        self.assertIn("working-directory: Tools/linux-capture", windows)
-        self.assertNotIn("working-directory: Tools\n", windows)
-        self.assertIn("pull_request:\n    branches: [main]\n    paths:", governance)
-        governance_paths = [
-            line.strip()[3:-1]
-            for line in governance.splitlines()
-            if line.startswith("      - '")
-        ]
-        self.assertEqual(
-            [
-                "Tools/issue_ref.py",
-                "Tools/parity_*.py",
-                "Tools/parity_*.json",
-                "Tools/parity_case_specs/**",
-                "Tools/tests/test_parity_*.py",
-                ".github/workflows/parity-governance.yml",
-            ] * 2,
-            governance_paths,
-        )
-        self.assertTrue(
-            all(
-                path.startswith("Tools/")
-                for path in governance_paths
-                if not path.startswith(".github/")
-            )
-        )
-        self.assertNotIn("'Packages/**/*.swift'", governance)
-        self.assertNotIn("'android/**/*.kt'", governance)
-        self.assertNotIn("Tools/tests/**", governance)
-        self.assertNotIn("test_german_today_localization", governance)
-        self.assertIn("tests.test_parity_ledger", governance)
-        self.assertIn("tests.test_parity_governance_acceptance", governance)
-        self.assertNotIn("tests.test_rr_legacy_preservation_contract", governance)
-        pull_request_paths = governance_paths[:6]
-        self.assertFalse(any(
-            fnmatchcase("Tools/tests/test_german_today_localization.py", pattern)
-            for pattern in pull_request_paths
-        ))
-        self.assertTrue(any(
-            fnmatchcase("Tools/tests/test_parity_ledger.py", pattern)
-            for pattern in pull_request_paths
-        ))
-        self.assertFalse(any(
-            fnmatchcase("Tools/tests/test_rr_legacy_preservation_contract.py", pattern)
-            for pattern in pull_request_paths
-        ))
 
     def test_checked_in_inventory_and_baseline_match_current_sources(self) -> None:
         self.assertEqual([], self.result.errors)
