@@ -39,7 +39,7 @@ public enum PhysiologicalSteps {
             self.owner = owner; self.onset = onset; self.endExclusive = endExclusive; self.priority = priority
         }
     }
-    private static let minMainSleepSeconds = 3 * 3_600
+    public static let minMainSleepSeconds = 3 * 3_600
     /// Today keeps showing yesterday until 04:00, so an open day splits then too.
     private static let missedNightRolloverSeconds = 4 * 3_600
 
@@ -102,6 +102,24 @@ public enum PhysiologicalSteps {
                     ownerById[id] = owner
                 }
                 midnight += SleepStageTotals.secondsPerDay
+            }
+        }
+    }
+
+    /// Days saved before a time-zone change, up to `lastKeptDay`, keep the cycle start they were saved with. In
+    /// the new zone their night may begin outside the overnight hours and give no start at all, and then the
+    /// first day after a flight would count from an older one. `markers`: each owner's saved starts by day, best
+    /// owner first. Kotlin twin: `PhysiologicalStepCycleEngine.addSavedCycles`.
+    public static func addSavedCycles(_ boundaries: inout [CycleBoundary], dayById: inout [String: String],
+                                      ownerById: inout [String: String],
+                                      markers: [(owner: String, onsets: [String: Int])], lastKeptDay: String) {
+        var claimed = Set(dayById.values)
+        for (owner, onsets) in markers {
+            for (day, onset) in onsets where day <= lastKeptDay && claimed.insert(day).inserted {
+                let id = "saved:\(day)"
+                boundaries.append(CycleBoundary(sleepId: id, onset: onset))
+                dayById[id] = day
+                ownerById[id] = owner
             }
         }
     }

@@ -46,6 +46,10 @@ final class IntelligenceEngine: ObservableObject {
     /// `defer` re-invokes `analyzeRecent(force: true)` ONCE when it clears. A single re-arm (the flag is
     /// cleared BEFORE the re-invoke) bounds it to one extra pass , no recompute storm.
     private var pendingForcedRescore = false
+    /// Sleeps the user changed whose pass has not started yet, so an edit made during a pass is not lost.
+    private var pendingEditedSleeps: [(start: Int, end: Int)] = []
+    /// The time zone the days were last scored in, see `SavedZone`.
+    static let savedZoneKey = "analyzeRecent.savedZone.v1"
     /// Uptime the pass holding `computing` started at, and how many days it covers; nil when none is running.
     private var runningPassStart: UInt64?
     private var runningPassDays = 0
@@ -868,13 +872,38 @@ final class IntelligenceEngine: ObservableObject {
         UserDefaults.standard.set(false, forKey: Self.timestampHealPendingKey)
     }
 
+    /// The zone the saved days were cut in, moved on to this pass. Stored before the pass does its work: one
+    /// that is cut short must not forget an edit or a change of zone.
+    private func nextSavedZone(store: WhoopStore, whoopIds: [String], now: Int, offsetSec: Int) async -> SavedZone {
+        var newestHr = 0
+        for id in whoopIds {
+            let ts = (try? await store.latestHRSampleTs(deviceId: id)) ?? nil
+            newestHr = max(newestHr, min(ts ?? 0, now))
+        }
+        let newestDay = newestHr > 0 ? AnalyticsEngine.dayString(newestHr, offsetSec: offsetSec) : nil
+        // A nap leaves its day's own scores alone, so it must not give up the day's saved night.
+        let edited = Set(pendingEditedSleeps
+            .filter { $0.end - $0.start >= PhysiologicalSteps.minMainSleepSeconds }
+            .map { AnalyticsEngine.dayString($0.end, offsetSec: offsetSec) })
+        pendingEditedSleeps = []
+        let zone = SavedZone(text: UserDefaults.standard.string(forKey: Self.savedZoneKey))?
+            .next(offsetSec: offsetSec, today: AnalyticsEngine.dayString(now, offsetSec: offsetSec),
+                  newestDay: newestDay, editedDays: edited)
+            ?? SavedZone(offsetSec: offsetSec, lastDay: newestDay ?? "")
+        UserDefaults.standard.set(zone.text, forKey: Self.savedZoneKey)
+        return zone
+    }
+
     /// Compute on-device scores for each of the last `maxDays` that actually has raw HR data.
     /// Personal baselines (HRV / resting HR) are folded from the imported history, so even the first
-    /// live night can be scored against your norm.
+    /// live night can be scored against your norm. `editedSleeps`: start and end of the sleeps the user just
+    /// changed, old and new, so that a day saved before a time-zone change follows the edit.
     func analyzeRecent(maxDays: Int = StreamReadCap.routineScoringDays, force: Bool = true,
                        skipIfUnchanged: Bool = false, triggerLabel: String? = nil,
                        preserveUnscoredHistory: Bool = false,
+                       editedSleeps: [(start: Int, end: Int)] = [],
                        onPersisted: (() -> Void)? = nil) async {
+        pendingEditedSleeps += editedSleeps
         // #899-A: a concurrent pass already holds the lock. A NON-forced idle tick is safe to drop (the
         // in-flight pass already covers the same window). But a FORCED call is a real update path (a
         // post-backfill rescore after a sync) , dropping it would leave a freshly-synced night unscored
@@ -1083,6 +1112,16 @@ final class IntelligenceEngine: ObservableObject {
             diagnosticSink?(AnalyticsEngine.registryUnavailableLine(importedDeviceId: deviceId), nil)
         }
         let regActiveId = (try? registry.activeDeviceId()) ?? deviceId
+        let physiologyOwners = ([regActiveId] + regDevices.filter {
+            $0.brand.caseInsensitiveCompare("WHOOP") == .orderedSame
+        }.map(\.id) + [Repository.whoopSource]).reduce(into: [String]()) {
+            if !$0.contains($1) { $0.append($1) }
+        }
+        // The one-time history repair scores every day again on purpose, so it keeps none.
+        var savedZone: SavedZone?
+        if !preserveUnscoredHistory {
+            savedZone = await nextSavedZone(store: store, whoopIds: physiologyOwners, now: now, offsetSec: tzOffset)
+        }
 
         // Floor `now` to LOCAL midnight (#277) so each `dayStart` lands on a local-day boundary and the
         // day keys are LOCAL calendar days, consistent with the dashboard's local "today" lookup. A
@@ -2246,11 +2285,6 @@ final class IntelligenceEngine: ObservableObject {
         if !cycleCandidates.contains(where: { $0.owner == regActiveId }) {
             cycleCandidates.append((regActiveId, 0))
         }
-        let physiologyOwners = ([regActiveId] + regDevices.filter {
-            $0.brand.caseInsensitiveCompare("WHOOP") == .orderedSame
-        }.map(\.id) + [Repository.whoopSource]).reduce(into: [String]()) {
-            if !$0.contains($1) { $0.append($1) }
-        }
         let cycleWorkouts = await repo.workoutRows(days: maxDays + 2)
         let physiologicalSteps = await DayCycleIntelligenceIntegration.compute(
             nights: scoredNights.map { night in
@@ -2276,6 +2310,7 @@ final class IntelligenceEngine: ObservableObject {
             maxHROverride: maxHR,
             effortMethod: effortMethodGlobal,
             storedDays: storedDays,
+            lastKeptDay: savedZone?.keepBefore ?? "",
             trace: stepsTraceActive ? { self.diagnosticSink?($0, .steps) } : nil)
         // #299: `editsByStart` is now built PER DAY inside the scoring loop (scoped to the day each edit
         // belongs to), NOT window-wide here. sleepEditedDaily folds any edited row that isn't a twin of THIS
@@ -2597,6 +2632,24 @@ final class IntelligenceEngine: ObservableObject {
             }
         }
 
+        // Days saved before a time-zone change stay as they were saved. In place: the weekly scores and the steps
+        // estimate below must leave them alone too.
+        var keptDays = Set<String>()
+        if let savedZone, savedZone.keepBefore >= oldestDay {
+            let savedRows: [DailyMetric]
+            do {
+                savedRows = try await store.dailyMetrics(deviceId: computedId, from: oldestDay, to: newestDay)
+            } catch {
+                diagnosticSink?("re-score: the saved days could not be read, so nothing was written", nil)
+                return
+            }
+            let saved = Dictionary(savedRows.map { ($0.day, $0) }, uniquingKeysWith: { a, _ in a })
+            if let keptNight = savedZone.keepSaved(&dailies, saved: saved) {
+                restPoints.removeAll { $0.day == keptNight }
+            }
+            keptDays = Set(saved.keys.filter { savedZone.keeps($0) })
+        }
+
         // Apply the exact snapshot only after current-score traces and derived series were produced from the
         // current inputs. A legacy snapshot must not masquerade as a value recalculated against today's
         // baselines; it only protects persisted R-R-derived cells from a destructive nil overwrite.
@@ -2665,25 +2718,27 @@ final class IntelligenceEngine: ObservableObject {
         }
         do {
             // Repair only the days actually recomputed. A full-history repair must not erase
-            // older cached scores/provenance whose raw inputs are no longer retained.
+            // older cached scores/provenance whose raw inputs are no longer retained, nor any pass the
+            // markers and provenance of the days it keeps.
+            let perDay = preserveUnscoredHistory || !keptDays.isEmpty
             let dailiesByDay = Dictionary(grouping: persistedDailies, by: \.day)
             let restPointsByDay = Dictionary(grouping: restPoints, by: \.day)
             let provenanceByDay = Dictionary(grouping: provenanceByCell.values, by: \.day)
             let markerPointsByDay = Dictionary(grouping: markerPoints, by: { $0.point.day })
-            let windows = preserveUnscoredHistory
+            let windows = perDay
                 ? dailiesByDay.keys.sorted().map { ($0, $0) }
                 : [(oldestDay, newestDay)]
             for (from, to) in windows {
                 try await store.persistComputedScores(
-                    dailyMetrics: preserveUnscoredHistory
+                    dailyMetrics: perDay
                         ? dailiesByDay[from, default: []] : persistedDailies,
-                    metricPoints: preserveUnscoredHistory
+                    metricPoints: perDay
                         ? restPointsByDay[from, default: []] : restPoints,
-                    provenance: preserveUnscoredHistory
+                    provenance: perDay
                         ? provenanceByDay[from, default: []] : Array(provenanceByCell.values),
                     deviceId: computedId, from: from, to: to,
                     replaceMetricKeys: markerKeys,
-                    additionalMetricPoints: preserveUnscoredHistory
+                    additionalMetricPoints: perDay
                         ? markerPointsByDay[from, default: []] : markerPoints,
                     replaceMetricSourceIds: markerSources)
             }
@@ -2706,7 +2761,7 @@ final class IntelligenceEngine: ObservableObject {
         if !preserveUnscoredHistory && !persistedDailies.isEmpty {
             let freshKeys = Set(persistedDailies.map { $0.day })
             let existingWindow = (try? await store.dailyMetrics(deviceId: computedId, from: oldestDay, to: newestDay)) ?? []
-            for stale in existingWindow where !freshKeys.contains(stale.day) {
+            for stale in existingWindow where !freshKeys.contains(stale.day) && !keptDays.contains(stale.day) {
                 _ = try? await store.deleteDailyMetrics(deviceId: computedId, from: stale.day, to: stale.day)
             }
         }

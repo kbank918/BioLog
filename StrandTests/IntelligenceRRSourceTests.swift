@@ -18,7 +18,7 @@ final class IntelligenceRRSourceTests: XCTestCase {
             "profile.stepsCalibrationCoefficient", "profile.stepsCalibrationSampleDays",
             "profile.stepsCalibrationConfidence", "profile.stepsCalibrationManual",
             "profile.stepsManualCoefficient", "profile.stepsHasBankedMotion",
-            "noop.analyzeWatermark", "analyzeRecent.stepsMotionCache.v1",
+            "noop.analyzeWatermark", "analyzeRecent.stepsMotionCache.v1", IntelligenceEngine.savedZoneKey,
             "noop.hrvBaselineEpoch", "noop.recoveryBaselineEpoch", UnitPrefs.hrvWindowKey,
             RescoreBackgroundScheduler.owedKey, RescoreBackgroundScheduler.owedTokenKey,
             RescoreBackgroundScheduler.lastPassSecondsKey, DayCycleMode.storageKey,
@@ -265,6 +265,39 @@ final class IntelligenceRRSourceTests: XCTestCase {
             XCTAssertNotNil(scored.recovery)
             let gap = try await showsLegacyGap(scored, store: store, owner: canonical)
             XCTAssertFalse(gap, "WHOOP 4 legacy beats remain supported")
+        }
+    }
+
+    func testSavedDaysStayAfterAFlightWestUntilOneIsEdited() async throws {
+        try await withPreferences {
+            let store = try await WhoopStore.inMemory()
+            try register(DeviceRegistryStore(dbQueue: store.registryWriter), canonicalModel: "5.0")
+            let input = night()
+            _ = try await store.insert(Streams(hr: input.hr), deviceId: canonical)
+            let repo = Repository(deviceId: canonical)
+            repo.setStoreForTesting(store)
+            let engine = IntelligenceEngine(repo: repo, profile: ProfileStore(), deviceId: canonical)
+            func sleepAfterPass(edited: [(start: Int, end: Int)] = []) async throws -> Double? {
+                await engine.analyzeRecent(maxDays: 2, force: true, editedSleeps: edited)
+                let rows = try await store.dailyMetrics(deviceId: canonical + "-noop", from: input.day, to: input.day)
+                return rows.first?.totalSleepMin
+            }
+            let scored = try await sleepAfterPass()
+            XCTAssertGreaterThan(scored ?? 0, 1, "the fixture must actually score a night")
+
+            // The day as it was saved seven hours further east.
+            _ = try await store.upsertDailyMetrics([DailyMetric(day: input.day, totalSleepMin: 1, efficiency: 1,
+                deepMin: nil, remMin: nil, lightMin: 1, disturbances: 0, restingHr: nil, avgHrv: nil, recovery: nil,
+                strain: nil, exerciseCount: nil)], deviceId: canonical + "-noop")
+            let before = SavedZone(offsetSec: TimeZone.current.secondsFromGMT() + 7 * 3_600,
+                                   lastDay: Repository.localDayKey(Date()))
+            UserDefaults.standard.set(before.text, forKey: IntelligenceEngine.savedZoneKey)
+            let landed = try await sleepAfterPass()
+            XCTAssertEqual(landed, 1, "a day saved before the flight is not cut again")
+
+            let wake = try XCTUnwrap(input.hr.last).ts
+            let edited = try await sleepAfterPass(edited: [(start: wake - 8 * 3_600, end: wake)])
+            XCTAssertGreaterThan(edited ?? 0, 1, "editing the night scores its day again")
         }
     }
 

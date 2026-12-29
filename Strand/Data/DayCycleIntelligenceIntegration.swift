@@ -48,8 +48,10 @@ import WhoopStore
 
     static func recover(candidates: [(owner: String, priority: Int)], reader: BoundaryRecoveryReader,
                                 claimedDays: Set<String>, windowStart: Int, now: Int,
-                                offsetSec: Int, habitualMidsleepSec: Int?) async throws -> [PersistedBoundary] {
+                                offsetSec: Int, habitualMidsleepSec: Int?) async throws
+        -> (boundaries: [PersistedBoundary], markers: [(owner: String, onsets: [String: Int])]) {
         var claimed = claimedDays, output: [PersistedBoundary] = []
+        var allMarkers: [(owner: String, onsets: [String: Int])] = []
         let fromDay = AnalyticsEngine.dayString(windowStart, offsetSec: offsetSec)
         let toDay = AnalyticsEngine.dayString(now, offsetSec: offsetSec)
         for candidate in candidates.sorted(by: {
@@ -62,6 +64,7 @@ import WhoopStore
                 let value = Int(point.value)
                 return point.value == Double(value) ? (point.day, value) : nil
             }, uniquingKeysWith: { first, _ in first })
+            allMarkers.append((owner: candidate.owner, onsets: markers))
             let grouped = Dictionary(grouping: sessions) {
                 AnalyticsEngine.dayString($0.endTs, offsetSec: offsetSec)
             }
@@ -86,7 +89,7 @@ import WhoopStore
                 claimed.insert(day)
             }
         }
-        return output
+        return (boundaries: output, markers: allMarkers)
     }
 
     nonisolated private static func hasMuscleExtra(_ row: WorkoutRow) -> Bool {
@@ -110,7 +113,7 @@ import WhoopStore
                         now: Int, offsetSec: Int, habitualMidsleepSec: Int?, ticksPerStep: Double,
                         mode: DayCycleMode, cache: Cache,
                         profile: UserProfile, maxHROverride: Double?, effortMethod: StrainScorer.Method,
-                        storedDays: [DailyMetric] = [],
+                        storedDays: [DailyMetric] = [], lastKeptDay: String = "",
                         recoveryReader: BoundaryRecoveryReader? = nil,
                         trace: ((String) -> Void)? = nil) async -> Result {
         // This pass's own nights come first, so they win over the stored row of the same day.
@@ -170,7 +173,7 @@ import WhoopStore
             wakeDayById[winner.id] = night.daily.day; ownerById[winner.id] = night.owner
         }
 
-        let recovered: [PersistedBoundary]
+        let recovered: (boundaries: [PersistedBoundary], markers: [(owner: String, onsets: [String: Int])])
         do {
             let productionReader = BoundaryRecoveryReader(
                 sleepSessions: { source, from, to in
@@ -192,10 +195,12 @@ import WhoopStore
                           workoutCountByWakeDay: [:], onsetByWakeDay: [:], firstWakeDay: nil,
                           markerUpdate: .preserve)
         }
-        for item in recovered {
+        for item in recovered.boundaries {
             boundaries.append(item.boundary); wakeDayById[item.boundary.sleepId] = item.wakeDay
             ownerById[item.boundary.sleepId] = item.owner; sleepContexts.append(item.sleepContext)
         }
+        PhysiologicalSteps.addSavedCycles(&boundaries, dayById: &wakeDayById, ownerById: &ownerById,
+                                          markers: recovered.markers, lastKeptDay: lastKeptDay)
         PhysiologicalSteps.addMissedNights(&boundaries, dayById: &wakeDayById, ownerById: &ownerById,
                                            now: now, offsetSec: offsetSec)
 

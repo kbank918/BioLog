@@ -227,7 +227,8 @@ struct SleepView: View {
                                               newStartTs: newBedTs, newEndTs: newWakeTs)
                     // Re-score the day so the dashboard aggregates (Rest / recovery) honor the corrected
                     // sleep window, not just the Sleep tab's session view; then refresh the read cache.
-                    await intelligence.analyzeRecent()
+                    await intelligence.analyzeRecent(editedSleeps: [(start: edit.bedTs, end: edit.wakeTs),
+                                                                    (start: newBedTs, end: newWakeTs)])
                     await repo.refresh()
                 }, onDelete: { await delete(edit) })
             }
@@ -258,7 +259,7 @@ struct SleepView: View {
                                 bedLabel: "Nap started", wakeLabel: "Nap ended") { startTs, endTs in
                     await repo.addManualNap(startTs: startTs, endTs: endTs)
                     // Re-score so the day's aggregates pick up the new session, exactly like an edit.
-                    await intelligence.analyzeRecent()
+                    await intelligence.analyzeRecent(editedSleeps: [(start: startTs, end: endTs)])
                     await repo.refresh()
                 }
             }
@@ -294,7 +295,8 @@ struct SleepView: View {
     private func undoSleepDelete(_ banner: SleepUndoBanner) async {
         sleepUndoTask?.cancel()
         await repo.undoDeleteSleepSession(banner.snapshot)
-        await intelligence.analyzeRecent()
+        let session = banner.snapshot.session
+        await intelligence.analyzeRecent(editedSleeps: [(start: session.effectiveStartTs, end: session.endTs)])
         await repo.refresh()
         await MainActor.run { withAnimation(.easeOut(duration: 0.2)) { sleepUndo = nil } }
     }
@@ -1028,7 +1030,7 @@ struct SleepView: View {
     /// Remove a sleep, count the day again without it, and offer to undo for a few seconds.
     private func delete(_ edit: WakeEdit) async {
         let snapshot = await repo.deleteSleepSession(detectedStartTs: edit.detectedStartTs, endTs: edit.wakeTs)
-        await intelligence.analyzeRecent()
+        await intelligence.analyzeRecent(editedSleeps: [(start: edit.bedTs, end: edit.wakeTs)])
         await repo.refresh()
         if let snapshot { presentSleepUndo(snapshot, displayStart: edit.bedTs, windowEnd: edit.wakeTs) }
     }
