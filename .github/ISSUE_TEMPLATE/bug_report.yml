@@ -5,31 +5,17 @@ body:
   - type: markdown
     attributes:
       value: |
-        ### 💬 Just have a question, or "how do I…"?
-        **Stop — this form is only for confirmed bugs.** If you want help, want to know how something works, or you're not sure it's a bug, you'll get a faster answer here:
-        - **[Discussions](https://github.com/ryanbr/noop/discussions)** — questions, ideas, "is this normal?", feature requests.
-        - **[Discord](https://discord.com/invite/nHK9FHczu)** — the quickest place for a quick question or setup help.
+        BioLog runs **entirely on your phone**, so nobody can see what went wrong on it. A bug is almost always found in your **strap log**, and a report without one may have to wait until you add it.
 
-        Please use those instead of opening an issue. A question filed as a bug just gets pointed back here, so you'll get sorted faster by starting in the right place. 🙏
+        Please fill in every field. "Live HR works but no data" alone has half a dozen different causes; the version, platform, strap model and log show which one it is.
 
-        ### ⛔ Next — is this already answered?
-        Many "bugs" are expected behaviour or a known limit. **Please check these before filing — it's the fastest way to an answer:**
-        - **[FAQ](https://github.com/ryanbr/noop/blob/main/docs/FAQ.md)** — live HR, recovery/sleep, steps, importing, privacy, updates.
-        - **[WHOOP 5.0 / MG status](https://github.com/ryanbr/noop/wiki/WHOOP-5.0-and-MG-Status)** — SpO₂, steps, recovery/sleep on the newer straps (the most common topic).
-        - **[Oura ring support](https://github.com/ryanbr/noop/blob/main/README.md#oura-ring-support)** — experimental; what a ring can and cannot give BioLog (Sleep and Strain but no Recovery on a ring-only day, no HRV or respiratory rate, live HR is partial).
-        - **[Troubleshooting](https://github.com/ryanbr/noop/wiki/Troubleshooting)** — pairing, "syncs but no data", generic HR straps.
-
-        ---
-
-        BioLog runs **entirely on your device** — there are no servers or accounts for us to check, so a bug is almost always diagnosed from your **strap log**. A report without one (and without an obvious repro) usually can't be investigated and may be closed asking for the log.
-
-        **Please don't strip out the fields below.** "Live HR works but no data" alone has half a dozen different causes — the version, platform, strap model and log are how we tell which one you've actually hit. A few seconds filling this in saves a day of back-and-forth. 🙏
+        **Not sure it is a bug?** Open a blank issue and ask. The [README](https://github.com/kbank918/BioLog#readme) explains the first use and how long the scores need to settle.
   - type: input
     id: version
     attributes:
       label: BioLog version
-      description: Settings → What's New, or the release tag (e.g. 2.0).
-      placeholder: "2.0"
+      description: Settings → What's New, or the release you installed.
+      placeholder: "1.0.0"
     validations:
       required: true
   - type: dropdown
@@ -89,8 +75,8 @@ body:
     attributes:
       label: Test Centre profile
       description: >-
-        If you captured this with a Test Centre mode on, pick it here. The in-app Report button
-        fills this in for you. Leave it as "Not a test-mode bug" otherwise.
+        If you captured this with a Test Centre mode on, pick it here. Leave it as
+        "Not a test-mode bug" otherwise.
       options:
         - Not a test-mode bug
         - Sleep & Rest
@@ -138,8 +124,8 @@ body:
       label: Strap log
       description: >-
         Attach your exported .zip (drag it onto this box). Do NOT paste the whole log inline.
-        Use the in-app Report button: Settings, Test Centre, Report, which saves a redacted
-        biolog-<profile>-<platform>-v<version>.zip and opens this form for you.
+        In the app: Settings, Test Centre, "Report a bug with my log" saves a redacted
+        biolog-<profile>-<platform>-v<version>.zip.
         If you can't attach, paste only the last ~50 lines in a <details> block.
       render: text
   - type: checkboxes
@@ -151,9 +137,7 @@ body:
           required: true
         - label: I attached or pasted a strap log above — **or** my bug is a clearly reproducible UI issue that doesn't need one (e.g. a typo, a button that does nothing) and I've described exactly how to see it.
           required: true
-        - label: I checked the [Troubleshooting guide](https://github.com/ryanbr/noop/wiki/Troubleshooting) — especially "history syncs but no data" (most often the strap isn't banking history to flash; charge it to 100% and reconnect).
-          required: true
-        - label: I checked the [FAQ](https://github.com/ryanbr/noop/blob/main/docs/FAQ.md) and — if I'm on a WHOOP 5.0 / MG — the [5.0/MG status page](https://github.com/ryanbr/noop/wiki/WHOOP-5.0-and-MG-Status), or — if I'm on an Oura ring — the [Oura ring support](https://github.com/ryanbr/noop/blob/main/README.md#oura-ring-support) table, and this isn't an already-known limit (e.g. SpO₂, recovery/sleep on the 5/MG, or no Recovery / HRV on a ring-only day).
+        - label: If the history syncs but no data appears, I charged the strap to 100% and reconnected first (most often the strap was not saving its history).
           required: true
         - label: I've left out anything personal (strap serial, account email, raw export).
           required: true

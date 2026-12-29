@@ -33,7 +33,8 @@ Look
 Taken out
 - The update check and the first-run terms page are gone, and features I never opened are off the menus.
 
-Only the Android app is worked on here. The iPhone and Mac code comes with the fork and is not tested.
+The iPhone version is worked on too and is tested on GitHub's Macs, but nobody has tried it on a real iPhone yet. The Mac
+code comes with the fork and is not worked on.
 
 **First use**
 
