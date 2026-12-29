@@ -199,9 +199,6 @@ fun setJournalItemGroup(items: List<JournalCatalogItem>, canonical: String, grou
 fun setJournalItemKind(items: List<JournalCatalogItem>, canonical: String, kind: JournalKind): List<JournalCatalogItem> =
     editJournalItem(items, canonical) { it.copy(kind = kind) }
 
-fun setJournalItemSortIndex(items: List<JournalCatalogItem>, canonical: String, sortIndex: Int): List<JournalCatalogItem> =
-    editJournalItem(items, canonical) { it.copy(sortIndex = sortIndex) }
-
 /** Add a custom item of the given type + group. No-op if the canonical already exists. */
 fun addCustomJournalItem(
     items: List<JournalCatalogItem>,
@@ -235,12 +232,6 @@ fun removeJournalItem(items: List<JournalCatalogItem>, canonical: String): List<
 fun restoreJournalItem(items: List<JournalCatalogItem>, canonical: String): List<JournalCatalogItem> {
     val key = normJournalKey(canonical)
     return items.map { if (normJournalKey(it.canonical) == key) it.copy(hidden = false) else it }
-}
-
-/** The display label for a canonical key: the user's rename, or the verbatim canonical. */
-fun journalDisplayName(items: List<JournalCatalogItem>, canonical: String): String {
-    val key = normJournalKey(canonical)
-    return items.firstOrNull { normJournalKey(it.canonical) == key }?.displayName ?: canonical.trim()
 }
 
 /** Upsert-and-edit one item by canonical, materialising a starter with its defaults if absent. */

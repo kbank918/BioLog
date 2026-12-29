@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import androidx.compose.ui.text.font.FontWeight
-import com.noop.analytics.StagePercentages
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -77,53 +76,6 @@ private fun seriesSummary(values: List<Double>, noun: String): String {
     val hi = clean.max()
     return "$noun, ${clean.size} points, latest ${formatLineValue(last)}, " +
         "low ${formatLineValue(lo)}, high ${formatLineValue(hi)}"
-}
-
-/**
- * Per-stage total summary for the Hypnogram, naming only the stages present.
- *
- * Spoken in the SAME order the rows are drawn in, awake · REM · light · deep (#2534). It used to announce
- * deep first, so a screen-reader user heard a different order from the one on screen.
- *
- * `internal` only so the order and the apportionment can be pinned by a test; nothing else calls it.
- */
-internal fun hypnogramSummary(stages: List<Pair<String, Float>>): String {
-    if (stages.isEmpty()) return "Sleep stages, no data"
-    // Weights are relative widths, not minutes, so report the share of the night in each stage.
-    val total = stages.map { if (it.second.isFinite() && it.second > 0f) it.second else 0f }.sum()
-    if (total <= 0f) return "Sleep stages, no data"
-    // TWO orders, deliberately separate, because they answer different questions.
-    //
-    // `spoken` is what a screen-reader user hears, and it matches the visible row stacks (#2534).
-    //
-    // `apportion` is the input order to the largest-remainder split, and it must stay the one EVERY visible
-    // surface uses. `wholePercentages` breaks ties by lower index, so the input order decides which stage
-    // gets the spare point: feeding it a different order is how the spoken percentages could disagree by
-    // one with the rows on screen for the same night. Reordering this list to match `spoken` would look
-    // tidier and would silently reintroduce that.
-    val spoken = listOf("awake", "rem", "light", "deep")
-    val apportion = listOf("awake", "light", "deep", "rem")
-    val byStage = LinkedHashMap<String, Float>()
-    for (key in apportion) byStage[key] = 0f
-    stages.forEach { (name, w) ->
-        val v = if (w.isFinite() && w > 0f) w else 0f
-        val key = when (name.trim().lowercase()) {
-            "deep" -> "deep"; "rem" -> "rem"; "light" -> "light"; "awake", "wake" -> "awake"; else -> "light"
-        }
-        byStage[key] = (byStage[key] ?: 0f) + v
-    }
-    // One apportionment (largest-remainder) over the four stages so the read-out shares sum to 100 rather
-    // than 99/101 — same helper the visible breakdown rows use; absent stages get 0 and are skipped below.
-    val shares = StagePercentages.wholePercentages(apportion.map { (byStage[it] ?: 0f).toDouble() })
-    val parts = spoken.mapNotNull { key ->
-        val v = byStage[key] ?: 0f
-        if (v <= 0f || shares == null) null else {
-            val label = if (key == "rem") "REM" else key.replaceFirstChar { it.uppercase() }
-            // Indexed by APPORTIONMENT position, iterated in SPOKEN order.
-            "${shares[apportion.indexOf(key)]} percent $label"
-        }
-    }
-    return if (parts.isEmpty()) "Sleep stages, no data" else "Sleep stages, " + parts.joinToString(", ")
 }
 
 // MARK: - Shared geometry helpers
@@ -665,60 +617,6 @@ fun LineChart(
     }
 }
 
-data class LineSeries(
-    val values: List<Double>,
-    val color: Color,
-)
-
-@Composable
-fun MultiLineChart(
-    series: List<LineSeries>,
-    modifier: Modifier,
-) {
-    val cleanSeries = remember(series) {
-        series.map { it.copy(values = it.values.filter { value -> value.isFinite() }) }
-            .filter { it.values.size >= 2 }
-    }
-
-    // ONE collapsed semantics node: summarise across all series (count of lines + overall low/high) so
-    // the a11y delegate reads a single line rather than walking the canvas. Changes no drawing.
-    val axSummary = run {
-        val all = cleanSeries.flatMap { it.values }
-        if (all.isEmpty()) "Trends, no data"
-        else "Trends, ${cleanSeries.size} series, low ${formatLineValue(all.min())}, high ${formatLineValue(all.max())}"
-    }
-
-    Canvas(modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = axSummary }) {
-        if (cleanSeries.isEmpty()) {
-            drawBaseline()
-            return@Canvas
-        }
-
-        val allValues = cleanSeries.flatMap { it.values }
-        val minV = allValues.minOrNull() ?: return@Canvas
-        val maxV = allValues.maxOrNull() ?: return@Canvas
-        val strokePx = 2.5f
-        val topPad = strokePx + 4f
-        val bottomPad = strokePx + 4f
-
-        cleanSeries.forEach { line ->
-            // MultiLineChart keeps index spacing: its series are index-aligned to each other, not to a
-            // shared clock, so positioning by time would need a per-series timeline it does not have.
-            val pts = pointsFor(line.values, size.width, size.height, topPad, bottomPad, null, minV, maxV)
-            if (pts.isEmpty()) return@forEach
-            val path = Path().apply {
-                moveTo(pts.first().x, pts.first().y)
-                for (i in 1 until pts.size) lineTo(pts[i].x, pts[i].y)
-            }
-            drawPath(
-                path = path,
-                color = line.color,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
-        }
-    }
-}
-
 /**
  * Where each point sits horizontally, as a 0..1 fraction of the width.
  *
@@ -1037,71 +935,6 @@ private fun meanBucketDownsample(values: List<Double>, target: Int): List<Double
     return out
 }
 
-// MARK: - Hypnogram
-
-/**
- * Proportional sleep-stage strip. [stages] is an ordered list of (stageName,
- * fractionOfWidth) where fractions are taken as relative weights and normalized to
- * fill the available width. Stage names are matched case-insensitively to the
- * design-system sleep palette:
- *
- *   "deep"  → Palette.sleepDeep      "rem"   → Palette.sleepREM
- *   "light" → Palette.sleepLight     "awake" → Palette.sleepAwake
- *
- * Unknown names fall back to the light tone. Empty/zero-weight input renders the
- * inset well so the row keeps its height.
- */
-@Composable
-fun Hypnogram(
-    stages: List<Pair<String, Float>>,
-    modifier: Modifier,
-) {
-    // PERF (#scroll-jank): the weights sum + per-segment fraction/width geometry was recomputed inside
-    // the Canvas draw lambda every frame. Hoist it into drawWithCache (keyed on stages + the implicit
-    // size) as a list of (color,left,width) segments; the onDrawBehind just replays them. The inset
-    // well + the empty/zero-weight state are preserved exactly.
-    // ONE collapsed semantics node (per-stage share) so the a11y delegate reads a single sleep-stage
-    // summary instead of walking each band — the Android twin of the iOS Hypnogram's single node.
-    val axSummary = hypnogramSummary(stages)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(Metrics.segmentBarHeight)
-            .clearAndSetSemantics { contentDescription = axSummary }
-            .drawWithCache {
-                val w = size.width
-                val h = size.height
-                val weights = stages.map { it.second }.map { if (it.isFinite() && it > 0f) it else 0f }
-                val total = weights.sum()
-                if (w <= 0f || h <= 0f || stages.isEmpty() || total <= 0f) {
-                    // Inset well only (or nothing if degenerate) — matches the old baseline-only state.
-                    onDrawBehind {
-                        if (w > 0f && h > 0f) drawRoundedTrack(Palette.surfaceInset)
-                    }
-                } else {
-                    val segs = ArrayList<Triple<Color, Float, Float>>(stages.size)
-                    var x = 0f
-                    val gap = if (stages.size > 1) 1.5f else 0f
-                    stages.forEachIndexed { i, (name, _) ->
-                        val frac = weights[i] / total
-                        val segW = (w * frac)
-                        if (segW <= 0f) return@forEachIndexed
-                        val drawW = (segW - if (i < stages.size - 1) gap else 0f).coerceAtLeast(0f)
-                        if (drawW > 0f) segs.add(Triple(stageColor(name), x, drawW))
-                        x += segW
-                    }
-                    onDrawBehind {
-                        // Inset well background so the strip reads as a recessed track.
-                        drawRoundedTrack(Palette.surfaceInset)
-                        segs.forEach { (c, left, width) ->
-                            drawSegment(color = c, left = left, width = width, height = h)
-                        }
-                    }
-                }
-            },
-    )
-}
-
 // MARK: - SegmentBar
 
 /**
@@ -1158,15 +991,6 @@ private fun DrawScope.drawRoundedTrack(color: Color) {
 private fun DrawScope.drawSegment(color: Color, left: Float, width: Float, height: Float) {
     // As above: a round cap would draw a 1% segment as a full circle, over its neighbour or past the end.
     drawRoundRect(color, Offset(left, 0f), Size(width, height), CornerRadius(minOf(width, height) / 2f))
-}
-
-/** Map a stage name to its design-system sleep tone (case-insensitive). */
-private fun stageColor(name: String): Color = when (name.trim().lowercase()) {
-    "deep" -> Palette.sleepDeep
-    "rem" -> Palette.sleepREM
-    "light" -> Palette.sleepLight
-    "awake", "wake" -> Palette.sleepAwake
-    else -> Palette.sleepLight
 }
 
 // MARK: - Deep Timeline chart (#575) — time-indexed, zoom + pan

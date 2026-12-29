@@ -38,13 +38,8 @@ class CoachCardTest {
         assertTrue(DashboardCard.COACH.unit.isEmpty())
     }
 
-    /**
-     * The launcher and the full screen must offer the SAME prompts. Two lists drift the moment either is
-     * edited, and the launcher exists to be a shortcut INTO the screen, not a second, different Coach.
-     */
     @Test
-    fun `the launcher and the coach screen share one prompt list`() {
-        assertEquals(CoachPrompts.SUGGESTIONS, SUGGESTED_PROMPTS)
+    fun `the coach offers starter prompts`() {
         assertTrue("the shared list must not be empty", CoachPrompts.SUGGESTIONS.isNotEmpty())
     }
 

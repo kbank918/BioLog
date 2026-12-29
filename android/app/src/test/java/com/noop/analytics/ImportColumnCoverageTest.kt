@@ -52,19 +52,9 @@ class ImportColumnCoverageTest {
     }
 
     @Test
-    fun `the label order is the cross-platform contract`() {
-        // The order is part of the emitted string. If this changes, the Swift twin must change with it, in
-        // the same position — the two lines would otherwise silently stop matching.
-        assertEquals(
-            listOf("recovery", "rhr", "hrv", "skin_temp", "spo2", "strain", "resp"),
-            com.noop.ingest.IMPORT_COLUMN_LABELS,
-        )
-    }
-
-    @Test
     fun `coverage emits the labels in contract order`() {
         assertEquals(
-            com.noop.ingest.IMPORT_COLUMN_LABELS,
+            listOf("recovery", "rhr", "hrv", "skin_temp", "spo2", "strain", "resp"),
             com.noop.ingest.importColumnCoverage(emptyList()).map { it.first },
         )
     }

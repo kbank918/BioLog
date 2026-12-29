@@ -24,11 +24,6 @@ package com.noop.analytics
  * medical advice (see the per-analyzer Swift headers).
  */
 
-/** On-device analytics namespace marker. Mirrors Swift `StrandAnalytics`. */
-object StrandAnalytics {
-    const val VERSION: String = "0.1.0"
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // UserProfile (WorkoutDetector.swift)
 // ─────────────────────────────────────────────────────────────────────────────

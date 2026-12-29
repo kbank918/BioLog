@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.noop.analytics.DaytimeStress
-import com.noop.analytics.HrvFreqDomain
 import com.noop.data.DailyMetric
 import com.noop.widget.StressPoint
 import com.noop.widget.StressTrace
@@ -188,11 +187,8 @@ private data class DaytimeCore(
  * the chart, it holds the frame, which is why the screen sat blank rather than showing an empty chart
  * filling in. FullDayChartScreen already wraps its equivalent work in Dispatchers.Default.
  *
- * The lenses moved out because the chart never used them and was waiting for them anyway.
- * `HrvFreqDomain` is a Lomb-Scargle periodogram, chosen so uneven beat spacing is not resampled away,
- * and it costs what that choice costs: about 79 probed frequencies across VLF/LF/HF, each walking the
- * whole beat series with a sine and a cosine per beat. The caller computes them from the `rr` carried
- * out here, so they cost no second read and hold up nothing.
+ * The lenses moved out because the chart never used them and was waiting for them anyway. The caller
+ * computes them from the `rr` carried out here, so they cost no second read and hold up nothing.
  */
 private suspend fun loadDaytimeCore(
     vm: AppViewModel,

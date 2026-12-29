@@ -443,32 +443,6 @@ data class DataFreshness(
 }
 
 /**
- * #547 one-time heal predicates, kept PURE (no DB) so they are unit-testable on the JVM. A bad strap
- * clock/flash (pikapik) wrote rows with implausible timestamps BEFORE the ingest gate existed; the heal
- * purges them on upgrade so a normal rescore recomputes the real days cleanly.
- *
- * Bounds mirror the ingest gate exactly: a unix-second `ts` is implausible when below
- * [com.noop.protocol.MIN_PLAUSIBLE_UNIX] (2023-11) or above now + [com.noop.protocol.FUTURE_MARGIN]
- * (one day). A computed daily `day` ("yyyy-MM-dd") is implausible when it sorts AFTER the local "today"
- * key (a future-dated day) or before the floor day. The same predicate the SQL deletes apply, exposed so
- * a test pins the boundary behaviour without Room.
- */
-object HistoryHeal {
-    /** True when a unix-second timestamp is outside the plausible window [min, nowSec + futureMargin]. */
-    fun isImplausibleTs(
-        ts: Long,
-        nowSec: Long,
-        minTs: Long = com.noop.protocol.MIN_PLAUSIBLE_UNIX,
-        futureMargin: Long = com.noop.protocol.FUTURE_MARGIN,
-    ): Boolean = ts < minTs || ts > nowSec + futureMargin
-
-    /** True when a "yyyy-MM-dd" computed-day key is future (after [today]) or before [minDay]. ISO date
-     *  strings sort lexicographically in chronological order, so a plain string compare is correct. */
-    fun isImplausibleDay(day: String, today: String, minDay: String): Boolean =
-        day > today || day < minDay
-}
-
-/**
  * Repository over [WhoopDatabase] / [WhoopDao]. The single seam the rest of the app uses
  * to read/write the local store. Port of WhoopStore's public surface (StreamStore.swift,
  * Reads.swift, MetricsCache.swift) , the phone does NO metric computation here; daily/sleep

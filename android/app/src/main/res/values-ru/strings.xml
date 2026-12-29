@@ -373,17 +373,6 @@
     <string name="l10n_breathe_screen_resonance_k1l2m3n4">Резонанс</string>
     <string name="l10n_breathe_screen_locked_pace_o5p6q7r8">Ваш зафиксированный темп · %1$.1f вд/мин</string>
     <string name="l10n_breathe_screen_resonance_edu_s9t0u1v2">Ваш сохранённый резонансный темп из резонансного прохода.</string>
-    <string name="l10n_caffeine_log_after_your_clocklabel_cutoffminutes_cutoff_may_3c023900">После вашего порога %1$s — может ещё действовать ко сну.</string>
-    <string name="l10n_caffeine_log_amount_in_mg_optional_f0749888">Количество в мг (необязательно)</string>
-    <string name="l10n_caffeine_log_bedtime_e3cb8bd6">Время отхода ко сну</string>
-    <string name="l10n_caffeine_log_caffeine_22859fa3">Кофеин</string>
-    <string name="l10n_caffeine_log_flag_drinks_late_enough_to_still_af311272">Отмечать напитки, выпитые достаточно поздно, чтобы действовать ко сну.</string>
-    <string name="l10n_caffeine_log_had_it_8576ac66">Было</string>
-    <string name="l10n_caffeine_log_have_your_last_caffeine_by_about_16b09033">Последний кофеин примерно до %1$s, чтобы большая часть вывелась by %2$s. A rough guide from a typical 5 to 6 hour half-life, not a rule.</string>
-    <string name="l10n_caffeine_log_late_caffeine_nudge_6b2ff690">Напоминание о позднем кофеине</string>
-    <string name="l10n_caffeine_log_log_a_coffee_tea_or_energy_982bde5b">Отметьте кофе, чай или энергетик, и BioLog покажет примерную оценку того, сколько ещё может действовать. Это ориентир на основе типичного периода полувыведения 5–6 часов, а не измерение.</string>
-    <string name="l10n_caffeine_log_logged_today_0071a46c">Записано сегодня</string>
-    <string name="l10n_caffeine_log_remove_e963907d">Удалить</string>
     <string name="l10n_coach_screen_api_key_hidden_f3cde531">Ключ API (скрыт)</string>
     <string name="l10n_coach_screen_ask_anything_about_your_recent_recovery_e6c287ca">Спросите что угодно о вашем недавнем восстановлении, нагрузке, сне или ВСР.</string>
     <string name="l10n_coach_screen_ask_your_coach_b1577d4c">Спросите тренера…</string>
@@ -942,8 +931,6 @@
     <string name="l10n_updates_inbox_screen_restore_to_today_77c7c8e5">Вернуться к «Сегодня»</string>
     <string name="l10n_updates_inbox_screen_updates_c76d1807">Обновления</string>
     <string name="l10n_updates_inbox_screen_you_re_all_caught_up_3d39c469">Вы всё просмотрели.</string>
-    <string name="l10n_weekly_digest_card_no_readings_this_week_yet_0745a2df">На этой неделе показаний пока нет</string>
-    <string name="l10n_weekly_digest_card_week_in_review_66d95a07">Итоги недели</string>
     <string name="l10n_whats_new_sheet_close_bbfa773e">Закрыть</string>
     <string name="l10n_whats_new_sheet_got_it_5b8027fa">Понятно</string>
     <string name="l10n_whats_new_sheet_release_notes_cd5af734">Заметки о выпуске</string>
@@ -1020,7 +1007,6 @@
     <string name="l10n_app_changelog_independent_and_experimental_f9b65317">Независимо и экспериментально</string>
     <string name="l10n_app_changelog_whoop_4_0_is_the_supported_16893d9d">WHOOP 4.0 — наиболее проверенный вариант</string>
     <string name="l10n_app_changelog_your_scores_build_over_a_few_41388c54">Ваши показатели формируются в течение нескольких ночей</string>
-    <string name="l10n_app_root_this_section_is_on_the_way_ca7c4a32">Этот раздел скоро появится.</string>
     <string name="l10n_app_root_updates_c76d1807">Обновления</string>
     <string name="l10n_coach_screen_coach_b32c9ad3">ИИ-тренер</string>
     <!-- K5: scheduled Coach morning-brief notification. -->
@@ -1558,15 +1544,6 @@
     <string name="onboarding_theme_follow_system">Следует светлой/тёмной настройке вашего телефона.</string>
     <string name="onboarding_theme_light_description">Глубокий синий акцент на тёплой бумаге.</string>
     <string name="onboarding_theme_dark_description">Глубокий синий акцент на тёмном сине-сером полотне.</string>
-    <string name="recording_chip_title_recording">Запись</string>
-    <string name="recording_chip_title_last_synced">Синхронизировано %1$d мин назад</string>
-    <string name="recording_chip_title_not_recording">Запись не идёт</string>
-    <string name="recording_chip_title_connected">Подключено</string>
-    <string name="recording_chip_detail_recording">Ваш браслет подключён и сохраняет данные.</string>
-    <string name="recording_chip_detail_last_synced">Переподключитесь, чтобы получить последние данные.</string>
-    <string name="recording_chip_detail_not_recording">Браслет не подключён. Нажмите, чтобы подключить.</string>
-    <string name="recording_chip_detail_history_experimental">Синхронизация истории экспериментальна на WHOOP 5.0/MG.</string>
-    <string name="recording_chip_detail_connected_no_data">Пока нет ни пульса в реальном времени, ни синхронизированной истории в этой сессии.</string>
     <string name="score_state_title_calibrating">Калибровка</string>
     <string name="l10n_stress_glance_widget_resumes_in_the_morning_a640b49f">Возобновится утром</string>
     <string name="stress_screen_subtitle">Насколько напряжённым выглядел ваш организм во время бодрствования — по пульсу и вариабельности сердечного ритма.</string>
@@ -1966,15 +1943,6 @@
     <string name="scoring_guide_solid">Стабильный</string>
     <string name="scoring_guide_building">Накопление данных</string>
     <string name="scoring_guide_confidence_body">У каждой оценки показана её надёжность. «Калибровка» означает, что BioLog изучает вашу норму или ему нужно больше данных. «Формируется» означает, что данных хватает для оценки, но она пока ограничена. «Надёжно» означает, что все входные данные на месте. Если BioLog не может надёжно вычислить оценку, он не показывает её вместо того, чтобы гадать.</string>
-    <string name="trends_training_load">Тренировочная нагрузка</string>
-    <string name="trends_tl_legend_ctl">Тренированность</string>
-    <string name="trends_tl_legend_atl">Усталость</string>
-    <string name="trends_tl_established">42-дневная форма против 7-дневной усталости</string>
-    <string name="trends_tl_building">Формируется — %1$d из %2$d дней</string>
-    <string name="trends_tl_unavailable">Хроническая против острой нагрузки</string>
-    <string name="trends_tl_needs">Нужно %1$d+ подряд дней с Усилием, чтобы начать. Пока %2$d.</string>
-    <string name="trends_tl_form">Форма</string>
-    <string name="trends_tl_estimated">Пропущенных дней, оценённых по предыдущей неделе: %1$d</string>
     <string name="sleep_delete_user_edited_body">Удаляет этот сон и пересчитывает день без него. Несколько секунд после можно отменить.</string>
     <string name="sleep_delete_recorded_body">Удаляет этот записанный сон и пересчитывает день без него. BioLog не будет заново определять сон в этом окне. Несколько секунд после можно отменить.</string>
     <string name="power_saving_low_refresh">Редкое обновление</string>

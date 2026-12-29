@@ -45,13 +45,9 @@ class JournalCatalogTest {
         val canonical = "Did you have caffeine late in the day?"
         var items = emptyList<JournalCatalogItem>()
 
-        // Before: display resolves to the canonical verbatim.
-        assertEquals(canonical, journalDisplayName(items, canonical))
-
         items = renameJournalItem(items, canonical, "Caffeine")
 
         // After: the DISPLAY changed, the KEY did not.
-        assertEquals("Caffeine", journalDisplayName(items, canonical))
         val item = items.firstOrNull { it.canonical == canonical }
         assertNotNull(item)
         assertEquals("rename must NEVER change the canonical, history is keyed on it", canonical, item!!.canonical)
@@ -66,7 +62,7 @@ class JournalCatalogTest {
 
         // Clearing the rename (blank) falls back to the canonical.
         items = renameJournalItem(items, canonical, "   ")
-        assertEquals(canonical, journalDisplayName(items, canonical))
+        assertEquals(canonical, resolveJournalItems(imported = emptyList(), savedItems = items).first { it.canonical == canonical }.display)
         assertEquals(canonical, items.first { normJournalKey(it.canonical) == normJournalKey(canonical) }.canonical)
     }
 

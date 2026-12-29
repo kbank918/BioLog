@@ -143,7 +143,7 @@ object DaytimeStress {
      *
      * Relationship to the rest of the Stress screen: the DAILY 0–3 score already compares last
      * night's NIGHTLY resting-HR/HRV to a plain trailing 30-day mean/SD (a once-a-day number
-     * from SLEEP vitals). The Advanced HRV card ([StressIndex], [HrvFreqDomain]) is a today-only
+     * from SLEEP vitals). The Advanced HRV card ([StressIndex]) is a today-only
      * descriptive lens with no baseline at all. [BaselineRelative] is neither: it's an HOURLY
      * breakdown of TODAY from DAYTIME/waking-hours HR+RMSSD against a PERSONAL cross-day rolling
      * baseline. Daytime HR runs warmer than nocturnal resting HR (posture, thermic effect), so it

@@ -1,7 +1,6 @@
 package com.noop.protocol
 
 import com.noop.data.StreamBatch
-import com.noop.ingest.CaptureImporter
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -629,30 +628,6 @@ class FrameIntegrityTest {
                 rejectedHistoricalRecords(listOf(bytes), family).isEmpty(),
             )
         }
-    }
-
-    @Test
-    fun captureImport_archivesTheRecordItCanNoLongerDecode() {
-        // The capture-import path reaches the same evidence-preserving filter as the live offload, so
-        // a record the tightened verdict now refuses is archived there too rather than lost when a
-        // user replays a file. Archiving is a side effect of forward-decoding on this platform: the
-        // importer never asks a separate reader, it keeps whatever the decoder could not turn into
-        // rows.
-        val good = historicalWhoop4()
-        val bad = breakHeaderChecksum(good, DeviceFamily.WHOOP4)
-        val char = "61080003-8d6d-82b8-614a-1c8cb0f8dcc6"   // the WHOOP 4.0 notify characteristic
-        val json = listOf(good, bad).joinToString(prefix = "[", postfix = "]") { f ->
-            """{"hex":"${f.joinToString("") { "%02x".format(it) }}","char":"$char","ts_ms":0,"hr":0}"""
-        }
-
-        val decoded = CaptureImporter.decode(CaptureImporter.parse(json))
-        val rejects = decoded.rejects[DeviceFamily.WHOOP4].orEmpty()
-        assertEquals("the broken-header record is archived, not dropped", 1, rejects.size)
-        assertArrayEquals("archived verbatim", bad, rejects[0])
-        assertTrue(
-            "and the honest record still becomes rows",
-            decoded.batches[DeviceFamily.WHOOP4]!!.hr.isNotEmpty(),
-        )
     }
 
     // MARK: - The second verifying path: the ECG payload accessor

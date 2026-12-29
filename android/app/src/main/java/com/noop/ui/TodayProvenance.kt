@@ -9,23 +9,6 @@ import com.noop.ble.WhoopBleClient
 import com.noop.data.WhoopRepository
 import com.noop.data.Vo2MaxEstimator
 
-/**
- * The Today provenance label for the day's REAL merge winner, extends the existing By-Day badge
- * vocabulary consistently. NOOP-computed reads "On-device" (the spec's wording for the By-Day badge,
- * versus the FusedRecord screen's terser "NOOP"), an imported strap day reads "Whoop", and a phone
- * aggregate reads "Apple Health" / "Health Connect". Null when no source owns the day (nothing to
- * stamp). Mirrors the Swift `provenanceBadgeLabel`.
- */
-internal fun dayOwnerSource(deviceId: String?): FusionSource? = when {
-    deviceId == null -> null
-    deviceId.endsWith("-biolog") -> FusionSource.NOOP_COMPUTED
-    deviceId == WhoopRepository.APPLE_HEALTH_SOURCE -> FusionSource.APPLE_HEALTH
-    deviceId == WhoopRepository.HEALTH_CONNECT_SOURCE -> FusionSource.HEALTH_CONNECT
-    // The merged Today rows carry the imported strap deviceId ("my-whoop") on days a real WHOOP import
-    // covers, and the "-biolog" sibling otherwise; any other strap deviceId is still an imported strap day.
-    else -> FusionSource.WHOOP_IMPORT
-}
-
 internal sealed interface DisplayText {
     data class Resource(@StringRes val id: Int, val args: List<Any> = emptyList()) : DisplayText
     data class Dynamic(val value: String) : DisplayText
@@ -85,16 +68,6 @@ internal fun vo2MaxAttributionLabelRes(estimator: Vo2MaxEstimator?): Int = when 
     Vo2MaxEstimator.JURCA -> R.string.vo2max_method_jurca
     Vo2MaxEstimator.RUN -> R.string.vo2max_method_run
     null -> R.string.vo2max_method_unknown
-}
-
-/** Today uses the audience-facing sensor name for Apple Health scores, matching the Swift Today lane. */
-internal fun todayProvenanceChipLabel(
-    rawSource: String,
-    deviceId: String = WhoopRepository.WHOOP_SOURCE,
-): DisplayText = if (rawSource == WhoopRepository.APPLE_HEALTH_SOURCE) {
-    DisplayText.Resource(R.string.today_source_apple_watch)
-} else {
-    provenanceDisplayLabel(rawSource, deviceId)
 }
 
 /** The sensor/import provider whose inputs produced a Today score. */

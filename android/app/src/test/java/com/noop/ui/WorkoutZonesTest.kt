@@ -35,22 +35,4 @@ class WorkoutZonesTest {
         assertNull(parseZonePercents("""{"zone1":0}"""))
     }
 
-    @Test
-    fun summaryIsDurationWeighted_andSkipsZonelessRows() {
-        fun row(start: Long, durS: Double, zones: String?) = WorkoutRow(
-            deviceId = "my-whoop", startTs = start, endTs = start + durS.toLong(),
-            sport = "Running", source = "my-whoop", durationS = durS, zonesJSON = zones,
-        )
-        val s = zoneSummary(
-            listOf(
-                row(0, 3600.0, """{"zone1":100}"""),     // 60 min all Z1
-                row(10_000, 1800.0, """{"z5":100}"""),   // 30 min all Z5 (mac shape)
-                row(20_000, 1800.0, null),                  // zoneless — excluded
-            ),
-        )!!
-        assertEquals(2, s.sessionsWithZones)
-        assertEquals(60.0, s.minutes[1], 1e-9)
-        assertEquals(30.0, s.minutes[5], 1e-9)
-        assertEquals(90.0, s.totalMinutes, 1e-9)
-    }
 }

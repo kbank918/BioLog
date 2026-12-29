@@ -20,22 +20,6 @@ import com.noop.protocol.wireName
  */
 
 /**
- * Whether the decoder got a PACKET TYPE out of this frame — the parseability question, which is NOT
- * the integrity question [ParsedFrame.ok] answers.
- *
- * The two used to be the same value, so every diagnostic surface that wanted "did this decode?" read
- * `ok`. Now `ok` means "header checksum, payload CRC32 and structural length all agree", and reading
- * it as parseability would blank the packet type of exactly the frames a capture exists to map: a
- * frame with a flipped header byte still decodes its type, its sequence number and its fields, and
- * losing that in the record is losing the evidence.
- */
-val ParsedFrame.isParsable: Boolean
-    get() = typeName != UNPARSABLE_TYPE_NAME
-
-/** The placeholder type name both parsers use for a byte run they could not read at all. */
-const val UNPARSABLE_TYPE_NAME = "INVALID/FRAGMENT"
-
-/**
  * True for the frame class that passed the gates BEFORE this change: the payload CRC32 verified, but
  * the envelope did not — a wrong header checksum, a declared length below the family minimum, a
  * truncated frame or one with trailing bytes.

@@ -50,7 +50,6 @@ import androidx.lifecycle.compose.LifecycleStartEffect
  * controls. Ports LiveView.swift to Compose. Toggles the strap's real-time HR stream
  * on/off as the screen enters/leaves composition.
  */
-
 @Composable
 fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
     val live by viewModel.live.collectAsStateWithLifecycle()

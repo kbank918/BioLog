@@ -103,48 +103,6 @@ class TodayMetricTilesTest {
         totalSleepMin = totalSleepMin, efficiency = efficiency, deepMin = deepMin, remMin = remMin,
     )
 
-    @Test
-    fun restStageLowConfidence_false_whenDayIsNull() {
-        assertFalse(restStageLowConfidence(null))
-    }
-
-    @Test
-    fun restStageLowConfidence_false_whenNoEfficiencyOrDuration() {
-        // No banked sleep figures → nothing to judge; the badge must stand down (not assume low-confidence).
-        assertFalse(restStageLowConfidence(sleepDay(totalSleepMin = null, efficiency = 0.9, deepMin = 30.0, remMin = 30.0)))
-        assertFalse(restStageLowConfidence(sleepDay(totalSleepMin = 480.0, efficiency = null, deepMin = 30.0, remMin = 30.0)))
-    }
-
-    @Test
-    fun restStageLowConfidence_false_forAHealthyWellStructuredNight() {
-        // ~45% deep+REM on a high-efficiency night is a normal adult night — SOLID, no badge.
-        val d = sleepDay(totalSleepMin = 480.0, efficiency = 0.92, deepMin = 110.0, remMin = 105.0)
-        assertFalse(restStageLowConfidence(d))
-    }
-
-    @Test
-    fun restStageLowConfidence_true_forHighEfficiencyButNearZeroRestorative() {
-        // 0.95 efficiency (>= 0.85) yet only ~4% deep+REM (< 10%) → the H9 staging-miss flag fires.
-        val d = sleepDay(totalSleepMin = 480.0, efficiency = 0.95, deepMin = 10.0, remMin = 10.0)
-        assertTrue(restStageLowConfidence(d))
-    }
-
-    @Test
-    fun restStageLowConfidence_false_forLowEfficiencyNightWithLowRestorative() {
-        // A fragmented (low-efficiency) night legitimately carries less deep/REM, so the floor does NOT
-        // apply — we don't flag a genuinely poor night as a staging miss.
-        val d = sleepDay(totalSleepMin = 360.0, efficiency = 0.70, deepMin = 8.0, remMin = 8.0)
-        assertFalse(restStageLowConfidence(d))
-    }
-
-    @Test
-    fun restStageLowConfidence_false_whenNoStagedSleepAtAll() {
-        // No deep AND no REM → the base tier isn't SOLID (it's a sparse, unstaged night with its own
-        // honest treatment), so the H9 "stages estimated" badge must not appear.
-        val d = sleepDay(totalSleepMin = 420.0, efficiency = 0.95, deepMin = 0.0, remMin = 0.0)
-        assertFalse(restStageLowConfidence(d))
-    }
-
     // MARK: lastScoredRecoveryDay — the #543 carry-over selector that keeps the WHOLE recovery side
     // populated at the logical-day rollover (Charge ring + HRV / resting-HR / respiratory / SpO₂ tiles +
     // Synthesis / Contributors / Readiness), instead of blanking to "No Data" while live HR ticks. This
@@ -300,70 +258,4 @@ class TodayMetricTilesTest {
     // HRV / Resting HR / Respiratory card in step with the (already-correct) per-field Key-Metrics tile
     // when a post-update re-analysis nulls last night's recovery while preserving its real vitals.
 
-    @Test
-    fun lastVitalsRow_keepsLastNightsOwnVitals_whenItsRecoveryWasNulled_documentsWholeRowBug() {
-        // Post-update re-analysis nulled last night's RECOVERY but PRESERVED its real avgHrv/restingHr; an
-        // older day was recovery-scored. The recovery-gated whole-row carry (lastScoredRecoveryDay) selects
-        // that OLDER day, so a whole-row `carriedDay ?: day` read would discard last night's own 41 ms/61 bpm
-        // — the tile-vs-card mismatch. The per-field read (today-first, else lastVitalsRow) keeps them.
-        val days = listOf(
-            recDay("2026-06-17", 65.0, hrv = 55.0, rhr = 50),   // older, recovery-scored
-            recDay("2026-06-18", null, hrv = 41.0, rhr = 61),   // last night: recovery nulled, vitals intact
-        )
-        // The whole-row carry documents the bug: it picks the OLDER scored day, not last night.
-        val scored = lastScoredRecoveryDay(
-            days, selectedDayKey = "2026-06-19",
-            isToday = true, todayScored = false, isCalibrating = false,
-            today = "2026-06-19",
-        )
-        assertEquals("2026-06-17", scored?.day)
-
-        // The vitals carry keeps last night's OWN preserved values, so the per-field read is correct.
-        val vitals = lastVitalsRow(days, todayKey = "2026-06-19")
-        assertEquals("2026-06-18", vitals?.day)
-        assertEquals(41.0, vitals?.avgHrv)
-        assertEquals(61, vitals?.restingHr)
-
-        // The per-field read the card now uses (today has no row yet → carry): last night's own vitals.
-        val today: DailyMetric? = null
-        assertEquals(41.0, today?.avgHrv ?: vitals?.avgHrv)
-        assertEquals(61, today?.restingHr ?: vitals?.restingHr)
-    }
-
-    @Test
-    fun lastVitalsRow_carriesVitals_evenWhenNoPriorNightWasEverRecoveryScored() {
-        // Prior night has real vitals but its recovery is null, and today is empty. The recovery-gated
-        // selector carries NOTHING (nothing was scored), yet the vitals must still carry so the card doesn't
-        // blank while the tile shows a value.
-        val days = listOf(
-            recDay("2026-06-18", null, hrv = 44.0, rhr = 58),   // vitals present, recovery never scored
-            recDay("2026-06-19", null),                          // today, empty
-        )
-        val scored = lastScoredRecoveryDay(
-            days, selectedDayKey = "2026-06-19",
-            isToday = true, todayScored = false, isCalibrating = false,
-            today = "2026-06-19",
-        )
-        assertNull(scored)
-
-        val vitals = lastVitalsRow(days, todayKey = "2026-06-19")
-        assertEquals("2026-06-18", vitals?.day)
-        assertEquals(44.0, vitals?.avgHrv)
-        assertEquals(58, vitals?.restingHr)
-    }
-
-    @Test
-    fun lastVitalsRow_neverCarriesAFutureDatedRow() {
-        // Belt-and-suspenders (mirrors the #547 guard on lastScoredRecoveryDay): a bad-clock row dated far in
-        // the future sits at the end of the oldest→newest list; the `day < todayKey` bound skips it so it can
-        // never surface as "last night".
-        val days = listOf(
-            recDay("2026-06-18", 72.0, hrv = 50.0, rhr = 55),   // the real freshest prior vitals
-            recDay("2999-01-01", null, hrv = 99.0, rhr = 99),   // future-dated pollution
-        )
-        val vitals = lastVitalsRow(days, todayKey = "2026-06-19")
-        assertEquals("2026-06-18", vitals?.day)
-        assertEquals(50.0, vitals?.avgHrv)
-        assertEquals(55, vitals?.restingHr)
-    }
 }

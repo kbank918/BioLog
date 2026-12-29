@@ -33,12 +33,6 @@ class DayNavTest {
         assertEquals(0, dayNavNewer(0))
     }
 
-    @Test fun canGoNewerOnlyWhenNotOnToday() {
-        assertFalse(dayNavCanGoNewer(0))
-        assertTrue(dayNavCanGoNewer(1))
-        assertTrue(dayNavCanGoNewer(30))
-    }
-
     // ── swipe → offset ──────────────────────────────────────────────────────────
 
     private val threshold = 64f

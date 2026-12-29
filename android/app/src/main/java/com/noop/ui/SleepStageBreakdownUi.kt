@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -387,34 +386,6 @@ internal fun FilledHypnogram(
             }
         } else if (axisTicks.isNotEmpty()) {
             HypnogramTimeAxis(axisTicks)
-        }
-    }
-}
-
-/** A compact colour-coded key for the stepped hypnogram: one dot + label per stage in the chart's ramp, so
- *  the bands are decodable (esp. the Garmin ramp's two pinks, Awake vs REM). Twin of Swift SleepStageLegend.
- *
- *  NOTHING RENDERS THIS (#1536). Its only call sites put it above [StageBreakdownRows], whose rows carry
- *  their own text labels — so it decoded something already named, listed the stages in a different order
- *  than the rows, and drew RAMP colours while those rows use fixed [Palette] tokens, which made its dots
- *  disagree with the swatches beneath them on any non-NOOP ramp. Kept, not deleted: it is the only code
- *  that knows how to build this key, and a genuinely unlabelled hypnogram is exactly what it is for. Wire
- *  it to one of those, not to a labelled table. */
-@Composable
-internal fun SleepStageLegend(palette: SleepStagePalette) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        for (label in listOf("Awake", "REM", "Light", "Deep")) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(stageColorForRamp(label, palette)))
-                Text(label, style = NoopType.caption, color = Palette.textSecondary, maxLines = 1)
-            }
         }
     }
 }

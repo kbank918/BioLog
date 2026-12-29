@@ -41,10 +41,6 @@ internal fun dayNavOlder(selectedOffset: Int): Int = selectedOffset + 1
 /** The offset for one step toward a NEWER day (next), CLAMPED at 0 so a future day is never selectable. */
 internal fun dayNavNewer(selectedOffset: Int): Int = (selectedOffset - 1).coerceAtLeast(0)
 
-/** True when there IS a newer day to step to (i.e. we're not already on today). Gates the > chevron's
- *  enabled state, mirroring the iOS `canGoNewer`. */
-internal fun dayNavCanGoNewer(selectedOffset: Int): Boolean = selectedOffset > 0
-
 /** The minimum horizontal drag (px) that counts as a day-change swipe, so a small wobble during a
  *  vertical scroll doesn't flip the day. ~64dp at mdpi; the handler passes density-scaled px. */
 internal const val DAY_NAV_SWIPE_THRESHOLD_DP: Float = 64f

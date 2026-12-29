@@ -522,16 +522,16 @@ object NoopType {
 
 // MARK: - Material3 bridge
 
-/** Build the Material3 colour scheme from a token set. Dark/light differ only in the builder used
- *  (which sets sensible defaults for the slots we don't override); the NOOP surfaces are all driven
- *  by `Palette.*` directly, so this only feeds Material components (text fields, switches, etc.).
- *  Resolve chrome accents through Palette too, so these controls honor the live accent preference.
- *  NoopTheme installs [t] as Palette.active before building this scheme. */
 /** The app's font for text drawn straight on a canvas. */
 @Composable
 internal fun canvasTypeface(weight: FontWeight = FontWeight.Normal): android.graphics.Typeface =
     LocalFontFamilyResolver.current.resolve(NoopType.sans, weight).value as android.graphics.Typeface
 
+/** Build the Material3 colour scheme from a token set. Dark/light differ only in the builder used
+ *  (which sets sensible defaults for the slots we don't override); the NOOP surfaces are all driven
+ *  by `Palette.*` directly, so this only feeds Material components (text fields, switches, etc.).
+ *  Resolve chrome accents through Palette too, so these controls honor the live accent preference.
+ *  NoopTheme installs [t] as Palette.active before building this scheme. */
 internal fun noopColorScheme(t: PaletteTokens, dark: Boolean): ColorScheme {
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(

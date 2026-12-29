@@ -1646,26 +1646,6 @@ internal fun parseZonePercents(zonesJSON: String?): List<Double>? {
     return if (any && out.sum() > 0.0) listOf((100.0 - out.sum()).coerceAtLeast(0.0)) + out else null
 }
 
-internal data class ZoneSummary(val minutes: List<Double>, val sessionsWithZones: Int) {
-    val totalMinutes: Double get() = minutes.sum()
-}
-
-/** Duration-weighted zone minutes across [rows] — mirrors the macOS WorkoutZones.summary
- *  (duration-minutes × pct ÷ 100). APPROXIMATE: an on-device aggregate of imported
- *  per-workout percentages, not a WHOOP-computed figure. */
-internal fun zoneSummary(rows: List<WorkoutRow>): ZoneSummary? {
-    val mins = MutableList(6) { 0.0 }
-    var n = 0
-    for (r in rows) {
-        val p = parseZonePercents(r.zonesJSON) ?: continue
-        val durMin = (r.durationS ?: (r.endTs - r.startTs).toDouble()) / 60.0
-        if (durMin <= 0.0) continue
-        for (i in p.indices) mins[i] += durMin * p[i] / 100.0
-        n++
-    }
-    return if (n > 0 && mins.sum() > 0.0) ZoneSummary(mins, n) else null
-}
-
 /**
  * The Src-column badge (label + tint). "HC" is abbreviated to fit the narrow column (Apple is
  * likewise short for "Apple Health"); Data Sources / Today spell out "Health Connect". Tints match

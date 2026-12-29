@@ -54,9 +54,9 @@ data class LiftExerciseRow(
     val id: String,
     val deviceId: String,
     val name: String,
-    /** A `LiftMuscle` raw value. A stored-data contract: never rename or remove a token. */
+    /** A muscle token (the iPhone app's `LiftMuscle` raw value). A stored-data contract: never rename or remove a token. */
     val primaryMuscle: String? = null,
-    /** Comma-separated `LiftMuscle` raw values, same contract. */
+    /** Comma-separated muscle tokens, same contract. */
     val secondaryMuscles: String? = null,
     val createdAt: Long,
     /** Unix seconds; recency, so the picker can offer what was used most recently. */

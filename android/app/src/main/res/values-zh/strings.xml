@@ -278,17 +278,6 @@
     <string name="l10n_breathe_screen_turn_off_8807c2b3">关闭</string>
     <string name="l10n_breathe_screen_waiting_for_a_resting_heart_rate_980cedbf">正在等待静息心率数据。请先开启一次实时读取，或者等您完全静下来时再来。</string>
     <string name="l10n_breathe_screen_your_hrv_dipped_while_you_were_231d3c7a">当您处于静止状态时，您的 HRV 出现了一次下探。需要花一分钟做个呼吸放松吗？</string>
-    <string name="l10n_caffeine_log_after_your_clocklabel_cutoffminutes_cutoff_may_3c023900">在您设定的 %1$s 截止时间之后摄入 - 睡觉时可能仍有兴奋作用残留。</string>
-    <string name="l10n_caffeine_log_amount_in_mg_optional_f0749888">摄入量 (毫克，可选填)</string>
-    <string name="l10n_caffeine_log_bedtime_e3cb8bd6">就寝时间</string>
-    <string name="l10n_caffeine_log_caffeine_22859fa3">咖啡因</string>
-    <string name="l10n_caffeine_log_flag_drinks_late_enough_to_still_af311272">标记出那些因为喝得太晚，到睡觉时可能还会在体内起效的饮品。</string>
-    <string name="l10n_caffeine_log_had_it_8576ac66">已摄入</string>
-    <string name="l10n_caffeine_log_have_your_last_caffeine_by_about_16b09033">请在 %1$s 左右完成最后一次咖啡因摄入，以确保它能代谢掉大部分 by %2$s. A rough guide from a typical 5 to 6 hour half-life, not a rule.</string>
-    <string name="l10n_caffeine_log_late_caffeine_nudge_6b2ff690">深夜咖啡因提醒</string>
-    <string name="l10n_caffeine_log_log_a_coffee_tea_or_energy_982bde5b">记录一杯咖啡、茶或能量饮料，BioLog 会大致估算还有多少可能仍在起作用。这是基于典型的 5 到 6 小时半衰期的一个参考，而非测量值。</string>
-    <string name="l10n_caffeine_log_logged_today_0071a46c">今日已记录</string>
-    <string name="l10n_caffeine_log_remove_e963907d">移除</string>
     <string name="l10n_coach_screen_api_key_hidden_f3cde531">API Key (已隐藏)</string>
     <string name="l10n_coach_screen_ask_anything_about_your_recent_recovery_e6c287ca">你可以问任何关于你近期的身体恢复、负荷、睡眠或 HRV 的问题。</string>
     <string name="l10n_coach_screen_ask_your_coach_b1577d4c">问问你的教练…</string>
@@ -895,8 +884,6 @@
     <string name="l10n_updates_inbox_screen_restore_to_today_77c7c8e5">恢复到“今日”面板</string>
     <string name="l10n_updates_inbox_screen_updates_c76d1807">消息与更新</string>
     <string name="l10n_updates_inbox_screen_you_re_all_caught_up_3d39c469">您已看完了所有最新消息。</string>
-    <string name="l10n_weekly_digest_card_no_readings_this_week_yet_0745a2df">本周暂无读数</string>
-    <string name="l10n_weekly_digest_card_week_in_review_66d95a07">本周回顾</string>
     <string name="l10n_whats_new_sheet_close_bbfa773e">关闭</string>
     <string name="l10n_whats_new_sheet_got_it_5b8027fa">明白了</string>
     <string name="l10n_whats_new_sheet_noop_appchangelog_current_version_05dae27c">BioLog %1$s</string>
@@ -980,7 +967,6 @@
     <string name="l10n_app_changelog_independent_and_experimental_f9b65317">独立运作，充满极客探索精神</string>
     <string name="l10n_app_changelog_whoop_4_0_is_the_supported_16893d9d">WHOOP 4.0 是经过最多测试的路线</string>
     <string name="l10n_app_changelog_your_scores_build_over_a_few_41388c54">你的各项分数会经过最初几晚的数据积累逐步生成</string>
-    <string name="l10n_app_root_this_section_is_on_the_way_ca7c4a32">这个版块还在紧锣密鼓地开发中。</string>
     <string name="l10n_app_root_updates_c76d1807">消息更新</string>
     <string name="l10n_coach_screen_coach_b32c9ad3">AI 教练</string>
     <string name="l10n_compare_screen_remove_title_ddb5361c">移除 %1$s</string>
@@ -1070,7 +1056,6 @@
     <string name="l10n_noop_button_save_changes_179359b3">保存更改</string>
     <string name="l10n_noop_motion_countuptext_749c73fb">CountUpText</string>
     <string name="l10n_noop_motion_staggeredappear_7e1a3335">staggeredAppear</string>
-    <string name="l10n_pip_bar_pipbar_197c22c4">PipBar</string>
     <string name="l10n_rhythm_screen_an_experimental_picture_of_your_beat_966289c6">展示心跳间期(R-R)的实验性图表。使用前请先阅读说明。</string>
     <string name="l10n_rhythm_screen_before_you_turn_on_rhythm_e85a832c">在开启心律(Rhythm)之前</string>
     <string name="l10n_rhythm_screen_i_understand_this_is_an_experimental_3dab06e6">我知晓这是一项实验性的健康可视化功能，并非医疗设备或医学诊断。</string>
@@ -1476,15 +1461,6 @@
     <string name="onboarding_theme_follow_system">跟随手机的浅色或深色设置。</string>
     <string name="onboarding_theme_light_description">深蓝色点缀搭配温暖的浅色背景。</string>
     <string name="onboarding_theme_dark_description">深蓝色点缀搭配深色蓝灰背景。</string>
-    <string name="recording_chip_title_recording">录制中</string>
-    <string name="recording_chip_title_last_synced">上次同步于 %1$d 分钟前</string>
-    <string name="recording_chip_title_not_recording">未在录制</string>
-    <string name="recording_chip_title_connected">已连接</string>
-    <string name="recording_chip_detail_recording">你的手环已连接并正在保存数据。</string>
-    <string name="recording_chip_detail_last_synced">重新连接以拉取最新内容。</string>
-    <string name="recording_chip_detail_not_recording">手环未连接。点击以连接。</string>
-    <string name="recording_chip_detail_history_experimental">历史同步在 WHOOP 5.0/MG 上属实验性。</string>
-    <string name="recording_chip_detail_connected_no_data">本次连接尚无实时心率或已同步的历史记录。</string>
     <string name="score_state_title_calibrating">校准中</string>
     <string name="l10n_stress_glance_widget_resumes_in_the_morning_a640b49f">早晨恢复</string>
     <string name="stress_screen_subtitle">清醒时你的身体看起来有多大压力，依据你的心率和心率变异性判断。</string>
@@ -2237,15 +2213,6 @@
     <string name="l10n_workouts_screen_hrr_last_30_days_516">最近 30 天</string>
     <string name="l10n_workouts_screen_hrr_last_90_days_516">最近 90 天</string>
     <string name="settings_streak_title">连续记录</string>
-    <string name="trends_training_load">训练负荷</string>
-    <string name="trends_tl_legend_ctl">体能</string>
-    <string name="trends_tl_legend_atl">疲劳</string>
-    <string name="trends_tl_established">42 天体能与 7 天疲劳对比</string>
-    <string name="trends_tl_building">正在建立：%1$d / %2$d 天</string>
-    <string name="trends_tl_unavailable">长期负荷与急性负荷对比</string>
-    <string name="trends_tl_needs">需要连续 %1$d 天以上的负荷记录才能开始。目前 %2$d 天。</string>
-    <string name="trends_tl_form">竞技状态</string>
-    <string name="trends_tl_estimated">按前一周估算的缺失天数：%1$d</string>
     <plurals name="trends_weeks_ago">
         <item quantity="other">%1$d 周前</item>
     </plurals>

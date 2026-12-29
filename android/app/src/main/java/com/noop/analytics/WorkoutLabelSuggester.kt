@@ -10,8 +10,8 @@ import kotlin.math.min
 /**
  * Suggests a sport name for an auto-detected workout from the wearer's OWN past workouts (the WHOOP
  * approach: history, time of day, weekday and effort), so a detected bout can be offered as "Badminton"
- * or "Yoga" instead of a generic "Workout". The strap's ~1 Hz motion cannot tell court sports apart
- * (see [WorkoutTypeClassifier]); habits can.
+ * or "Yoga" instead of a generic "Workout". The strap's ~1 Hz motion cannot tell court sports apart;
+ * habits can.
  *
  * Nearest past workouts by a distance over start time-of-day (circular, 1.5 h scale), avg HR (12 bpm),
  * duration (log ratio, 0.5) and a weekday mismatch penalty; weighted vote among the [k] nearest within

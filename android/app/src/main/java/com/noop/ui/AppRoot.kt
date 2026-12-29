@@ -92,7 +92,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1109,42 +1108,4 @@ private fun FusedRecordRoute(viewModel: AppViewModel) {
         record = runCatching { viewModel.fusedRecordForToday() }.getOrDefault(record)
     }
     FusedRecordScreen(record = record)
-}
-
-/**
- * Placeholder screen for routes later waves will build. Uses [ScreenScaffold] so the
- * dark, instrument-grade chrome is already correct when a real screen replaces it.
- */
-@Composable
-fun ComingSoon(text: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        NoopCard(padding = 28.dp) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    Icons.Filled.Sensors,
-                    contentDescription = null,
-                    tint = Palette.textTertiary,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(text, style = NoopType.title2, color = Palette.textPrimary, textAlign = TextAlign.Center)
-                Overline("Coming soon", color = Palette.textSecondary)
-                Text(
-                    uiString(R.string.l10n_app_root_this_section_is_on_the_way_ca7c4a32),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-    }
 }

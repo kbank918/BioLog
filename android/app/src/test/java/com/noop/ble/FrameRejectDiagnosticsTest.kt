@@ -95,7 +95,6 @@ class FrameRejectDiagnosticsTest {
         val p = parsed(header)
         assertFalse("precondition: the verdict is negative", p.ok)
         assertEquals("METADATA", p.typeName)
-        assertTrue("a rejected frame is still PARSABLE — a different question from intact", p.isParsable)
         assertTrue(
             "…and it still decoded its inner fields",
             (p.parsed["meta_type"] as String).startsWith("HISTORY_END"),
@@ -107,8 +106,7 @@ class FrameRejectDiagnosticsTest {
     fun aByteRunWithNoStartOfFrameIsNotParsable() {
         val p = parsed(byteArrayOf(0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B))
         assertEquals(FrameRejectReason.NO_START_OF_FRAME, p.rejectReason)
-        assertEquals(UNPARSABLE_TYPE_NAME, p.typeName)
-        assertFalse(p.isParsable)
+        assertEquals("INVALID/FRAGMENT", p.typeName)
     }
 
     // MARK: - the named counter for the class that used to pass

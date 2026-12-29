@@ -635,14 +635,6 @@ private fun ThinkingBubble() {
 
 // MARK: - Suggested prompts
 
-/**
- * #1862: shared with the Today Coach launcher sheet — see [CoachPrompts].
- *
- * Two hardcoded lists would have drifted the moment either was edited, and the launcher's whole purpose
- * is to be a shortcut INTO this screen rather than a second, subtly different Coach.
- */
-internal val SUGGESTED_PROMPTS: List<String> get() = CoachPrompts.SUGGESTIONS
-
 @Composable
 private fun SuggestedPrompts(prompts: List<String>, onPick: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

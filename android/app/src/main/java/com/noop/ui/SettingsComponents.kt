@@ -254,17 +254,6 @@ internal fun SettingsRowDivider() {
 }
 
 @Composable
-internal fun SettingsNoteRow(icon: ImageVector, iconTint: Color, text: String) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
-        Text(text, style = NoopType.footnote, color = Palette.textSecondary)
-    }
-}
-
-@Composable
 internal fun SettingsAttributionRow(repo: String, note: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
