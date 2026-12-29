@@ -373,7 +373,7 @@ import WhoopStore
                 continue windowLoop
             }
         }
-        let recoveredMarkers = recovered.map { SourcedMarker(deviceId: computedId($0.owner),
+        let recoveredMarkers = recovered.boundaries.map { SourcedMarker(deviceId: computedId($0.owner),
             point: MetricPoint(day: $0.wakeDay, key: onsetKey, value: Double($0.boundary.onset))) }
         return Result(stepsByWakeDay: steps, strainByWakeDay: strains, caloriesByWakeDay: calories,
             workoutCountByWakeDay: workoutCounts, onsetByWakeDay: onsets,
