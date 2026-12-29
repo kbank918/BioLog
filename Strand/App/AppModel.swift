@@ -1048,7 +1048,8 @@ final class AppModel: ObservableObject {
         // Effort and the manual rescore (#972) already thread this, so the stored number used to
         // disagree with its own re-score. Read once here, at save time; the live readout during the
         // session is a transient running estimate and deliberately left alone.
-        let restingHR = repo.today?.restingHr.map(Double.init) ?? StrainScorer.defaultRestingHR
+        let restingHR = StrainScorer.lastRestingHR(repo.days, on: Repository.localDayKey(end))
+            ?? StrainScorer.defaultRestingHR
         let strain = samples.count >= 2
             ? StrainScorer.renamedStrain(
                 StrainScorer.strain(samples, maxHR: Double(profile.hrMax),

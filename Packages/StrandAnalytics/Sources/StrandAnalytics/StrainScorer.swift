@@ -147,6 +147,15 @@ public enum StrainScorer {
     public static let defaultAge: Int = 30
     public static let defaultRestingHR: Double = 60
 
+    /// The newest resting heart rate measured on or before `day`, for a day whose own night has none. Of two
+    /// rows for one day the first in `days` counts. nil: nothing measured yet, use `defaultRestingHR`.
+    /// Kotlin twin: `StrainScorer.lastRestingHr`.
+    public static func lastRestingHR(_ days: [DailyMetric], on day: String) -> Double? {
+        var newest: DailyMetric?
+        for d in days where d.restingHr != nil && d.day <= day && d.day > (newest?.day ?? "") { newest = d }
+        return newest?.restingHr.map(Double.init)
+    }
+
     /// Minimum HR samples before the observed high-percentile HRmax is trusted.
     public static let hrmaxMinSamples: Int = 600
     /// Upper percentile for the observed-HRmax estimate.

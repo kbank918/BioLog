@@ -110,8 +110,11 @@ import WhoopStore
                         now: Int, offsetSec: Int, habitualMidsleepSec: Int?, ticksPerStep: Double,
                         mode: DayCycleMode, cache: Cache,
                         profile: UserProfile, maxHROverride: Double?, effortMethod: StrainScorer.Method,
+                        storedDays: [DailyMetric] = [],
                         recoveryReader: BoundaryRecoveryReader? = nil,
                         trace: ((String) -> Void)? = nil) async -> Result {
+        // This pass's own nights come first, so they win over the stored row of the same day.
+        let restingDays = nights.map(\.daily) + storedDays
         guard mode == .sleepOnset else {
             // Only the days with muscle work differ from the strain they were scored with.
             var strain: [String: Double] = [:]
@@ -124,7 +127,8 @@ import WhoopStore
                 strain[night.daily.day] = StrainScorer.dayStrain(
                     hr, activities: activities,
                     maxHR: maxHROverride ?? (profile.age > 0 ? StrainScorer.tanakaHRmax(age: profile.age) : nil),
-                    restingHR: night.daily.restingHr.map(Double.init) ?? StrainScorer.defaultRestingHR,
+                    restingHR: StrainScorer.lastRestingHR(restingDays, on: night.daily.day)
+                        ?? StrainScorer.defaultRestingHR,
                     method: effortMethod, sex: profile.sex)
             }
             return Result(stepsByWakeDay: [:], strainByWakeDay: strain, caloriesByWakeDay: [:],
@@ -218,8 +222,7 @@ import WhoopStore
             let owners = ([fallback] + physiologyOwners).reduce(into: [String]()) {
                 if !$0.contains($1) { $0.append($1) }
             }
-            let restingHR = nights.first(where: { $0.daily.day == day })?.daily.restingHr.map(Double.init)
-                ?? StrainScorer.defaultRestingHR
+            let restingHR = StrainScorer.lastRestingHR(restingDays, on: day) ?? StrainScorer.defaultRestingHR
             let effectiveMaxHR = maxHROverride ?? (profile.age > 0 ? StrainScorer.tanakaHRmax(age: profile.age) : nil)
             // Every pass re-read each cycle's full day of 1 Hz heart rate from every owner and re-scored it,
             // for all 21 cycles, although only the open one gains samples between syncs. On a replayed

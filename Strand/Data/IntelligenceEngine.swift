@@ -248,6 +248,8 @@ final class IntelligenceEngine: ObservableObject {
         /// written as "rhr_primary_session_valid_samples" / "rhr_primary_session_duration_s" in pass 2. nil
         /// in lockstep with `primarySessionRHR`.
         let primarySessionRHRCoverage: PrimarySessionRestingHR.Coverage?
+        /// What strain fell back to when `result` has no resting heart rate of its own.
+        let lastRestingHR: Double?
     }
 
     /// Exact pre-upgrade R-R-derived cells retained only while an unlabelled WHOOP 5 window is withheld.
@@ -1104,8 +1106,9 @@ final class IntelligenceEngine: ObservableObject {
         // Rest is scored against WHOOP's per-night need (base + carried debt + yesterday's strain, less naps),
         // falling back to the population-anchored need for a day the merged history does not reach.
         if !repo.loaded { await repo.refresh() }
+        let storedDays = repo.days
         let restNeed = WhoopSleepModel.NeedHours(
-            days: repo.days, napMinByDay: napMinByDay,
+            days: storedDays, napMinByDay: napMinByDay,
             fallback: AnalyticsEngine.Rest.personalizedNeedHours(nightlyHours: nightlyHours, age: profile.age),
             consistency: WhoopSleepModel.storedConsistency)
 
@@ -1344,6 +1347,7 @@ final class IntelligenceEngine: ObservableObject {
                 // baselines1/toggles) already dropped the whole cache above on change. A miss falls straight
                 // through to the identical full path.
                 var dayCacheKey: String? = nil
+                let lastRestingHR = StrainScorer.lastRestingHR(storedDays, on: day)
                 if dayCacheEligible,
                    let ownerFamily = DeviceFamily.forRegistryDevice(
                         model: regDevices.first(where: { $0.id == owner })?.model,
@@ -1389,12 +1393,17 @@ final class IntelligenceEngine: ObservableObject {
                             dayCacheMissBy["absent", default: 0] += 1
                         }
                         if let cached = dayScanCacheLocal[day] {
-                            if cached.key == key {
+                            // A day without its own resting heart rate was scored with an older one, so it
+                            // is only reusable while that one stands.
+                            if cached.key == key,
+                               cached.scan.result.daily.restingHr != nil
+                                || cached.scan.lastRestingHR == lastRestingHR {
                                 out.append(cached.scan)
                                 dayCacheReused += 1
                                 continue
                             }
-                            let why = AnalyzeRecentDayCache.missReason(cachedKey: cached.key, freshKey: key)
+                            let why = cached.key == key ? "lastRestingHr"
+                                : AnalyzeRecentDayCache.missReason(cachedKey: cached.key, freshKey: key)
                             dayCacheMissBy[why, default: 0] += 1
                         }
                     }
@@ -1664,7 +1673,8 @@ final class IntelligenceEngine: ObservableObject {
                                                      // ring buffer isn't flooded; every night keeps the summary.
                                                      hrvWindowDetail: dayStart == nowLocalMidnight,
                                                      deepHrvWindow: deepHrvWindow,
-                                                     effortMethod: effortMethodGlobal)
+                                                     effortMethod: effortMethodGlobal,
+                                                     lastRestingHR: lastRestingHR)
                 dayScoreSeconds += Date().timeIntervalSince(tScore0)
                 // #195: whole-night HRV cleaning-pipeline summary for the always-on strap log, so a "reads ~2x
                 // too high" report is triageable without the HRV test mode: RMSSD vs SDNN (rmssd >> sdnn =
@@ -1938,7 +1948,8 @@ final class IntelligenceEngine: ObservableObject {
                                    spo2Candidate: spo2CandidateMean,
                                    hrvOverCounted: hrvOverCounted,
                                    primarySessionRHR: primarySessionRHR,
-                                   primarySessionRHRCoverage: primarySessionRHRCoverage)
+                                   primarySessionRHRCoverage: primarySessionRHRCoverage,
+                                   lastRestingHR: lastRestingHR)
                 // #1005: cache this freshly-scored scan under its per-day key (only when the day was
                 // cache-eligible this pass, i.e. a registered WHOOP owner with no trace active). Reused
                 // days `continue`d above and never reach here, so the cache only ever holds fresh scans.
@@ -2264,6 +2275,7 @@ final class IntelligenceEngine: ObservableObject {
             profile: up,
             maxHROverride: maxHR,
             effortMethod: effortMethodGlobal,
+            storedDays: storedDays,
             trace: stepsTraceActive ? { self.diagnosticSink?($0, .steps) } : nil)
         // #299: `editsByStart` is now built PER DAY inside the scoring loop (scoped to the day each edit
         // belongs to), NOT window-wide here. sleepEditedDaily folds any edited row that isn't a twin of THIS

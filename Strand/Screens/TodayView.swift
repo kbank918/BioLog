@@ -5020,7 +5020,7 @@ struct TodayView: View {
         // In-progress Effort for TODAY (#402): score today's strain over the SAME window the HR curve
         // above shows (logical-day midnight → now) so the gauge tracks the day live instead of lagging
         // on the last persisted daily row. Uses the identical params the daily pass uses, Tanaka HRmax
-        // from age, today's resting HR (else the default), sex, so the live number matches what the
+        // from age, the newest resting HR (else the default), sex, so the live number matches what the
         // engine will eventually persist. Below StrainScorer.minReadings the scorer returns nil and the
         // gauge falls back to the stored row (never a fabricated value); a navigated past day clears it.
         let liveStrainLocal: Double?
@@ -5042,7 +5042,7 @@ struct TodayView: View {
             // so a live value on the formula's yardstick outvoted an override set because the real
             // maximum is above it. See `ProfileStore.effortHRmax`.
             let maxHR = profile.effortHRmax
-            let restHR = displayDay?.restingHr.map(Double.init) ?? StrainScorer.defaultRestingHR
+            let restHR = StrainScorer.lastRestingHR(repo.days, on: selectedDayKey) ?? StrainScorer.defaultRestingHR
             let method = PuffinExperiment.effortMethod
             let sex = profile.sex
             // The full-day fingerprint and score are pure; do not occupy the main actor

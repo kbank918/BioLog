@@ -1694,7 +1694,7 @@ struct LiquidTodayView: View {
             // so a live value on the formula's yardstick outvoted an override set because the real
             // maximum is above it. See `ProfileStore.effortHRmax`.
             let maxHR = profile.effortHRmax
-            let restHR = day?.restingHr.map(Double.init) ?? StrainScorer.defaultRestingHR
+            let restHR = StrainScorer.lastRestingHR(repo.days, on: selectedDayKey) ?? StrainScorer.defaultRestingHR
             let method = PuffinExperiment.effortMethod
             let sex = profile.sex
             // Fingerprinting and scoring a full day's HR samples is pure work. Keep it off the
