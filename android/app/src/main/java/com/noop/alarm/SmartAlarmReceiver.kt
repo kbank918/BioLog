@@ -23,14 +23,19 @@ import com.noop.ui.appLaunchIntent
  * the notification to a heads-up / full-screen alarm. This path is reached whether the alarm fired at
  * the smart (light-sleep) time or the hard deadline, so the user is woken either way.
  *
+ * That notification is the only thing that makes a sound, so [canRing] says beforehand whether Android
+ * will let it.
+ *
  * Registered in the manifest (exported=false) so it survives the app being killed. After firing it
- * clears the persisted schedule (a one-shot alarm), then re-arms the strap-independent fallback for
- * the NEXT day only when the watcher / app re-arms it — we do not silently re-schedule here, so a
- * disabled-then-fired alarm doesn't resurrect itself.
+ * clears the persisted schedule (a one-shot alarm), then books the next day while the alarm is enabled.
  */
 class SmartAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
+        if (intent?.action == ACTION_STOP) {
+            context.getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
+            return
+        }
         if (intent?.action != SmartAlarmScheduler.ACTION_FIRE) return
         val smart = intent.getBooleanExtra(SmartAlarmScheduler.EXTRA_SMART, false)
 
@@ -47,7 +52,7 @@ class SmartAlarmReceiver : BroadcastReceiver() {
 
         ensureChannel(context)
         // Defensive: a notify() throw (OEM quirk / revoked POST_NOTIFICATIONS) must not crash the
-        // broadcast. The system alarm sound below is the fallback-of-the-fallback audible cue.
+        // broadcast. There is no second sound behind it.
         runCatching {
             val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             mgr.notify(NOTIF_ID, buildNotification(context, smart))
@@ -57,6 +62,10 @@ class SmartAlarmReceiver : BroadcastReceiver() {
     private fun buildNotification(context: Context, smart: Boolean): Notification {
         val fullScreen = PendingIntent.getActivity(
             context, 0, appLaunchIntent(context),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val stop = PendingIntent.getBroadcast(
+            context, 0, Intent(context, SmartAlarmReceiver::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val title = "Good morning"
@@ -76,7 +85,10 @@ class SmartAlarmReceiver : BroadcastReceiver() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setOngoing(true)
+            .addAction(0, context.getString(R.string.l10n_breathe_screen_stop_9e253470), stop)
+            .setTimeoutAfter(RING_LIMIT_MS)   // or it would ring for hours in an empty home
             .build()
+            .apply { flags = flags or Notification.FLAG_INSISTENT }   // repeat the sound until it is stopped
     }
 
     private fun ensureChannel(context: Context) {
@@ -106,11 +118,25 @@ class SmartAlarmReceiver : BroadcastReceiver() {
                 }
             }
             mgr.createNotificationChannel(channel)
+            mgr.deleteNotificationChannel(OLD_SHARED_CHANNEL_ID)
         }
     }
 
     companion object {
-        const val CHANNEL_ID = "biolog_smart_alarm"
+        const val CHANNEL_ID = "biolog_wake_alarm"
+        /** Once used by this alarm AND the strap's notice. Android keeps the sound of whichever came first,
+         *  even after a delete, so both have an id of their own now. */
+        const val OLD_SHARED_CHANNEL_ID = "biolog_smart_alarm"
+        private const val ACTION_STOP = "com.noop.alarm.action.STOP_SMART_ALARM"
         private const val NOTIF_ID = 4307
+        private const val RING_LIMIT_MS = 10 * 60_000L
+
+        /** False when notifications are off for the app, or the alarm's own channel is off or set to silent. */
+        fun canRing(context: Context): Boolean {
+            val mgr = context.getSystemService(NotificationManager::class.java)
+            val channel = mgr.getNotificationChannel(CHANNEL_ID)
+            return mgr.areNotificationsEnabled() &&
+                (channel == null || channel.importance >= NotificationManager.IMPORTANCE_DEFAULT)
+        }
     }
 }

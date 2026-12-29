@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.noop.R
+import com.noop.alarm.SmartAlarmReceiver
 import com.noop.ui.NotifPrefs
 import com.noop.ui.appLaunchIntent
 
@@ -22,7 +23,7 @@ import com.noop.ui.appLaunchIntent
  * turning wrist alerts off silences it. Twin of [InactivityNotifier].
  */
 object SmartAlarmNotifier {
-    private const val CHANNEL_ID = "biolog_smart_alarm"
+    internal const val CHANNEL_ID = "biolog_strap_alarm"
     private const val NOTIF_ID = 4204   // 4201 = connection, 4202 = illness, 4203 = inactivity
 
     @SuppressLint("MissingPermission") // guarded by areNotificationsEnabled() + runCatching
@@ -56,12 +57,13 @@ object SmartAlarmNotifier {
             if (mgr.getNotificationChannel(CHANNEL_ID) != null) return
             mgr.createNotificationChannel(
                 NotificationChannel(
-                    CHANNEL_ID, "Smart alarm",
+                    CHANNEL_ID, context.getString(R.string.l10n_smart_alarm_screen_strap_wake_alarm_1828fff3),
                     NotificationManager.IMPORTANCE_HIGH,
                 ).apply {
                     description = "Your wake-up smart alarm went off on the strap."
                 },
             )
+            mgr.deleteNotificationChannel(SmartAlarmReceiver.OLD_SHARED_CHANNEL_ID)
         }
     }
 }

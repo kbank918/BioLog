@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.noop.NoopApplication
+import com.noop.alarm.SmartAlarmReceiver
 import com.noop.alarm.SmartAlarmScheduler
 import com.noop.alarm.SmartAlarmStore
 import com.noop.alarm.WindDownScheduler
@@ -922,7 +923,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // once the transition is recorded, so a background-only launch is caught on the next UI open.
         viewModelScope.launch { recordAppVersionChange() }
         // A force stop drops the phone alarm and nothing else books it again.
-        runCatching { SmartAlarmScheduler.rearmPersisted(appContext, phoneAlarmStore) }
+        rearmPhoneAlarm()
         // #1121: re-arm the opt-in detailed-capture rolling log on launch, so a capture the user started
         // keeps going across the process being killed (this phone class is not battery-exempt and Android
         // kills the background BLE overnight — the very window a battery capture needs to span).
@@ -2800,10 +2801,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // the permission prompt. ---
 
     /** Enable/disable the phone smart alarm. Enabling arms the guaranteed hard-deadline alarm now;
-     *  disabling cancels it. Returns false if exact alarms aren't permitted (the UI then routes the
-     *  user to grant the permission and re-tries). */
+     *  disabling cancels it. Returns false if exact alarms aren't permitted or the alarm could not make a
+     *  sound (the UI then routes the user to grant the permission and re-tries). */
     fun setPhoneAlarmEnabled(enabled: Boolean): Boolean {
-        if (enabled && !SmartAlarmScheduler.canScheduleExact(appContext)) return false
+        if (enabled && !(canScheduleExactAlarms() && canPhoneAlarmRing())) return false
         phoneAlarmStore.enabled = enabled
         _phoneAlarmEnabled.value = enabled
         if (enabled) SmartAlarmScheduler.arm(appContext, phoneAlarmStore)
@@ -2887,6 +2888,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Whether the OS will honour an exact alarm right now (API 31+ gates it behind a permission). */
     fun canScheduleExactAlarms(): Boolean = SmartAlarmScheduler.canScheduleExact(appContext)
+
+    /** Whether Android lets the alarm make a sound: notifications on, and its channel not silenced. */
+    fun canPhoneAlarmRing(): Boolean = SmartAlarmReceiver.canRing(appContext)
+
+    /** Book the enabled alarm again if something dropped it (a force stop, a permission taken away and given back). */
+    fun rearmPhoneAlarm() {
+        runCatching { SmartAlarmScheduler.rearmPersisted(appContext, phoneAlarmStore) }
+    }
 
     /** Enable/disable the evening wind-down nudge. Schedules the daily inexact reminder from the
      *  current earliest wake time, or cancels it. */

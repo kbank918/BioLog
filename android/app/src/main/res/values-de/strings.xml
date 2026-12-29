@@ -825,6 +825,7 @@
     <string name="l10n_smart_alarm_screen_remind_me_to_wind_down_4839f0d0">Erinnere mich ans Runterkommen</string>
     <string name="l10n_smart_alarm_screen_shorten_window_5bf5b37d">Fenster verkürzen</string>
     <string name="l10n_smart_alarm_screen_strap_wake_alarm_1828fff3">Strap-Weckalarm</string>
+    <string name="smart_alarm_notifications_off">Dieser Wecker kann nicht klingeln, weil seine Benachrichtigungen aus sind. Tippe hier, um sie einzuschalten.</string>
     <string name="smart_alarm_check_strap_alarm">Prüfen, was das Band gespeichert hat</string>
     <string name="smart_alarm_check_strap_alarm_help">Die Antwort des Bands erscheint im Band-Log und im Diagnose-Export, samt der empfangenen Rohbytes.</string>
     <string name="l10n_smart_alarm_screen_the_earliest_noop_will_wake_you_b641a2d4">Der früheste BioLog wird dich wecken.</string>

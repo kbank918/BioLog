@@ -3,10 +3,14 @@ package com.noop.ui
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,8 +19,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Shield
@@ -34,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.ble.PuffinExperiment
 
@@ -68,9 +76,20 @@ fun SmartAlarmScreen(vm: AppViewModel) {
     // else (a 4.0, or nothing connected yet) keeps "WHOOP 4.0", so the label never claims the wrong device.
     val strapName = if (liveState.whoop5Detected) "WHOOP 5/MG" else "WHOOP 4.0"
 
-    // True when exact alarms are permitted. Re-read on each (re)composition because the user can grant
-    // it in Settings and come back — there's no result callback for this special-access permission.
+    // What the system must allow for the alarm to be booked and to make a sound. Read again on every resume,
+    // because the user changes both in Settings and comes back without a result callback.
     var canSchedule by remember { mutableStateOf(vm.canScheduleExactAlarms()) }
+    var canRing by remember { mutableStateOf(vm.canPhoneAlarmRing()) }
+    var askedToRing by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        canSchedule = vm.canScheduleExactAlarms()
+        canRing = vm.canPhoneAlarmRing()
+        vm.rearmPhoneAlarm()
+        onPauseOrDispose { }
+    }
+    val askNotifications = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (granted) vm.setPhoneAlarmEnabled(true) }
 
     // PERF (#707): lazy scaffold — each of the four cards is one `item { }` (all unconditional). Order +
     // spacing unchanged (LazyColumn reproduces the eager `spacedBy(20.dp)`); only on-screen cards compose +
@@ -80,8 +99,8 @@ fun SmartAlarmScreen(vm: AppViewModel) {
         // wake-alarm (moved here from Automations), and the wind-down reminder, so the broader title fits.
         title = uiString(R.string.l10n_smart_alarm_screen_alarms_131dd3d6),
     ) {
-        // The next wake, while the alarm is on.
-        if (enabled) item {
+        // The next wake, while the alarm is on and will really ring.
+        if (enabled && canSchedule && canRing) item {
             // #1858: the card names a specific time ("a backup alarm is set for 04:45"), so with per-day
             // wake times it has to show the NEXT one rather than the default — on a day whose time was
             // moved, the default is simply the wrong number, and this card is the one thing on the screen
@@ -134,32 +153,32 @@ fun SmartAlarmScreen(vm: AppViewModel) {
                     uiString(R.string.l10n_smart_alarm_screen_this_is_a_coarse_cue_from_d6bbabe7),
                 checked = enabled,
                 onChange = { want ->
-                    if (want && !vm.canScheduleExactAlarms()) {
-                        // No callback for this special-access grant — send the user to the system page,
-                        // and re-read the state when they return (canSchedule recomputes on recompose).
-                        requestExactAlarmAccess(context)
-                        canSchedule = vm.canScheduleExactAlarms()
-                    } else {
-                        val ok = vm.setPhoneAlarmEnabled(want)
-                        canSchedule = vm.canScheduleExactAlarms()
-                        if (!ok) requestExactAlarmAccess(context)
+                    if (!vm.setPhoneAlarmEnabled(want)) {
+                        if (!vm.canScheduleExactAlarms()) {
+                            requestExactAlarmAccess(context)
+                        } else {
+                            askedToRing = true
+                            // Android shows its question at most twice; after that the line below is the way in.
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                                PackageManager.PERMISSION_GRANTED
+                            ) {
+                                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                openNotificationSettings(context)
+                            }
+                        }
                     }
                 },
             )
 
             if (enabled && !canSchedule) {
-                RowDividerLocal()
-                Text(
+                AlarmWarningLine(
                     uiString(R.string.l10n_smart_alarm_screen_noop_doesn_t_have_permission_to_5b67cef0),
-                    style = NoopType.footnote,
-                    color = Palette.statusWarning,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            requestExactAlarmAccess(context)
-                            canSchedule = vm.canScheduleExactAlarms()
-                        },
-                )
+                ) { requestExactAlarmAccess(context) }
+            }
+            if ((enabled || askedToRing) && !canRing) {
+                AlarmWarningLine(uiString(R.string.smart_alarm_notifications_off)) { openNotificationSettings(context) }
             }
 
             if (enabled) {
@@ -549,6 +568,18 @@ private fun ToggleRowLocal(
     }
 }
 
+/** Something that keeps the phone alarm from waking anyone. Tapping it opens the system page that fixes it. */
+@Composable
+private fun AlarmWarningLine(text: String, onClick: () -> Unit) {
+    RowDividerLocal()
+    Text(
+        text,
+        style = NoopType.footnote,
+        color = Palette.statusWarning,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).wrapContentHeight(),
+    )
+}
+
 @Composable
 private fun RowDividerLocal() {
     Spacer(
@@ -564,6 +595,16 @@ private fun RowDividerLocal() {
 private fun hhmm(minutes: Int): String {
     val m = ((minutes % (24 * 60)) + 24 * 60) % (24 * 60)
     return "%02d:%02d".format(m / 60, m % 60)
+}
+
+private fun openNotificationSettings(context: android.content.Context) {
+    runCatching {
+        context.startActivity(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
 }
 
 /** Open the system page where the user grants the exact-alarm special-access permission (API 31+).
