@@ -19,7 +19,7 @@ import java.lang.reflect.Proxy
  * value for day B; and an active band stored under its own id must fuse ITS data, not the WHOOP id's.
  *
  * Mirrors the iOS regression test logic. Driven through a Proxy-stub [WhoopDao] (no Room): the only DAO
- * method [FusionDayAdapter] touches is `days(deviceId)`, which we answer per device id from a fixture map.
+ * method [FusionDayAdapter] touches besides the strap list is `days(deviceId)`, which we answer per device id from a fixture map.
  */
 class FusionDayAdapterCoverageTest {
 
@@ -31,7 +31,8 @@ class FusionDayAdapterCoverageTest {
             arrayOf(WhoopDao::class.java),
         ) { _, method, args ->
             when (method.name) {
-                // The ONLY DAO method FusionDayAdapter touches (via repo.days). args[0] is the deviceId;
+                "pairedDevices" -> emptyList<Any>()
+                // The only other DAO method FusionDayAdapter touches (via repo.days). args[0] is the deviceId;
                 // a trailing Continuation (suspend ABI) is ignored. Returning the list synchronously is the
                 // supported way to stub a suspend fun through a Java Proxy.
                 "days" -> rowsByDevice[args?.get(0) as String].orEmpty()

@@ -285,10 +285,10 @@ fun TrendsExploreScreen(vm: AppViewModel) {
     // (nutrition-csv, noop-mood) and were invisible to a strap-only key scan (v2.2.0 parity).
     var extraKeys by remember { mutableStateOf<List<Pair<String, String?>>>(emptyList()) }
     LaunchedEffect(deviceId) {
-        // Scan the strap's series keys across the active-id ∪ canonical "my-whoop" union (SPINE / #814), so a
-        // re-added strap still discovers the keys the canonical import/engine wrote. `seriesSource = null`
+        // Scan the strap's series keys across every registered WHOOP and "my-whoop", so a
+        // new strap still discovers the keys an earlier one or the import wrote. `seriesSource = null`
         // keeps these resolving against the strap path below; a single-WHOOP install scans just "my-whoop".
-        val strap = WhoopRepository.importedSourceIdsFor(deviceId)
+        val strap = runCatching { vm.repo.rawWhoopSourceIds(deviceId) }.getOrDefault(emptyList())
             .flatMap { id -> runCatching { vm.repo.metricKeys(id) }.getOrDefault(emptyList()) }
             .distinct()
             .map { it to null as String? }
@@ -351,9 +351,9 @@ fun TrendsExploreScreen(vm: AppViewModel) {
             seriesKeyLoaded = selected.key
         } else if (selected.seriesKey != null) {
             // Series-backed metrics live under their own source id when imported/checked-in (nutrition-csv,
-            // noop-mood): read from that source. A STRAP series (seriesSource == null) is read across the
-            // active-id ∪ canonical "my-whoop" union (SPINE / #814), deduped per day with the active id
-            // winning, so a re-added strap still shows the canonically-stored series; a single-WHOOP install
+            // noop-mood): read from that source. A STRAP series (seriesSource == null) is read across
+            // every registered WHOOP and "my-whoop", deduped per day with the active id
+            // winning, so a new strap still shows the series stored before it; a single-WHOOP install
             // reads just "my-whoop" (v2.2.0 parity).
             val explicitSource = selected.seriesSource
             val rows = runCatching {
@@ -362,8 +362,8 @@ fun TrendsExploreScreen(vm: AppViewModel) {
                         .map { SeriesPoint(it.day, it.value) }
                 } else {
                     val byDay = LinkedHashMap<String, Double>()
-                    // Active id first ⇒ wins the day; canonical only fills days the active id lacks.
-                    for (id in WhoopRepository.importedSourceIdsFor(deviceId)) {
+                    // Active id first ⇒ wins the day; the others only fill days the active id lacks.
+                    for (id in vm.repo.rawWhoopSourceIds(deviceId)) {
                         for (r in vm.repo.metricSeries(id, selected.seriesKey, "0000-00-00", "9999-99-99")) {
                             byDay.putIfAbsent(r.day, r.value)
                         }

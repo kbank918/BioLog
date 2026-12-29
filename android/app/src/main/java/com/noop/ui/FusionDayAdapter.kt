@@ -42,17 +42,20 @@ object FusionDayAdapter {
      * device registry, NOT the hardcoded "my-whoop" (SPINE / #814): a non-WHOOP active band stores its rows
      * under its own id, so a hardcoded read would fuse the wrong device's data.
      *
-     * HIGH-2 union: WHOOP_IMPORT / NOOP_COMPUTED carry the UNION of (active id) AND the canonical
-     * "my-whoop": a re-added strap writes LIVE data under its fresh id while the WHOOP-export import (and
+     * HIGH-2 union: WHOOP_IMPORT / NOOP_COMPUTED carry every registered WHOOP and the canonical
+     * "my-whoop": each strap writes under its own id while the WHOOP-export import (and
      * the computed history derived from it) stays anchored on the canonical id, so reading only the active
-     * id would orphan that import on this record. The ids are ordered ACTIVE-FIRST, so the per-day pick in
+     * id would orphan both on this record. The ids are ordered ACTIVE-FIRST, so the per-day pick in
      * [buildFor] takes the active (live/measured) row over the canonical (imported) one when both cover the
      * requested day. A single-WHOOP install resolves [activeStrapId] to "my-whoop" ⇒ a single id per source
      * and byte-identical behaviour.
      */
-    private fun sourceIds(activeStrapId: String): List<Pair<FusionSource, List<String>>> = listOf(
-        FusionSource.WHOOP_IMPORT to WhoopRepository.importedSourceIdsFor(activeStrapId),
-        FusionSource.NOOP_COMPUTED to WhoopRepository.computedSourceIdsFor(activeStrapId),
+    private suspend fun sourceIds(
+        repo: WhoopRepository,
+        activeStrapId: String,
+    ): List<Pair<FusionSource, List<String>>> = listOf(
+        FusionSource.WHOOP_IMPORT to repo.rawWhoopSourceIds(activeStrapId),
+        FusionSource.NOOP_COMPUTED to repo.whoopComputedSourceIds(activeStrapId),
         FusionSource.APPLE_HEALTH to listOf(WhoopRepository.APPLE_HEALTH_SOURCE),
         FusionSource.HEALTH_CONNECT to listOf(WhoopRepository.HEALTH_CONNECT_SOURCE),
         FusionSource.XIAOMI_BAND to listOf(FusionSource.XIAOMI_BAND.id),
@@ -81,8 +84,8 @@ object FusionDayAdapter {
         // day is a clean null, dropping that source out of every metric for the day rather than carrying a
         // stale value forward. (firstOrNull over lastOrNull: day keys are unique per (deviceId, day) PK, so
         // either is the same single row; firstOrNull is the cheaper short-circuit.)
-        val perSource: List<Pair<FusionSource, DailyMetric?>> = sourceIds(activeStrapId).map { (source, ids) ->
-            // HIGH-2 union: a source may span MORE THAN ONE id (active strap ∪ canonical "my-whoop"). The ids
+        val perSource: List<Pair<FusionSource, DailyMetric?>> = sourceIds(repo, activeStrapId).map { (source, ids) ->
+            // HIGH-2 union: a source may span MORE THAN ONE id (every registered WHOOP and "my-whoop"). The ids
             // are active-FIRST, so `firstNotNullOfOrNull` takes the active (live/measured) row for the day and
             // only falls back to the canonical (imported) row when the active id doesn't cover it, so the import
             // is no longer orphaned after a re-add, and a single-id source is the same single read as before.

@@ -2585,10 +2585,10 @@ object IntelligenceEngine {
         finishedBefore: Long,
         offsetSec: Long,
     ): Triple<Long?, List<Double>, (Double) -> WhoopSleepModel.NeedHours> {
-        // Both ids: the WHOOP export sits under "my-whoop", a paired strap's nights under its own id.
-        val imported = repo.importedSourceIds(importedId)
+        // Every WHOOP: the export sits under "my-whoop", each paired strap's nights under its own id.
+        val imported = repo.rawWhoopSourceIds(importedId)
             .flatMap { repo.sleepSessionsForDevice(it, windowStart, windowEnd, 4000) }
-        val computed = repo.computedSourceIds(importedId)
+        val computed = repo.whoopComputedSourceIds(importedId)
             .flatMap { repo.sleepSessionsForDevice(it, windowStart, windowEnd, 4000) }
         // #899: collapse overlapping timebase-shifted duplicates BEFORE the learner sees the history.
         // A stale re-banked copy of a night lands on a DIFFERENT day key, so the per-day longest-block

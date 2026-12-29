@@ -323,10 +323,9 @@ object WhoopCsvExporter {
      * (#458): the old `= "my-whoop"` default meant a live-BLE install — whose engine banks computed
      * scores under `"<strapId>-biolog"` — exported `0 days, 0 sleeps, 0 journal entries` while the app
      * displayed months of history. It survived the #359 sweep because that grep targeted the
-     * hardcoded `"my-whoop-biolog"` string, not default parameters. Every read below goes through the
-     * active∪canonical union resolvers ([WhoopRepository.importedSourceIds] /
-     * [WhoopRepository.computedSourceIds]), so BOTH install shapes export in full: live-BLE rows
-     * under the strap id AND canonical `"my-whoop"` rows from a prior CSV import (a single-canonical
+     * hardcoded `"my-whoop-biolog"` string, not default parameters. Every read below covers every
+     * registered WHOOP ([WhoopRepository.rawWhoopSourceIds]), so BOTH install shapes export in full: live-BLE
+     * rows under each strap's id AND canonical `"my-whoop"` rows from a prior CSV import (a single-canonical
      * install collapses to one id, byte-identical to before).
      */
     suspend fun exportZip(
@@ -342,10 +341,10 @@ object WhoopCsvExporter {
         // matching how analyze bucketed the stored days.
         val tzOffsetSec = java.time.ZoneId.systemDefault().rules.getOffset(java.time.Instant.now()).totalSeconds.toLong()
 
-        // The active∪canonical union ids (#458): active strap FIRST, so a per-row dedup keeps the
+        // Every registered WHOOP (#458): active strap FIRST, so a per-row dedup keeps the
         // live/measured copy; a single-canonical install collapses to one id each.
-        val importedIds = repo.importedSourceIds(deviceId)
-        val computedIds = repo.computedSourceIds(deviceId)
+        val importedIds = repo.rawWhoopSourceIds(deviceId)
+        val computedIds = repo.whoopComputedSourceIds(deviceId)
 
         // Daily: the same imported-wins merge the dashboards show (daysMerged resolves the union
         // internally); a day present under ANY imported source is "import", otherwise it came from
@@ -356,7 +355,10 @@ object WhoopCsvExporter {
             d.day to if (d.day in importedDays) "import" else "BioLog (APPROXIMATE)"
         }
 
-        val sleeps = repo.sleepSessionsMerged(deviceId, 0L, hi)
+        val sleeps = WhoopRepository.mergeSleep(
+            imported = repo.sleepSessionsUnion(deviceId, 0L, hi),
+            computed = repo.computedSleepSessionsUnion(deviceId, 0L, hi),
+        )
         // Workouts: imported WHOOP ∪ on-device detected (which carries the "-biolog" device id), each
         // side read across its union ids (#458). Apple Health / Health Connect workouts are
         // intentionally omitted, matching the cycles/sleep cut. Dedup by (startTs, sport), imported

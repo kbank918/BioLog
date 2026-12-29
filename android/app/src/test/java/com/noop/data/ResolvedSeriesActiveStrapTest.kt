@@ -58,6 +58,7 @@ class ResolvedSeriesActiveStrapTest {
                         .sortedBy { it.day }
                 }
                 "dailyMetricsRange" -> emptyList<DailyMetric>()
+                "pairedDevices" -> emptyList<PairedDeviceRow>()
                 else -> throw UnsupportedOperationException("resolver must not call ${method.name}")
             }
         } as WhoopDao

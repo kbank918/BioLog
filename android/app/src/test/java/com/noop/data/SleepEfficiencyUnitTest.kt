@@ -34,6 +34,7 @@ class SleepEfficiencyUnitTest {
                 "dailyMetricsRange" -> days.filter {
                     it.deviceId == args!![0] && it.day >= args[1] as String && it.day <= args[2] as String
                 }.sortedBy { it.day }
+                "pairedDevices" -> emptyList<PairedDeviceRow>()
                 else -> throw UnsupportedOperationException("resolver must not call ${method.name}")
             }
         } as WhoopDao

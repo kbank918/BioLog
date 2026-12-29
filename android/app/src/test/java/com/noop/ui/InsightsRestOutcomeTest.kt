@@ -107,6 +107,7 @@ class InsightsRestOutcomeTest {
             when (method.name) {
                 "metricSeries" -> series.filter { it.deviceId == args!![0] && it.key == args[1] }
                 "dailyMetricsRange" -> listOf(derived).filter { it.deviceId == args!![0] }
+                "pairedDevices" -> emptyList<Any>()
                 else -> throw UnsupportedOperationException("resolver must not call ${method.name}")
             }
         } as WhoopDao

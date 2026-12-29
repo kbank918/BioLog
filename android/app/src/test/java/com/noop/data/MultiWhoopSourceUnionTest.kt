@@ -1,5 +1,7 @@
 package com.noop.data
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -8,9 +10,9 @@ import java.lang.reflect.Proxy
 /**
  * #1304 / #512-class: the read-path resolvers that every multi-WHOOP-safe read threads. A user's SECOND
  * strap banks its data under a fresh id ("whoop-<uuid>"), while the canonical import bucket stays
- * "my-whoop". The union-aware repo methods (`sleepSessionsUnion`, `habitualMidsleepSec`, `daysMerged`,
- * `recentDaysMergedFlow`, `rrIntervals`, …) resolve their read ids through [WhoopRepository.importedSourceIdsFor]
- * / [WhoopRepository.computedSourceIdsFor].
+ * "my-whoop". What shows or exports history (`sleepSessionsUnion`, `daysMerged`, `recentDaysMergedFlow`,
+ * `resolvedSeries`, …) reads every registered WHOOP; today's cycle, the 21-day baselines and the scoring
+ * pass's writes keep to [WhoopRepository.importedSourceIdsFor] / [WhoopRepository.computedSourceIdsFor].
  *
  * The trap this pins (the bug fixed across CoupledScreen / TodayScreen hero+battery / AiCoach /
  * WhoopConnectionService): passing the LITERAL "my-whoop" into a union-aware method collapses the union
@@ -68,5 +70,71 @@ class MultiWhoopSourceUnionTest {
         assertEquals(100L, repo.latestHrSampleTsUnion("my-whoop"))   // canonical only
         // No HR under any union id → null (the "has HR" badge reads false).
         assertEquals(null, WhoopRepository(fakeDao()).latestHrSampleTsUnion(second))
+    }
+
+    // ── A strap that was replaced and archived: its saved scores stay readable ──────
+
+    private val earlier = "whoop-old"
+
+    private fun score(id: String, day: String, recovery: Double) =
+        DailyMetric(deviceId = "$id-biolog", day = day, recovery = recovery)
+
+    /** A database holding [scores] as daily rows and as a "vitality" series; [asked] collects the ids read. */
+    private fun scoredRepo(
+        registered: List<String>,
+        scores: List<DailyMetric>,
+        asked: MutableSet<String> = mutableSetOf(),
+    ) = WhoopRepository(Proxy.newProxyInstance(
+        WhoopDao::class.java.classLoader, arrayOf(WhoopDao::class.java),
+    ) { _, method, args ->
+        fun rows() = scores.filter { it.deviceId == args[0] }.also { asked += args[0] as String }
+        when (method.name) {
+            "pairedDevices" -> registered.mapIndexed { i, id ->
+                PairedDeviceRow(
+                    id = id, brand = "WHOOP", model = "Test", nickname = null, sourceKind = "whoop",
+                    capabilities = "hr", status = "archived", addedAt = i.toLong(), lastSeenAt = i.toLong(),
+                )
+            }
+            "days", "dailyMetricsRange" -> rows()
+            "daysFlow" -> flowOf(rows())
+            "editedSleepSessions" -> emptyList<SleepSession>()
+            "editedSleepSessionsFlow" -> flowOf(emptyList<SleepSession>())
+            "metricSeries" -> rows().map { MetricSeriesRow(it.deviceId, it.day, args[1] as String, it.recovery!!) }
+            else -> throw UnsupportedOperationException(method.name)
+        }
+    } as WhoopDao)
+
+    @Test fun `the scores of an archived strap stay in the history and the active strap wins a shared day`() = runBlocking {
+        val repo = scoredRepo(
+            registered = listOf("my-whoop", earlier, second),
+            scores = listOf(
+                score("my-whoop", "2026-01-01", 40.0),
+                score(earlier, "2026-02-01", 50.0),
+                score(earlier, "2026-03-01", 60.0),
+                score(second, "2026-03-01", 70.0),
+            ),
+        )
+        val expected = mapOf("2026-01-01" to 40.0, "2026-02-01" to 50.0, "2026-03-01" to 70.0)
+
+        assertEquals(expected, repo.daysMerged(second).associate { it.day to it.recovery })
+        assertEquals(expected, repo.daysMergedFlow(second).first().associate { it.day to it.recovery })
+        assertEquals(
+            expected,
+            repo.metricSeriesComputedUnion(second, "vitality", "2026-01-01", "2026-12-31").associate { it.day to it.value },
+        )
+        assertEquals(
+            expected,
+            repo.resolvedSeries("vitality", "my-whoop", "2026-01-01", "2026-12-31", strapDeviceId = second)
+                .values.toMap(),
+        )
+    }
+
+    @Test fun `one strap reads the same ids as before`() = runBlocking {
+        val asked = mutableSetOf<String>()
+        scoredRepo(listOf("my-whoop"), emptyList(), asked).daysMerged("my-whoop")
+        assertEquals(setOf("my-whoop", "my-whoop-biolog", "activity-file"), asked)
+        asked.clear()
+        scoredRepo(listOf("my-whoop", second), emptyList(), asked).daysMerged(second)
+        assertEquals(setOf(second, "$second-biolog", "my-whoop", "my-whoop-biolog", "activity-file"), asked)
     }
 }
