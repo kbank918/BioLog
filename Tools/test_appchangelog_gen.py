@@ -21,10 +21,9 @@ _spec = importlib.util.spec_from_file_location("acg", ROOT / "Tools/appchangelog
 acg = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(acg)
 
-# The 9.2.1 headline and the key it actually ships under, copied from values/strings.xml.
-SHIPPED_TITLE = ("Battery saver quiets the gauges, translated Android notifications, "
-                 "and instant chart loads")
-SHIPPED_KEY = "l10n_app_changelog_battery_saver_quiets_the_gauges_translated_bdbe8650"
+# The 1.0.0 headline and the key it actually ships under, copied from values/strings.xml.
+SHIPPED_TITLE = "The first BioLog release"
+SHIPPED_KEY = "l10n_app_changelog_the_first_biolog_release_eeb22cd8"
 
 
 class TitleKeyTests(unittest.TestCase):
@@ -154,6 +153,15 @@ class TitleRefreshTests(unittest.TestCase):
         self.assertEqual(1, out.count('version = "9.9.9"'))
         self.assertIn('const val CURRENT_VERSION = "9.9.9"', out)   # the constant DOES move
         path.unlink()
+
+    def test_the_shipped_kotlin_file_takes_a_new_entry(self):
+        """Its version comes from the build, so there is no constant to bump and that must not stop the run."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / "AppChangelog.kt"
+            path.write_text(acg.KT.read_text(encoding="utf-8"), encoding="utf-8")
+            acg.apply(path, "val releases: List<Release> = listOf(\n", self.ENTRY, "9.9.9")
+            self.assertEqual(1, path.read_text(encoding="utf-8").count('version = "9.9.9"'))
 
 
 class LocaleTargetTests(unittest.TestCase):

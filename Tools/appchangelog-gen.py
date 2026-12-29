@@ -22,9 +22,9 @@ A per-version notes file docs/releases/v<VER>.md may carry a YAML front-matter b
     <the full release notes — the GitHub release body; the front-matter is stripped there>
 
 Running `Tools/appchangelog-gen.py docs/releases/v8.2.2.md` prepends the generated Release entry to
-`releases` in AppChangelog.kt AND AppChangelog.swift and bumps CURRENT_VERSION/currentVersion to that
-version. Idempotent: if the version is already the newest entry it only re-checks the constant. The
-version comes from the filename (v8.2.2.md -> 8.2.2).
+`releases` in AppChangelog.kt AND AppChangelog.swift and bumps Swift's currentVersion to that version
+(Kotlin reads its version from the build). Idempotent: if the version is already the newest entry it only
+re-checks the constant. The version comes from the filename (v8.2.2.md -> 8.2.2).
 
 ANDROID TITLE LOCALIZATION (#878). Compose has no auto-extraction, so a raw Kotlin `title = "..."`
 is a hardcoded literal: the i18n gate fails on it, and because that gate audits the WHOLE tree the
@@ -33,7 +33,7 @@ auto-extracts into the catalog), so the Swift entry keeps its literal title.
 
 This script therefore emits `title = uiString(R.string.<key>)` for Kotlin and writes the string
 itself, using the repo's key scheme: `l10n_app_changelog_<first 6 alnum words, lowercased>_<sha1 of
-the exact title>[:8]` — verified to reproduce the existing 9.2.0 and 9.2.1 keys.
+the exact title>[:8]` — verified to reproduce the existing 1.0.0 key.
 
 Translations come from `whatsnew.title_locales`. A locale with no entry falls back to the ENGLISH
 title and is named in a warning, because the alternative — leaving the key out of that locale — is
@@ -158,8 +158,8 @@ def sw_block(ver, wn):
     )
 
 
-def apply(path, anchor, block, ver, const_re, const_new, title_line=None):
-    """Insert `block` at `anchor`, or refresh an existing entry for `ver`, then bump the constant.
+def apply(path, anchor, block, ver, const_re=None, const_new=None, title_line=None):
+    """Insert `block` at `anchor`, or refresh an existing entry for `ver`, then bump the constant, if any.
 
     `title_line` is the platform's rendered title assignment (Kotlin's `title = uiString(...)`, Swift's
     `title: "..."`). It is re-applied to an entry that already exists, because re-running after editing
@@ -187,12 +187,13 @@ def apply(path, anchor, block, ver, const_re, const_new, title_line=None):
             print(f"  {path.name}: v{ver} already the newest entry — leaving entries, refreshing constant")
     else:
         text = text[:idx] + block + text[idx:]
-    text, n = re.subn(const_re, const_new, text, count=1)
-    if n != 1:
-        sys.exit(f"appchangelog-gen: could not bump the version constant in {path.name}")
+    if const_re:
+        text, n = re.subn(const_re, const_new, text, count=1)
+        if n != 1:
+            sys.exit(f"appchangelog-gen: could not bump the version constant in {path.name}")
     path.write_text(text)
     if not already:
-        print(f"  {path.name}: inserted v{ver} entry + set constant")
+        print(f"  {path.name}: inserted v{ver} entry" + (" + set constant" if const_re else ""))
 
 
 def main():
@@ -204,7 +205,6 @@ def main():
     print(f"appchangelog-gen: v{ver} — {wn['title']}")
     write_title_strings(title_key(wn["title"]), wn["title"], wn.get("title_locales") or {})
     apply(KT, "val releases: List<Release> = listOf(\n", kt_block(ver, wn), ver,
-          r'(const val CURRENT_VERSION = ")[^"]*(")', rf'\g<1>{ver}\g<2>',
           title_line=f'title = uiString(R.string.{title_key(wn["title"])}),')
     apply(SW, "static let releases: [Release] = [\n", sw_block(ver, wn), ver,
           r'(static let currentVersion = ")[^"]*(")', rf'\g<1>{ver}\g<2>',

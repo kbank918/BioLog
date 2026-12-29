@@ -3141,13 +3141,13 @@ class WhoopBleClient(
         seedLastSyncFromActiveStrap()
         // Retro-decode (#151): when the decoder gains a historical layout (WHOOP 4.0 v25), re-run every
         // archived undecodable frame through it and insert whatever now decodes — the only path by
-        // which already-acked, strap-freed history backfills after an update. Runs once per APP version
-        // (no manual decoder constant to forget to bump, #152); idempotent if it re-runs (offloaded rows
-        // dedupe by ts), and the gate holds on a failed insert so the records retry next launch. Mirrors
-        // the Swift BLEManager gate. (This client is a process singleton, so init runs once per process.)
+        // which already-acked, strap-freed history backfills after an update. Runs once per app BUILD
+        // (versionCode rises with every release, so there is no manual constant to forget to bump, #152);
+        // idempotent if it re-runs (offloaded rows dedupe by ts), and the gate holds on a failed insert so
+        // the records retry next launch. (This client is a process singleton, so init runs once per process.)
         ioScope.launch {
             val rows = rawHistoryArchive.replayIfNeeded(
-                repository, deviceId, com.noop.ui.AppChangelog.CURRENT_VERSION,
+                repository, deviceId, com.noop.BuildConfig.VERSION_CODE.toString(),
             )
             if (rows > 0) {
                 log("Backfill: retro-decoded $rows record(s) from the reject archive after an update.")
