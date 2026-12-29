@@ -22,6 +22,8 @@ internal object PhysiologicalStepCycleEngine {
         val boundaryOnsetByWakeDay: Map<String, Long>,
         val firstCycleWakeDay: String?,
         val recoveredOwnerMarkerRows: List<MetricSeriesRow>,
+        /** Days counted over the cycle they were saved with, see [addSavedCycles]. */
+        val savedCycleDays: Set<String> = emptySet(),
     )
 
     private data class CachedCycleSteps(
@@ -67,9 +69,9 @@ internal object PhysiologicalStepCycleEngine {
     private const val MISSED_NIGHT_ROLLOVER_SECONDS = 4 * 3_600L
 
     /**
-     * Give every day after a missed night its own cycle. Where [DayCycleResolver.ABSOLUTE_MAX_OPEN_SECONDS]
-     * or more pass between a sleep and the next one (or [nowSeconds]), the fallback midnight and each local
-     * midnight after it become boundaries, except on a day that already has its own sleep.
+     * Give every day after a missed night its own cycle: each local midnight between the day a sleep ended on
+     * and the next sleep becomes a boundary, except on a day that already has its own sleep. After the last
+     * sleep that waits for [DayCycleResolver.ABSOLUTE_MAX_OPEN_SECONDS], because tonight's may still come.
      */
     internal fun addMissedNights(
         boundaries: MutableList<PhysiologicalSteps.CycleBoundary>,
@@ -82,9 +84,12 @@ internal object PhysiologicalStepCycleEngine {
         val sleepDays = dayBySleepId.values.toHashSet()
         for ((index, sleep) in sleeps.withIndex()) {
             val owner = ownerBySleepId[sleep.sleepId] ?: continue
-            val gapEnd = sleeps.getOrNull(index + 1)?.onset ?: nowSeconds
-            if (gapEnd - sleep.onset < DayCycleResolver.ABSOLUTE_MAX_OPEN_SECONDS) continue
-            var midnight = DayCycleResolver.fallbackMidnightAfter(sleep.onset, tzOffsetSeconds)
+            val wakeDay = dayBySleepId[sleep.sleepId] ?: continue
+            val next = sleeps.getOrNull(index + 1)
+            if (next == null && nowSeconds - sleep.onset < DayCycleResolver.ABSOLUTE_MAX_OPEN_SECONDS) continue
+            val gapEnd = next?.onset ?: nowSeconds
+            var midnight = LocalDate.parse(wakeDay).plusDays(1).toEpochDay() * SleepStageTotals.SECONDS_PER_DAY -
+                tzOffsetSeconds
             while (midnight + MISSED_NIGHT_ROLLOVER_SECONDS <= gapEnd) {
                 val day = AnalyticsEngine.dayString(midnight, tzOffsetSeconds)
                 if (day !in sleepDays) {
@@ -99,26 +104,34 @@ internal object PhysiologicalStepCycleEngine {
     }
 
     /**
-     * Days saved before a time-zone change, up to [lastKeptDay], keep the cycle start they were saved with. In
-     * the new zone their night may begin outside the overnight hours and give no start at all, and then the
-     * first day after a flight would count from an older one.
+     * Days saved before a time-zone change keep the cycle start they were saved with. In the new zone their night
+     * may begin outside the overnight hours, or a sleep on the plane may look like that day's night, and the hours
+     * before it would be lost. A day whose night was edited since keeps the start found now. Returns the days put
+     * back.
      */
     internal fun addSavedCycles(
         boundaries: MutableList<PhysiologicalSteps.CycleBoundary>,
         dayBySleepId: MutableMap<String, String>,
         ownerBySleepId: MutableMap<String, String>,
         markersByOwner: Map<String, Map<String, Long>>,
-        lastKeptDay: String,
-    ) {
+        zone: SavedZone,
+    ): Set<String> {
+        val saved = HashSet<String>()
         for ((owner, markers) in markersByOwner) {
             for ((day, onset) in markers) {
-                if (day > lastKeptDay || day in dayBySleepId.values) continue
+                if (day > zone.keepBefore || day in saved) continue
+                if (day in zone.editedDays && day in dayBySleepId.values) continue
+                val found = dayBySleepId.filterValues { it == day }.keys
+                boundaries.removeAll { it.sleepId in found }
+                dayBySleepId.keys.removeAll(found)
                 val id = "saved:$day"
                 boundaries += PhysiologicalSteps.CycleBoundary(id, onset)
                 dayBySleepId[id] = day
                 ownerBySleepId[id] = owner
+                saved += day
             }
         }
+        return saved
     }
 
     suspend fun compute(
@@ -139,7 +152,7 @@ internal object PhysiologicalStepCycleEngine {
         maxHROverride: Double?,
         effortMethod: StrainScorer.Method,
         storedDays: List<DailyMetric>,
-        lastKeptDay: String,
+        zone: SavedZone?,
     ): Result {
         // This pass's own nights come first, so they win over the stored row of the same day.
         val restingDays = scoredNights.map { it.daily } + storedDays
@@ -168,6 +181,7 @@ internal object PhysiologicalStepCycleEngine {
         val dayBySleepId = LinkedHashMap<String, String>()
         val ownerBySleepId = LinkedHashMap<String, String>()
         val sleepContext = ArrayList<DetectedSleep>()
+        var savedCycleDays = emptySet<String>()
         val recovered = ArrayList<DayCycleIntelligenceIntegration.PersistedBoundary>()
 
         for (res in scoredNights) {
@@ -262,7 +276,9 @@ internal object PhysiologicalStepCycleEngine {
                 ownerBySleepId[item.boundary.sleepId] = item.owner
                 sleepContext += item.sleepContext
             }
-            addSavedCycles(boundaries, dayBySleepId, ownerBySleepId, markersByOwner, lastKeptDay)
+            if (zone != null) {
+                savedCycleDays = addSavedCycles(boundaries, dayBySleepId, ownerBySleepId, markersByOwner, zone)
+            }
         }
 
         // Step storage proves strap coverage, not wakefulness: a missed sleep detection has the same
@@ -281,7 +297,10 @@ internal object PhysiologicalStepCycleEngine {
             val wakeDay = dayBySleepId[window.sleepId] ?: continue
             val fallbackOwner = ownerBySleepId[window.sleepId] ?: continue
             // DAO ranges are inclusive. Keep adjacent physiological cycles disjoint.
-            val restingHr = StrainScorer.lastRestingHr(restingDays, wakeDay) ?: StrainScorer.defaultRestingHR
+            // On a kept day the night of the same date may be another one in the new zone.
+            val restingHr = StrainScorer.lastRestingHr(
+                if (wakeDay in savedCycleDays) storedDays + restingDays else restingDays, wakeDay,
+            ) ?: StrainScorer.defaultRestingHR
             val effectiveMaxHr = maxHROverride
                 ?: profile.age.takeIf { it > 0 }?.let { StrainScorer.tanakaHRmax(it.toDouble()) }
             // Count the persisted all-source workout union, not only analyzer-detected bouts. Repository
@@ -448,6 +467,7 @@ internal object PhysiologicalStepCycleEngine {
                 recovered,
                 repo::computedDeviceId,
             ),
+            savedCycleDays = savedCycleDays,
         )
     }
 }

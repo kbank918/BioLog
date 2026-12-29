@@ -2,6 +2,7 @@ package com.noop.ble
 
 import android.app.Application
 import android.content.Context
+import com.noop.alarm.SmartAlarmStore
 import com.noop.ui.NoopPrefs
 import java.util.Calendar
 import org.junit.Assert.assertEquals
@@ -33,7 +34,9 @@ class SavedStrapAlarmTest {
     @Test fun `the saved wake time is set, and the earlier of the two alarms wins`() {
         NoopPrefs.setSmartAlarmEnabled(context, true)   // 07:00
         assertEquals(at(7, 0) / 1000, savedStrapAlarmEpochSec(context, at(6, 0)))
-        NoopPrefs.setBuzzWhoop4WithAlarm(context, true)   // the phone alarm's 06:30
+        NoopPrefs.setBuzzWhoop4WithAlarm(context, true)   // the phone alarm's 06:30, which is still off
+        assertEquals(at(7, 0) / 1000, savedStrapAlarmEpochSec(context, at(6, 0)))
+        SmartAlarmStore.from(context).enabled = true
         assertEquals(at(6, 30) / 1000, savedStrapAlarmEpochSec(context, at(6, 0)))
     }
 

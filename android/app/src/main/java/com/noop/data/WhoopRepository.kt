@@ -2233,9 +2233,14 @@ class WhoopRepository(
         // surface scores older nights itself.
         val days = 35
         val offsetSec = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000L
-        return com.noop.analytics.WhoopSleepModel.napMinutesByDay(
+        val naps = com.noop.analytics.WhoopSleepModel.napMinutesByDay(
             allSleepSessionsUnion(deviceId, days), offsetSec, habitualMidsleepSec(deviceId, days),
         )
+        // After a flight west two nights can end on one saved day; the second is no nap.
+        val keepBefore = com.noop.analytics.IntelligencePersistence.savedZone?.keepBefore.orEmpty()
+        return naps.filterNot { (day, min) ->
+            day < keepBefore && min * 60 >= com.noop.analytics.PhysiologicalSteps.MIN_MAIN_SLEEP_SECONDS
+        }
     }
 
     /** WHOOP-style sleep consistency (0-1) per wake day, from every stored night. */

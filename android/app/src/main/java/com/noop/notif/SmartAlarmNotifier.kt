@@ -45,6 +45,7 @@ object SmartAlarmNotifier {
                 .setAutoCancel(true)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setSilent(SmartAlarmReceiver.isRinging(context))   // its sound would end the phone alarm's
                 .build()
             NotificationManagerCompat.from(context).notify(NOTIF_ID, n)
         }

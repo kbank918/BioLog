@@ -50,6 +50,15 @@ class MissedNightCycleTest {
         )
     }
 
+    @Test fun aLateSleeperAndAFlightEastKeepTheDayWithoutANight() {
+        // Asleep from 06:30 to 14:00: the day after has its midnight only ten hours later.
+        val late = cycles(listOf(night(2, 6.5, 7.5), night(4, 6.5, 7.5)), now = at(4, 20.0))
+        assertEquals(at(3, 0.0)..at(4, 6.5), late["2026-06-03"])
+        // Last night in London, none on the plane, to bed at 22:00 in Bangkok: 39.5 hours, but two days.
+        val east = cycles(listOf(night(2, 23.5, 8.0), night(4, 15.0, 8.0)), now = at(5, 6.0), tz = 7 * 3_600L)
+        assertEquals(at(3, 17.0)..at(4, 15.0), east["2026-06-04"])
+    }
+
     @Test fun twoMissedNightsAtTheEndGiveTwoDays_andTheNewDayStartsAtFour() {
         val lastNight = listOf(night(1, 23.0, 8.0))
         assertEquals(setOf("2026-06-02"), cycles(lastNight, now = at(3, 14.0)).keys) // 39 h: still open

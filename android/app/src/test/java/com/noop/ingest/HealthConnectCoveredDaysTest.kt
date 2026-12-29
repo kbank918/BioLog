@@ -120,7 +120,8 @@ class HealthConnectCoveredDaysTest {
         val corrected = night(5_000, 6_000).copy(userEdited = true, endTs = 5_800)
         val imported = listOf(night(1_000, 2_000), night(5_100, 6_000), night(9_000, 9_900))
         val (write, moved) = HealthConnectImporter.sleepChanges(
-            imported, stored = listOf(corrected), deletedWindows = listOf(1_100L to 1_900L))
+            // The second is a short false sleep that ends just after the last night began.
+            imported, stored = listOf(corrected), deletedWindows = listOf(1_100L to 1_900L, 8_700L to 9_100L))
         assertEquals(listOf(9_000L), write.map { it.startTs })
         assertTrue(moved.isEmpty())
     }

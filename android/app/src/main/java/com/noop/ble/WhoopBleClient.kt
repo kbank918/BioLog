@@ -57,6 +57,7 @@ import com.noop.protocol.FeatureFlagProbe
 import com.noop.protocol.FeatureFlagProbeReport
 import com.noop.protocol.Framing
 import com.noop.protocol.HapticClock
+import com.noop.protocol.ParsedFrame
 import com.noop.protocol.Reassembler
 import com.noop.protocol.Whoop5Variant
 import com.noop.protocol.RebootProbeVariant
@@ -1499,6 +1500,12 @@ class WhoopBleClient(
          */
         fun smartAlarmFiredForEvent(event: String, replayedOffload: Boolean): Boolean =
             event.startsWith("STRAP_DRIVEN_ALARM_EXECUTED") && !replayedOffload
+
+        /** Whether an event frame's own time is now, for one that arrives in the middle of a history sync. */
+        internal fun happenedJustNow(frame: ParsedFrame, nowSec: Long = System.currentTimeMillis() / 1000L): Boolean {
+            val ts = (frame.parsed["event_timestamp"] as? Int)?.toLong() ?: return false
+            return ts > 0 && kotlin.math.abs(nowSec - ts) <= LIVE_GESTURE_WINDOW_SECONDS
+        }
 
         /**
          * H3 (#520): the LiveState the device-remove RELEASE publishes — the link fully dropped + every
@@ -4226,7 +4233,7 @@ class WhoopBleClient(
         intentionalDisconnect = false
         // The scan may have been for the other family.
         NoopPrefs.lastDevice(context)?.let { (_, model) -> selectedModel = model }
-        redialSavedStrap()
+        redialSavedStrap(evenInForegroundOnly = true)
     }
 
     /**
@@ -4501,12 +4508,13 @@ class WhoopBleClient(
     /**
      * The strap is away and the app was opened, or a scan gave up: dial the saved strap now and keep waiting for it.
      * A disconnect the user asked for stands, and so does the bond-loop pause, which has its own probe
-     * ([salvageProbeIfBondLoopPaused]).
+     * ([salvageProbeIfBondLoopPaused]). [evenInForegroundOnly] dials although the user keeps no connection in the
+     * background: the wizard cut a link that was up, with the app on screen.
      */
-    fun redialSavedStrap() {
+    fun redialSavedStrap(evenInForegroundOnly: Boolean = false) {
         handler.post {
             if (intentionalDisconnect || autoReconnectPausedForBondLoop || scanning) return@post
-            if (!NoopPrefs.backgroundConnection(context)) return@post
+            if (!evenInForegroundOnly && !NoopPrefs.backgroundConnection(context)) return@post
             val (address, model) = NoopPrefs.lastDevice(context) ?: return@post
             // With two straps, only the one in use.
             if (preferredAddress?.equals(address, ignoreCase = true) == false) return@post
@@ -6420,6 +6428,11 @@ class WhoopBleClient(
         }
     }
 
+    /** True while an alarm this app set on this strap has yet to fire and was not cleared since. */
+    internal fun ownStrapAlarmPending(nowMs: Long): Boolean = NoopPrefs.of(context).run {
+        getLong("alarm.lastArmSentEpoch", 0L) * 1_000L > nowMs && getString("alarm.lastArmDeviceId", null) == deviceId
+    }
+
     /** Whether a command written right now would actually reach the strap — the same conditions [send]
      *  guards on. Lets a caller that REPORTS an outcome to the user check first, instead of logging
      *  success for a write that was dropped (#730). Twin of macOS `commandChannelReady`. */
@@ -6433,6 +6446,7 @@ class WhoopBleClient(
         // would still buzz. (reconcileStrapAlarm already re-runs on the bond edge, so a deferred disarm is
         // re-issued once the link is up — Android never had the iOS gap where that re-apply was skipped.)
         val willReach = commandChannelReady
+        if (willReach) NoopPrefs.of(context).edit().remove("alarm.lastArmSentEpoch").apply()
         val notSent = "Alarm: disarm NOT sent — not connected; will retry on connect (strap may still be armed)"
         if (connectedFamily == DeviceFamily.WHOOP5) {
             // 5/MG DISABLE_ALARM is REVISION_2 [0x02, 0xFF]. Sent unconditionally (clearing is safe
@@ -9141,9 +9155,10 @@ class WhoopBleClient(
                         // This is NOT a gesture, so it MUST dispatch from here — the gesture branch never
                         // sees it (isGesture is false), which is exactly the bug being fixed. Gate on
                         // [replayedOffload] so a HISTORICAL alarm event replayed mid-backfill (old ts)
-                        // can't spuriously re-arm; only a live event fires. Twin of macOS
+                        // can't spuriously re-arm; only a live event fires. One that happens while a
+                        // history sync runs looks replayed too, so there its own time decides. Twin of macOS
                         // FrameRouter → LiveState.onSmartAlarmFired.
-                        if (smartAlarmFiredForEvent(ev, replayedOffload)) {
+                        if (smartAlarmFiredForEvent(ev, replayedOffload && !happenedJustNow(parsed))) {
                             log("Strap fired its smart alarm (event 57) — re-arming the next day's instant")
                             // #34: persist the fire so the debug export's Alarm block shows "last fired".
                             runCatching { NoopPrefs.of(context).edit().putLong("alarm.lastFiredAt", System.currentTimeMillis()).apply() }
@@ -9158,11 +9173,7 @@ class WhoopBleClient(
                         // would silently drop every double-tap / wrist event. (macOS gates only on its
                         // backfill-skip path; Android has no GET_CLOCK correlation to gate in the strap's
                         // clock domain, so backfill uses wall-now — a historical replay is still old.)
-                        val ts = (parsed.parsed["event_timestamp"] as? Int)?.toLong()
-                        val nowSec = System.currentTimeMillis() / 1000L
-                        val fresh = !backfilling || (ts != null && ts > 0 &&
-                            kotlin.math.abs(nowSec - ts) <= LIVE_GESTURE_WINDOW_SECONDS)
-                        if (fresh) {
+                        if (!backfilling || happenedJustNow(parsed)) {
                             _state.update { it.copy(lastEvent = ev) }
                             when {
                                 ev.startsWith("DOUBLE_TAP") -> {

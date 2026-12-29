@@ -251,6 +251,8 @@ class DeviceRegistryTest {
         val dao = seededDao()
         val reg = registryWith(dao)
         reg.forget("my-whoop")
+        // The scores of every registered strap are shown, so they have to go with its recordings.
+        assertTrue(dao.deletedTables.any { it.second == "my-whoop-biolog" })
         assertTrue(reg.all().isEmpty())                               // registry row purged, not just archived
         assertTrue(dao.deletedTables.any { it.second == "my-whoop" }) // its recorded data was wiped first
     }

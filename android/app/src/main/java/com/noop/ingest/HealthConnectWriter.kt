@@ -244,10 +244,12 @@ object HealthConnectWriter {
             .map { HealthExportPlan.HrPoint(it.ts, it.bpm) }
         if (samples.isEmpty()) return 0
 
-        // Workout + sleep windows where the full-resolution series matters; everything else decimates.
+        // Workout + sleep windows where the full-resolution series matters; everything else decimates. Looked up
+        // from a day earlier: the reads go by start time, and the mark can lie in the middle of one.
+        val windowsFrom = frontier - 86_400
         val windows = buildList {
-            repo.workouts(deviceId, frontier, now).forEach { add(HealthExportPlan.Window(it.startTs, it.endTs)) }
-            repo.sleepSessionsForDevice(deviceId, frontier, now).forEach { add(HealthExportPlan.Window(it.startTs, it.endTs)) }
+            repo.workouts(deviceId, windowsFrom, now).forEach { add(HealthExportPlan.Window(it.startTs, it.endTs)) }
+            repo.sleepSessionsForDevice(deviceId, windowsFrom, now).forEach { add(HealthExportPlan.Window(it.startTs, it.endTs)) }
         }
 
         val plan = HealthExportPlan.heartRate(samples, windows, frontier)

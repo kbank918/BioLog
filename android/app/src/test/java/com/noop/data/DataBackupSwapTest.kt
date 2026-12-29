@@ -34,6 +34,12 @@ class DataBackupSwapTest {
         assertFalse(ready.exists() || wal.exists() || shm.exists())
     }
 
+    @Test fun theSchemaNumberIsReadFromTheFile() {
+        val db = file("newer.sqlite", "x".repeat(60)).apply { appendBytes(byteArrayOf(0, 0, 1, 2)) }
+        assertEquals(258, DataBackup.schemaVersionOf(db))
+        assertEquals(0, DataBackup.schemaVersionOf(file("tiny.sqlite", "x")))
+    }
+
     @Test fun aSwapThatFailsLeavesTheDatabaseWhole() {
         val db = file("live.db", "current")
         assertThrows(IOException::class.java) { DataBackup.swapDatabase(File(folder.root, "missing"), db) }

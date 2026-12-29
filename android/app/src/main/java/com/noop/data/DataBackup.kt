@@ -487,6 +487,15 @@ object DataBackup {
             )
         }
 
+        // 3d. Room has no way back from a newer schema, so the app could not open such a file at all.
+        if (schemaVersionOf(tempSqlite) > WhoopDatabase.SCHEMA_VERSION) {
+            tempSqlite.delete()
+            tempSettings.delete()
+            return ImportResult.Failed(
+                "This backup was made by a newer version of BioLog, so nothing was restored. Update the app first."
+            )
+        }
+
         val dbFile = appContext.getDatabasePath(WhoopDatabase.DB_NAME)
         val rollbackFile = File(dbFile.path + ".import-bak")
         val readyFile = File(dbFile.path + ".import-new")
@@ -904,6 +913,10 @@ object DataBackup {
     private val PRESERVE_ON_CORRUPTION = android.database.DatabaseErrorHandler { dbObj ->
         runCatching { dbObj.close() }
     }
+
+    /** Room's schema number, which SQLite keeps as a big-endian integer at byte 60 of the file. */
+    internal fun schemaVersionOf(file: File): Int =
+        java.io.RandomAccessFile(file, "r").use { if (it.length() < 64) 0 else { it.seek(60); it.readInt() } }
 
     /**
      * Run `PRAGMA quick_check(1)` on [file]. Returns null when the file is healthy, otherwise a

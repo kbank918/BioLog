@@ -2,6 +2,7 @@ package com.noop.ble
 
 import android.content.Context
 import com.noop.data.WhoopRepository
+import com.noop.ingest.HealthConnectWriter
 import com.noop.protocol.DeviceFamily
 import com.noop.protocol.extractHistoricalStreams
 import com.noop.protocol.toHexLower
@@ -160,7 +161,9 @@ class RawHistoryArchive(
             // replays every release, and dedupe makes those re-runs insert 0 — counting decoded rows
             // would log a false "retro-decoded N" success on every update. (#152)
             rows += try {
-                repository.insert(decoded, deviceId).gravity
+                repository.insert(decoded, deviceId).gravity.also {
+                    HealthConnectWriter.onStrapHistory(context, decoded.hr.map { it.ts } + decoded.ppgHr.map { it.ts })
+                }
             } catch (t: Throwable) {
                 // Do NOT advance the gate — retry the whole replay next launch (inserts are idempotent).
                 return rows

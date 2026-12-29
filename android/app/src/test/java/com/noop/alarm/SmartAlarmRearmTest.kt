@@ -47,7 +47,11 @@ class SmartAlarmRearmTest {
 
     /** After an early ring the saved deadline is tomorrow's; working it out again could ring twice. */
     @Test fun `an alarm still ahead is booked exactly as it was saved`() {
-        val saved = System.currentTimeMillis() + 36 * 60 * 60_000L
+        val saved = Calendar.getInstance().run {
+            add(Calendar.DAY_OF_YEAR, 2)
+            set(Calendar.HOUR_OF_DAY, 7); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            timeInMillis
+        }
         store.scheduledDeadlineMs = saved
 
         SmartAlarmScheduler.rearmPersisted(context, store)
@@ -64,6 +68,11 @@ class SmartAlarmRearmTest {
 
             SmartAlarmBootReceiver().onReceive(context, Intent(Intent.ACTION_TIMEZONE_CHANGED))
 
+            assertEquals(7 to 0, hourAndMinute(bookedMs!!))
+
+            // A phone that was off during the flight gets no broadcast, only the restart.
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Bangkok"))
+            SmartAlarmScheduler.rearmPersisted(context, store)
             assertEquals(7 to 0, hourAndMinute(bookedMs!!))
         } finally {
             TimeZone.setDefault(home)

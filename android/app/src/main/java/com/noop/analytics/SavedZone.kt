@@ -7,12 +7,15 @@ import kotlin.math.abs
  * Keeps the days that were saved before a time-zone change. A pass puts all its days on the phone's current
  * zone, so after a flight west a night that ended in the morning ends on the day before, and saved days would
  * be replaced by days with two nights or none. A change of up to an hour is the clocks changing, not a trip.
+ *
+ * shortcut: a phone that shows a wrong zone for one pass counts as a trip and back, tell the two apart by how long
+ * the zone lasts if that is ever reported.
  */
 internal data class SavedZone(
     val offsetSeconds: Long,
     /** Day of the newest heart rate at the last pass: later data may still belong to it, not to the days before. */
     val lastDay: String,
-    /** Saved days before this one stay as they are; on the day itself only a longer saved night does. */
+    /** Saved nights before this day stay as they are; on the day itself only a longer one does. */
     val keepBefore: String = "",
     /** Days whose night the user has edited since the change. They are scored again, in the current zone. */
     val editedDays: Set<String> = emptySet(),
@@ -27,23 +30,31 @@ internal data class SavedZone(
     fun keeps(day: String): Boolean = day < keepBefore && day !in editedDays
 
     /**
-     * Takes the days to keep out of [dailies]; a day without a [saved] row is still written. Returns the change
-     * day when its longer saved night was put back, so that its night values are kept as well.
+     * Puts the [saved] night back on the days to keep, and on the change day when it is the longer one. What was
+     * counted over a saved cycle ([savedCycleDays]) is written, so an activity added later or another maximum heart
+     * rate still reaches those days; the other kept days are taken out of [dailies] and stay as they are. A day
+     * without a saved row is written as usual. Returns the days whose night was put back.
      */
-    fun keepSaved(dailies: MutableList<DailyMetric>, saved: Map<String, DailyMetric>): String? {
-        dailies.removeAll { keeps(it.day) && it.day in saved }
-        val index = dailies.indexOfFirst { it.day == keepBefore && it.day !in editedDays }
-        val fresh = dailies.getOrNull(index) ?: return null
-        val old = saved[fresh.day] ?: return null
-        if ((old.totalSleepMin ?: 0.0) <= (fresh.totalSleepMin ?: 0.0)) return null
-        dailies[index] = old.copy(
-            deviceId = fresh.deviceId,
-            strain = fresh.strain ?: old.strain,
-            steps = fresh.steps ?: old.steps,
-            activeKcalEst = fresh.activeKcalEst ?: old.activeKcalEst,
-            exerciseCount = fresh.exerciseCount ?: old.exerciseCount,
-        )
-        return fresh.day
+    fun keepSaved(
+        dailies: MutableList<DailyMetric>, saved: Map<String, DailyMetric>, savedCycleDays: Set<String>,
+    ): Set<String> {
+        dailies.removeAll { keeps(it.day) && it.day in saved && it.day !in savedCycleDays }
+        val putBack = HashSet<String>()
+        dailies.replaceAll { fresh ->
+            val old = saved[fresh.day] ?: return@replaceAll fresh
+            val longerNight = fresh.day == keepBefore && fresh.day !in editedDays &&
+                (old.totalSleepMin ?: 0.0) > (fresh.totalSleepMin ?: 0.0)
+            if (!keeps(fresh.day) && !longerNight) return@replaceAll fresh
+            putBack += fresh.day
+            old.copy(
+                deviceId = fresh.deviceId,
+                strain = fresh.strain ?: old.strain,
+                steps = fresh.steps ?: old.steps,
+                activeKcalEst = fresh.activeKcalEst ?: old.activeKcalEst,
+                exerciseCount = fresh.exerciseCount ?: old.exerciseCount,
+            )
+        }
+        return putBack
     }
 
     fun serialize(): String = "$offsetSeconds|$lastDay|$keepBefore|${editedDays.joinToString(",")}"

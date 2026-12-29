@@ -86,12 +86,17 @@ object SmartAlarmScheduler {
      * Put the alarm back after something dropped it: a restart, or a force stop. A saved deadline that is
      * still ahead is booked again as it was, so a morning that already rang early is not rung twice. One
      * that passed while the phone was off (or was never booked) rolls on to the next wake, because only a
-     * ringing alarm books the day after it.
+     * ringing alarm books the day after it. So does one that no longer falls on the chosen time: a phone that
+     * was off during a flight gets no time zone broadcast.
      */
     fun rearmPersisted(context: Context, store: SmartAlarmStore) {
         if (!store.enabled) return
         val deadlineMs = store.scheduledDeadlineMs
-        if (deadlineMs <= System.currentTimeMillis()) {
+        val due = Calendar.getInstance().apply { timeInMillis = deadlineMs }
+        val chosenMinute = (store.targetFor(due.get(Calendar.DAY_OF_WEEK)) + store.windowMinutes) %
+            SmartAlarmStore.MINUTES_PER_DAY
+        val dueMinute = due.get(Calendar.HOUR_OF_DAY) * 60 + due.get(Calendar.MINUTE)
+        if (deadlineMs <= System.currentTimeMillis() || dueMinute != chosenMinute) {
             arm(context, store)
             return
         }

@@ -45,7 +45,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,7 +66,6 @@ import com.noop.data.PairedDeviceRow
 import com.noop.data.SourceKind
 import com.noop.data.WhoopLiveCapabilities
 import com.noop.oura.OuraRingGen
-import kotlinx.coroutines.launch
 
 // MARK: - Add a device - guided, branching wizard (MW-4)
 //
@@ -153,8 +151,6 @@ fun AddDeviceWizard(
      *  is never the only door. Defaults to a plain close so existing call sites keep compiling. */
     onUseFileImport: () -> Unit = onClose,
 ) {
-    val scope = rememberCoroutineScope()
-
     var step by remember { mutableStateOf(WizardStep.Type) }
     var type by remember { mutableStateOf<DeviceType?>(null) }
 
@@ -362,7 +358,7 @@ fun AddDeviceWizard(
         }
         if (device == null) { onClose(); return }
         switchesDevice = makeActive && device.id != viewModel.activeStrapId
-        scope.launch { viewModel.registerDevice(device, makeActive = makeActive) }
+        viewModel.registerDevice(device, makeActive = makeActive)
         onClose()
     }
 
@@ -421,7 +417,7 @@ fun AddDeviceWizard(
         // The takeover always makes the ring active (it is the user's new live source); no make-active
         // prompt - the destructive gate already committed to "this is now your device".
         switchesDevice = true
-        scope.launch { viewModel.registerDevice(device, makeActive = true) }
+        viewModel.registerDevice(device, makeActive = true)
         if (closeAfter) onClose()
     }
 

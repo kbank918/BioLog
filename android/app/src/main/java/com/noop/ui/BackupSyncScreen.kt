@@ -92,7 +92,10 @@ fun BackupSyncScreen(vm: AppViewModel) {
     // Runs the actual destructive restore for a chosen backup Uri, off the main thread.
     fun runRestore(uri: Uri, allowOversize: Boolean = false) {
         busy = true
-        scope.launch {
+        // NonCancellable: leaving the page cancels its scope, but the restore itself runs on and swaps the
+        // database, and then the restart below has to happen (#57). withContext, because a job passed to launch
+        // would cut the parent off.
+        scope.launch { withContext(NonCancellable) {
             // Clear in a `finally` so it clears on ANY exit — the twin of the Apple `defer` in
             // `BackupSyncView.runRestore`. All five controls in the screen body are gated on `!busy`
             // — folder picker, auto toggle, keep-count, Back up now, Restore — so a flag left set is a
@@ -113,18 +116,12 @@ fun BackupSyncScreen(vm: AppViewModel) {
                         // Relaunching the process re-opens Room against the restored file. Do it automatically
                         // rather than trust the user to read a toast (which is exactly how #57 happened).
                         Toast.makeText(context, "Backup restored — restarting BioLog…", Toast.LENGTH_LONG).show()
-                        // NonCancellable: this coroutine runs in the screen's scope, which is cancelled the
-                        // instant the user navigates away. The restart is a data-safety guarantee (the DB is
-                        // already swapped), so it must complete even if the composition leaves — otherwise the
-                        // user could keep syncing into the closed DB, the very bug we're fixing.
-                        withContext(NonCancellable) {
-                            delay(800)   // let the toast render before the process dies
-                            val ctx = context.applicationContext
-                            ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)
-                                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                                ?.let { ctx.startActivity(it) }
-                            Runtime.getRuntime().exit(0)
-                        }
+                        delay(800)   // let the toast render before the process dies
+                        val ctx = context.applicationContext
+                        ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)
+                            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                            ?.let { ctx.startActivity(it) }
+                        Runtime.getRuntime().exit(0)
                     }
                     is DataBackup.ImportResult.Failed -> backupFailure = r.message
                     // The size cap guards against a hostile archive; a backup the user picked may go ahead.
@@ -134,7 +131,7 @@ fun BackupSyncScreen(vm: AppViewModel) {
             } finally {
                 busy = false
             }
-        }
+        } }
     }
 
     val pickFolder = rememberLauncherForActivityResult(

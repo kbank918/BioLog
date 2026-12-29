@@ -23,15 +23,24 @@ class SavedZoneTest {
         val fresh = mutableListOf(
             d("2026-07-08", null, strain = 12.0), d("2026-07-07", 420.0), d("2026-07-06", 410.0), d("2026-07-05", 400.0),
         )
-        assertEquals("2026-07-08", landed.keepSaved(fresh, saved))
+        assertEquals(setOf("2026-07-08"), landed.keepSaved(fresh, saved, savedCycleDays = emptySet()))
         // Tuesday and Monday are left alone, Sunday had no row yet, Wednesday keeps its night and gets the new strain.
         assertEquals(listOf(saved.getValue("2026-07-08").copy(strain = 12.0), d("2026-07-05", 400.0)), fresh)
     }
 
     @Test fun daysAfterTheChangeAreWrittenAsUsual() {
         val fresh = mutableListOf(d("2026-07-09", 300.0), d("2026-07-08", 430.0))
-        assertNull(landed.keepSaved(fresh, listOf(d("2026-07-09", 400.0), d("2026-07-08", 420.0)).associateBy { it.day }))
+        val saved = listOf(d("2026-07-09", 400.0), d("2026-07-08", 420.0)).associateBy { it.day }
+        assertEquals(emptySet<String>(), landed.keepSaved(fresh, saved, savedCycleDays = emptySet()))
         assertEquals(listOf(300.0, 430.0), fresh.map { it.totalSleepMin })
+    }
+
+    @Test fun anActivityAddedLaterStillReachesAKeptDay() {
+        val saved = listOf(d("2026-07-06", 400.0), d("2026-07-07", 410.0)).associateBy { it.day }
+        val fresh = mutableListOf(d("2026-07-07", 420.0, strain = 14.0).copy(exerciseCount = 2), d("2026-07-06", 410.0, strain = 11.0))
+        // Only Tuesday was counted from the start it was saved with; Monday stays as it is.
+        assertEquals(setOf("2026-07-07"), landed.keepSaved(fresh, saved, savedCycleDays = setOf("2026-07-07")))
+        assertEquals(listOf(saved.getValue("2026-07-07").copy(strain = 14.0, exerciseCount = 2)), fresh)
     }
 
     @Test fun clockChangesAndTheSameZoneKeepNothing() {
@@ -84,11 +93,15 @@ class SavedZoneTest {
         val boundaries = ArrayList<PhysiologicalSteps.CycleBoundary>()
         val days = LinkedHashMap<String, String>()
         val owners = LinkedHashMap<String, String>()
-        PhysiologicalStepCycleEngine.addSavedCycles(boundaries, days, owners, markers, landed.keepBefore)
+        // A sleep on the plane looks like Wednesday's night in London; the hours before it are Wednesday's too.
+        boundaries += PhysiologicalSteps.CycleBoundary("plane", tuesdayNight + 14 * 3_600L)
+        days["plane"] = "2026-07-08"
+        fun put(zone: SavedZone) = PhysiologicalStepCycleEngine.addSavedCycles(boundaries, days, owners, markers, zone)
+        assertEquals(setOf("2026-07-07", "2026-07-08"), put(landed))
         assertEquals(listOf(tuesdayNight - 86_400L, tuesdayNight), boundaries.map { it.onset })
         assertEquals(listOf("2026-07-07", "2026-07-08"), boundaries.map { days[it.sleepId] })
-        // Without a change of zone nothing is added.
-        PhysiologicalStepCycleEngine.addSavedCycles(boundaries, days, owners, mapOf("w" to mapOf("2026-07-06" to 1L)), "")
-        assertEquals(2, boundaries.size)
+        // A day edited since keeps the start found now, and without a change of zone nothing is put back.
+        assertEquals(setOf("2026-07-07"), put(landed.copy(editedDays = setOf("2026-07-08"))))
+        assertEquals(emptySet<String>(), put(SavedZone(0L, "2026-07-08")))
     }
 }

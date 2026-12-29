@@ -1,5 +1,6 @@
 package com.noop.alarm
 
+import android.app.AlarmManager
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationChannel
@@ -12,6 +13,7 @@ import com.noop.notif.SmartAlarmNotifier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,6 +51,21 @@ class SmartAlarmRingTest {
         val stop = shadowOf(ringing.actions.single().actionIntent).savedIntent
         SmartAlarmReceiver().onReceive(context, stop)
         assertEquals(0, manager.activeNotifications.size)
+    }
+
+    /** Another app's notification sound ends a repeating one. */
+    @Test fun `the alarm is posted again every minute until it is stopped`() {
+        SmartAlarmReceiver().onReceive(context, Intent(SmartAlarmScheduler.ACTION_FIRE))
+        val alarms = shadowOf(RuntimeEnvironment.getApplication().getSystemService(AlarmManager::class.java))
+        val again = shadowOf(alarms.scheduledAlarms.last().operation).savedIntent
+        val first = manager.activeNotifications.single().notification
+
+        SmartAlarmReceiver().onReceive(context, again)
+        assertNotSame(first, manager.activeNotifications.single().notification)
+
+        SmartAlarmReceiver.stop(context)
+        SmartAlarmReceiver().onReceive(context, again)
+        assertFalse(SmartAlarmReceiver.isRinging(context))
     }
 
     /** Android fixes a channel's sound when it is made, so sharing one left the alarm with a short beep. */

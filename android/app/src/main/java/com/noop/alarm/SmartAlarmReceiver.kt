@@ -1,5 +1,6 @@
 package com.noop.alarm
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -32,8 +33,11 @@ import com.noop.ui.appLaunchIntent
 class SmartAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action == ACTION_STOP) {
-            context.getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
+        if (intent?.action == ACTION_STOP) return stop(context)
+        if (intent?.action == ACTION_KEEP_RINGING) {
+            if (isRinging(context)) {
+                ring(context, intent.getBooleanExtra(SmartAlarmScheduler.EXTRA_SMART, false), intent.getLongExtra(EXTRA_UNTIL, 0L))
+            }
             return
         }
         if (intent?.action != SmartAlarmScheduler.ACTION_FIRE) return
@@ -51,15 +55,35 @@ class SmartAlarmReceiver : BroadcastReceiver() {
         runCatching { if (store.enabled) SmartAlarmScheduler.arm(context, store, afterFire = true) }
 
         ensureChannel(context)
+        ring(context, smart, untilMs = System.currentTimeMillis() + RING_LIMIT_MS)
+    }
+
+    /**
+     * Post the notice, and once a minute post it again until it is stopped or [untilMs] has come. The sound of any
+     * other notification ends a repeating one; a sound that is still playing is not started over by the new post.
+     */
+    private fun ring(context: Context, smart: Boolean, untilMs: Long) {
+        val now = System.currentTimeMillis()
+        if (now >= untilMs) return
         // Defensive: a notify() throw (OEM quirk / revoked POST_NOTIFICATIONS) must not crash the
         // broadcast. There is no second sound behind it.
         runCatching {
             val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            mgr.notify(NOTIF_ID, buildNotification(context, smart))
+            mgr.notify(NOTIF_ID, buildNotification(context, smart, untilMs - now))
+        }
+        runCatching {
+            val again = Intent(context, SmartAlarmReceiver::class.java).setAction(ACTION_KEEP_RINGING)
+                .putExtra(SmartAlarmScheduler.EXTRA_SMART, smart).putExtra(EXTRA_UNTIL, untilMs)
+            context.getSystemService(AlarmManager::class.java).setExactAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP, now + 60_000L,
+                PendingIntent.getBroadcast(
+                    context, 0, again, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            )
         }
     }
 
-    private fun buildNotification(context: Context, smart: Boolean): Notification {
+    private fun buildNotification(context: Context, smart: Boolean, ringForMs: Long): Notification {
         val fullScreen = PendingIntent.getActivity(
             context, 0, appLaunchIntent(context),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -86,7 +110,7 @@ class SmartAlarmReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .setOngoing(true)
             .addAction(0, context.getString(R.string.l10n_breathe_screen_stop_9e253470), stop)
-            .setTimeoutAfter(RING_LIMIT_MS)   // or it would ring for hours in an empty home
+            .setTimeoutAfter(ringForMs)   // or it would ring for hours in an empty home
             .build()
             .apply { flags = flags or Notification.FLAG_INSISTENT }   // repeat the sound until it is stopped
     }
@@ -128,8 +152,15 @@ class SmartAlarmReceiver : BroadcastReceiver() {
          *  even after a delete, so both have an id of their own now. */
         const val OLD_SHARED_CHANNEL_ID = "biolog_smart_alarm"
         private const val ACTION_STOP = "com.noop.alarm.action.STOP_SMART_ALARM"
+        private const val ACTION_KEEP_RINGING = "com.noop.alarm.action.KEEP_RINGING"
+        private const val EXTRA_UNTIL = "com.noop.alarm.extra.until"
         private const val NOTIF_ID = 4307
         private const val RING_LIMIT_MS = 10 * 60_000L
+
+        fun isRinging(context: Context): Boolean =
+            context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == NOTIF_ID }
+
+        fun stop(context: Context) = context.getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
 
         /** False when notifications are off for the app, or the alarm's own channel is off or set to silent. */
         fun canRing(context: Context): Boolean {

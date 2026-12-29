@@ -1030,7 +1030,7 @@ object AnalyticsEngine {
                 hrSamples = dayHrFiltered,
                 profile = profile,
                 hrmax = effMaxHR,
-                restingHR = restingHRDaily?.toDouble(),
+                restingHR = restingHRDaily?.toDouble() ?: lastRestingHR,
             )
         }
 

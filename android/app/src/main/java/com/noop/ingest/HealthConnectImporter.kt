@@ -26,7 +26,6 @@ import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
-import com.noop.analytics.DismissedSleepGuard
 import com.noop.analytics.FitnessAgeEngine
 import com.noop.analytics.HydrationStore
 import com.noop.analytics.LabBookProjection
@@ -1113,8 +1112,12 @@ object HealthConnectImporter {
         fun overlap(a: SleepSession, b: SleepSession) =
             a.effectiveStartTs < b.endTs && b.effectiveStartTs < a.endTs
         val edited = stored.filter { it.userEdited }
+        // Half of the night: a short false sleep deleted at its edge must not hide a real one.
+        fun deleted(s: SleepSession) = deletedWindows.any { (start, end) ->
+            (minOf(end, s.endTs) - maxOf(start, s.startTs)) * 2 >= s.endTs - s.startTs
+        }
         val write = imported.filter { s ->
-            !DismissedSleepGuard.isSuppressed(s.startTs, s.endTs, deletedWindows) &&
+            !deleted(s) &&
                 edited.none { it.startTs != s.startTs && overlap(it, s) }
         }
         val stillThere = imported.mapTo(HashSet()) { it.startTs }

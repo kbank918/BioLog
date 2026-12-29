@@ -79,9 +79,9 @@ internal object IntelligencePersistence {
         val zone = savedZone?.takeIf { it.keepBefore >= from }
         val saved = zone?.let { repo.computedDailyUnion(importedDeviceId, from, to) }.orEmpty().associateBy { it.day }
         // In place: the weekly scores and the step estimate that follow must see the kept days too.
-        val keptNight = zone?.keepSaved(dailies, saved)
+        val keptNights = zone?.keepSaved(dailies, saved, cycle.savedCycleDays).orEmpty()
         val metricRows = scoredMetricRows.filter {
-            it.day != keptNight || it.key == DayCycleIntelligenceIntegration.ONSET_KEY
+            it.day !in keptNights || it.key == DayCycleIntelligenceIntegration.ONSET_KEY
         }
         val mutableDailies = dailies.toMutableList()
         val snapshots = preserveLegacyScores(

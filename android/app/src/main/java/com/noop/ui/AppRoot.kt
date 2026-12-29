@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
@@ -80,7 +82,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.noop.R
+import com.noop.alarm.SmartAlarmReceiver
 import com.noop.analytics.FusionSource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -433,6 +437,28 @@ object BottomBarStyleStore {
     }
 }
 
+/** A ringing phone alarm opens the app on a locked phone, so it can be stopped here too. */
+@Composable
+private fun RingingAlarmDialog() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var ringing by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        ringing = SmartAlarmReceiver.isRinging(context)
+        onPauseOrDispose { }
+    }
+    if (!ringing) return
+    AlertDialog(
+        onDismissRequest = {},
+        containerColor = Palette.surfaceOverlay,
+        title = { Text(uiString(R.string.l10n_smart_alarm_screen_wake_alarm_37af3ecf), color = Palette.textPrimary) },
+        confirmButton = {
+            TextButton(onClick = { SmartAlarmReceiver.stop(context); ringing = false }) {
+                Text(uiString(R.string.l10n_breathe_screen_stop_9e253470), color = Palette.accent)
+            }
+        },
+    )
+}
+
 /**
  * App shell: a single [Scaffold] with a floating [GlassBottomBar] (Today · Trends · Sleep · Coach · More)
  * driving one [NavHost], mirroring the iOS RootTabView. There is NO global toolbar and no nav drawer
@@ -493,6 +519,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     // tapped to fix it because it is the thing that is hidden. Reset on every route change so a screen
     // always opens with its navigation present; scrolling down again hides it as before.
     LaunchedEffect(currentRoute) { scrollingDown = false }
+    RingingAlarmDialog()
     val autoHideScroll = remember {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {

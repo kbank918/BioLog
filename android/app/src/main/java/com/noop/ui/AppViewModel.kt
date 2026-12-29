@@ -453,9 +453,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * it (which also tells the [SourceCoordinator] the active device changed, so it pins the WHOOP /
      * starts the strap source). Mirrors the macOS AppModel.registerDevice.
      */
-    suspend fun registerDevice(device: com.noop.data.PairedDeviceRow, makeActive: Boolean) {
-        addPairedDevice(device)
-        if (makeActive) setActiveDevice(device.id)
+    fun registerDevice(device: com.noop.data.PairedDeviceRow, makeActive: Boolean) {
+        // Not in the caller's scope: the wizard closes at once, and that must not stop it half way.
+        viewModelScope.launch {
+            addPairedDevice(device)
+            if (makeActive) setActiveDevice(device.id)
+        }
     }
 
     /**
@@ -1814,7 +1817,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Effort and the manual rescore (#972) already thread this, so the stored number used to
         // disagree with its own re-score. Read once here, at save time; the live readout during the
         // session is a transient running estimate and deliberately left alone.
-        val restingHR = _today.value?.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR
+        val restingHR = StrainScorer.lastRestingHr(recentDays.value, java.time.LocalDate.now().toString())
+            ?: StrainScorer.defaultRestingHR
         val strain = if (samples.size >= 2)
             StrainScorer.strain(samples, maxHR = profileStore.hrMax.toDouble(),
                 restingHR = restingHR, method = NoopPrefs.effortMethod,
@@ -2789,6 +2793,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _phoneAlarmEnabled.value = enabled
         if (enabled) SmartAlarmScheduler.arm(appContext, phoneAlarmStore)
         else SmartAlarmScheduler.cancel(appContext, phoneAlarmStore)
+        if (_buzzWhoop4Enabled.value) reconcileStrapAlarm()
         return true
     }
 
