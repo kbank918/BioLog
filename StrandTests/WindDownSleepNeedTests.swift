@@ -18,6 +18,7 @@ final class WindDownSleepNeedTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
+        WhoopSleepModel.storedNapMinutes = [:]   // another test's store may have left some
         // Keep the wearer's own settings out of the way and restore them afterwards; the nudge stays OFF
         // so no test schedules a real notification.
         for key in [needKey, enabledKey, leadKey, wakeKey] {

@@ -76,17 +76,23 @@ public enum WhoopSleepModel {
 
     private static let lock = NSLock()
     private static var stored: [String: Double] = [:]
+    private static var naps: [String: Double] = [:]
     /// `consistencyByDay` of the stored nights, for the surfaces that hold only the daily rows (widget, recap,
     /// weekly digest). The repository refreshes it before it hands those out.
     public static var storedConsistency: [String: Double] {
         get { lock.lock(); defer { lock.unlock() }; return stored }
         set { lock.lock(); defer { lock.unlock() }; stored = newValue }
     }
+    /// `napMinutesByDay` of the stored nights, for the same surfaces and refreshed at the same place.
+    public static var storedNapMinutes: [String: Double] {
+        get { lock.lock(); defer { lock.unlock() }; return naps }
+        set { lock.lock(); defer { lock.unlock() }; naps = newValue }
+    }
 
     /// Need and debt per day key. `napMinByDay` is keyed by the nap's local day, so naps on day D lower the
     /// need of the night ending D+1. A missing strain uses the series' mean (without the newest day, whose
     /// strain is still climbing), and a night with no sleep total carries its debt forward unchanged.
-    public static func run(_ days: [DailyMetric], napMinByDay: [String: Double] = [:]) -> [String: Night] {
+    public static func run(_ days: [DailyMetric], napMinByDay: [String: Double] = storedNapMinutes) -> [String: Night] {
         run(days.map { Row($0) }, napMinByDay: napMinByDay)
     }
 
@@ -121,7 +127,7 @@ public enum WhoopSleepModel {
 
     /// The night still to come: the one after the newest day, so it carries the debt that day's sleep left and
     /// that day's own strain and naps. A newest day with no sleep yet (a row opened after midnight) IS it.
-    public static func tonight(_ days: [DailyMetric], napMinByDay: [String: Double] = [:]) -> Night {
+    public static func tonight(_ days: [DailyMetric], napMinByDay: [String: Double] = storedNapMinutes) -> Night {
         guard let upcoming = upcomingDay(days) else { return Night(needMin: baseNeedMin, debtMin: 0) }
         return run(days.map { Row($0) } + [Row(day: upcoming)], napMinByDay: napMinByDay)[upcoming]
             ?? Night(needMin: baseNeedMin, debtMin: 0)
@@ -134,14 +140,15 @@ public enum WhoopSleepModel {
     }
 
     /// The Rest score of `day` against its own night's need. `days` is the history the need is built from.
-    public static func rest(_ day: DailyMetric, days: [DailyMetric], napMinByDay: [String: Double] = [:],
+    public static func rest(_ day: DailyMetric, days: [DailyMetric], napMinByDay: [String: Double] = storedNapMinutes,
                             consistency: Double? = nil) -> Double? {
         restByDay([day], days: days, napMinByDay: napMinByDay,
                   consistency: consistency.map { [day.day: $0] } ?? [:])[day.day]
     }
 
     /// `rest` for many days at once, so a list of nights runs the recurrence one time.
-    public static func restByDay(_ wanted: [DailyMetric], days: [DailyMetric], napMinByDay: [String: Double] = [:],
+    public static func restByDay(_ wanted: [DailyMetric], days: [DailyMetric],
+                                 napMinByDay: [String: Double] = storedNapMinutes,
                                  consistency: [String: Double] = [:]) -> [String: Double] {
         let nights = run(days, napMinByDay: napMinByDay)
         let known = storedConsistency

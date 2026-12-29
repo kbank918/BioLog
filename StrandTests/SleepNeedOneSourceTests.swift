@@ -8,6 +8,11 @@ import WhoopStore
 /// `SleepImportedFiguresTest.hoursVsNeededUsesTheNormativeNeedWithoutAnImport`.
 final class SleepNeedOneSourceTests: XCTestCase {
 
+    override func setUp() {
+        super.setUp()
+        WhoopSleepModel.storedNapMinutes = [:]   // another test's store may have left some
+    }
+
     private func nightsFixture(asleepMin: Double, count: Int) -> [DailyMetric] {
         // Dated back from today's logical day so the tile's staleness-bounded `latest` reads the newest.
         let cal = Calendar.current

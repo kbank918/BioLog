@@ -855,6 +855,7 @@ final class Repository: ObservableObject {
         let chargeBaselines: ChargeBaselines.Resolved
         let sleeps: [CachedSleepSession]
         let consistency: [String: Double]
+        let napMinutes: [String: Double]
         let vitalRows: [SourcedDailyMetric]
         let freshness: RepositoryFreshness
     }
@@ -991,6 +992,7 @@ final class Repository: ObservableObject {
             // merge lets the computed row's SLEEP fields win there (imports still win on every un-edited day).
             let editedDays = Self.userEditedDays(compSleep)
             let sleeps = Self.mergeSleep(imported: impSleep, computed: compSleep)
+            let offsetSec = TimeZone.current.secondsFromGMT()
             return MergedCaches(
                 importedSleep: fig,
                 days: Self.mergeActivityFileSteps(
@@ -1003,8 +1005,11 @@ final class Repository: ObservableObject {
                                                          anchorDay: chargeAnchorDay,
                                                          hrvEpoch: hrvEpoch, recoveryEpoch: recoveryEpoch),
                 sleeps: sleeps,
-                consistency: WhoopSleepModel.consistencyByDay(sleeps, offsetSec: TimeZone.current.secondsFromGMT(),
-                                                              habitualMidsleepSec: nil),
+                consistency: WhoopSleepModel.consistencyByDay(sleeps, offsetSec: offsetSec, habitualMidsleepSec: nil),
+                // With the learned midsleep, so that the same blocks are naps here and on the Sleep page.
+                napMinutes: WhoopSleepModel.napMinutesByDay(
+                    sleeps, offsetSec: offsetSec,
+                    habitualMidsleepSec: Self.habitualMidsleepSec(impSleep + compSleep, offsetSec: offsetSec)),
                 vitalRows: Self.sourceRows(imported: imported, computed: computed, apple: apple),
                 freshness: Self.computeFreshness(imported: imported, computed: computed, apple: apple,
                                                  importedSleeps: impSleep, computedSleeps: compSleep))
@@ -1030,6 +1035,7 @@ final class Repository: ObservableObject {
         // One consistent publish per refresh: assign every cache, flip `loaded`, then bump `refreshSeq` so
         // the intraday-updating views reload exactly once for this real change.
         WhoopSleepModel.storedConsistency = merged.consistency
+        WhoopSleepModel.storedNapMinutes = merged.napMinutes
         self.importedSleep = merged.importedSleep
         self.days = merged.days
         self.chargeBaselines = merged.chargeBaselines
@@ -1509,8 +1515,11 @@ final class Repository: ObservableObject {
         let rawComputedIds = rawComputedReadIds(store: store)
         let imported = Self.dedupBlocks(await unionRawSleepBlocks(store: store, ids: rawIds, from: lo, to: hi))
         let computed = Self.dedupBlocks(await unionRawSleepBlocks(store: store, ids: rawComputedIds, from: lo, to: hi))
-        let offsetSec = TimeZone.current.secondsFromGMT()
-        let blocks = (imported + computed).compactMap { s -> SleepStageTotals.HistoryBlock? in
+        return Self.habitualMidsleepSec(imported + computed, offsetSec: TimeZone.current.secondsFromGMT())
+    }
+
+    nonisolated private static func habitualMidsleepSec(_ sleeps: [CachedSleepSession], offsetSec: Int) -> Int? {
+        let blocks = sleeps.compactMap { s -> SleepStageTotals.HistoryBlock? in
             let start = s.effectiveStartTs, end = s.endTs
             guard end > start else { return nil }
             let mid = start + (end - start) / 2

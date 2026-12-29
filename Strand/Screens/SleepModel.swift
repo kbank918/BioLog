@@ -500,7 +500,7 @@ extension SleepModel {
     /// The last two weeks of nights with sleep: how long, how much was needed, and the debt each began with.
     /// Imported WHOOP figures win for their own day.
     static func trendNights(days: [DailyMetric], importedSleep: [String: ImportedSleepFigures],
-                            napSleepMinByDay: [String: Double] = [:]) -> [SleepTrendNight] {
+                            napSleepMinByDay: [String: Double] = WhoopSleepModel.storedNapMinutes) -> [SleepTrendNight] {
         let own = WhoopSleepModel.run(days, napMinByDay: napSleepMinByDay)
         return days.filter { ($0.totalSleepMin ?? 0) > 0 }.suffix(14).map { d in
             SleepTrendNight(day: d.day, asleepMin: d.totalSleepMin ?? 0,

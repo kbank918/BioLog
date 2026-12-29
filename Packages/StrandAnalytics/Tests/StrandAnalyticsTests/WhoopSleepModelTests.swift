@@ -84,6 +84,21 @@ final class WhoopSleepModelTests: XCTestCase {
         XCTAssertEqual(naps, ["2026-06-02": 45])
     }
 
+    func testSurfacesThatHoldOnlyTheDaysCountTheStoredNaps() throws {
+        let days = [d("2026-06-01", 440, 48, efficiency: 0.9), d("2026-06-02", 390, 40, efficiency: 0.9)]
+        let naps = ["2026-06-01": 90.0, "2026-06-02": 30.0]
+        let without = try XCTUnwrap(WhoopSleepModel.rest(days[1], days: days))
+        let want = try XCTUnwrap(WhoopSleepModel.rest(days[1], days: days, napMinByDay: naps))
+        XCTAssertGreaterThan(abs(want - without), 3)
+        WhoopSleepModel.storedNapMinutes = naps
+        defer { WhoopSleepModel.storedNapMinutes = [:] }
+        XCTAssertEqual(try XCTUnwrap(WhoopSleepModel.rest(days[1], days: days)), want, accuracy: 1e-9)
+        XCTAssertEqual(WhoopSleepModel.restByDay(days, days: days),
+                       WhoopSleepModel.restByDay(days, days: days, napMinByDay: naps))
+        XCTAssertEqual(WhoopSleepModel.run(days), WhoopSleepModel.run(days, napMinByDay: naps))
+        XCTAssertEqual(WhoopSleepModel.tonight(days), WhoopSleepModel.tonight(days, napMinByDay: naps))
+    }
+
     func testTheSleepScoreUsesTheNightsOwnNeed() throws {
         let days = [d("2026-06-01", 204, 60, efficiency: 0.9), d("2026-06-02", 440, 30, efficiency: 0.9)]
         let need = try XCTUnwrap(WhoopSleepModel.run(days)["2026-06-02"]).needMin / 60
