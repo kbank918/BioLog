@@ -31,6 +31,7 @@ class Whoop5RRSqliteTest {
     private val sleeps = linkedMapOf<Pair<String, Long>, SleepSession>()
     private val days = linkedMapOf<Pair<String, String>, DailyMetric>()
     private val provenance = linkedMapOf<Triple<String, String, String>, ScoreInputProvenanceRow>()
+    private val series = linkedMapOf<Triple<String, String, String>, MetricSeriesRow>()
     private val gravity = mutableListOf<GravitySample>()
     private val id = "my-whoop"
     private var dayStreamReads = 0
@@ -98,10 +99,19 @@ class Whoop5RRSqliteTest {
                     days.keys.removeAll { it.first == deviceId && it.second in from..to }
                     provenance.keys.removeAll { it.first == deviceId && it.second in from..to && it.third != "vo2max_est" }
                     (args[3] as List<*>).filterIsInstance<DailyMetric>().forEach { days[it.deviceId to it.day] = it }
+                    series.keys.removeAll {
+                        it.first in (args[7] as List<*>) && it.second in from..to && it.third in (args[6] as List<*>)
+                    }
+                    (args[4] as List<*>).filterIsInstance<MetricSeriesRow>().forEach {
+                        series[Triple(it.deviceId, it.day, it.key)] = it
+                    }
                     (args[5] as List<*>).filterIsInstance<ScoreInputProvenanceRow>().forEach {
                         provenance[Triple(it.deviceId, it.day, it.key)] = it
                     }
                     Unit
+                }
+                "metricSeries" -> series.values.filter {
+                    it.deviceId == args[0] && it.key == args[1] && it.day in (args[2] as String)..(args[3] as String)
                 }
                 "scoreInputSource" -> provenance[Triple(args[0] as String, args[1] as String, args[2] as String)]?.sourceId
                 "upsertMetricSeries", "upsertMetricSeriesWithProvenance", "deleteWorkoutsBySport",
@@ -175,7 +185,9 @@ class Whoop5RRSqliteTest {
                     StreamLanding(r.getString("tbl"), r.getString("deviceId"), optional("lo"), optional("hi"),
                         optional("top"))
                 }
-                "stepSamples", "ppgHrSamples", "spo2Samples",
+                "firstStepTimestamp", "lastStepTimestamp", "stepSampleBefore" -> null
+                "hasStepActivityClasses" -> false
+                "stepSamplesPage", "stepSamples", "ppgHrSamples", "spo2Samples",
                 "skinTempSamples", "respSamples", "sleepStateSamples", "events" -> emptyList<Any>()
                 else -> error("Unimplemented DAO call: ${method.name}")
             }
@@ -616,10 +628,15 @@ class Whoop5RRSqliteTest {
                 savedZoneGet = { savedZone }, savedZoneSet = { savedZone = it }, editedSleeps = edited)
             return listOf("2026-07-07", "2026-07-08").map { days.getValue("new-five-biolog" to it).totalSleepMin }
         }
+        fun savedStarts() = series.values.filter { it.key == "day_cycle_onset_ts" }.associate { it.day to it.value.toLong() }
+        val starts = if (mode == DayCycleMode.MIDNIGHT) emptyMap()
+            else listOf("2026-07-07", "2026-07-08").zip(nights.map { (end, min) -> end - min * 60L }).toMap()
         val home = java.util.TimeZone.getDefault()
         try {
             assertEquals(listOf(180.0, 240.0), sleepAfterPass("GMT+7", "2026-07-08T01:00:00Z"))
+            assertEquals(starts, savedStarts())
             assertEquals("landed in London", listOf(180.0, 240.0), sleepAfterPass("UTC", "2026-07-08T12:00:00Z"))
+            assertEquals("landed in London", starts, savedStarts())
             // In London time the second night is Tuesday's: editing it there scores Tuesday again.
             val second = nights[1].first
             assertEquals(listOf(240.0, 240.0),
