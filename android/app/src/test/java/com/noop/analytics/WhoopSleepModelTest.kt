@@ -85,7 +85,7 @@ class WhoopSleepModelTest {
     }
 
     @Test fun surfacesThatHoldOnlyTheDaysCountTheStoredNaps() {
-        val days = listOf(d("2026-06-01", 440.0, 48.0), d("2026-06-02", 390.0, 40.0)).map { it.copy(efficiency = 0.9) }
+        val days = listOf(d("2026-06-01", 440.0, 48.0), d("2026-06-02", 390.0, 40.0)).map { it.copy(efficiency = 0.9, recovery = 50.0) }
         val naps = mapOf("2026-06-01" to 90.0, "2026-06-02" to 30.0)
         val without = WhoopSleepModel.rest(days[1], days)!!
         val want = WhoopSleepModel.rest(days[1], days, naps)!!
