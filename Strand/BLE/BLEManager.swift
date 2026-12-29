@@ -5613,6 +5613,7 @@ public final class BLEManager: NSObject, ObservableObject {
     private func recordAlarmArm(sentEpoch: Int) {
         let d = UserDefaults.standard
         d.set(sentEpoch, forKey: "alarm.lastArmSentEpoch")
+        d.removeObject(forKey: "alarm.lastArmCleared")
         // #1706: WHICH strap this arm went to. Without it the export, and the reject streak, compare
         // this epoch against a readback that on a multi-strap install may be a different device.
         d.set(deviceId, forKey: "alarm.lastArmDeviceId")
@@ -5641,6 +5642,7 @@ public final class BLEManager: NSObject, ObservableObject {
                                                  defaults: UserDefaults = .standard) -> Bool {
         defaults.double(forKey: "alarm.lastArmSentEpoch") > now.timeIntervalSince1970
             && defaults.string(forKey: "alarm.lastArmDeviceId") == deviceId
+            && !defaults.bool(forKey: "alarm.lastArmCleared")
     }
 
     /// Disarm the firmware alarm this app has set. Without one nothing is sent: it runs on every connect and every
@@ -5657,7 +5659,7 @@ public final class BLEManager: NSObject, ObservableObject {
         // command never reached the strap — so a strap that IS armed would still buzz. (`applySmartAlarm`
         // now re-runs on connectSettled, so a deferred disarm is re-issued once the link is really up.)
         let willReach = commandChannelReady
-        if willReach { UserDefaults.standard.removeObject(forKey: "alarm.lastArmSentEpoch") }
+        if willReach { UserDefaults.standard.set(true, forKey: "alarm.lastArmCleared") }
         if selectedModel.deviceFamily == .whoop5 {
             // 5/MG DISABLE_ALARM is REVISION_2 [0x02, 0xFF]; the rev-1 [0x01] form below is WHOOP4.
             send(.disableAlarm, payload: AlarmPayload.disableRev2())

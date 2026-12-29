@@ -370,7 +370,8 @@ extension SleepModel {
             let day = Repository.localDayKey(Date(timeIntervalSince1970: TimeInterval(endTs)))
             result[day] = SleepView.napSleepMinutes(blocks, habitualMidsleepSec: habitualMidsleepSec)
         }
-        return result
+        let savedZone = SavedZone(text: UserDefaults.standard.string(forKey: IntelligenceEngine.savedZoneKey))
+        return savedZone?.napsOnly(result) ?? result
     }
 
     // MARK: Typical / need

@@ -49,7 +49,7 @@ final class IntelligenceEngine: ObservableObject {
     /// Sleeps the user changed whose pass has not started yet, so an edit made during a pass is not lost.
     private var pendingEditedSleeps: [(start: Int, end: Int)] = []
     /// The time zone the days were last scored in, see `SavedZone`.
-    static let savedZoneKey = "analyzeRecent.savedZone.v1"
+    nonisolated static let savedZoneKey = "analyzeRecent.savedZone.v1"
     /// Uptime the pass holding `computing` started at, and how many days it covers; nil when none is running.
     private var runningPassStart: UInt64?
     private var runningPassDays = 0
@@ -2937,7 +2937,8 @@ final class IntelligenceEngine: ObservableObject {
             // overwritten by an estimate.) This runs AFTER any timestamp-heal upstream, so the motion it
             // reads is the healed-day motion, never pre-heal.
             var estPts: [MetricPoint] = []
-            for dm in dailies where refStepsByDay[dm.day] == nil {
+            // On a kept day the estimate was made over the day of the earlier time zone.
+            for dm in dailies where refStepsByDay[dm.day] == nil && savedZone?.keeps(dm.day) != true {
                 guard let motion = motionByDay[dm.day],
                       let est = StepsEstimateEngine.estimate(motion: motion, calibration: cal) else { continue }
                 estPts.append(MetricPoint(day: dm.day, key: "steps_est", value: Double(est)))
@@ -2974,7 +2975,7 @@ final class IntelligenceEngine: ObservableObject {
                 diagnosticSink?(line, .steps)
             }
             if let cal = StepsEstimateEngine.calibrate(calPoints, manualOverride: profile.stepsManualOverride) {
-                for dm in dailies where refStepsByDay[dm.day] == nil {
+                for dm in dailies where refStepsByDay[dm.day] == nil && savedZone?.keeps(dm.day) != true {
                     guard let motion = motionByDay[dm.day],
                           let est = StepsEstimateEngine.estimate(motion: motion, calibration: cal) else { continue }
                     diagnosticSink?("stepsEst day=\(dm.day) steps=\(est) "

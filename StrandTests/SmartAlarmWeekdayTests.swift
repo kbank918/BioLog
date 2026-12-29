@@ -225,7 +225,7 @@ final class SmartAlarmWeekdayTests: XCTestCase {
     /// It stays noted until the strap is back, also after the app was closed, and only an alarm this app has set.
     @MainActor
     func testAnAlarmTurnedOffWithTheStrapAwayStaysNotedUntilItIsCleared() {
-        let defaults = UserDefaults.standard, keys = ["alarm.lastArmSentEpoch", "alarm.lastArmDeviceId"]
+        let defaults = UserDefaults.standard, keys = ["alarm.lastArmSentEpoch", "alarm.lastArmDeviceId", "alarm.lastArmCleared"]
         defer { keys.forEach { defaults.removeObject(forKey: $0) } }
         keys.forEach { defaults.removeObject(forKey: $0) }
         XCTAssertFalse(BLEManager.ownStrapAlarmPending(deviceId: "my-whoop"), "none of ours: the WHOOP app's stays")
@@ -237,5 +237,7 @@ final class SmartAlarmWeekdayTests: XCTestCase {
         XCTAssertTrue(BLEManager.ownStrapAlarmPending(deviceId: "my-whoop"))
         XCTAssertFalse(BLEManager.ownStrapAlarmPending(deviceId: "whoop-2"))
         XCTAssertFalse(BLEManager.ownStrapAlarmPending(deviceId: "my-whoop", now: wake.addingTimeInterval(1)))
+        defaults.set(true, forKey: "alarm.lastArmCleared")
+        XCTAssertFalse(BLEManager.ownStrapAlarmPending(deviceId: "my-whoop"))
     }
 }

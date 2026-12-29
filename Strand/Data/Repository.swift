@@ -1032,6 +1032,7 @@ final class Repository: ObservableObject {
             && merged.importedSleep == importedSleep
             && merged.vitalRows == vitalRows
             && merged.freshness == freshness
+            && merged.napMinutes == WhoopSleepModel.storedNapMinutes   // a change of zone alone can change these
         guard !unchanged else { return }
 
         // One consistent publish per refresh: assign every cache, flip `loaded`, then bump `refreshSeq` so

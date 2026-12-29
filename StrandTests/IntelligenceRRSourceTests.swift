@@ -270,6 +270,7 @@ final class IntelligenceRRSourceTests: XCTestCase {
 
     func testSavedDaysStayAfterAFlightWestUntilOneIsEdited() async throws {
         try await withPreferences {
+            UserDefaults.standard.set(DayCycleMode.sleepOnset.rawValue, forKey: DayCycleMode.storageKey)
             let store = try await WhoopStore.inMemory()
             try register(DeviceRegistryStore(dbQueue: store.registryWriter), canonicalModel: "5.0")
             let input = night()
@@ -290,6 +291,7 @@ final class IntelligenceRRSourceTests: XCTestCase {
             let scored = try await sleepAfterPass()
             XCTAssertGreaterThan(scored ?? 0, 1, "the fixture must actually score a night")
             let start = try await savedStart()
+            XCTAssertFalse(start.isEmpty)
 
             // The day as it was saved seven hours further east.
             _ = try await store.upsertDailyMetrics([DailyMetric(day: input.day, totalSleepMin: 1, efficiency: 1,
