@@ -3,7 +3,10 @@ package com.noop.alarm
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.noop.NoopApplication
 import com.noop.ble.WhoopConnectionService
+import com.noop.ble.armSavedStrapAlarm
+import com.noop.ble.savedStrapAlarmEpochSec
 
 /**
  * Re-arms the guaranteed wake alarm after a device reboot (#207) or a time zone change, and reconnects the strap after
@@ -14,7 +17,8 @@ import com.noop.ble.WhoopConnectionService
  * BOOT_COMPLETED (and the OEM "quick boot" variant) [SmartAlarmScheduler.rearmPersisted] books the
  * persisted hard deadline again, or the next one if it passed while the phone was off.
  *
- * The alarm is a fixed instant, so after a flight it has to be worked out again for the new clock.
+ * The alarm is a fixed instant, so after a flight it has to be worked out again for the new clock. So is the
+ * strap's own: it is set at once while the strap is connected, and otherwise the next time it connects.
  */
 class SmartAlarmBootReceiver : BroadcastReceiver() {
 
@@ -25,6 +29,11 @@ class SmartAlarmBootReceiver : BroadcastReceiver() {
                 runCatching {
                     val store = SmartAlarmStore.from(context)
                     if (store.enabled) SmartAlarmScheduler.arm(context, store)
+                }
+                runCatching {
+                    if (savedStrapAlarmEpochSec(context) != null) {
+                        (context.applicationContext as NoopApplication).ble.armSavedStrapAlarm(context)
+                    }
                 }
                 rescheduleWindDown(context)
             }

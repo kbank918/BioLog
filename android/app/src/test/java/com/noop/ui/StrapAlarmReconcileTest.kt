@@ -12,7 +12,7 @@ import java.util.TimeZone
  * independently, so toggling one OFF disarmed a slot the other still wanted (the clobber), and
  * whichever ran last won the time.
  *
- * [reconcileStrapAlarm] in AppViewModel is now the sole arm/disarm caller; its decision is the pure
+ * `savedStrapAlarmEpochSec` now decides for every arm and disarm; its decision is the pure
  * [earliestStrapAlarmEpochSec] over each feature's requested epoch. BOTH now resolve through
  * [nextSmartAlarmEpochSec]: the companion arms the strap at the PHONE alarm's time, so once the phone
  * alarm gained its own weekday selection the companion had to honour it too, or the band would buzz on

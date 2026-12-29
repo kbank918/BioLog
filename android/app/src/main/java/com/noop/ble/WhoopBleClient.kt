@@ -3017,8 +3017,8 @@ class WhoopBleClient(
 
     /** PR #577: invoked (live only) when the strap reports it fired its firmware smart alarm
      *  (STRAP_DRIVEN_ALARM_EXECUTED, event 57). The firmware alarm is a single absolute instant with NO
-     *  recurrence, so on receipt the ViewModel re-arms the next day's instant — belt-and-suspenders to
-     *  the bond-edge / daily re-arm. Twin of macOS `LiveState.onSmartAlarmFired`. Wired by AppViewModel.
+     *  recurrence, so on receipt the next day's instant is armed — belt-and-suspenders to the
+     *  bond-edge / daily re-arm. Twin of macOS `LiveState.onSmartAlarmFired`. Wired by [keepStrapAlarmArmed].
      *  Fired from the NON-gesture EVENT branch: event 57 is NOT a gesture, so routing it through the
      *  gesture path (freshness-gated, gesture `when`) would swallow it entirely. */
     var onSmartAlarmFired: (() -> Unit)? = null

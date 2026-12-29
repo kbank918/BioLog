@@ -1,0 +1,48 @@
+package com.noop.ble
+
+import android.app.Application
+import android.content.Context
+import com.noop.ui.NoopPrefs
+import java.util.Calendar
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** The strap holds one instant that does not repeat; this is the time the process sets next, without a screen. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class SavedStrapAlarmTest {
+
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+
+    /** Wednesday 17 June 2026, moved by [days]. */
+    private fun at(hour: Int, minute: Int, second: Int = 0, days: Int = 0): Long = Calendar.getInstance().run {
+        clear()
+        set(2026, Calendar.JUNE, 17 + days, hour, minute, second)
+        timeInMillis
+    }
+
+    @Test fun `nothing is set while both strap alarms are off`() {
+        assertNull(savedStrapAlarmEpochSec(context, at(6, 0)))
+    }
+
+    @Test fun `the saved wake time is set, and the earlier of the two alarms wins`() {
+        NoopPrefs.setSmartAlarmEnabled(context, true)   // 07:00
+        assertEquals(at(7, 0) / 1000, savedStrapAlarmEpochSec(context, at(6, 0)))
+        NoopPrefs.setBuzzWhoop4WithAlarm(context, true)   // the phone alarm's 06:30
+        assertEquals(at(6, 30) / 1000, savedStrapAlarmEpochSec(context, at(6, 0)))
+    }
+
+    /** The strap's clock ran ahead, so it buzzed at 06:59:50: setting 07:00 again would buzz twice. */
+    @Test fun `after the strap has fired the next day is set, even when its clock runs ahead`() {
+        NoopPrefs.setSmartAlarmEnabled(context, true)
+        assertEquals(
+            at(7, 0, days = 1) / 1000,
+            savedStrapAlarmEpochSec(context, at(6, 59, 50) + STRAP_CLOCK_SLACK_MS),
+        )
+    }
+}

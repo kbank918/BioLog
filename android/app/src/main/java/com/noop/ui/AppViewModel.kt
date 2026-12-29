@@ -48,6 +48,7 @@ import com.noop.ingest.ActivityFileImporter
 import com.noop.ingest.HealthConnectImporter
 import com.noop.ble.WhoopBleClient
 import com.noop.ble.applyPowerSaving
+import com.noop.ble.savedStrapAlarmEpochSec
 import com.noop.ingest.HealthConnectWriter
 import com.noop.ingest.LiftingImporter
 import com.noop.notif.IllnessAlertNotifier
@@ -635,28 +636,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Whether the predictive ~24h-runtime warning fires (in addition to batteryAlertsEnabled). */
     val predictiveBatteryAlertsEnabled: StateFlow<Boolean> = _predictiveBatteryAlertsEnabled.asStateFlow()
 
-    // Declared BEFORE the init block for the SAME reason as _illnessWatchEnabled above: the bond
-    // collector launched from init runs synchronously on Main.immediate and reads _smartAlarmEnabled on
-    // its first (cached) emission. A declaration after init is null there and NPEs the constructor on a
-    // cold start where the strap is already bonded — the #84 "crashes once, fine on the retry" race on
-    // fast devices (S24+). Port of macOS BehaviorStore (Swift two-phase init makes this safe for free).
+    // The strap alarm as the Alarms page shows it. Port of macOS BehaviorStore. The strap itself is armed from
+    // the saved settings, see [savedStrapAlarmEpochSec].
     private val _smartAlarmEnabled = MutableStateFlow(NoopPrefs.smartAlarmEnabled(appContext))
     val smartAlarmEnabled: StateFlow<Boolean> = _smartAlarmEnabled.asStateFlow()
     private val _smartAlarmMinutes = MutableStateFlow(NoopPrefs.smartAlarmMinutes(appContext))
     val smartAlarmMinutes: StateFlow<Int> = _smartAlarmMinutes.asStateFlow()
     // Enabled weekdays for the strap alarm (Calendar.DAY_OF_WEEK 1=Sun…7=Sat). Empty = every day.
-    // Declared alongside the other _smartAlarm* fields (above init) for the same #84 reason. Mirrors
-    // macOS BehaviorStore.smartAlarmWeekdays (#539).
+    // Mirrors macOS BehaviorStore.smartAlarmWeekdays (#539).
     private val _smartAlarmWeekdays = MutableStateFlow(NoopPrefs.smartAlarmWeekdays(appContext))
     val smartAlarmWeekdays: StateFlow<Set<Int>> = _smartAlarmWeekdays.asStateFlow()
     // Per-weekday wake-time OVERRIDES (#554 reimpl): DAY_OF_WEEK → minute-of-day; a day with no entry uses
-    // the default time. Declared above init for the same #84 reason. Empty = no overrides (pre-#554).
+    // the default time. Empty = no overrides (pre-#554).
     private val _smartAlarmDayOverrides = MutableStateFlow(NoopPrefs.smartAlarmDayOverrides(appContext))
     val smartAlarmDayOverrides: StateFlow<Map<Int, Int>> = _smartAlarmDayOverrides.asStateFlow()
 
     // HR-zone haptic coaching (persisted; zone-based, mirrors macOS AppModel.coachZone). Buzzes when you
     // climb into the top zone (ease off) and — if the recovery buzz is on — when you drop back to Zone 1.
-    // Declared ABOVE the init block (like _smartAlarmEnabled) because the init HR collector calls
+    // Declared ABOVE the init block because the init HR collector calls
     // coachZone() on its synchronous first (cached) emission; a declaration after init is null there and
     // would NPE the constructor on a fast device where the strap is already bonded (the #84 class).
     // Reimplemented from @cbarrado's PR #350.
@@ -711,8 +708,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  [SmartAlarmStore.weekdays]; same encoding as the strap alarm's `smartAlarmWeekdays`. */
     val phoneAlarmWeekdays: StateFlow<Set<Int>> = _phoneAlarmWeekdays.asStateFlow()
     // "Buzz WHOOP 4" companion (#536): arm the strap's firmware alarm at the phone alarm's EARLIEST wake
-    // time, so the strap buzzes first and the OS alarm fires at the hard deadline as backup. Declared here
-    // with the phone-alarm flows (BEFORE init) so the init bond collector can read it. Default OFF.
+    // time, so the strap buzzes first and the OS alarm fires at the hard deadline as backup. Default OFF.
     private val _buzzWhoop4Enabled = MutableStateFlow(NoopPrefs.buzzWhoop4WithAlarm(appContext))
     /** Whether the strap should also buzz at the phone smart alarm's earliest wake time (#536). */
     val buzzWhoop4Enabled: StateFlow<Boolean> = _buzzWhoop4Enabled.asStateFlow()
@@ -933,15 +929,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Resolve the active band's name for the Live screen header (MW-6). Falls back to "WHOOP" in the
         // UI until this first read lands.
         refreshActiveDeviceName()
-        // #577 — surface the strap's smart-alarm wake as a local notification too (iOS AppModel.postSmartAlarm
-        // twin), so a pocketed phone doesn't miss the wrist buzz. Self-gates on the wrist-alerts master.
-        ble.onSmartAlarmFired = { com.noop.notif.SmartAlarmNotifier.onFired(appContext) }
-        // Smooth HR from each LiveState emission, and re-arm the strap's firmware alarm whenever it
-        // (re)bonds. A smart-alarm time changed while the strap was away never reached it — the send
-        // is gated on bond — so the strap kept the OLD time and fired at it (#59). Gated on enabled so
-        // a disabled alarm doesn't disarm on every reconnect.
+        // Smooth HR from each LiveState emission, and settle the strap's firmware alarm whenever it (re)bonds.
         viewModelScope.launch {
-            var lastBonded = false
+            var lastBonded: Boolean? = null
             ble.state.collect { state ->
                 state.heartRate?.let { ingestHr(it) }
                 // #39 parity with iOS: clear the smoothed median on a true disconnect (no HR AND no R-R) so the
@@ -950,10 +940,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (state.heartRate == null && state.rr.isEmpty()) resetSmoothing()
                 coachZone(state)
                 dispatchDoubleTap(state)
-                if (state.bonded && !lastBonded) {
-                    // #59/#536: re-arm the strap on (re)bond. One reconcile covers BOTH the smart wake-alarm
-                    // and the Buzz-WHOOP companion, arming the single slot to the earliest either wants (#5).
-                    reconcileStrapAlarm()
+                if (state.bonded && lastBonded != true) {
+                    // #59/#536: the process arms the strap on every bond (see keepStrapAlarmArmed). Left to do here:
+                    // clear a slot nobody wants, and check again when the app opens on a link that is already up.
+                    if (lastBonded == null || savedStrapAlarmEpochSec(appContext) == null) reconcileStrapAlarm()
                     // Remember this strap so we can reconnect to it directly on the next launch (#67),
                     // e.g. after an APK update restarts the process. The address and model must both
                     // describe the link that actually bonded: scan fallback / easy-connect can establish
@@ -1016,24 +1006,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     noopApp.onActiveDeviceAdopted(serialId)
                     noopApp.sourceCoordinator.onActiveDeviceChanged(serialId)
                 }
-            }
-        }
-        // Re-arm the strap's firmware alarm once per process-alive day. The firmware alarm is a single
-        // absolute instant with NO recurrence and was previously re-armed ONLY on the bond edge — so a
-        // strap that stays continuously bonded (a phone in range overnight) would fire once and then
-        // never re-arm, going silent from day two. While the process is alive this loop recomputes the
-        // next future occurrence each day and re-arms it.
-        //
-        // SAFETY: this is only the SECONDARY strap-buzz cue — the GUARANTEED wake is a separate exact OS
-        // alarm via [SmartAlarmScheduler], which re-arms itself daily and survives process death. So a
-        // process-alive loop is the right minimal scope here (parity with macOS's live re-arm Timer and
-        // iOS's foreground re-arm). [reconcileStrapAlarm] re-evaluates BOTH features and only ever arms a
-        // FUTURE instant (today's wake, or tomorrow's if already passed), so the daily tick can only move
-        // the armed time equal-or-later (and harmlessly re-asserts a disarm when neither feature is on).
-        viewModelScope.launch {
-            while (isActive) {
-                delay(STRAP_ALARM_REARM_INTERVAL_MS) // daily
-                reconcileStrapAlarm()  // #5/#59/#536: one reconcile covers both strap-alarm features
             }
         }
         // The weekly scores follow the daily history itself, not the strap: the scoring pass below only runs
@@ -2756,9 +2728,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // --- Smart alarm (persisted; arms the strap's firmware alarm). Port of macOS BehaviorStore +
-    // AppModel.applySmartAlarm. The previous Android UI was a non-persisted mock-up (issue #51).
-    // NOTE: the _smartAlarm* state fields are declared ABOVE the init block (next to _illnessWatchEnabled)
-    // so the init bond-collector can't read them before they're initialized (#84). ---
+    // AppModel.applySmartAlarm. The previous Android UI was a non-persisted mock-up (issue #51). ---
 
     fun setSmartAlarmEnabled(enabled: Boolean) {
         _smartAlarmEnabled.value = enabled
@@ -3059,42 +3029,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *
      *  The "Strap wake-alarm" (_smartAlarmEnabled) and the "Buzz WHOOP 4/5" companion (_buzzWhoop4Enabled)
      *  both target the ONE firmware slot. Previously each armed/disarmed it independently, so turning one
-     *  off disarmed a slot the other still wanted, and whichever ran last won the time. This is now the
-     *  SOLE caller of ble.armStrapAlarm / ble.disableStrapAlarm: it computes each feature's requested wake
-     *  epoch (null when that feature is off or has no valid firing day) and arms the slot to the EARLIEST
-     *  of the two, or disarms when neither wants it.
+     *  off disarmed a slot the other still wanted, and whichever ran last won the time. Every arm now asks
+     *  [savedStrapAlarmEpochSec] for the EARLIEST of the two, and this is the SOLE caller of
+     *  ble.disableStrapAlarm, for when neither wants the slot.
      *
-     *  Needs the strap connected (if it isn't, send() logs "ignored, not connected" and the reconcile
-     *  takes effect next time you connect + change a setting; the bond-edge re-arm also calls this). */
+     *  Needs the strap connected (if it isn't, send() logs "ignored, not connected" and the strap is
+     *  settled on the next bond). */
     private fun reconcileStrapAlarm() {
-        // Smart wake-alarm's requested time (honours weekdays + per-day overrides), or null when off /
-        // no valid firing day.
-        val smartEpoch = if (_smartAlarmEnabled.value) {
-            nextSmartAlarmEpochSec(
-                _smartAlarmMinutes.value,
-                _smartAlarmWeekdays.value,
-                dayOverrides = _smartAlarmDayOverrides.value,
-            )
-        } else null
-        // Buzz-WHOOP-4 companion's requested time: the phone alarm's EARLIEST wake time, next occurrence
-        // ON A DAY THAT ALARM ACTUALLY FIRES. This routes through the same weekday-aware resolver the
-        // smart alarm uses rather than an unconditionally daily schedule: leaving it daily
-        // would buzz the strap on a morning the phone alarm is switched off, which is precisely the day the
-        // user asked to sleep in. An empty weekday set still means every day.
-        //
-        // #1858: the per-day overrides go through TOO. This companion exists to buzz the strap at the phone
-        // alarm's earliest wake time, so a day whose wake time was moved must move the buzz with it — the
-        // comment here used to say "the phone alarm has none", which stopped being true the moment it got
-        // them, and a strap buzzing at the old time is worse than one not buzzing at all.
-        val buzzEpoch = if (_buzzWhoop4Enabled.value) {
-            nextSmartAlarmEpochSec(
-                phoneAlarmStore.targetMinutes,
-                phoneAlarmStore.weekdays,
-                dayOverrides = phoneAlarmStore.targetOverrides,
-            )
-        } else null
-
-        val epochSec = earliestStrapAlarmEpochSec(smartEpoch, buzzEpoch)
+        val epochSec = savedStrapAlarmEpochSec(appContext)
         if (epochSec == null) {
             // Neither feature wants the slot (both off, or the smart set is corrupted), so disarm. Mirrors
             // macOS's disarm-rather-than-arm-a-misleading-time stance.
@@ -3292,8 +3234,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         /** On resume, how long to let the sync it triggers begin, and the longest to wait for its scores. */
         const val RESUME_SYNC_GRACE_MS = 3_000L
         const val RESUME_SYNC_MAX_WAIT_MS = 90_000L
-        /** Daily re-arm cadence for the single-instant strap firmware alarm (secondary buzz cue). */
-        const val STRAP_ALARM_REARM_INTERVAL_MS = 24 * 60 * 60 * 1_000L
         /** SharedPreferences key for the persisted double-tap action (stored as the enum NAME). */
         const val DOUBLE_TAP_ACTION_KEY = "biolog.doubleTapAction"
     }
