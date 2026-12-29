@@ -13,6 +13,7 @@ struct BackupSyncView: View {
     @State private var lastMs = FolderBackup.lastBackupMs
     @State private var keep = FolderBackup.keepCount
     @State private var busy = false
+    @State private var storedBytes: Int64?
 
     @State private var alertTitle = ""
     @State private var alertMessage = ""
@@ -38,6 +39,7 @@ struct BackupSyncView: View {
                     .disabled(busy)
             }
         }
+        .task { await measureStoredData() }
         .alert(alertTitle, isPresented: $showAlert) {
             Button("OK", role: .cancel) {}
         } message: { Text(alertMessage) }
@@ -117,6 +119,13 @@ struct BackupSyncView: View {
                 }
                 Text(lastMs > 0 ? "Last backup: \(relativeTime(lastMs))" : "No backup yet.")
                     .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
+                if let storedBytes {
+                    Text(Self.storedDataLine(bytes: storedBytes))
+                        .font(StrandFont.caption)
+                        .foregroundStyle(storedBytes > DataBackup.maxBackupSQLiteBytes
+                                         ? StrandPalette.statusWarning : StrandPalette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 // #1097: auto-backup can stop without a word (folder moved, cloud disconnected).
                 if auto, folderLabel != nil, lastMs > 0,
                    BackupSync.isBackupStale(lastBackupMs: lastMs,
@@ -147,7 +156,20 @@ struct BackupSyncView: View {
         }
     }
 
+    /// The size of the stored data. Past the size a restore accepts without asking, it says so here, because the
+    /// folder backup itself reports nothing and a restore is too late to find out.
+    static func storedDataLine(bytes: Int64) -> String {
+        let size = StorageView.format(bytes)
+        return bytes > DataBackup.maxBackupSQLiteBytes
+            ? String(localized: "Stored data: \(size). Restoring a backup this large needs one extra confirmation.")
+            : String(localized: "Stored data: \(size)")
+    }
+
     // MARK: - Actions
+
+    private func measureStoredData() async {
+        storedBytes = await model.repo.storeHandle()?.databaseFileSizeBytes()
+    }
 
     private func chooseFolder() {
         #if os(macOS)
@@ -208,6 +230,7 @@ struct BackupSyncView: View {
                     : String(localized: "Backup failed - re-pick the folder and try again.")
                 showAlert = true
             }
+            await measureStoredData()
         }
     }
 

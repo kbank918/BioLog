@@ -307,9 +307,8 @@ enum FolderBackup {
 
         let nowMs = Int(Date().timeIntervalSince1970 * 1000.0)
         let dest = folder.appendingPathComponent(BackupSync.snapshotName(nowMs))
-        // #1807: an oversize write still WROTE the file, so it is a success here. The folder sync has
-        // nowhere to surface a warning and must not report failure for a backup that exists — the
-        // interactive export is where the user is told, because that is where they can act on it.
+        // #1807: an oversize write still WROTE the file, so it is a success here and must not be reported
+        // as a failure. The backup page tells the user, beside the size of the stored data.
         switch await DataBackup.writeBackup(checkpoint: checkpoint, to: dest) {
         case .exported, .exportedOversize: break
         default:
