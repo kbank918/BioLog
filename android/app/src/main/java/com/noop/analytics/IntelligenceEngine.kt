@@ -2249,6 +2249,8 @@ object IntelligenceEngine {
             // Estimate + upsert for each recent scored day that has motion but NO real phone step count.
             val estRows = ArrayList<MetricSeriesRow>()
             // On a kept day the saved estimate was made over the day of the earlier time zone.
+            // shortcut: with days that start at midnight [dailies] holds no kept day, so a first calibration after
+            // the flight does not reach them, add the kept days to the loop if anybody misses them.
             val keptEstimates = repo.metricSeries(computedId, "steps_est", calOldest, newestDay).map { it.day }
                 .filterTo(HashSet()) { IntelligencePersistence.savedZone?.keeps(it) == true }
             for (dm in dailies) {

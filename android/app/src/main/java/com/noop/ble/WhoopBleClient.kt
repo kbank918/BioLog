@@ -6407,9 +6407,11 @@ class WhoopBleClient(
         send(CommandNumber.GET_ALARM_TIME, byteArrayOf(0x01))
     }
 
-    /** #34: persist the last alarm arm for the debug export's Alarm block (sent epoch + when + whether the
-     *  strap was connected when we sent it), so a "didn't buzz" report shows sent-vs-strap-reports. */
+    /** #34: persist the last alarm arm for the debug export's Alarm block (sent epoch + when), so a "didn't buzz"
+     *  report shows sent-vs-strap-reports. An arm that never left the phone is not noted: the strap still holds the
+     *  one before it, or one the WHOOP app has set, and [ownStrapAlarmPending] has to know which. */
     private fun recordAlarmArm(sentEpoch: Long) {
+        if (!commandChannelReady) return
         runCatching {
             val editor = NoopPrefs.of(context).edit()
                 .putLong("alarm.lastArmSentEpoch", sentEpoch)
@@ -6418,7 +6420,6 @@ class WhoopBleClient(
                 // a readback that, on a multi-strap install, may have come from a different device.
                 .putString("alarm.lastArmDeviceId", deviceId)
                 .putLong("alarm.lastArmAt", System.currentTimeMillis())
-                .putBoolean("alarm.lastArmConnected", commandChannelReady)
             // #34: live HR at the moment of the arm, purely to test a hypothesis raised on a reporter's
             // log — morning wake-up and morning short-horizon arms have fired reliably since v9.0.0, but
             // an identical evening short-horizon arm (same code path, same commands, no day/night branch
@@ -6434,18 +6435,17 @@ class WhoopBleClient(
         }
     }
 
-    /** True while an alarm this app set on this strap has yet to fire and was not cleared since. A time that never
-     *  left the phone counts too: the strap may still hold the one before it. */
+    /** True while an alarm this app set on this strap has yet to fire and was not cleared since. */
     internal fun ownStrapAlarmPending(nowMs: Long): Boolean = NoopPrefs.of(context).run {
-        (getLong("alarm.lastArmSentEpoch", 0L) * 1_000L > nowMs || !getBoolean("alarm.lastArmConnected", false)) &&
-            getString("alarm.lastArmDeviceId", null) == deviceId && !getBoolean("alarm.lastArmCleared", false)
+        getLong("alarm.lastArmSentEpoch", 0L) * 1_000L > nowMs && getString("alarm.lastArmDeviceId", null) == deviceId &&
+            !getBoolean("alarm.lastArmCleared", false)
     }
 
-    /** The same strap goes on under its serial id, and so does the note of the alarm it holds. */
+    /** The same strap goes on under its serial id, and so do the notes of the alarm it holds. */
     internal fun renameArmedStrap(from: String, to: String) {
         val prefs = NoopPrefs.of(context)
-        if (prefs.getString("alarm.lastArmDeviceId", null) == from) {
-            prefs.edit().putString("alarm.lastArmDeviceId", to).apply()
+        for (key in listOf("alarm.lastArmDeviceId", "alarm.lastReportedDeviceId")) {
+            if (prefs.getString(key, null) == from) prefs.edit().putString(key, to).apply()
         }
     }
 

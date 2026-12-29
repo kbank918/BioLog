@@ -56,14 +56,15 @@ class SavedStrapAlarmTest {
         assertFalse("none of ours: the WHOOP app's stays", ble.ownStrapAlarmPending(at(6, 0)))
         ble.setActiveDeviceId("whoop-address")
         val note = NoopPrefs.of(context)
-        note.edit().putLong("alarm.lastArmSentEpoch", at(7, 0) / 1000).putString("alarm.lastArmDeviceId", "whoop-address")
-            .putBoolean("alarm.lastArmConnected", true).commit()
+        ble.armStrapAlarm(at(7, 0) / 1000)   // not connected: it never left the phone
+        assertFalse("the strap still holds what the WHOOP app has set", ble.ownStrapAlarmPending(at(6, 0)))
+
+        note.edit().putLong("alarm.lastArmSentEpoch", at(7, 0) / 1000)
+            .putString("alarm.lastArmDeviceId", "whoop-address").commit()
+        ble.armStrapAlarm(at(5, 0) / 1000)   // another time, not connected either
         ble.disableStrapAlarm()   // not connected
         assertTrue(ble.ownStrapAlarmPending(at(6, 0)))
         assertFalse("it has rung", ble.ownStrapAlarmPending(at(7, 1)))
-
-        note.edit().putBoolean("alarm.lastArmConnected", false).commit()
-        assertTrue("a new time that was never sent: the strap may hold the one before it", ble.ownStrapAlarmPending(at(7, 1)))
 
         ble.setActiveDeviceId("whoop-serial")
         assertFalse("another strap", ble.ownStrapAlarmPending(at(6, 0)))
