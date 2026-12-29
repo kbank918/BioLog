@@ -38,6 +38,19 @@ object AppChangelog {
     /** Newest first. The newest is always the version the app ships as (pinned by AppChangelogTest). */
     val releases: List<Release> = listOf(
         Release(
+            version = "1.0.1",
+            title = uiString(R.string.whats_new_1_0_1_title),
+            date = uiString(R.string.whats_new_1_0_0_date),
+            items = listOf(
+                uiString(R.string.whats_new_1_0_1_design),
+                uiString(R.string.whats_new_1_0_1_spo2),
+                uiString(R.string.whats_new_1_0_1_alarm),
+                uiString(R.string.whats_new_1_0_1_naps),
+                uiString(R.string.whats_new_1_0_1_days),
+                uiString(R.string.whats_new_1_0_1_backup),
+            ),
+        ),
+        Release(
             version = "1.0.0",
             title = uiString(R.string.l10n_app_changelog_the_first_biolog_release_eeb22cd8),
             date = uiString(R.string.whats_new_1_0_0_date),

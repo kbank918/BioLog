@@ -105,9 +105,7 @@
     <string name="explore_summary">Resumo</string>
     <string name="explore_over_visible_window">Sobre a janela visível</string>
     <string name="explore_n_pts">%1$d pontos</string>
-    <string name="explore_vs_prev_window">vs. %1$s anterior</string>
     <string name="explore_all_history">toda a histórico</string>
-    <string name="explore_no_prior_window">sem %1$s anterior</string>
     <string name="explore_vs_prev_week">vs. semana anterior</string>
     <string name="explore_vs_prev_month">vs. mês anterior</string>
     <string name="explore_vs_prev_quarter">vs. trimestre anterior</string>

@@ -2444,6 +2444,13 @@
     <string name="sleep_hr_hint">Slide along the line to read any time of the night.</string>
     <string name="live_hr_offline">Your heart rate shows here once a strap is connected.</string>
     <string name="live_hr_trace">Live heart rate, last 3 minutes</string>
+    <string name="whats_new_1_0_1_title">New look and many fixes</string>
+    <string name="whats_new_1_0_1_design">A calmer look on every page, in light and dark.</string>
+    <string name="whats_new_1_0_1_spo2">Blood oxygen from a WHOOP 5.0 or MG shows again. It is an estimate from the strap and no score uses it.</string>
+    <string name="whats_new_1_0_1_alarm">The phone alarm keeps ringing until you stop it, and still rings after a flat battery or a time zone change.</string>
+    <string name="whats_new_1_0_1_naps">Naps count towards your sleep everywhere in the app.</string>
+    <string name="whats_new_1_0_1_days">A missed night or a flight no longer mixes one day\'s strain, steps and calories with another\'s.</string>
+    <string name="whats_new_1_0_1_backup">Restoring a backup is safer, and scores from your earlier straps stay in your history.</string>
     <string name="l10n_app_changelog_the_first_biolog_release_eeb22cd8">The first BioLog release</string>
     <string name="whats_new_1_0_0_date">December 2026</string>
     <string name="whats_new_1_0_0_scores">Recovery, Sleep, Strain and activity calories read closer to the official app.</string>

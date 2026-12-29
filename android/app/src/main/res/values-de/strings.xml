@@ -2430,6 +2430,13 @@
     <string name="sleep_hero_slept">Geschlafen: %1$s</string>
     <string name="live_hr_offline">Deine Herzfrequenz erscheint hier, sobald ein Armband verbunden ist.</string>
     <string name="live_hr_trace">Herzfrequenz live, letzte 3 Minuten</string>
+    <string name="whats_new_1_0_1_title">Neues Aussehen und viele Korrekturen</string>
+    <string name="whats_new_1_0_1_design">Ein ruhigeres Aussehen auf jeder Seite, hell und dunkel.</string>
+    <string name="whats_new_1_0_1_spo2">Die Blutsauerstoffwerte eines WHOOP 5.0 oder MG werden wieder angezeigt. Sie sind eine Schätzung des Armbands und fließen in keinen Wert ein.</string>
+    <string name="whats_new_1_0_1_alarm">Der Telefonwecker klingelt, bis du ihn stoppst, auch nach einem leeren Akku oder einem Wechsel der Zeitzone.</string>
+    <string name="whats_new_1_0_1_naps">Nickerchen zählen überall in der App zu deinem Schlaf.</string>
+    <string name="whats_new_1_0_1_days">Eine fehlende Nacht oder ein Flug vermischt Belastung, Schritte und Kalorien verschiedener Tage nicht mehr.</string>
+    <string name="whats_new_1_0_1_backup">Das Wiederherstellen einer Sicherung ist sicherer, und Werte früherer Armbänder bleiben in deinem Verlauf.</string>
     <string name="l10n_app_changelog_the_first_biolog_release_eeb22cd8">Die erste BioLog-Version</string>
     <string name="whats_new_1_0_0_date">Dezember 2026</string>
     <string name="whats_new_1_0_0_scores">Erholung, Schlaf, Belastung und Aktivitätskalorien liegen näher an den Werten der offiziellen App.</string>
