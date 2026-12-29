@@ -619,23 +619,23 @@ object NoopPrefs {
      * strap estimates until the process restarted, and turning it on showed nothing until then. iOS reads
      * `PuffinExperiment.spo2CandidateDisplayEnabled` per render and has never had the lag.
      *
-     * Named for this one key rather than generic, so it sits beside the getter it mirrors and the two
-     * cannot drift on the default.
+     * Both emits read through the getter, so the switch and the tile cannot drift on the default.
      */
     fun spo2CandidateDisplayFlow(context: Context): Flow<Boolean> = callbackFlow {
         // `applicationContext`, unlike every other accessor here. Those are point reads that return
         // before the caller's Context can matter; this one captures it in a flow that lives as long as
         // something collects, so an Activity passed by a future caller would be held across a rotation.
         // The only caller today already passes an application Context — this makes it not depend on that.
-        val prefs = of(context.applicationContext)
+        val app = context.applicationContext
+        val prefs = of(app)
         // Strong local for the flow's lifetime: Android holds these listeners WEAKLY, so one referenced
         // only by the register call is collected and silently stops firing (same reason SettingsScreen's
         // experiment listener keeps one).
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { changed, key ->
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             // `key` is @Nullable on modern SDKs — it arrives null when the whole file is cleared, which
             // reads as "everything changed". The null check is required to compile, not just defensive.
             if (key == null || key == KEY_SPO2_CANDIDATE_DISPLAY) {
-                trySend(changed.getBoolean(KEY_SPO2_CANDIDATE_DISPLAY, false))
+                trySend(spo2CandidateDisplay(app))
             }
         }
         prefs.registerOnSharedPreferenceChangeListener(listener)
@@ -644,7 +644,7 @@ object NoopPrefs {
         // would serve a stale value indefinitely, which is the failure this whole function exists to
         // remove. In this order the same interleaving costs at most a duplicate emit, and
         // `distinctUntilChanged` drops it.
-        trySend(prefs.getBoolean(KEY_SPO2_CANDIDATE_DISPLAY, false))
+        trySend(spo2CandidateDisplay(app))
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 

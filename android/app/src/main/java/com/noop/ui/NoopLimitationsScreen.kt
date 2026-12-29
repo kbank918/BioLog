@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 // 4.0 vs a 5.0/MG, note-free, with a legend in place of per-row prose. Marks mirror the decoder/analytics
 // truth (Interpreter / AnalyticsEngine / HistoricalStreams): full = read live; partial = an on-device
 // estimate or an experimental / firmware-gated read; none = not off the strap (SpO₂ % is import-only on
-// both; blood pressure has no path). iOS twin: NoopLimitationsView. Rendered through the shared
+// a 4.0; blood pressure has no path). iOS twin: NoopLimitationsView. Rendered through the shared
 // ScreenScaffold like every other More destination — the bottom bar carries navigation (no close button).
 
 /** Tri-state support for a metric on a given strap — honest, never overstated. */
@@ -59,7 +59,7 @@ private val LIMIT_ROWS: List<LimitRow> = listOf(
     LimitRow("Workout detection", LimitState.FULL, LimitState.FULL),
     LimitRow("Skin temperature", LimitState.PARTIAL, LimitState.FULL),
     LimitRow("Steps", LimitState.PARTIAL, LimitState.FULL),
-    LimitRow("Blood oxygen (SpO₂ %)", LimitState.NONE, LimitState.NONE),
+    LimitRow("Blood oxygen (SpO₂ %)", LimitState.NONE, LimitState.PARTIAL),
     LimitRow("ECG", LimitState.NONE, LimitState.PARTIAL),
     LimitRow("Blood pressure", LimitState.NONE, LimitState.NONE),
 )

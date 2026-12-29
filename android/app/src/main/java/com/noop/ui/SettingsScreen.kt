@@ -1646,8 +1646,7 @@ fun SettingsScreen(
                         "reading runs high otherwise). This is an UNVERIFIED strap-computed value — the " +
                         "WHOOP candidate matched a reference device closely on most nights but moved " +
                         "opposite on some; the Oura one has only been checked against a few nights so " +
-                        "far. Shown as an 'estimate' and never fed into recovery or illness scoring. Off " +
-                        "by default.",
+                        "far. Shown as an 'estimate' and never fed into recovery or illness scoring.",
                         modifier = Modifier.weight(1f),
                     )
                     Switch(
