@@ -177,8 +177,12 @@ object BackupSync {
 
     // ── Folder destination I/O (SAF tree via DocumentsContract - no extra dep) ──
 
-    /** Create + write one snapshot into the chosen [treeUri]; returns the new file Uri, or null on failure. */
-    fun writeSnapshot(context: Context, treeUri: Uri, nowMs: Long = System.currentTimeMillis()): Uri? {
+    /** Create + write one snapshot into the chosen [treeUri]; returns what was written, or null on failure. */
+    fun writeSnapshot(
+        context: Context,
+        treeUri: Uri,
+        nowMs: Long = System.currentTimeMillis(),
+    ): DataBackup.ExportOutcome? {
         val resolver = context.contentResolver
         val parentDoc = DocumentsContract.buildDocumentUriUsingTree(
             treeUri,
@@ -194,7 +198,6 @@ object BackupSync {
             // so the check that used to sit here would be a second full read of the same archive. The
             // delete below still runs, and now covers every way exportTo can fail rather than only this one.
             DataBackup.exportTo(context, fileUri)
-            fileUri
         }.getOrElse {
             // Deleting here on an UNVERIFIABLE verdict is DELIBERATE, and is the opposite of what the
             // manual export does with the same verdict. The two contexts want opposite answers: a file
@@ -211,8 +214,8 @@ object BackupSync {
     /** Run one backup into the persisted folder, prune to [BackupSyncPrefs.keepCount], stamp last-backup. */
     fun backupNow(context: Context): Boolean {
         val treeUri = BackupSyncPrefs.treeUri(context) ?: return false
-        writeSnapshot(context, treeUri) ?: return false
-        BackupSyncPrefs.setLastBackupMs(context, System.currentTimeMillis())
+        val written = writeSnapshot(context, treeUri) ?: return false
+        BackupSyncPrefs.setLastBackup(context, System.currentTimeMillis(), written.overRestoreCeiling)
         prune(context, treeUri)
         return true
     }
@@ -360,7 +363,10 @@ object BackupSyncPrefs {
         p(c).edit().putInt("backup_minute", m.coerceIn(0, 24 * 60 - 1)).apply()
 
     fun lastBackupMs(c: Context): Long = p(c).getLong("last_ms", 0L)
-    fun setLastBackupMs(c: Context, ms: Long) = p(c).edit().putLong("last_ms", ms).apply()
+    /** True when the last backup is so large that a restore asks once more before it goes ahead. */
+    fun lastBackupOverLimit(c: Context): Boolean = p(c).getBoolean("last_over_limit", false)
+    fun setLastBackup(c: Context, ms: Long, overLimit: Boolean) =
+        p(c).edit().putLong("last_ms", ms).putBoolean("last_over_limit", overLimit).apply()
 
     fun keepCount(c: Context): Int = p(c).getInt("keep", BackupSync.DEFAULT_KEEP)
     fun setKeepCount(c: Context, n: Int) = p(c).edit().putInt("keep", n.coerceIn(1, 100)).apply()

@@ -233,6 +233,12 @@ object DataBackup {
      */
     data class ExportOutcome(val bytes: Long, val overRestoreCeiling: Boolean, val limitBytes: Long)
 
+    /** Bytes the stored data takes on this phone: the database and its write-ahead log. */
+    fun storedBytes(context: Context): Long {
+        val db = context.applicationContext.getDatabasePath(WhoopDatabase.DB_NAME)
+        return db.length() + File(db.path + "-wal").length()
+    }
+
     /**
      * Export the live database to [uri] as a compressed `.noopbak` (single-entry ZIP).
      *

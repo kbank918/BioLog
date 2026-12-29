@@ -4,6 +4,7 @@ import com.noop.R
 import android.content.Intent
 import android.net.Uri
 import android.text.format.DateUtils
+import android.text.format.Formatter
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -69,6 +70,8 @@ fun BackupSyncScreen(vm: AppViewModel) {
     var treeUri by remember { mutableStateOf(BackupSyncPrefs.treeUri(context)) }
     var auto by remember { mutableStateOf(BackupSyncPrefs.autoEnabled(context)) }
     var lastMs by remember { mutableStateOf(BackupSyncPrefs.lastBackupMs(context)) }
+    val overLimit = remember(lastMs) { BackupSyncPrefs.lastBackupOverLimit(context) }
+    val storedSize = remember(lastMs) { Formatter.formatShortFileSize(context, DataBackup.storedBytes(context)) }
     var busy by remember { mutableStateOf(false) }
     // #1014 family: these failures carry a next step in their LAST clause, which is exactly what a
     // Toast drops. Held here and shown in a dialog, the same way Settings does.
@@ -315,6 +318,11 @@ fun BackupSyncScreen(vm: AppViewModel) {
                         },
                         style = NoopType.caption, color = Palette.textTertiary,
                     )
+                    Text(
+                        uiString(R.string.backup_stored_size, storedSize),
+                        style = NoopType.caption, color = Palette.textTertiary,
+                    )
+                    if (overLimit) BackupWarning(uiString(R.string.backup_over_restore_limit))
                     // Auto is ON but the last SUCCESSFUL backup is stale — the daily catch-up isn't landing
                     // (a lost folder grant, or the app hasn't been opened in a while). backupNow only stamps
                     // lastMs on success, so this surfaces a silently-failing auto-backup instead of it being
@@ -322,21 +330,7 @@ fun BackupSyncScreen(vm: AppViewModel) {
                     if (auto && treeUri != null && lastMs > 0L &&
                         BackupSync.isBackupStale(lastMs, System.currentTimeMillis())
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(
-                                Icons.Filled.Warning,
-                                contentDescription = null,
-                                tint = Palette.statusWarning,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                uiString(R.string.l10n_backup_sync_screen_auto_backup_hasn_t_run_in_e3cd484e),
-                                style = NoopType.caption, color = Palette.statusWarning,
-                                // weight(1f) so the long warning wraps within the Row instead of overflowing
-                                // the card on a narrow screen (parity with the iOS row's fixedSize wrap).
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                        BackupWarning(uiString(R.string.l10n_backup_sync_screen_auto_backup_hasn_t_run_in_e3cd484e))
                     }
                     NoopButton(
                         text = if (busy) "Working…" else "Back up now",
@@ -536,6 +530,25 @@ fun BackupSyncScreen(vm: AppViewModel) {
 
     backupFailure?.let { failure ->
         BackupFailureDialog(message = failure, onDismiss = { backupFailure = null })
+    }
+}
+
+@Composable
+private fun BackupWarning(text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(
+            Icons.Filled.Warning,
+            contentDescription = null,
+            tint = Palette.statusWarning,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text,
+            style = NoopType.caption, color = Palette.statusWarning,
+            // weight(1f) so the long warning wraps within the Row instead of overflowing
+            // the card on a narrow screen (parity with the iOS row's fixedSize wrap).
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
