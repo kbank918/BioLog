@@ -354,14 +354,16 @@ public enum AnalyticsEngine {
     }
 
     /// The day's naps from `NapDetector`, staged like any other sleep. Only on a day whose night is known:
-    /// without one a nap would become the day's main sleep and set its Recovery. No `restingBaseline` yet: the
-    /// lowest five minutes of the sleeps found stand in for it, which is stricter.
+    /// without one a nap would become the day's main sleep and set its Recovery. No `restingBaseline` (it comes
+    /// from imported days only): the mean of the longest sleep found stands in for it, or the lowest five
+    /// minutes when that mean cannot be measured, which is stricter.
     private static func daytimeNaps(dayStart: Int, sleeps: [SleepSession],
                                     hr: [HRSample], rr: [RRInterval], resp: [RespSample],
                                     gravity: [GravitySample], restingBaseline: Double?,
                                     useSleepStagerV2: Bool) -> [SleepSession] {
+        let lowest = sleeps.compactMap({ $0.restingHR }).min().map(Double.init)
         guard sleeps.contains(where: { $0.end >= dayStart && $0.end < dayStart + 86_400 }),
-              let resting = restingBaseline ?? sleeps.compactMap({ $0.restingHR }).min().map(Double.init)
+              let resting = restingBaseline ?? primarySessionRestingHR(sessions: sleeps, hr: hr) ?? lowest
         else { return [] }
         let grav = gravity.sorted { $0.ts < $1.ts }
         let naps = NapDetector.find(dayStart: dayStart, hr: hr, gravity: grav, restingHr: resting,

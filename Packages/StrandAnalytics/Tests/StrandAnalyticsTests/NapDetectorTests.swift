@@ -34,6 +34,27 @@ final class NapDetectorTests: XCTestCase {
         XCTAssertTrue(naps([at(19, 30)..<at(24)]).isEmpty, "the start of the night")
     }
 
+    /// Without an imported baseline the mean of the night stands in for it, not its calmest five minutes.
+    func testANewUsersNapIsMeasuredAgainstTheMeanOfTheNight() {
+        let night = at(-1)..<at(7), nap = at(14)..<at(14, 40), calm = at(3)..<at(3, 10)
+        let gravity = (at(-2)..<at(22)).map { t -> GravitySample in
+            let moving = !night.contains(t) && !nap.contains(t) && t % 2 == 0
+            return GravitySample(ts: t, x: moving ? 0.5 : 0, y: 0, z: 1)
+        }
+        func sleeps(_ napBpm: Int) -> Int {
+            func bpm(_ t: Int) -> Int {
+                if nap.contains(t) { return napBpm }
+                if !night.contains(t) { return 90 }
+                return calm.contains(t) ? 50 : 57
+            }
+            let hr = stride(from: at(-2), to: at(22), by: 5).map { HRSample(ts: $0, bpm: bpm($0)) }
+            return AnalyticsEngine.analyzeDay(day: AnalyticsEngine.dayString(day), hr: hr, gravity: gravity,
+                                              profile: UserProfile()).sleepSessions.count
+        }
+        XCTAssertEqual(sleeps(62), 2, "the night and the nap")
+        XCTAssertEqual(sleeps(75), 1, "awake and still: the night only")
+    }
+
     func testLeavesRecordedSleepAlone() {
         XCTAssertTrue(naps([at(14)..<at(15)], recorded: [(start: at(14, 10), end: at(15, 50))]).isEmpty)
         XCTAssertTrue(naps([at(12)..<at(12, 40)], recorded: [(start: at(3), end: at(11, 30))]).isEmpty,
