@@ -82,7 +82,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import com.noop.R
 import com.noop.alarm.SmartAlarmReceiver
 import com.noop.analytics.FusionSource
@@ -442,9 +445,12 @@ object BottomBarStyleStore {
 private fun RingingAlarmDialog() {
     val context = androidx.compose.ui.platform.LocalContext.current
     var ringing by remember { mutableStateOf(false) }
-    LifecycleResumeEffect(Unit) {
-        ringing = SmartAlarmReceiver.isRinging(context)
-        onPauseOrDispose { }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            // Android does not tell the app when the notice is swiped away or times out.
+            while (true) { ringing = SmartAlarmReceiver.isRinging(context); delay(1_000) }
+        }
     }
     if (!ringing) return
     AlertDialog(

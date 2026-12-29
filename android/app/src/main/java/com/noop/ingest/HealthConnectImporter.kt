@@ -1113,8 +1113,16 @@ object HealthConnectImporter {
             a.effectiveStartTs < b.endTs && b.effectiveStartTs < a.endTs
         val edited = stored.filter { it.userEdited }
         // Half of the night: a short false sleep deleted at its edge must not hide a real one.
-        fun deleted(s: SleepSession) = deletedWindows.any { (start, end) ->
-            (minOf(end, s.endTs) - maxOf(start, s.startTs)) * 2 >= s.endTs - s.startTs
+        val windows = deletedWindows.sortedBy { it.first }
+        fun deleted(s: SleepSession): Boolean {
+            var upTo = s.startTs
+            var seconds = 0L
+            for ((start, end) in windows) {
+                val to = minOf(end, s.endTs)
+                seconds += maxOf(0L, to - maxOf(start, upTo))
+                upTo = maxOf(upTo, to)
+            }
+            return seconds * 2 >= s.endTs - s.startTs
         }
         val write = imported.filter { s ->
             !deleted(s) &&

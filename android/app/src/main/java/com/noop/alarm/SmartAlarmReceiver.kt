@@ -60,7 +60,7 @@ class SmartAlarmReceiver : BroadcastReceiver() {
 
     /**
      * Post the notice, and once a minute post it again until it is stopped or [untilMs] has come. The sound of any
-     * other notification ends a repeating one; a sound that is still playing is not started over by the new post.
+     * other notification ends a repeating one; the new post starts it again.
      */
     private fun ring(context: Context, smart: Boolean, untilMs: Long) {
         val now = System.currentTimeMillis()

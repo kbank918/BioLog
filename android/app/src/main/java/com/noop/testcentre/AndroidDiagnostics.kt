@@ -668,6 +668,7 @@ object AndroidDiagnostics {
                 var line = "Last arm: for ${alarmStamp(sent)}"
                 if (at > 0L) line += " · sent ${relTime(System.currentTimeMillis() - at)}"
                 if (!p.getBoolean("alarm.lastArmConnected", false)) line += " · strap NOT connected (queued)"
+                if (p.getBoolean("alarm.lastArmCleared", false)) line += " · switched off since"
                 // #34: live HR at arm, logged only to test whether the strap's own sleep/rest detection
                 // (not anything NOOP sends) gates the physical haptic — see recordAlarmArm's doc comment.
                 if (p.contains("alarm.lastArmHeartRate")) line += " · HR ${p.getInt("alarm.lastArmHeartRate", 0)} bpm at arm"

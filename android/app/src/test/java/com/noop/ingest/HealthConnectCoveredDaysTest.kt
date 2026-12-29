@@ -124,6 +124,11 @@ class HealthConnectCoveredDaysTest {
             imported, stored = listOf(corrected), deletedWindows = listOf(1_100L to 1_900L, 8_700L to 9_100L))
         assertEquals(listOf(9_000L), write.map { it.startTs })
         assertTrue(moved.isEmpty())
+        // Deleted in pieces, and one record later. The same piece deleted twice counts once.
+        fun kept(vararg deleted: Pair<Long, Long>) =
+            HealthConnectImporter.sleepChanges(listOf(night(0, 1_000)), emptyList(), deleted.toList()).first.size
+        assertEquals(0, kept(600L to 900L, 0L to 250L))
+        assertEquals(1, kept(0L to 300L, 0L to 300L))
     }
 
     @Test fun aNightWhoseStartMovedIsNotStoredTwice() {

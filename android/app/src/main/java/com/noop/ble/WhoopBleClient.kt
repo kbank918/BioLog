@@ -2887,6 +2887,7 @@ class WhoopBleClient(
     private var intentionalDisconnect = false
     /** [intentionalDisconnect] is the Add wizard's doing, not the user's; [resumeAfterPresentScan] undoes it. */
     private var restingForPresentScan = false
+    private var presentScanCutLink = false
     /// The strap family the user chose to pair, remembered so an auto-reconnect after a
     /// dropout re-scans for the same model instead of falling back to WHOOP 4.0.
     private var selectedModel = WhoopModel.WHOOP4
@@ -4219,8 +4220,10 @@ class WhoopBleClient(
             return
         }
         val resumeLater = shouldResumeAfterPresentScan(intentionalDisconnect, restingForPresentScan)
+        val cutLink = _state.value.connected || (restingForPresentScan && presentScanCutLink)
         prepareForModelSwitch()
         restingForPresentScan = resumeLater
+        presentScanCutLink = cutLink
     }
 
     /**
@@ -4233,7 +4236,7 @@ class WhoopBleClient(
         intentionalDisconnect = false
         // The scan may have been for the other family.
         NoopPrefs.lastDevice(context)?.let { (_, model) -> selectedModel = model }
-        redialSavedStrap(evenInForegroundOnly = true)
+        redialSavedStrap(evenInForegroundOnly = presentScanCutLink)
     }
 
     /**
@@ -6408,6 +6411,7 @@ class WhoopBleClient(
         runCatching {
             val editor = NoopPrefs.of(context).edit()
                 .putLong("alarm.lastArmSentEpoch", sentEpoch)
+                .remove("alarm.lastArmCleared")
                 // #1706: WHICH strap this arm went to. Without it the export compares this epoch against
                 // a readback that, on a multi-strap install, may have come from a different device.
                 .putString("alarm.lastArmDeviceId", deviceId)
@@ -6430,7 +6434,8 @@ class WhoopBleClient(
 
     /** True while an alarm this app set on this strap has yet to fire and was not cleared since. */
     internal fun ownStrapAlarmPending(nowMs: Long): Boolean = NoopPrefs.of(context).run {
-        getLong("alarm.lastArmSentEpoch", 0L) * 1_000L > nowMs && getString("alarm.lastArmDeviceId", null) == deviceId
+        getLong("alarm.lastArmSentEpoch", 0L) * 1_000L > nowMs && getString("alarm.lastArmDeviceId", null) == deviceId &&
+            !getBoolean("alarm.lastArmCleared", false)
     }
 
     /** Whether a command written right now would actually reach the strap — the same conditions [send]
@@ -6446,7 +6451,7 @@ class WhoopBleClient(
         // would still buzz. (reconcileStrapAlarm already re-runs on the bond edge, so a deferred disarm is
         // re-issued once the link is up — Android never had the iOS gap where that re-apply was skipped.)
         val willReach = commandChannelReady
-        if (willReach) NoopPrefs.of(context).edit().remove("alarm.lastArmSentEpoch").apply()
+        if (willReach) NoopPrefs.of(context).edit().putBoolean("alarm.lastArmCleared", true).apply()
         val notSent = "Alarm: disarm NOT sent — not connected; will retry on connect (strap may still be armed)"
         if (connectedFamily == DeviceFamily.WHOOP5) {
             // 5/MG DISABLE_ALARM is REVISION_2 [0x02, 0xFF]. Sent unconditionally (clearing is safe

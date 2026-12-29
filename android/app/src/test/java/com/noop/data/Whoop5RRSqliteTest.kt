@@ -586,7 +586,11 @@ class Whoop5RRSqliteTest {
         assertNull("the older history-only window cannot reuse standard beats from its overlap", scored.hrv)
     }
 
-    @Test fun savedDaysStayAfterAFlightWestUntilOneIsEdited() = runBlocking {
+    @Test fun savedDaysStayAfterAFlightWestUntilOneIsEdited() = flightWest(DayCycleMode.MIDNIGHT)
+
+    @Test fun savedDaysThatStartWithTheSleepStayToo() = flightWest(DayCycleMode.SLEEP_ONSET)
+
+    private fun flightWest(mode: DayCycleMode) = runBlocking {
         registry("WHOOP")
         registry("5.0 MG", owner = "new-five")
         activate("new-five")
@@ -608,7 +612,7 @@ class Whoop5RRSqliteTest {
             java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(zone))
             IntelligenceEngine.analyzeRecent(repo = repo, maxDays = 2, importedDeviceId = "new-five",
                 nowSeconds = at(now), ownerSource = RegistryDayOwnerSource(registry),
-                dayCycleMode = DayCycleMode.MIDNIGHT,
+                dayCycleMode = mode,
                 savedZoneGet = { savedZone }, savedZoneSet = { savedZone = it }, editedSleeps = edited)
             return listOf("2026-07-07", "2026-07-08").map { days.getValue("new-five-biolog" to it).totalSleepMin }
         }

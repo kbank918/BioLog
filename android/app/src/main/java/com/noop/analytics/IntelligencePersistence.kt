@@ -8,7 +8,8 @@ import com.noop.data.WhoopRepository
 
 /** Persistence-only helpers kept out of the already large scoring orchestrator. */
 internal object IntelligencePersistence {
-    /** Set by [IntelligenceEngine.analyzeRecent] for its own pass, under the same lock. Null: keep nothing. */
+    /** Read from the settings when the app starts, then set by [IntelligenceEngine.analyzeRecent] for its own pass,
+     *  under the same lock. Null: keep nothing. */
     var savedZone: SavedZone? = null
 
     fun historyRepairIsPending(effortDone: Boolean, sleepWearDone: Boolean): Boolean =
@@ -89,7 +90,7 @@ internal object IntelligencePersistence {
             legacyClock,
         )
         applyLegacyScoresToOutput(computed, snapshots)
-        val provenance = scoreProvenance(computedId, mutableDailies, metricRows, ownerByDay, snapshots)
+        val provenance = scoreProvenance(computedId, mutableDailies, scoredMetricRows, ownerByDay, snapshots)
         return ComputedWindow(
             deviceId = computedId,
             from = from,

@@ -48,6 +48,7 @@ import com.noop.ingest.ActivityFileImporter
 import com.noop.ingest.HealthConnectImporter
 import com.noop.ble.WhoopBleClient
 import com.noop.ble.applyPowerSaving
+import com.noop.ble.armSavedStrapAlarm
 import com.noop.ble.savedStrapAlarmEpochSec
 import com.noop.ingest.HealthConnectWriter
 import com.noop.ingest.LiftingImporter
@@ -453,13 +454,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * it (which also tells the [SourceCoordinator] the active device changed, so it pins the WHOOP /
      * starts the strap source). Mirrors the macOS AppModel.registerDevice.
      */
-    fun registerDevice(device: com.noop.data.PairedDeviceRow, makeActive: Boolean) {
-        // Not in the caller's scope: the wizard closes at once, and that must not stop it half way.
+    fun registerDevice(device: com.noop.data.PairedDeviceRow, makeActive: Boolean): Job =
+        // Not in the caller's scope: leaving the page must not stop it half way.
         viewModelScope.launch {
             addPairedDevice(device)
             if (makeActive) setActiveDevice(device.id)
         }
-    }
 
     /**
      * Store the 16-byte Oura application install key for a ring (keyed by its registry device id) in the
@@ -947,9 +947,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 coachZone(state)
                 dispatchDoubleTap(state)
                 if (state.bonded && lastBonded != true) {
-                    // #59/#536: the process arms the strap on every bond (see keepStrapAlarmArmed). Left to do here:
-                    // clear a slot nobody wants, and check again when the app opens on a link that is already up.
-                    if (lastBonded == null || savedStrapAlarmEpochSec(appContext) == null) reconcileStrapAlarm()
+                    // #59/#536: the process settles the alarm on every bond (see keepStrapAlarmArmed). Left to do
+                    // here: check again when the app opens on a link that is already up.
+                    if (lastBonded == null) ble.armSavedStrapAlarm(appContext)
                     // Remember this strap so we can reconnect to it directly on the next launch (#67),
                     // e.g. after an APK update restarts the process. The address and model must both
                     // describe the link that actually bonded: scan fallback / easy-connect can establish
@@ -3045,8 +3045,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  The "Strap wake-alarm" (_smartAlarmEnabled) and the "Buzz WHOOP 4/5" companion (_buzzWhoop4Enabled)
      *  both target the ONE firmware slot. Previously each armed/disarmed it independently, so turning one
      *  off disarmed a slot the other still wanted, and whichever ran last won the time. Every arm now asks
-     *  [savedStrapAlarmEpochSec] for the EARLIEST of the two, and this is the SOLE caller of
-     *  ble.disableStrapAlarm, for when neither wants the slot.
+     *  [savedStrapAlarmEpochSec] for the EARLIEST of the two. This runs when the user changes a setting, so it
+     *  clears the slot when neither wants it; armSavedStrapAlarm, which runs by itself, clears only our own alarm.
      *
      *  Needs the strap connected (if it isn't, send() logs "ignored, not connected" and the strap is
      *  settled on the next bond). */

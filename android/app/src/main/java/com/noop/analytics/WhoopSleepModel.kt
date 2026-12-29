@@ -128,7 +128,7 @@ object WhoopSleepModel {
             blocks.filterIndexed { i, _ -> i !in main }.sumOf {
                 SleepStageTotals.minutes(SleepStageTotals.clampStagesToOnset(it.stagesJSON, it.effectiveStartTs))?.asleep ?: 0.0
             }
-        }
+        }.let { IntelligencePersistence.savedZone?.napsOnly(it) ?: it }
 
     /** Per-day need in HOURS for the Rest score, with [fallback] for a day the history does not reach. Its
      *  [toString] is the day-cache config signature, so any change to the needs invalidates cached days. The

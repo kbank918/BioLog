@@ -35,6 +35,11 @@ class SavedZoneTest {
         assertEquals(listOf(300.0, 430.0), fresh.map { it.totalSleepMin })
     }
 
+    @Test fun aWholeNightIsNoNapOnAKeptDay() {
+        val slept = mapOf("2026-07-06" to 45.0, "2026-07-07" to 400.0, "2026-07-08" to 200.0)
+        assertEquals(slept - "2026-07-07", landed.napsOnly(slept))
+    }
+
     @Test fun anActivityAddedLaterStillReachesAKeptDay() {
         val saved = listOf(d("2026-07-06", 400.0), d("2026-07-07", 410.0)).associateBy { it.day }
         val fresh = mutableListOf(d("2026-07-07", 420.0, strain = 14.0).copy(exerciseCount = 2), d("2026-07-06", 410.0, strain = 11.0))

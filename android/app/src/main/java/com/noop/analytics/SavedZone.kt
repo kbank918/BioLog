@@ -29,6 +29,12 @@ internal data class SavedZone(
 
     fun keeps(day: String): Boolean = day < keepBefore && day !in editedDays
 
+    /** The naps among [minutes] slept outside the main night, by day. After a flight west two nights can end on one
+     *  saved day, and the second is no nap. */
+    fun napsOnly(minutes: Map<String, Double>): Map<String, Double> = minutes.filter { (day, min) ->
+        day >= keepBefore || min * 60 < PhysiologicalSteps.MIN_MAIN_SLEEP_SECONDS
+    }
+
     /**
      * Puts the [saved] night back on the days to keep, and on the change day when it is the longer one. What was
      * counted over a saved cycle ([savedCycleDays]) is written, so an activity added later or another maximum heart

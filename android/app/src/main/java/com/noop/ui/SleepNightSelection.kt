@@ -1,6 +1,7 @@
 package com.noop.ui
 
 import com.noop.analytics.AnalyticsEngine
+import com.noop.analytics.IntelligencePersistence
 import com.noop.analytics.SleepStageTotals
 import com.noop.data.DailyMetric
 import com.noop.data.SleepSession
@@ -178,6 +179,7 @@ internal fun napSleepMinutesByDay(
             .filter { it.startTs !in mainStarts }
             .sumOf { decodedAsleepMinutes(it.stagesJSON, it.effectiveStartTs) }
     }
+    .let { IntelligencePersistence.savedZone?.napsOnly(it) ?: it }
 
 /**
  * The day's main-night bridged SPAN (onset -> wake), the same window [mainSleepGroup] bridges into one

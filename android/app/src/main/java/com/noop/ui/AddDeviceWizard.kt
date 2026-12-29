@@ -358,8 +358,8 @@ fun AddDeviceWizard(
         }
         if (device == null) { onClose(); return }
         switchesDevice = makeActive && device.id != viewModel.activeStrapId
-        viewModel.registerDevice(device, makeActive = makeActive)
-        onClose()
+        // Closing reads the list of devices again, so the new one has to be in it.
+        viewModel.registerDevice(device, makeActive = makeActive).invokeOnCompletion { onClose() }
     }
 
     /**
@@ -417,8 +417,8 @@ fun AddDeviceWizard(
         // The takeover always makes the ring active (it is the user's new live source); no make-active
         // prompt - the destructive gate already committed to "this is now your device".
         switchesDevice = true
-        viewModel.registerDevice(device, makeActive = true)
-        if (closeAfter) onClose()
+        val registered = viewModel.registerDevice(device, makeActive = true)
+        if (closeAfter) registered.invokeOnCompletion { onClose() }
     }
 
     // The live adopt-failure reason (the source's needs-pairing message). Collected here so the honest
