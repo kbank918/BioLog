@@ -14,7 +14,10 @@ import hashlib
 import importlib.util
 import pathlib
 import re
+import shutil
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location("acg", ROOT / "Tools/appchangelog-gen.py")
@@ -109,7 +112,6 @@ class TitleRefreshTests(unittest.TestCase):
     KT_TAIL = "    )\n}\n"
 
     def _file(self, body):
-        import tempfile
         f = tempfile.NamedTemporaryFile("w", suffix=".kt", delete=False)
         f.write(self.KT_HEAD + body + self.KT_TAIL)
         f.close()
@@ -154,6 +156,20 @@ class TitleRefreshTests(unittest.TestCase):
         self.assertEqual(1, out.count('version = "9.9.9"'))
         self.assertIn('const val CURRENT_VERSION = "9.9.9"', out)   # the constant DOES move
         path.unlink()
+
+
+class BothFilesTests(unittest.TestCase):
+
+    def test_a_release_lands_in_both_real_files(self):
+        """Swift reads the app's own version, so it has no constant to bump; looking for one aborted the run."""
+        with tempfile.TemporaryDirectory() as d:
+            kt, sw = (pathlib.Path(shutil.copy(p, d)) for p in (acg.KT, acg.SW))
+            notes = {"title": "A title", "date": "January 2027", "items": ["A line."]}
+            with mock.patch.multiple(acg, KT=kt, SW=sw, RES=pathlib.Path(d), frontmatter=lambda md: notes), \
+                    mock.patch("sys.argv", ["appchangelog-gen.py", "v9.9.9.md"]):
+                acg.main()
+            self.assertIn('version = "9.9.9"', kt.read_text())
+            self.assertIn('version: "9.9.9"', sw.read_text())
 
 
 class LocaleTargetTests(unittest.TestCase):

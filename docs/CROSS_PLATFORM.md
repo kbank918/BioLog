@@ -48,8 +48,8 @@ it honest:
   macOS `JournalCatalogStore.starterQuestions` value-for-value").
 - **Tests on both.** Pure logic is unit-tested on each platform with the *same* cases (e.g. the #137
   `ManualWorkoutRescore` and the journal hidden-filter tests exist in `swift test` *and* JUnit form).
-- **The changelog is mirrored byte-for-byte.** `Strand/System/AppChangelog.swift`,
-  `android/.../ui/AppChangelog.kt` and `CHANGELOG.md` tell the same story; releases ship in lockstep.
+- **"What's New" says the same on both.** `Strand/System/AppChangelog.swift` and
+  `android/.../ui/AppChangelog.kt` hold BioLog's own releases; `CHANGELOG.md` is NOOP's history.
 
 ## The `Platform.swift` shim (macOS vs iOS UI frameworks)
 

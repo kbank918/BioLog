@@ -1450,6 +1450,9 @@ public final class BLEManager: NSObject, ObservableObject {
         }
     }
 
+    /// The build number of this app: every release raises it, so "once per update" work is gated on it.
+    static let appBuild = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+
     func bootstrapStore() async {
         guard collector == nil else { return }
         // Surface store-open failures instead of swallowing them with `try?` (#222): a silent failure
@@ -1562,18 +1565,18 @@ public final class BLEManager: NSObject, ObservableObject {
 
         // Retro-decode: when the decoder gains a historical layout (e.g. WHOOP 4.0 v25), re-run every
         // archived undecodable frame through it and insert whatever now decodes — the only path by
-        // which already-acked banked history backfills after an update. Run ONCE per app version (no
+        // which already-acked banked history backfills after an update. Run ONCE per app build (no
         // manual decoder-version constant to forget to bump); idempotent if it re-runs (rows dedupe
         // by ts) and the archive is small, so the once-per-update cost is negligible. (#152)
         // Note: the archive carries no deviceId, so replayed rows attribute to the current strap.
         let replayKey = "rejectArchiveReplayedAppVersion"
-        if UserDefaults.standard.string(forKey: replayKey) != AppChangelog.currentVersion {
+        if UserDefaults.standard.string(forKey: replayKey) != Self.appBuild {
             do {
                 let rows = try await rejectedHistoryArchive.replay(into: store, deviceId: deviceId)
                 if rows > 0 { log("Backfill: retro-decoded \(rows) record(s) from the reject archive after an update.") }
                 // Advance the gate ONLY on success — a failed insert must retry next launch, because
                 // the archive holds the only surviving copy of these records. (#152)
-                UserDefaults.standard.set(AppChangelog.currentVersion, forKey: replayKey)
+                UserDefaults.standard.set(Self.appBuild, forKey: replayKey)
             } catch {
                 log("Backfill: reject-archive retro-decode deferred (store insert failed) — will retry next launch.")
             }
