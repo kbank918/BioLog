@@ -62,6 +62,41 @@ internal object PhysiologicalStepCycleEngine {
             }
         ).distinctBy { Triple(it.startTs, it.endTs, it.sport) }
 
+    /** Today keeps showing yesterday until 04:00 (LOGICAL_DAY_ROLLOVER_HOUR), so an open day splits then too. */
+    private const val MISSED_NIGHT_ROLLOVER_SECONDS = 4 * 3_600L
+
+    /**
+     * Give every day after a missed night its own cycle. Where [DayCycleResolver.ABSOLUTE_MAX_OPEN_SECONDS]
+     * or more pass between a sleep and the next one (or [nowSeconds]), the fallback midnight and each local
+     * midnight after it become boundaries, except on a day that already has its own sleep.
+     */
+    internal fun addMissedNights(
+        boundaries: MutableList<PhysiologicalSteps.CycleBoundary>,
+        dayBySleepId: MutableMap<String, String>,
+        ownerBySleepId: MutableMap<String, String>,
+        nowSeconds: Long,
+        tzOffsetSeconds: Long,
+    ) {
+        val sleeps = boundaries.sortedBy { it.onset }
+        val sleepDays = dayBySleepId.values.toHashSet()
+        for ((index, sleep) in sleeps.withIndex()) {
+            val owner = ownerBySleepId[sleep.sleepId] ?: continue
+            val gapEnd = sleeps.getOrNull(index + 1)?.onset ?: nowSeconds
+            if (gapEnd - sleep.onset < DayCycleResolver.ABSOLUTE_MAX_OPEN_SECONDS) continue
+            var midnight = DayCycleResolver.fallbackMidnightAfter(sleep.onset, tzOffsetSeconds)
+            while (midnight + MISSED_NIGHT_ROLLOVER_SECONDS <= gapEnd) {
+                val day = AnalyticsEngine.dayString(midnight, tzOffsetSeconds)
+                if (day !in sleepDays) {
+                    val id = "synthetic:$day"
+                    boundaries += PhysiologicalSteps.CycleBoundary(id, midnight)
+                    dayBySleepId[id] = day
+                    ownerBySleepId[id] = owner
+                }
+                midnight += SleepStageTotals.SECONDS_PER_DAY
+            }
+        }
+    }
+
     suspend fun compute(
         scoredNights: List<DayResult>,
         editedRows: List<SleepSession>,
@@ -200,33 +235,9 @@ internal object PhysiologicalStepCycleEngine {
             }
         }
 
-        // Resolve the open tail through the shared day-cycle policy. Step storage proves strap coverage,
-        // not wakefulness: a missed sleep detection has the same endpoints. Until a dedicated, validated
-        // awake signal exists, unknown therefore takes the safe midnight fallback.
-        boundaries.maxByOrNull { it.onset }?.let { latest ->
-            val wakeDay = dayBySleepId[latest.sleepId]
-            val owner = ownerBySleepId[latest.sleepId]
-            if (wakeDay != null && owner != null) {
-                val active = DayCycleResolver.activeWindow(
-                    mode = dayCycleMode,
-                    latestSleep = DayCycleWindow(
-                        id = latest.sleepId,
-                        startInclusive = latest.onset,
-                        endExclusive = nowSeconds,
-                        displayDay = wakeDay,
-                        source = DayCycleWindow.Source.DETECTED_SLEEP,
-                    ),
-                    now = nowSeconds,
-                    tzOffsetSeconds = tzOffsetSeconds,
-                )
-                if (active.source == DayCycleWindow.Source.SYNTHETIC_MIDNIGHT) {
-                    val synthetic = PhysiologicalSteps.CycleBoundary(active.id, active.startInclusive)
-                    boundaries += synthetic
-                    dayBySleepId[synthetic.sleepId] = active.displayDay
-                    ownerBySleepId[synthetic.sleepId] = owner
-                }
-            }
-        }
+        // Step storage proves strap coverage, not wakefulness: a missed sleep detection has the same
+        // endpoints. Until a dedicated, validated awake signal exists, unknown takes the midnight fallback.
+        addMissedNights(boundaries, dayBySleepId, ownerBySleepId, nowSeconds, tzOffsetSeconds)
 
         val stepsByWakeDay = HashMap<String, Int>()
         val strainByWakeDay = HashMap<String, Double>()

@@ -21,7 +21,8 @@ object PhysiologicalSteps {
         val effectiveOnset: Long get() = editedOnset ?: onset
     }
 
-    /** The one open physiological cycle. Absence of a newly detected night never creates a calendar cycle. */
+    /** Start of a cycle: a main-sleep onset, or a midnight standing in for a missed night
+     *  ([PhysiologicalStepCycleEngine.addMissedNights]). */
     data class CycleBoundary(val sleepId: String, val onset: Long)
 
     data class CycleWindow(val sleepId: String, val onset: Long, val endExclusive: Long)
@@ -103,8 +104,8 @@ object PhysiologicalSteps {
     }
 
     /**
-     * Build historical sleep-to-sleep windows without inventing rows at midnight. The final observed
-     * boundary alone owns the open tail to [now], including days on which no new sleep was detected.
+     * Build the windows between [boundaries] without inventing any. The final boundary alone owns the open
+     * tail to [now].
      */
     fun cycleWindows(boundaries: List<CycleBoundary>, now: Long): List<CycleWindow> {
         val ordered = boundaries.asSequence()
