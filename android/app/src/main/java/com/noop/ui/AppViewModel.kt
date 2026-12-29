@@ -3113,6 +3113,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (ev == null || !ev.startsWith("DOUBLE_TAP")) return
         val action = _doubleTapAction.value
         if (action == DoubleTapAction.NONE) return
+        // The tap that stops the strap's wake buzz (30 s) is no gesture: a bedtime mark there would be wrong.
+        if (System.currentTimeMillis() - NoopPrefs.of(appContext).getLong("alarm.lastFiredAt", 0L) in 0..60_000L) return
         ble.externalLog("Double-tap -> ${action.label}")
         runDoubleTapAction(action)
     }

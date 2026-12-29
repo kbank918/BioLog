@@ -15,8 +15,7 @@ import java.time.ZoneId
  * below is self-consistent and modelled on the official app, and one full wake chain has been
  * captured on an MG, STRAP_DRIVEN_ALARM_EXECUTED (57) then HAPTICS_FIRED (60) (#864, 2026-08-25),
  * with a second wake reported on a 5.0 without a log (#2464). Neither has been shown to repeat, so
- * the caller still gates it behind Protocol probes so a normal user can't rely on an alarm that
- * might silently not fire. All multi-byte fields are little-endian.
+ * the Alarms page asks for a backup alarm. All multi-byte fields are little-endian.
  */
 object AlarmPayload {
     private const val OVERALL_LOOP: Byte = 7        // overallWaveformLoopControl (alarm pattern)

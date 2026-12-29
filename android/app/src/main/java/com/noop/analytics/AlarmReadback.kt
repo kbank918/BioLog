@@ -6,8 +6,7 @@ package com.noop.analytics
  * The two halves are persisted under flat, device-less keys — `alarm.lastArmSentEpoch` and
  * `alarm.lastReportedEpoch`. On an install with more than one strap registered they can therefore
  * describe DIFFERENT devices, and comparing them then produces a confident "strap didn't accept the
- * time" about a strap that was never asked. On Android the readback is written only on the WHOOP 4.0
- * path, so a 5.0-active install could only ever be comparing across straps.
+ * time" about a strap that was never asked.
  *
  * That verdict is not cosmetic on Apple: it also drives `alarm.rejectStreak`, which raises a warning in
  * SmartAlarmView at two. A cross-strap comparison could climb that streak forever.

@@ -1,5 +1,6 @@
 package com.noop.ble
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -128,6 +129,25 @@ class AlarmReadbackDecodeTest {
     fun truncatedFrame_decodesNull() {
         val full = responseFrame(payload = bytes(0x01, 0x30, 0xD5, 0x35, 0x6A, 0x00, 0x00, 0x00, 0x00))
         assertNull(whoop4ArmedAlarmEpoch(full.copyOfRange(0, full.size - 10)))
+    }
+
+    /** A real 5/MG reply (cmd 123): the length sits at bytes 2..3 and the crc32 is not payload. */
+    @Test
+    fun fiveMgPayload_endsAtTheChecksum() {
+        val frame = "aa010c000100271124d77b81010100007ce76722".chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        assertArrayEquals(bytes(0x01, 0x00, 0x00), whoop5CommandResponsePayload(frame))
+        assertNull(whoop5StoredAlarmEpoch(frame))
+    }
+
+    /** `[4][slot 1][u32 LE epoch]…` from docs/PROTOCOL_ALARMS.md; no strap reply has been captured yet. */
+    @Test
+    fun fiveMgReadback_isTheTimeInSlotOne() {
+        fun reply(vararg payload: Int) = whoop5StoredAlarmEpoch(
+            bytes(0xAA, 1, 5 + payload.size + 4, 0, 0, 1, 0, 0, 38, 9, 67, 1, 1, *payload, 0, 0, 0, 0),
+        )
+        assertEquals(1_781_912_880L, reply(4, 1, 0x30, 0xD5, 0x35, 0x6A, 0, 0, 47, 152))
+        assertEquals("an empty slot", 0L, reply(4, 1, 0, 0, 0, 0, 0, 0))
+        assertNull("another slot", reply(4, 2, 0x30, 0xD5, 0x35, 0x6A))
     }
 
     /** The raw-hex fallback renders the payload bytes space-separated lowercase, payload only. */

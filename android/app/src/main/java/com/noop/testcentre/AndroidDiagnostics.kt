@@ -611,22 +611,10 @@ object AndroidDiagnostics {
             val on = com.noop.ui.NoopPrefs.smartAlarmEnabled(context)
             val mins = com.noop.ui.NoopPrefs.smartAlarmMinutes(context)
             add("Enabled: ${if (on) "yes" else "no"} · set ${"%02d:%02d".format(mins / 60, mins % 60)}")
-            // #3: model + the 5/MG experimental gate (a 5/MG firmware alarm is NOT armed unless it's on).
+            // #3: model, because the 5/MG firmware alarm is experimental.
             when (reportedModel(context)) {
-                com.noop.ble.WhoopModel.WHOOP5_MG -> {
-                    val exp = com.noop.ble.PuffinExperiment.from(context).isEnabled
-                    // displayName, not a literal: this block spelled it "WHOOP 5.0/MG" while the enum (and
-                    // the header a few lines up) says "WHOOP 5.0 / MG", so one export disagreed with itself.
-                    // Name the switch a reader can actually find. #2464 was filed because the Alarms copy
-                    // sent a wearer to "Experimental" in Settings, which is neither where nor what the gate
-                    // is; the copy and the refusal logs were corrected in #2484 / #2488 and this line was
-                    // missed, so a wearer reading their own strap log was still sent after the old name.
-                    add(
-                        "Model: ${com.noop.ble.WhoopModel.WHOOP5_MG.displayName} · " +
-                            "Protocol probes (Test Centre): " +
-                            if (exp) "on" else "off → BioLog does not arm the firmware alarm (one sent earlier may still be set)",
-                    )
-                }
+                com.noop.ble.WhoopModel.WHOOP5_MG ->
+                    add("Model: ${com.noop.ble.WhoopModel.WHOOP5_MG.displayName} · firmware alarm is experimental")
                 com.noop.ble.WhoopModel.WHOOP4 -> add("Model: ${com.noop.ble.WhoopModel.WHOOP4.displayName}")
                 null -> add("Model: unknown (family not yet detected)")
             }
@@ -674,9 +662,7 @@ object AndroidDiagnostics {
                 add(line)
                 val reported = p.getLong("alarm.lastReportedEpoch", 0L)
                 if (reported > 0L) {
-                    // #1706: only judge when both halves are known to be the SAME strap. The readback is
-                    // written on the WHOOP 4.0 path alone, so a 5.0-active install comparing these was
-                    // always comparing two devices and then blaming one of them.
+                    // #1706: only judge when both halves are known to be the SAME strap.
                     // #2322: and only when the readback ANSWERED this arm. A readback that failed to
                     // decode leaves the previous one standing, so without the arrival stamps this line
                     // compared two different arms and blamed the strap for the difference.

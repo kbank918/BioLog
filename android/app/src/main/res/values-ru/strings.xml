@@ -831,7 +831,6 @@
     <string name="l10n_smart_alarm_screen_wind_down_nudge_5ca87a0f">Напоминание о подготовке ко сну</string>
     <string name="l10n_smart_alarm_screen_window_length_46179fcb">Длина окна</string>
     <string name="l10n_smart_alarm_screen_windowminutes_min_bd89fd82">%1$s мин</string>
-    <string name="l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae">Для будильника на браслете WHOOP 5/MG включите Пробы протокола (Тестовый центр → Диагностика протокола 5/MG). Время пробуждения сохранено, но BioLog не отправляет его на браслет, пока Пробы протокола выключены. Ранее отправленный будильник может оставаться на браслете. Оставьте резервный будильник.</string>
     <string name="l10n_steps_calibration_screen_calibrate_your_steps_38b4e814">Откалибруйте шаги</string>
     <string name="l10n_steps_calibration_screen_close_bbfa773e">Закрыть</string>
     <string name="l10n_steps_calibration_screen_day_987b9ced">День</string>
@@ -1264,7 +1263,6 @@
     <string name="l10n_settings_screen_trend_charts_19085c81">Графики трендов</string>
     <string name="l10n_settings_screen_try_history_sync_without_pairing_experimental_54c31ea2">Пробовать синхронизацию истории без сопряжения (эксперимент)</string>
     <string name="l10n_settings_screen_try_history_sync_without_pairing_33ae8594">Пробовать синхронизацию истории без сопряжения</string>
-    <string name="l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653">Попробовать экспериментальные функции протокола WHOOP 5/MG</string>
     <string name="l10n_settings_screen_units_12748281">Единицы</string>
     <string name="l10n_settings_screen_unlock_whoop_5_mg_deep_data_2f2bd226">Разблокировать расширенные данные WHOOP 5/MG (R22)</string>
     <string name="l10n_settings_screen_unlock_whoop_5_mg_deep_data_70036ca8">Разблокировать глубокие данные WHOOP 5/MG</string>

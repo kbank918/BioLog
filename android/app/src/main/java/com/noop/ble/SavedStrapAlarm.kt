@@ -54,8 +54,8 @@ internal fun WhoopBleClient.armSavedStrapAlarm(context: Context, nowMs: Long = S
 
 /**
  * The strap's alarm is a single instant that does not repeat, so somebody has to set the next one. The process does
- * it, not the screen, because the screen is gone once the app is swiped away. It arms on every bond, after the strap
- * has fired, and once a day on a link that stays up.
+ * it, not the screen, because the screen is gone once the app is swiped away. It arms on every connect once the strap's
+ * clock is set, after the strap has fired, and once a day on a link that stays up.
  */
 internal fun WhoopBleClient.keepStrapAlarmArmed(context: Context) {
     onSmartAlarmFired = {
@@ -63,8 +63,8 @@ internal fun WhoopBleClient.keepStrapAlarmArmed(context: Context) {
         armSavedStrapAlarm(context, System.currentTimeMillis() + STRAP_CLOCK_SLACK_MS)
     }
     CoroutineScope(Dispatchers.Main.immediate).launch {
-        state.map { it.bonded }.distinctUntilChanged().collectLatest { bonded ->
-            while (bonded) {
+        state.map { it.bonded && it.historyReady }.distinctUntilChanged().collectLatest { ready ->
+            while (ready) {
                 armSavedStrapAlarm(context)
                 delay(REARM_INTERVAL_MS)
             }

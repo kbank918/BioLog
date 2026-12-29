@@ -919,7 +919,6 @@
     <string name="l10n_smart_alarm_screen_wind_down_nudge_5ca87a0f">Wind-down nudge</string>
     <string name="l10n_smart_alarm_screen_window_length_46179fcb">Window length</string>
     <string name="l10n_smart_alarm_screen_windowminutes_min_bd89fd82">%1$s min</string>
-    <string name="l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae">WHOOP 5/MG strap alarms require Protocol probes (Test Centre → 5/MG protocol diagnostics). Your wake time is saved, but BioLog does not send it to the strap while Protocol probes is off. An alarm sent earlier may still be set on the strap. Keep a backup alarm.</string>
     <string name="l10n_steps_calibration_screen_calibrate_your_steps_38b4e814">Calibrate your steps</string>
     <string name="l10n_steps_calibration_screen_close_bbfa773e">Close</string>
     <string name="l10n_steps_calibration_screen_day_987b9ced">Day</string>
@@ -1334,7 +1333,6 @@
     <string name="l10n_settings_screen_trend_charts_19085c81">Trend charts</string>
     <string name="l10n_settings_screen_try_history_sync_without_pairing_experimental_54c31ea2">Try history sync without pairing (experimental)</string>
     <string name="l10n_settings_screen_try_history_sync_without_pairing_33ae8594">Try history sync without pairing</string>
-    <string name="l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653">Try WHOOP 5/MG protocol probes</string>
     <string name="l10n_settings_screen_units_12748281">Units</string>
     <string name="l10n_settings_screen_unlock_whoop_5_mg_deep_data_2f2bd226">Unlock WHOOP 5/MG deep data (R22)</string>
     <string name="l10n_settings_screen_unlock_whoop_5_mg_deep_data_70036ca8">Unlock WHOOP 5/MG deep data</string>

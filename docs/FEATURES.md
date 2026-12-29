@@ -486,9 +486,8 @@ Shortcuts run via the `shortcuts://` URL scheme — anything you can build in Sh
 ### Strap wake-alarm
 Wake to a wrist buzz. This arms the strap's **own firmware alarm**, so on a WHOOP 4.0 it still fires
 even if the Mac is asleep or NOOP is closed, at the time you set. On a WHOOP 5.0 / MG the alarm is
-experimental: it is only armed when **Protocol probes** is on (Test Centre → 5/MG protocol
-diagnostics). Without it, your wake time is saved but the strap is not armed. With it on, a wake is
-not guaranteed, so keep a backup alarm. NOOP does not currently do light-sleep early wake on Apple
+experimental and a wake is not guaranteed, so keep a backup alarm. (On Apple platforms it is only
+armed when **Protocol probes** is on: Test Centre → 5/MG protocol diagnostics.) NOOP does not currently do light-sleep early wake on Apple
 platforms; the phone-based smart wake (light-sleep detection) is Android-only.
 
 ---

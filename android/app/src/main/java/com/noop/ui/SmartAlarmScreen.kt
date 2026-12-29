@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.ble.PuffinExperiment
 
 /**
  * Smart alarm (#207) — Android phone-based wake, with a guaranteed hard-deadline fallback.
@@ -255,10 +254,6 @@ fun SmartAlarmScreen(vm: AppViewModel) {
                         else ->
                             "Connect your strap to use this. It arms the strap to buzz at your earliest wake time as a gentler first wake-up."
                     },
-                    // Finding 1: a 5/MG strap alarm is only sent with Protocol probes on, and it is experimental.
-                    warning = if (liveState.whoop5Detected && !PuffinExperiment.from(context).isEnabled) {
-                        uiString(R.string.l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae)
-                    } else null,
                     checked = buzzWhoop4,
                     onChange = { vm.setBuzzWhoop4Enabled(it) },
                 )
@@ -285,15 +280,11 @@ fun SmartAlarmScreen(vm: AppViewModel) {
  */
 @Composable
 private fun StrapAlarmCard(vm: AppViewModel) {
-    val context = LocalContext.current
     val smartAlarm by vm.smartAlarmEnabled.collectAsStateWithLifecycle()
     val alarmMinutes by vm.smartAlarmMinutes.collectAsStateWithLifecycle()
     val alarmWeekdays by vm.smartAlarmWeekdays.collectAsStateWithLifecycle()
     val alarmDayOverrides by vm.smartAlarmDayOverrides.collectAsStateWithLifecycle()
     val live = vm.live.collectAsStateWithLifecycle().value
-    // The firmware alarm is EXPERIMENTAL on a WHOOP 5/MG: it only arms when Experimental probes are on,
-    // otherwise enabling it silently arms nothing (#111), so the UI says so instead of promising a wake.
-    val protocolProbesOn = PuffinExperiment.from(context).isEnabled
 
     NoopCard(padding = 20.dp, tint = if (smartAlarm) Palette.accent else null) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -304,10 +295,10 @@ private fun StrapAlarmCard(vm: AppViewModel) {
             }
             // Truth-sync (#535): the WHOOP 4.0 alarm payload was captured from the official app and
             // confirmed buzzing on a real 4.0 by the capture author, so the copy no longer calls the
-            // 4.0 path experimental. The 5/MG Experimental-gate branch below is deliberately untouched.
+            // 4.0 path experimental.
             ToggleRowLocal(
                 label = uiString(R.string.l10n_smart_alarm_screen_wake_me_with_a_strap_buzz_1681ba1d),
-                help = "Arms the strap to buzz at your wake time, even if BioLog is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture + on-device test, #535). On a WHOOP 5/MG this is experimental and only arms while Protocol probes is on (Test Centre → 5/MG protocol diagnostics). Keep a backup alarm for anything you truly can't miss.",
+                help = "Arms the strap to buzz at your wake time, even if BioLog is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture + on-device test, #535). On a WHOOP 5/MG this is experimental. Keep a backup alarm for anything you truly can't miss.",
                 checked = smartAlarm,
                 onChange = { vm.setSmartAlarmEnabled(it) },
             )
@@ -318,8 +309,8 @@ private fun StrapAlarmCard(vm: AppViewModel) {
                         uiString(R.string.l10n_smart_alarm_screen_wake_at_49089991),
                         info = when {
                             // Not armed: the card says why, in plain sight, below.
-                            !live.bonded || (live.whoop5Detected && !protocolProbesOn) -> null
-                            // 5/MG with Protocol probes ON: the rev-4 command arms the strap. One wake was
+                            !live.bonded -> null
+                            // 5/MG: the rev-4 command arms the strap. One wake was
                             // captured on an MG (#864) and one reported on a 5.0 without a log (#2464);
                             // neither repeated, so the copy simplifies both to "reported" and promises none.
                             // Byte-identical wording to the Swift SmartAlarmView twin.
@@ -350,22 +341,16 @@ private fun StrapAlarmCard(vm: AppViewModel) {
                     overrides = alarmDayOverrides,
                     onSetOverride = { dow, minutes -> vm.setSmartAlarmDayOverride(dow, minutes) },
                 )
-                if (live.whoop5Detected && !protocolProbesOn) {
-                    RowDividerLocal()
-                    Text(
-                        uiString(R.string.l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae),
-                        style = NoopType.footnote, color = Palette.statusWarning,
-                    )
-                } else if (!live.bonded) {
+                if (!live.bonded) {
                     RowDividerLocal()
                     Text(
                         "Connect your strap to arm this; it's set on the strap's own firmware alarm. Confirmed working on WHOOP 4.0; still experimental on 5.0 and MG. Keep a backup alarm for anything you truly can't miss.",
                         style = NoopType.footnote, color = Palette.textTertiary,
                     )
-                } else if (!live.whoop5Detected) {
+                } else {
                     // #1706: ask the strap what it actually has stored. The readback was previously only
                     // reachable by ARMING, so anyone whose alarm is off could not produce the evidence
-                    // that explains a wrong reported time. 4.0 only — the 5/MG readback is not decoded.
+                    // that explains a wrong reported time.
                     RowDividerLocal()
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         NoopButton(
@@ -544,14 +529,11 @@ private fun ToggleRowLocal(
     label: String,
     help: String,
     checked: Boolean,
-    /** Stays on screen: something that stops this alarm from working right now. */
-    warning: String? = null,
     onChange: (Boolean) -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             TitleWithInfo(label, info = help, style = NoopType.body)
-            if (warning != null) Text(warning, style = NoopType.footnote, color = Palette.statusWarning)
         }
         Spacer(Modifier.width(16.dp))
         Switch(

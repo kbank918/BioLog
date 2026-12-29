@@ -894,7 +894,6 @@
     <string name="l10n_smart_alarm_screen_wind_down_nudge_5ca87a0f">Promemoria per il rilassamento</string>
     <string name="l10n_smart_alarm_screen_window_length_46179fcb">Durata della finestra</string>
     <string name="l10n_smart_alarm_screen_windowminutes_min_bd89fd82">%1$s min</string>
-    <string name="l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae">Le sveglie sulla fascia WHOOP 5/MG richiedono Sonde di protocollo (Centro test → Diagnostica protocollo 5/MG). L’ora di sveglia è salvata, ma BioLog non la invia alla fascia finché Sonde di protocollo è disattivato. Una sveglia inviata in precedenza potrebbe essere ancora impostata sulla fascia. Tieni una sveglia di riserva.</string>
     <string name="l10n_steps_calibration_screen_calibrate_your_steps_38b4e814">Calibra i tuoi passi</string>
     <string name="l10n_steps_calibration_screen_close_bbfa773e">Chiudi</string>
     <string name="l10n_steps_calibration_screen_day_987b9ced">Giorno</string>
@@ -1307,7 +1306,6 @@
     <string name="l10n_settings_screen_trend_charts_19085c81">Grafici degli andamenti</string>
     <string name="l10n_settings_screen_try_history_sync_without_pairing_experimental_54c31ea2">Prova la sincronizzazione della cronologia senza abbinamento (sperimentale)</string>
     <string name="l10n_settings_screen_try_history_sync_without_pairing_33ae8594">Prova la sincronizzazione della cronologia senza abbinamento</string>
-    <string name="l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653">Prova le sonde di protocollo WHOOP 5/MG</string>
     <string name="l10n_settings_screen_units_12748281">Unità</string>
     <string name="l10n_settings_screen_unlock_whoop_5_mg_deep_data_2f2bd226">Sblocca i dati approfonditi WHOOP 5/MG (R22)</string>
     <string name="l10n_settings_screen_unlock_whoop_5_mg_deep_data_70036ca8">Sblocca i dati approfonditi WHOOP 5/MG</string>

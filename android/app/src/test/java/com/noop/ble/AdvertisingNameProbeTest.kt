@@ -17,14 +17,15 @@ import org.junit.Test
  */
 class AdvertisingNameProbeTest {
 
-    /** SOF, len(LE u16), crc8, then the 5/MG inner block; payload starts at 13. */
+    /** SOF, format, len(LE u16, counts from 8 to the end), header, crc16, then the inner block; payload starts at 13. */
     private fun whoop5Response(payload: ByteArray): ByteArray {
         val head = ByteArray(13)
-        val length = 13 + payload.size
+        val length = 5 + payload.size + 4
         head[0] = 0xAA.toByte()
-        head[1] = (length and 0xFF).toByte()
-        head[2] = ((length shr 8) and 0xFF).toByte()
-        return head + payload
+        head[1] = 1
+        head[2] = (length and 0xFF).toByte()
+        head[3] = ((length shr 8) and 0xFF).toByte()
+        return head + payload + ByteArray(4)
     }
 
     @Test fun decodesAPrintableNameFromTheFiveMgEnvelope() {
@@ -53,18 +54,15 @@ class AdvertisingNameProbeTest {
     }
 
     /**
-     * The decode must read the 5/MG envelope, NOT the 4.0 one. Reading a 5/MG frame with the 4.0 helper
-     * does not fail, it returns four bytes of envelope dressed as payload, which is exactly the mistake
-     * bhelm/noop#4 was. A frame whose envelope bytes are printable would decode differently under each.
+     * The decode must read the 5/MG envelope, NOT the 4.0 one, which finds no payload in a 5/MG frame.
      */
     @Test fun readsTheFiveMgOffsetNotTheFourPointZeroOne() {
         val frame = whoop5Response("NAME".toByteArray())
-        // Bytes 9..12 are envelope on a 5/MG and would be payload under the 4.0 helper. Make them
-        // printable so the two offsets cannot agree by accident.
+        // Bytes 9..12 are envelope on a 5/MG. Make them printable so a wrong offset shows up in the name.
         frame[9] = 'X'.code.toByte(); frame[10] = 'X'.code.toByte()
         frame[11] = 'X'.code.toByte(); frame[12] = 'X'.code.toByte()
         assertEquals("NAME", advertisingNameFromWhoop5Response(frame))
-        assertEquals("XXXXNAME", String(whoop4CommandResponsePayload(frame)!!, Charsets.UTF_8))
+        assertNull(whoop4CommandResponsePayload(frame))
     }
 
     @Test fun theReadOpcodeIsKnownAndLabelled() {

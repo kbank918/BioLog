@@ -797,7 +797,6 @@
     <string name="l10n_smart_alarm_screen_wind_down_nudge_5ca87a0f">Empurrãozinho para relaxar</string>
     <string name="l10n_smart_alarm_screen_window_length_46179fcb">Comprimento da janela</string>
     <string name="l10n_smart_alarm_screen_windowminutes_min_bd89fd82">%1$s minutos</string>
-    <string name="l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae">Os alarmes da pulseira WHOOP 5/MG requerem Sondas de protocolo (Centro de testes → Diagnóstico do protocolo 5/MG). A hora de despertar está guardada, mas o BioLog não a envia para a pulseira enquanto as Sondas de protocolo estiverem desativadas. Um alarme enviado antes pode continuar definido na pulseira. Mantém um alarme de reserva.</string>
     <string name="l10n_steps_calibration_screen_calibrate_your_steps_38b4e814">Calibre os teus passos</string>
     <string name="l10n_steps_calibration_screen_close_bbfa773e">Fechar</string>
     <string name="l10n_steps_calibration_screen_day_987b9ced">Dia</string>
@@ -1198,7 +1197,6 @@
     <string name="l10n_settings_screen_trend_charts_19085c81">Gráficos de tendências</string>
     <string name="l10n_settings_screen_try_history_sync_without_pairing_experimental_54c31ea2">Tentar sincronizar o histórico sem emparelhamento (experimental)</string>
     <string name="l10n_settings_screen_try_history_sync_without_pairing_33ae8594">Tentar sincronizar o histórico sem emparelhamento</string>
-    <string name="l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653">Experimente as sondagens de protocolo WHOOP 5/MG</string>
     <string name="l10n_settings_screen_units_12748281">Unidades</string>
     <string name="l10n_settings_screen_unlock_whoop_5_mg_deep_data_2f2bd226">Desbloquear dados profundos do WHOOP 5/MG (R22)</string>
     <string name="l10n_settings_screen_unlock_whoop_5_mg_deep_data_70036ca8">Desbloquear dados profundos do WHOOP 5/MG</string>

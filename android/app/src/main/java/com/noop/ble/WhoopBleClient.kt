@@ -4595,6 +4595,7 @@ class WhoopBleClient(
                 cmd != CommandNumber.SET_CLOCK && cmd != CommandNumber.GET_CLOCK &&
                 cmd != CommandNumber.GET_DATA_RANGE &&
                 cmd != CommandNumber.SET_ALARM_TIME && cmd != CommandNumber.DISABLE_ALARM &&
+                cmd != CommandNumber.GET_ALARM_TIME &&
                 // REBOOT_STRAP (29) over puffin: opcode shared with 4.0, framing is the puffin form built
                 // below. NOT hardware-confirmed on 5/MG — rebootStrap() logs the COMMAND_RESPONSE so a strap
                 // log confirms whether the frame is accepted. User-initiated + confirmation-gated only.
@@ -6137,7 +6138,6 @@ class WhoopBleClient(
         // Clock-before-history is mandatory — an un-clocked 5/MG discards sensor data rather than banking it
         // — and it is only reached here because the strap has just demonstrated it answers commands.
         connectHandshakeDone = true
-        _state.update { it.copy(historyReady = true) }
         // requestSync ALSO gates on state.bonded, and for a 5/MG that flag is set by the live-HR path -
         // the first plausible reading over the standard profile. A strap sitting on a charger streams no
         // HR, so without this the probe would succeed, announce it, and then be refused by a second gate
@@ -6158,6 +6158,7 @@ class WhoopBleClient(
         // wedging the queue before any of them can be read.
         send(CommandNumber.SET_CLOCK, setClockPayload())
         send(CommandNumber.GET_CLOCK, byteArrayOf())
+        _state.update { it.copy(historyReady = true) }   // after the clock, as in the bonded tail
         if (!backfillStarted) {
             backfillStarted = true
             handler.postDelayed({ requestSync(BackfillTrigger.CONNECT) }, INITIAL_BACKFILL_DELAY_MS)
@@ -6353,14 +6354,10 @@ class WhoopBleClient(
      * could not produce the evidence needed to explain what their strap reports, and on Android arming
      * was the sole trigger.
      *
-     * Not family-gated, unlike [armStrapAlarm] — but that is defensive, not a feature. [send] already
-     * no-ops when nothing is connected, and only the 4.0 branch decodes the reply, so an errant call
-     * costs one ignored write. The single caller today is the 4.0 side of the strap-alarm card, so the
-     * 5/MG frame is NOT currently captured by anything; a caller could be added there if that layout
-     * ever needs recording, and this method would not have to change.
+     * A 5/MG is asked for slot 1, the one [AlarmPayload.build] sets.
      */
     fun getStrapAlarm() {
-        send(CommandNumber.GET_ALARM_TIME, byteArrayOf(0x01))
+        send(CommandNumber.GET_ALARM_TIME, if (connectedFamily == DeviceFamily.WHOOP5) byteArrayOf(4, 1) else byteArrayOf(0x01))
         log("Alarm: requested current alarm time")
     }
 
@@ -6377,18 +6374,14 @@ class WhoopBleClient(
         if (connectedFamily == DeviceFamily.WHOOP5) {
             // 5/MG SET_ALARM_TIME is REVISION_4 (the strap arms its own RTC alarm + fires the wake
             // haptic itself). One full wake chain was captured on an MG (#864, 2026-08-25) and a second
-            // wake reported on a 5.0 without a log (#2464); neither has been shown to repeat, so this
-            // stays gated behind Protocol probes and no one relies on it by default.
-            // The strap maintains its RTC from the connect handshake / history sync, so no SET_CLOCK
-            // here. (PR #85, AlarmPayload)
-            if (!PuffinExperiment.from(context).isEnabled) {
-                log("Alarm: 5/MG firmware alarm needs Protocol probes (Test Centre) — not armed")
-                return
-            }
+            // wake reported on a 5.0 without a log (#2464); neither has been shown to repeat, so the
+            // Alarms page calls it experimental and asks for a backup alarm.
+            // The connect handshake has set its RTC, so no SET_CLOCK here. (PR #85, AlarmPayload)
             send(CommandNumber.SET_ALARM_TIME, AlarmPayload.build(epochSec * 1000L))
             recordAlarmArm(epochSec)
             log(if (_state.value.connected) "Alarm: armed 5/MG rev4 EXPERIMENTAL (epoch $epochSec)"
                 else "Alarm: queued 5/MG rev4 EXPERIMENTAL (epoch $epochSec) — strap not connected")
+            getStrapAlarm()
             return
         }
         sendSetClockBothForms()
@@ -6400,11 +6393,10 @@ class WhoopBleClient(
         else log("Alarm: queued (epoch $epochSec) — strap not connected; will send on next connect")
         // Arm READBACK (#401 close-out): ask the strap what it now has armed (GET_ALARM_TIME, cmd 67) so
         // the strap log carries armed + strap-reports + fired as one decidable sequence in any future
-        // "didn't buzz" report. WHOOP 4.0 ONLY (this branch): the 5/MG puffin readback semantics are
-        // unverified. Log-only: handleFrame parses the cmd-67 COMMAND_RESPONSE defensively
+        // "didn't buzz" report. Log-only: handleFrame parses the cmd-67 COMMAND_RESPONSE defensively
         // ([whoop4ArmedAlarmEpoch]) and NEVER gates behaviour on it (the 4.0 response layout is
         // undocumented; unparseable replies log raw hex). Twin of macOS armStrapAlarm.
-        send(CommandNumber.GET_ALARM_TIME, byteArrayOf(0x01))
+        getStrapAlarm()
     }
 
     /** #34: persist the last alarm arm for the debug export's Alarm block (sent epoch + when), so a "didn't buzz"
@@ -6469,8 +6461,7 @@ class WhoopBleClient(
         }
         val notSent = "Alarm: disarm NOT sent — not connected; will retry on connect (strap may still be armed)"
         if (connectedFamily == DeviceFamily.WHOOP5) {
-            // 5/MG DISABLE_ALARM is REVISION_2 [0x02, 0xFF]. Sent unconditionally (clearing is safe
-            // even if arming was gated off — a no-op on a strap with no alarm set). (PR #85)
+            // 5/MG DISABLE_ALARM is REVISION_2 [0x02, 0xFF], a no-op on a strap with no alarm set. (PR #85)
             send(CommandNumber.DISABLE_ALARM, AlarmPayload.disableRev2())
             log(if (willReach) "Alarm: disarmed (5/MG rev2)" else notSent)
             return
@@ -6513,7 +6504,7 @@ class WhoopBleClient(
                 runCatching { PuffinExperiment.from(context).resetFiveMGGatedProbes() }
                     .onSuccess {
                         log("Strap family switched ($previous → ${model.name}) — reset 5/MG-only " +
-                            "experimental toggles (protocol probes, raw capture, deep-data, broadcast HR) to off.")
+                            "experimental toggles (raw capture, deep-data, broadcast HR) to off.")
                     }
                     .onFailure {
                         log("Strap family switched ($previous → ${model.name}) but couldn't reset the " +
@@ -8811,31 +8802,6 @@ class WhoopBleClient(
                     )
                     }
                 }
-                // #1303: the 5/MG half of the same hunt. The 4.0 aid above is 4.0-only — correctly, since
-                // a 5/MG never answers cmd 35 — so this family had no capture at all, and it needs one
-                // just as much: a stable per-strap id is what multi-strap identity waits on, and the pack
-                // serial from cmd 151 identifies a REMOVABLE PART rather than the strap wearing it.
-                //
-                // No new traffic is sent. GET_HELLO already arrives on every connect and is already
-                // decoded — for the device name and the firmware version — and the rest of the block is
-                // discarded. If the serial is in there, it has been arriving all along.
-                //
-                // Reports STRUCTURE, not the block: the same response carries a session token the decoder
-                // deliberately never reads, so HelloIdentityProbe prints only serial-shaped runs and
-                // withholds the rest. Test Centre → Connection gated on top of that. Log-only. Twin of
-                // the Swift FrameRouter branch.
-                if (connectedFamily == DeviceFamily.WHOOP5 &&
-                    respCmd?.startsWith("GET_HELLO(") == true &&   // not GET_HELLO_HARVARD
-                    testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)
-                ) {
-                    val pay = whoop5CommandResponsePayload(frame)
-                    if (pay != null) {
-                        log(
-                            com.noop.protocol.HelloIdentityProbe.report(pay) +
-                                " — locate the strap serial (#1303)",
-                        )
-                    }
-                }
                 // The 5/MG battery pack (cmd 151). `BatteryPackInfo` has decoded this reply since its
                 // offsets were captured, and until now nothing sent the command — so the decoder had no
                 // caller and the offsets have never been seen against a live strap.
@@ -8958,22 +8924,24 @@ class WhoopBleClient(
                             frame.joinToString("") { "%02x".format(it) })
                     }
                 }
-                // Arm-readback diagnostic (#401 close-out): armStrapAlarm follows every WHOOP 4.0 arm
+                // Arm-readback diagnostic (#401 close-out): armStrapAlarm follows every arm
                 // with GET_ALARM_TIME (67) so the log proves what the STRAP believes is armed, not just
                 // what we sent. LOG-ONLY, never gates behaviour: the 4.0 response layout is undocumented,
                 // so the decode is defensive ([whoop4ArmedAlarmEpoch]: SET-mirror form first, bare u32
                 // second, plausibility-gated) and an unrecognised payload still logs its raw hex - which
                 // is exactly as diagnostic. Labelled "strap reports", not "verified" (one firmware's
                 // answer format must never mislead a triage). Twin of macOS FrameRouter.
-                if (connectedFamily == DeviceFamily.WHOOP4 && respCmd?.startsWith("GET_ALARM_TIME") == true) {
-                    val epoch = whoop4ArmedAlarmEpoch(frame)
+                if (respCmd?.startsWith("GET_ALARM_TIME") == true) {
+                    val fiveMg = connectedFamily == DeviceFamily.WHOOP5
+                    val stored = if (fiveMg) whoop5StoredAlarmEpoch(frame) else null
+                    val epoch = if (fiveMg) stored?.takeIf(::isPlausibleAlarmEpoch) else whoop4ArmedAlarmEpoch(frame)
+                    val raw = (if (fiveMg) whoop5CommandResponsePayload(frame)?.toHex() else whoop4AlarmReadbackPayloadHex(frame)) ?: "empty"
                     if (epoch != null) {
                         // #34: log the RAW response bytes alongside the decoded epoch (previously only the
                         // decode-FAILURE branch below carried them). A successful-but-mismatched decode — the
                         // strap reporting a plausible epoch that never matches what we armed, the corrupted-
                         // register signature — needs the raw frame to tell a genuinely-stored stale alarm from
                         // a misdecode of a fixed response field. Log-only; the decode/behaviour is unchanged.
-                        val raw = whoop4AlarmReadbackPayloadHex(frame) ?: "empty"
                         log("Alarm: strap reports armed for ${alarmReadbackLocalTime(epoch)} (epoch $epoch) [raw $raw]")
                         // #34: persist what the strap reports so the debug export can show sent-vs-reported.
                         runCatching {
@@ -8989,16 +8957,16 @@ class WhoopBleClient(
                                 .putLong("alarm.lastReportedAt", System.currentTimeMillis())
                                 .apply()
                         }
-                    } else if (whoop4ReadbackReportsNoAlarm(frame)) {
+                    } else if (stored == 0L) {
+                        log("Alarm: strap reports NO alarm in slot 1, or it could not read it (raw $raw)")
+                    } else if (!fiveMg && whoop4ReadbackReportsNoAlarm(frame)) {
                         // #34 (issue comment 2026-07-12): the strap's "nothing armed" sentinel — the epoch
                         // field decodes to 0. This is NOT an undocumented layout; it's the strap telling us
                         // it has no alarm stored, so an arm we just sent did NOT persist. Calling this
                         // "unrecognised payload" hid the single most diagnostic signal in a "didn't buzz"
                         // report: SET went out, strap kept nothing. Name it plainly. Log-only. Twin of Swift.
-                        val raw = whoop4AlarmReadbackPayloadHex(frame) ?: "empty"
                         log("Alarm: strap reports NO alarm currently stored (epoch 0) — the arm did not persist on the strap (raw $raw)")
                     } else {
-                        val raw = whoop4AlarmReadbackPayloadHex(frame) ?: "empty"
                         log("Alarm: strap answered the alarm readback with an unrecognised payload (raw $raw) - layout undocumented, log-only")
                     }
                 }
@@ -9012,7 +8980,11 @@ class WhoopBleClient(
                 // 2=PENDING 3=UNSUPPORTED, but the 4.0 reboot probe assumed 0=accepted), so no verdict is
                 // claimed — it surfaces the byte, nothing more. Twin of Swift FrameRouter. WHOOP4-only: the
                 // 4.0 result byte sits at frame[8]; the 5/MG result lives at a different offset (decoded as
-                // the `result` string above) and its alarm path is the Experimental one.
+                // the `result` string above), followed by [revision, detail] where detail 1 is a valid request
+                // (docs/PROTOCOL_ALARMS.md).
+                if (connectedFamily == DeviceFamily.WHOOP5 && respCmd?.startsWith("SET_ALARM_TIME") == true) {
+                    log("Alarm: strap answered the arm (SET_ALARM_TIME) with $result [${whoop5CommandResponsePayload(frame)?.toHex() ?: "empty"}]")
+                }
                 if (connectedFamily == DeviceFamily.WHOOP4 && respCmd?.startsWith("SET_ALARM_TIME") == true) {
                     val r = frame.getOrNull(8)?.toInt()?.and(0xFF)
                     val rhex = if (r != null) "0x%02x".format(r) else "none"
@@ -10641,10 +10613,11 @@ class WhoopBleClient(
             // once-per-connection (keep-alive resubscribes also land here). (#78 fork, hardware-proven)
             if (connectedFamily == DeviceFamily.WHOOP5 && didBond && !connectHandshakeDone) {
                 connectHandshakeDone = true
-                _state.update { it.copy(historyReady = true) }
                 noteRebootReconnectIfNeeded()
                 send(CommandNumber.SET_CLOCK, setClockPayload(), withResponse = true)
                 send(CommandNumber.GET_CLOCK, byteArrayOf(), withResponse = true)
+                // After the clock: [keepStrapAlarmArmed] waits for this, and a strap refuses a wake time its clock has passed.
+                _state.update { it.copy(historyReady = true) }
                 // Populate the battery ring right after connect, not only once the Live screen opens. Posted
                 // after the clock writes settle so the 0x2A19 read does not race them on a slow stack.
                 handler.postDelayed({ refreshBattery() }, BATTERY_ON_CONNECT_DELAY_MS)
@@ -12892,27 +12865,32 @@ internal fun whoop4CommandResponsePayload(frame: ByteArray): ByteArray? {
 /**
  * The 5/MG COMMAND_RESPONSE payload. Twin of Swift `commandResponsePayload(in:family: .whoop5)`.
  *
- * The 5/MG inner block starts at 8 rather than the 4.0's 4 (the "+4 shift"), so the payload begins at
- * 13: SOF(1) + len(2) + crc8(1) + the shift, then [type,seq,cmd,origin_seq,result](5). Kept as its own
- * function rather than a flag on the 4.0 one because reading a 5/MG frame with the 4.0 helper does not
- * fail — it returns four bytes of envelope dressed as payload, which is the failure mode that made
- * bhelm/noop#4 print REJECTED on a successful reboot.
+ * The 5/MG header is SOF(1) + format(1) + len(2) + header(2) + crc16(2), so the inner block starts at 8 and
+ * the payload at 13, after [type,seq,cmd,origin_seq,result](5). len counts the inner block and the crc32
+ * after it. The payload can end in zeros that pad the inner block to 4 bytes.
  */
 internal fun whoop5CommandResponsePayload(frame: ByteArray): ByteArray? {
-    if (frame.size < 3) return null
-    val length = (frame[1].toInt() and 0xFF) or ((frame[2].toInt() and 0xFF) shl 8)
+    if (frame.size < 4) return null
+    val end = ((frame[2].toInt() and 0xFF) or ((frame[3].toInt() and 0xFF) shl 8)) + 4   // the crc32 starts here
     val start = 13
-    if (length > frame.size || start >= length) return null
-    return frame.copyOfRange(start, length)
+    if (end > frame.size || start >= end) return null
+    return frame.copyOfRange(start, end)
+}
+
+/**
+ * The time in slot 1 of a 5/MG, from its GET_ALARM_TIME reply `[4][1][u32 LE epoch]…` (docs/PROTOCOL_ALARMS.md).
+ * 0 is an empty slot or a failed read; the strap answers both the same way. null for any other reply.
+ */
+internal fun whoop5StoredAlarmEpoch(frame: ByteArray): Long? {
+    val p = whoop5CommandResponsePayload(frame)?.takeIf { it.size >= 6 && it[0] == 4.toByte() && it[1] == 1.toByte() } ?: return null
+    return (0..3).sumOf { (p[2 + it].toLong() and 0xFFL) shl (8 * it) }
 }
 
 /**
  * #2338: the advertising name carried by a GET_ADVERTISING_NAME COMMAND_RESPONSE from a 5/MG.
  *
  * Printable ASCII out of the 5/MG payload, trimmed. Mirrors the shape of Swift
- * `FrameRouter.advertisingName`, but off [whoop5CommandResponsePayload] rather than the 4.0 envelope:
- * reading a 5/MG frame with the 4.0 helper does not fail, it returns four bytes of envelope dressed as
- * payload, which is the exact mistake bhelm/noop#4 was.
+ * `FrameRouter.advertisingName`, but off [whoop5CommandResponsePayload] rather than the 4.0 envelope.
  *
  * null when the frame carries no payload; null ALSO when the payload holds no printable bytes at all,
  * which is the answer to "did the strap reply with something that is not a name". An empty string
