@@ -1,136 +1,145 @@
 package com.noop.ingest
 
+import android.app.Application
+import androidx.room.Room
+import com.noop.analytics.IntelligenceEngine
 import com.noop.data.DailyMetric
+import com.noop.data.SleepSession
+import com.noop.data.WhoopDatabase
+import com.noop.data.WhoopRepository
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 /**
- * Pins the #112 fix: the Health Connect backfill skips any day the strap already covers, where
- * "cover" means EITHER a raw "my-whoop" daily row OR a computed "my-whoop-biolog" row (the derived
- * recovery/strain/sleep source IntelligenceEngine writes). For a strap-only WHOOP user there are
- * no raw "my-whoop" rows, so the computed source is the ONLY thing marking their days as owned —
- * unioning the two day-sets is what stops the sparse HC row (recovery/strain/stages = null) from
- * shadowing a computed day and blanking Today / regressing Sleep stages.
- *
- * Covers the pure [HealthConnectImporter.coveredDaySet] mapper + the union semantics the importer
- * applies to it. No Room / Context / Health Connect client needed.
+ * Which days a Health Connect import may write, against the real store. A day the strap covers is left alone,
+ * whichever strap id it is under (#112): for a strap-only user the computed "-biolog" rows are the only mark.
+ * A day an earlier import wrote, or the scored copy of one, is not strap data and stays open.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
 class HealthConnectCoveredDaysTest {
 
-    private fun row(deviceId: String, day: String) = DailyMetric(deviceId = deviceId, day = day)
+    private val db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), WhoopDatabase::class.java)
+        .allowMainThreadQueries()
+        .build()
+    private val repo = WhoopRepository(db)
 
-    @Test
-    fun coveredDaySetIsTheDistinctDaysOfTheRows() {
-        val rows = listOf(
-            row("my-whoop-biolog", "2026-06-08"),
-            row("my-whoop-biolog", "2026-06-09"),
-            row("my-whoop-biolog", "2026-06-09"), // duplicate day collapses
-        )
-        assertEquals(setOf("2026-06-08", "2026-06-09"), HealthConnectImporter.coveredDaySet(rows))
+    @After fun close() = db.close()
+
+    private val whoop = "my-whoop"
+    private val computed = "my-whoop-biolog"
+    private val importedDays = (1..14).map { "2026-06-%02d".format(it) }
+    private val strapDay = "2026-06-15"
+
+    /** What Health Connect holds for [day]: vitals and a sleep total, nothing else. */
+    private fun imported(day: String, sleepMin: Double = 420.0) = DailyMetric(
+        deviceId = whoop, day = day, totalSleepMin = sleepMin, restingHr = 55,
+        avgHrv = if (day.last().digitToInt() % 2 == 0) 50.0 else 60.0,
+    )
+
+    private suspend fun importDays(daily: List<DailyMetric>, nights: List<Pair<String, SleepSession>> = emptyList()) {
+        repo.purgeHcShadowedStrapDays()
+        HealthConnectImporter.storeDays(repo, daily, nights)
     }
 
-    @Test
-    fun emptyRowsGiveEmptyCoverage() {
-        assertTrue(HealthConnectImporter.coveredDaySet(emptyList()).isEmpty())
+    /** The scoring pass: a scored copy of every imported day with enough nights before it, beside the strap's day. */
+    private suspend fun score() {
+        val rows = repo.days(whoop)
+        val byDay = rows.associateBy { it.day }
+        val copies = IntelligenceEngine.watchRecoveries(rows).filter { it.recovery != null }
+            .map { byDay.getValue(it.day).copy(deviceId = computed, recovery = it.recovery) }
+        assertTrue("the scoring pass must have copied some imported days", copies.isNotEmpty())
+        val strap = DailyMetric(deviceId = computed, day = strapDay, totalSleepMin = 400.0, efficiency = 0.9, strain = 40.0)
+        repo.replaceComputedScoreWindow(computed, importedDays.first(), strapDay, copies + strap, emptyList(), emptyList())
     }
 
-    /**
-     * The strap-only case that regressed in #112: NO raw "my-whoop" rows, but the computed
-     * "my-whoop-biolog" source covers today. The union must include today so HC does NOT backfill
-     * (and shadow) it — while a day the strap never covered stays open for gap-fill.
-     */
-    @Test
-    fun computedSourceCoversAStrapOnlyUsersDays() {
-        val rawDays = HealthConnectImporter.coveredDaySet(emptyList()) // strap-only: no raw rows
-        val computedDays = HealthConnectImporter.coveredDaySet(
-            listOf(
-                row("my-whoop-biolog", "2026-06-09"),
-                row("my-whoop-biolog", "2026-06-10"),
-            )
-        )
-        val covered = rawDays + computedDays
-
-        // Strap-covered days are owned -> HC must skip them.
-        assertTrue("2026-06-09 in covered", "2026-06-09" in covered)
-        assertTrue("2026-06-10 in covered", "2026-06-10" in covered)
-        // A day the strap never covered stays open for HC gap-fill.
-        assertFalse("2026-06-07 not in covered", "2026-06-07" in covered)
-    }
-
-    /**
-     * A real (non-strap-only) WHOOP user has raw "my-whoop" rows too; the union of raw + computed
-     * covers both, and any day neither source has is still left open for Health Connect.
-     */
-    @Test
-    fun unionOfRawAndComputedCoversBothAndLeavesGapsOpen() {
-        val rawDays = HealthConnectImporter.coveredDaySet(
-            listOf(row("my-whoop", "2026-06-05"), row("my-whoop", "2026-06-06"))
-        )
-        val computedDays = HealthConnectImporter.coveredDaySet(
-            listOf(row("my-whoop-biolog", "2026-06-06"), row("my-whoop-biolog", "2026-06-07"))
-        )
-        val covered = rawDays + computedDays
-
-        assertEquals(setOf("2026-06-05", "2026-06-06", "2026-06-07"), covered)
-        assertFalse("2026-06-08 left open for gap-fill", "2026-06-08" in covered)
-    }
-
-    // ---- #112 follow-up: the gate unions EVERY strap-native source id, not just the canonical
-    // "my-whoop"/"my-whoop-biolog" pair, so an actively paired strap's "whoop-<mac>" days are owned.
-
-    @Test
-    fun strapNativeSourceIdsAreRecognised() {
-        // Canonical pair.
-        assertTrue(HealthConnectImporter.isStrapNativeSourceId("my-whoop"))
-        assertTrue(HealthConnectImporter.isStrapNativeSourceId("my-whoop-biolog"))
-        // Actively paired strap: raw BLE id + its computed twin.
-        assertTrue(HealthConnectImporter.isStrapNativeSourceId("whoop-aa:bb:cc:dd:ee:ff"))
-        assertTrue(HealthConnectImporter.isStrapNativeSourceId("whoop-aa:bb:cc:dd:ee:ff-biolog"))
-        // Any other on-device computed source counts as strap coverage.
-        assertTrue(HealthConnectImporter.isStrapNativeSourceId("xiaomi-band-biolog"))
-        // Case-insensitive (ids are stored lowercase, but never rely on it).
-        assertTrue(HealthConnectImporter.isStrapNativeSourceId("WHOOP-AA:BB-BioLog"))
-    }
-
-    @Test
-    fun importerOwnedSourcesAreNotStrapCoverage() {
-        assertFalse(HealthConnectImporter.isStrapNativeSourceId("health-connect"))
-        assertFalse(HealthConnectImporter.isStrapNativeSourceId("apple-health"))
-        assertFalse(HealthConnectImporter.isStrapNativeSourceId("xiaomi-band"))
-        assertFalse(HealthConnectImporter.isStrapNativeSourceId("manual"))
-        assertFalse(HealthConnectImporter.isStrapNativeSourceId(""))
-    }
-
-    /**
-     * The re-paired-strap case behind the shadow-row bug: fresh nights live ONLY under the active
-     * strap's "whoop-<mac>" / "whoop-<mac>-biolog" ids. Filtering the discovered id list through
-     * [HealthConnectImporter.isStrapNativeSourceId] and unioning per-id day-sets must own those
-     * days too — the old canonical-pair-only read left them open and HC shadowed them.
-     */
-    @Test
-    fun activeStrapIdsCoverTheirDays() {
-        val discovered = listOf(
-            "my-whoop", "my-whoop-biolog",
-            "whoop-aa:bb:cc:dd:ee:ff-biolog", // active strap, computed nights only
-            "health-connect", "apple-health", // importer-owned: must NOT contribute coverage
-        )
-        val strapIds = discovered.filter { HealthConnectImporter.isStrapNativeSourceId(it) }
-        assertEquals(listOf("my-whoop", "my-whoop-biolog", "whoop-aa:bb:cc:dd:ee:ff-biolog"), strapIds)
-
-        val rowsBySource = mapOf(
-            "my-whoop" to listOf(row("my-whoop", "2026-06-01")),
-            "my-whoop-biolog" to listOf(row("my-whoop-biolog", "2026-06-02")),
-            "whoop-aa:bb:cc:dd:ee:ff-biolog" to listOf(row("whoop-aa:bb:cc:dd:ee:ff-biolog", "2026-06-09")),
-            "health-connect" to listOf(row("health-connect", "2026-06-10")),
-        )
-        val covered = strapIds.fold(emptySet<String>()) { acc, id ->
-            acc + HealthConnectImporter.coveredDaySet(rowsBySource[id].orEmpty())
+    @Test fun importedDaysSurviveImportScoreImportScore() = runBlocking {
+        val inHealthConnect = (importedDays + strapDay).map { imported(it) }
+        importDays(inHealthConnect.dropLast(1))
+        repeat(2) {
+            score()
+            importDays(inHealthConnect)
+            assertEquals("no imported day is lost, and the strap's day is not written over",
+                importedDays, repo.days(whoop).map { it.day })
         }
+        score()
+        val shown = repo.daysMerged(whoop).associateBy { it.day }
+        assertEquals((importedDays + strapDay).toSet(), shown.keys)
+        assertNotNull(shown.getValue(importedDays.last()).recovery)
+        assertEquals(400.0, shown.getValue(strapDay).totalSleepMin!!, 0.0)
+    }
 
-        assertEquals(setOf("2026-06-01", "2026-06-02", "2026-06-09"), covered)
-        // The HC-owned day is NOT strap coverage — it stays open so HC may rewrite its own rows.
-        assertFalse("2026-06-10" in covered)
+    @Test fun aDayTheStrapScoredLaterLosesItsImportedRow() = runBlocking {
+        importDays(listOf(imported(strapDay)))
+        assertEquals(1, repo.days(whoop).size)
+        repo.upsertDailyMetrics(listOf(DailyMetric(deviceId = computed, day = strapDay, strain = 40.0)))
+        importDays(listOf(imported(strapDay)))
+        assertTrue(repo.days(whoop).isEmpty())
+    }
+
+    @Test fun aNightReadHalfWayIsCompletedByTheNextImport() = runBlocking {
+        val day = importedDays.first()
+        fun night(end: Long) = day to SleepSession(deviceId = whoop, startTs = 1_000_000, endTs = end)
+        importDays(listOf(imported(day, sleepMin = 300.0)), listOf(night(1_018_000)))
+        // The second read has no vitals (that type failed): what is stored stays.
+        importDays(listOf(DailyMetric(deviceId = whoop, day = day, totalSleepMin = 480.0)), listOf(night(1_028_800)))
+        val row = repo.days(whoop).single()
+        assertEquals(480.0, row.totalSleepMin!!, 0.0)
+        assertEquals(55, row.restingHr)
+        assertEquals(1_028_800L, repo.sleepSessionsForDevice(whoop, 0, 2_000_000).single().endTs)
+    }
+
+    @Test fun onlyRowsAStrapOrAnExportMeasuredCoverADay() = runBlocking {
+        repo.upsertDailyMetrics(listOf(
+            DailyMetric(deviceId = whoop, day = "2026-06-01", strain = 40.0),
+            DailyMetric(deviceId = whoop, day = "2026-06-02", recovery = 60.0),
+            DailyMetric(deviceId = computed, day = "2026-06-03", efficiency = 0.9),
+            DailyMetric(deviceId = "whoop-aa:bb", day = "2026-06-04", steps = 1000),
+            DailyMetric(deviceId = "whoop-aa:bb-biolog", day = "2026-06-05", strain = 40.0),
+            DailyMetric(deviceId = "xiaomi-band-biolog", day = "2026-06-06", strain = 40.0),
+            // Not strap data: an import, its scored copy, and rows importers keep under their own id.
+            DailyMetric(deviceId = whoop, day = "2026-06-10", avgHrv = 50.0, exerciseCount = 1),
+            DailyMetric(deviceId = computed, day = "2026-06-11", avgHrv = 50.0, recovery = 60.0),
+            DailyMetric(deviceId = "health-connect", day = "2026-06-12", strain = 40.0),
+            DailyMetric(deviceId = "apple-health", day = "2026-06-13", strain = 40.0),
+            DailyMetric(deviceId = "xiaomi-band", day = "2026-06-14", strain = 40.0),
+        ))
+        assertEquals((1..6).map { "2026-06-0$it" }.toSet(), repo.strapCoveredDays())
+    }
+
+    @Test fun deletedAndCorrectedNightsStayAsTheUserLeftThem() {
+        fun night(start: Long, end: Long) = SleepSession(deviceId = whoop, startTs = start, endTs = end)
+        val corrected = night(5_000, 6_000).copy(userEdited = true, endTs = 5_800)
+        val imported = listOf(night(1_000, 2_000), night(5_100, 6_000), night(9_000, 9_900))
+        val (write, moved) = HealthConnectImporter.sleepChanges(
+            imported, stored = listOf(corrected), deletedWindows = listOf(1_100L to 1_900L))
+        assertEquals(listOf(9_000L), write.map { it.startTs })
+        assertTrue(moved.isEmpty())
+    }
+
+    @Test fun aNightWhoseStartMovedIsNotStoredTwice() {
+        fun night(start: Long, end: Long) = SleepSession(deviceId = whoop, startTs = start, endTs = end)
+        val export = night(1_050, 2_000).copy(efficiency = 0.9)
+        // 1_200 is a second app's copy of the same night: it is still in Health Connect, so it stays.
+        val stored = listOf(night(1_000, 2_000), night(1_200, 2_000), night(5_000, 6_000), export)
+        val (write, moved) = HealthConnectImporter.sleepChanges(
+            listOf(night(1_100, 2_000), night(1_200, 2_000)), stored, deletedWindows = emptyList())
+        assertEquals(listOf(1_100L, 1_200L), write.map { it.startTs })
+        assertEquals(listOf(1_000L), moved.map { it.startTs })
+    }
+
+    @Test fun deletingAnImportedNightLeavesAMarkerEvenAfterACorrection() = runBlocking {
+        val edited = SleepSession(deviceId = whoop, startTs = 1_000, endTs = 2_000, userEdited = true)
+        repo.deleteSleepSession(edited)
+        repo.deleteSleepSession(edited.copy(deviceId = computed, startTs = 5_000, endTs = 6_000))
+        assertEquals(listOf(whoop to 1_000L), repo.allDismissedSleeps().map { it.deviceId to it.startTs })
     }
 }

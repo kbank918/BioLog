@@ -279,6 +279,17 @@ internal const val DROP_REPEATED_CONTACT_SQL =
     "DELETE FROM event WHERE kind = 'STANDARD_HR_CONTACT' AND payloadJSON = (SELECT p.payloadJSON FROM event p " +
         "WHERE p.deviceId = event.deviceId AND p.kind = event.kind AND p.ts < event.ts ORDER BY p.ts DESC LIMIT 1)"
 
+/**
+ * True for a daily row that holds only what the Health Connect import can write, so it is such an import or the
+ * scored "-biolog" copy of one (the copy adds a recovery), not a day the strap or a WHOOP export measured.
+ */
+internal const val IMPORTED_DAY_SQL =
+    "(efficiency IS NULL AND deepMin IS NULL AND remMin IS NULL AND lightMin IS NULL " +
+        "AND disturbances IS NULL AND strain IS NULL AND steps IS NULL AND activeKcalEst IS NULL " +
+        "AND skinTempDevC IS NULL AND skinTempC IS NULL AND spo2Red IS NULL AND spo2Ir IS NULL " +
+        "AND avgSdnn IS NULL AND sleepHrOnly IS NULL " +
+        "AND (recovery IS NULL OR deviceId LIKE '%-biolog'))"
+
 internal const val PROMOTE_WHOOP4_HISTORY_SQL =
     "UPDATE rrInterval SET srcChannel = 8, ord = :ord " +
     "WHERE deviceId = :deviceId AND ts = :ts AND rrMs = :rrMs AND seq = :seq AND srcChannel IS NULL"
@@ -1040,14 +1051,15 @@ interface WhoopDao : DeviceRegistryDao {
     fun daysFlow(deviceId: String): Flow<List<DailyMetric>>
 
     /**
-     * Every distinct source id with at least one cached daily row. The Health Connect backfill's
-     * covered-days gate filters these to the strap-native ids
-     * (HealthConnectImporter.isStrapNativeSourceId), so its #112 skip-set also covers an actively
-     * paired strap's "whoop-<mac>" / "whoop-<mac>-biolog" rows — not just the canonical
-     * "my-whoop" / "my-whoop-biolog" pair.
+     * The days a strap covers, which the Health Connect import must leave alone (#112): the canonical
+     * "my-whoop" row, any strap's "whoop-<mac>" row and every computed "-biolog" row (a strap-only user has
+     * no other), except rows that are an earlier import themselves ([IMPORTED_DAY_SQL]).
      */
-    @Query("SELECT DISTINCT deviceId FROM dailyMetric")
-    suspend fun dailyMetricDeviceIds(): List<String>
+    @Query(
+        "SELECT DISTINCT day FROM dailyMetric WHERE (deviceId = 'my-whoop' OR deviceId LIKE 'whoop-%' " +
+            "OR deviceId LIKE '%-biolog') AND NOT " + IMPORTED_DAY_SQL
+    )
+    suspend fun strapCoveredDays(): List<String>
 
     /**
      * #112 follow-up heal: delete un-edited "my-whoop" sleep sessions that carry NO signal beyond a
@@ -1068,18 +1080,15 @@ interface WhoopDao : DeviceRegistryDao {
     suspend fun purgeHcShadowedSleepSessions(): Int
 
     /**
-     * #112 follow-up heal (daily half): delete "my-whoop" daily rows shaped like the Health Connect
-     * backfill (no efficiency / stage minutes / disturbances / recovery / strain / steps — HC only
-     * writes totals + vitals) on a day a computed ("-biolog") source also covers. A sparse row like
-     * this shadows the computed day in the imported-wins merge (#112), blanking Today / regressing
-     * Sleep stages. CSV-imported days carry stage minutes + efficiency and are never matched.
+     * #112 follow-up heal (daily half): delete "my-whoop" daily rows the Health Connect backfill wrote
+     * ([IMPORTED_DAY_SQL]) on a day a strap scored. A sparse row like this shadows the computed day in
+     * the imported-wins merge (#112), blanking Today / regressing Sleep stages. The scored copy of the
+     * import itself is no reason to delete the import: the copy cannot be made again without it.
      */
     @Query(
-        "DELETE FROM dailyMetric WHERE deviceId = 'my-whoop' " +
-            "AND efficiency IS NULL AND deepMin IS NULL AND remMin IS NULL AND lightMin IS NULL " +
-            "AND disturbances IS NULL AND recovery IS NULL AND strain IS NULL " +
-            "AND steps IS NULL AND activeKcalEst IS NULL " +
-            "AND day IN (SELECT day FROM dailyMetric d WHERE d.deviceId LIKE '%-biolog')"
+        "DELETE FROM dailyMetric WHERE deviceId = 'my-whoop' AND " + IMPORTED_DAY_SQL +
+            " AND day IN (SELECT day FROM dailyMetric WHERE deviceId LIKE '%-biolog' AND NOT " +
+            IMPORTED_DAY_SQL + ")"
     )
     suspend fun purgeHcShadowedDailyMetrics(): Int
 
@@ -1387,6 +1396,10 @@ interface WhoopDao : DeviceRegistryDao {
      *  under whichever namespace owned the deleted row. */
     @Query("SELECT * FROM dismissedSleep WHERE deviceId = :deviceId")
     suspend fun dismissedSleeps(deviceId: String): List<DismissedSleep>
+
+    /** Deleted-sleep markers of every source, for an import that must not bring any of them back. */
+    @Query("SELECT * FROM dismissedSleep")
+    suspend fun allDismissedSleeps(): List<DismissedSleep>
 
     /** Hide one tombstone from the Sleep screen's recompute list while leaving the row in place so the
      *  detector continues to suppress the sleep the user deliberately deleted (#515). */

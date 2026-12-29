@@ -26,6 +26,7 @@ import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import com.noop.analytics.DismissedSleepGuard
 import com.noop.analytics.FitnessAgeEngine
 import com.noop.analytics.HydrationStore
 import com.noop.analytics.LabBookProjection
@@ -78,12 +79,6 @@ object HealthConnectImporter {
     const val SOURCE = "Health Connect"
 
     private const val WHOOP = "my-whoop"
-    // The computed/derived source IntelligenceEngine writes recovery/strain/sleep+stages under,
-    // namely "<importedDeviceId>-biolog" with importedDeviceId == WHOOP. For a strap-only WHOOP user
-    // there are NO raw "my-whoop" daily rows — the strap's nights live only here — so the backfill
-    // guard below must treat a day the strap COMPUTED as already-owned too, or the sparse HC row
-    // (recovery/strain/stages all null) shadows it and blanks Today / regresses Sleep stages (#112).
-    private const val WHOOP_COMPUTED = "$WHOOP-biolog"
     // Health Connect data is stored under its OWN source ("health-connect"), NOT the shared
     // "apple-health" bucket — otherwise it's mis-attributed to Apple Health in the UI (issue #34).
     // (The recovery/sleep backfill still lands under "my-whoop"; only the external-health aggregates
@@ -338,11 +333,8 @@ object HealthConnectImporter {
         // Refile any legacy Health Connect data that landed in the shared "apple-health" bucket before
         // #34 BEFORE importing, so a re-import refiles cleanly instead of duplicating across both sources.
         try { repo.refileLegacyHealthConnect() } catch (_: Exception) { /* best-effort */ }
-        // #112 follow-up heal: purge the shadow rows earlier imports wrote while the covered-days
-        // gate missed active-strap ids — sparse HC-shaped "my-whoop" sleep/daily rows sitting over
-        // nights the strap's computed ("-biolog") source already covers. Runs BEFORE this import's
-        // own gate is read so the healed coverage is what gets consulted. Idempotent, best-effort
-        // like the refile above.
+        // #112 follow-up heal: purge the sparse "my-whoop" sleep/daily rows an earlier import wrote over
+        // days the strap has scored since. Idempotent, best-effort like the refile above.
         try { repo.purgeHcShadowedStrapDays() } catch (_: Exception) { /* best-effort */ }
 
         val client = client(context)
@@ -424,7 +416,7 @@ object HealthConnectImporter {
         // #983: HC-only users (no strap) had NO sleep at all — the importer collapsed each
         // SleepSessionRecord to a per-day minute total and never wrote a SleepSession row, so the Sleep
         // screen (which reads repo.sleepSessions) fell to its empty state. Keep each night's bounds +
-        // per-stage minutes here, paired with its wake day for the coveredDays gate at write-out.
+        // per-stage minutes here, paired with its wake day for the covered-days gate in [storeDays].
         val hcSleepSessions = ArrayList<Pair<String, SleepSession>>()
 
         try {
@@ -795,19 +787,6 @@ object HealthConnectImporter {
             )
         }
 
-        // Days the strap already covers: read ONCE so we never clobber richer strap data. This is
-        // the UNION across EVERY strap-native source id — the canonical raw "my-whoop" + computed
-        // "my-whoop-biolog" pair AND any actively paired strap's "whoop-<mac>" / "whoop-<mac>-biolog"
-        // rows (#112 follow-up: the gate previously knew only the canonical pair, so a re-paired
-        // strap's fresh nights were invisible to it and the sparse HC backfill shadowed them). The
-        // computed rows are the ONLY source for a strap-only WHOOP user (no raw daily rows exist),
-        // so without them the sparse HC backfill (recovery/strain/stages = null) shadows the computed
-        // day and blanks Today / regresses Sleep stages (#112). Each read is wrapped so a missing
-        // source is empty, not fatal; HC still gap-fills any day the strap did NOT cover.
-        val coveredDays: Set<String> = buildSet {
-            for (id in strapSourceIds(repo)) addAll(strapDays(repo, id))
-        }
-
         val appleRows = ArrayList<AppleDaily>(acc.size)
         val dailyRows = ArrayList<DailyMetric>(acc.size)
         // Flattened (day, "weight", kg) points so the cross-source resolver Compare reads can SEE a
@@ -866,54 +845,43 @@ object HealthConnectImporter {
                 metricSeriesRows += MetricSeriesRow(HC_DEVICE, day, "body_water", it)
             }
 
-            // DailyMetric (my-whoop): resting-HR / HRV / sleep-minutes / SpO2 / respiration,
-            // ONLY for days the strap does not already cover (raw OR computed).
-            if (day !in coveredDays) {
-                val rhr = if (a.rhrCount > 0) round(a.rhrSum.toDouble() / a.rhrCount).toInt() else null
-                val hrv = if (a.hrvCount > 0) round1(a.hrvSum / a.hrvCount) else null
-                val sleep = if (a.hasSleep) round1(a.sleepMin) else null
-                val spo2 = if (a.spo2Count > 0) round1(a.spo2Sum / a.spo2Count) else null
-                val resp = if (a.respCount > 0) round1(a.respSum / a.respCount) else null
-                val exCount = if (a.exerciseCount > 0) a.exerciseCount else null
-                val hasMetric = rhr != null || hrv != null || sleep != null ||
-                    spo2 != null || resp != null || exCount != null
-                if (hasMetric) {
-                    dailyRows.add(
-                        DailyMetric(
-                            deviceId = WHOOP,
-                            day = day,
-                            totalSleepMin = sleep,
-                            restingHr = rhr,
-                            // Health Connect exposes RMSSD, not SDNN: keep avgSdnn null rather than
-                            // relabelling a different statistic. Apple Health's SDNN importer fills both.
-                            avgHrv = hrv,
-                            spo2Pct = spo2,
-                            respRateBpm = resp,
-                            exerciseCount = exCount,
-                        )
+            // DailyMetric (my-whoop): resting-HR / HRV / sleep-minutes / SpO2 / respiration.
+            // [storeDays] keeps only the days the strap does not cover.
+            val rhr = if (a.rhrCount > 0) round(a.rhrSum.toDouble() / a.rhrCount).toInt() else null
+            val hrv = if (a.hrvCount > 0) round1(a.hrvSum / a.hrvCount) else null
+            val sleep = if (a.hasSleep) round1(a.sleepMin) else null
+            val spo2 = if (a.spo2Count > 0) round1(a.spo2Sum / a.spo2Count) else null
+            val resp = if (a.respCount > 0) round1(a.respSum / a.respCount) else null
+            val exCount = if (a.exerciseCount > 0) a.exerciseCount else null
+            val hasMetric = rhr != null || hrv != null || sleep != null ||
+                spo2 != null || resp != null || exCount != null
+            if (hasMetric) {
+                dailyRows.add(
+                    DailyMetric(
+                        deviceId = WHOOP,
+                        day = day,
+                        totalSleepMin = sleep,
+                        restingHr = rhr,
+                        // Health Connect exposes RMSSD, not SDNN: keep avgSdnn null rather than
+                        // relabelling a different statistic. Apple Health's SDNN importer fills both.
+                        avgHrv = hrv,
+                        spo2Pct = spo2,
+                        respRateBpm = resp,
+                        exerciseCount = exCount,
                     )
-                }
+                )
             }
         }
 
         // Persist. Register the devices we write under so name() lookups resolve.
+        var storedDays = emptyList<DailyMetric>()
         try {
             if (appleRows.isNotEmpty()) {
                 repo.upsertDevice(HC_DEVICE, name = "Health Connect")
                 repo.upsertAppleDaily(appleRows)
             }
             if (metricSeriesRows.isNotEmpty()) repo.upsertMetricSeries(metricSeriesRows)
-            if (dailyRows.isNotEmpty()) {
-                repo.upsertDevice(WHOOP, name = "WHOOP")
-                repo.upsertDailyMetrics(dailyRows)
-            }
-            // #983: write the collected sleep sessions under WHOOP, but ONLY for days the strap does not
-            // already cover (same guard as the daily rows) so a real strap night is never shadowed.
-            val sleepRows = hcSleepSessions.filter { it.first !in coveredDays }.map { it.second }
-            if (sleepRows.isNotEmpty()) {
-                repo.upsertDevice(WHOOP, name = "WHOOP")
-                repo.upsertSleepSessions(sleepRows)
-            }
+            storedDays = storeDays(repo, dailyRows, hcSleepSessions)
             if (workouts.isNotEmpty()) {
                 // The scoring pass fills strain from the strap, so a re-import must not blank it again.
                 val stored = repo.workouts(HC_DEVICE, workouts.minOf { it.startTs }, workouts.maxOf { it.startTs })
@@ -939,7 +907,7 @@ object HealthConnectImporter {
 
         val counts = buildMap {
             if (appleRows.isNotEmpty()) put("appleDaily", appleRows.size)
-            if (dailyRows.isNotEmpty()) put("dailyMetric", dailyRows.size)
+            if (storedDays.isNotEmpty()) put("dailyMetric", storedDays.size)
             if (workouts.isNotEmpty()) put("workout", workouts.size)
             if (bloodPressure.isNotEmpty()) put("bloodPressure", bloodPressure.size / 2)
         }
@@ -947,7 +915,7 @@ object HealthConnectImporter {
         // Day range across everything we touched (aggregates + workout start days).
         val touchedDays = sortedSetOf<String>().apply {
             addAll(appleRows.map { it.day })
-            addAll(dailyRows.map { it.day })
+            addAll(storedDays.map { it.day })
             addAll(workoutDays)   // #1002: same keys the workouts were bucketed under
         }
         val firstDay = touchedDays.firstOrNull()
@@ -1095,53 +1063,68 @@ object HealthConnectImporter {
     // MARK: - strap-coverage helpers
 
     /**
-     * The set of "YYYY-MM-DD" days the strap already covers under [deviceId], read defensively:
-     * a missing/empty source (the normal case for raw "my-whoop" on a strap-only user) yields an
-     * empty set rather than throwing. The caller unions every strap-native source (#112).
+     * Write the imported days and nights under "my-whoop", except on days the strap covers (#112): its rows
+     * are richer, and a sparse row on top would hide them. A day an earlier import wrote is refreshed, so a
+     * night first read half-way through is completed later. Returns the day rows written.
      */
-    private suspend fun strapDays(repo: WhoopRepository, deviceId: String): Set<String> =
-        try {
-            coveredDaySet(repo.days(deviceId))
-        } catch (e: Exception) {
-            emptySet()
+    internal suspend fun storeDays(
+        repo: WhoopRepository,
+        daily: List<DailyMetric>,
+        nights: List<Pair<String, SleepSession>>,
+    ): List<DailyMetric> {
+        val covered = repo.strapCoveredDays()
+        val before = repo.days(WHOOP).associateBy { it.day }
+        // A type that could not be read this time must not blank the value from last time.
+        val days = daily.filter { it.day !in covered }.map { d ->
+            val old = before[d.day] ?: return@map d
+            d.copy(
+                totalSleepMin = d.totalSleepMin ?: old.totalSleepMin,
+                restingHr = d.restingHr ?: old.restingHr,
+                avgHrv = d.avgHrv ?: old.avgHrv,
+                spo2Pct = d.spo2Pct ?: old.spo2Pct,
+                respRateBpm = d.respRateBpm ?: old.respRateBpm,
+                exerciseCount = d.exerciseCount ?: old.exerciseCount,
+            )
         }
-
-    /**
-     * Every source id whose daily rows count as STRAP coverage for the #112 skip-set: the discovered
-     * strap-native ids present in the daily cache, always unioned with the canonical
-     * [WHOOP] / [WHOOP_COMPUTED] pair (so an empty/failed discovery degrades to the old behaviour,
-     * never below it). Read defensively — a DB error must not fail the import.
-     */
-    private suspend fun strapSourceIds(repo: WhoopRepository): Set<String> =
-        try {
-            repo.dailyMetricDeviceIds().filterTo(hashSetOf(WHOOP, WHOOP_COMPUTED)) {
-                isStrapNativeSourceId(it)
-            }
-        } catch (e: Exception) {
-            setOf(WHOOP, WHOOP_COMPUTED)
+        val sleeps = nights.filter { it.first !in covered }.map { it.second }
+        if (days.isNotEmpty() || sleeps.isNotEmpty()) repo.upsertDevice(WHOOP, name = "WHOOP")
+        if (days.isNotEmpty()) repo.upsertDailyMetrics(days)
+        if (sleeps.isNotEmpty()) {
+            val stored = repo.sleepSessionsForDevice(
+                WHOOP, sleeps.minOf { it.startTs } - 86_400L, sleeps.maxOf { it.endTs },
+            )
+            val (write, moved) = sleepChanges(sleeps, stored, repo.allDismissedSleeps().map { it.startTs to it.endTs })
+            repo.upsertSleepSessions(write)
+            moved.forEach { repo.deleteSleepSessionRowOnly(it) }
         }
-
-    /**
-     * True when [id] is a strap-native daily-metric source: the canonical raw "my-whoop", ANY
-     * on-device computed "-biolog" source, or an actively paired strap's raw "whoop-<mac>" id.
-     * These are the sources whose days the HC backfill must never shadow; importer-owned sources
-     * ("health-connect", "apple-health", band importers) are NOT strap coverage. Internal (not
-     * private) so the #112 skip-set semantics stay unit-testable without Room/Context, like
-     * [coveredDaySet].
-     */
-    internal fun isStrapNativeSourceId(id: String): Boolean {
-        val s = id.lowercase()
-        return s == WHOOP || s.endsWith("-biolog") || s.startsWith("whoop-")
+        return days
     }
 
     /**
-     * Pure mapper: the distinct local days carried by [rows]. Factored out (and internal) so the
-     * #112 skip-set semantics — a strap-only user is covered by their COMPUTED rows — can be
-     * unit-tested without Room/Context. Unioning two of these (raw + computed) is what stops the
-     * sparse Health Connect backfill from shadowing a day the strap already covered.
+     * Which imported nights to write, and which stored ones they replace. A night the user deleted stays
+     * deleted, and one the user corrected stays as corrected. The start time is part of a session's key, so
+     * when the other app moved it the earlier copy has to go, or the night would be there twice.
      */
-    internal fun coveredDaySet(rows: List<DailyMetric>): Set<String> =
-        rows.mapTo(HashSet()) { it.day }
+    internal fun sleepChanges(
+        imported: List<SleepSession>,
+        stored: List<SleepSession>,
+        deletedWindows: List<Pair<Long, Long>>,
+    ): Pair<List<SleepSession>, List<SleepSession>> {
+        fun overlap(a: SleepSession, b: SleepSession) =
+            a.effectiveStartTs < b.endTs && b.effectiveStartTs < a.endTs
+        val edited = stored.filter { it.userEdited }
+        val write = imported.filter { s ->
+            !DismissedSleepGuard.isSuppressed(s.startTs, s.endTs, deletedWindows) &&
+                edited.none { it.startTs != s.startTs && overlap(it, s) }
+        }
+        val stillThere = imported.mapTo(HashSet()) { it.startTs }
+        val moved = stored.filter { old ->
+            // Only a bare window is an earlier import; a WHOOP export carries efficiency or vitals.
+            !old.userEdited && old.efficiency == null && old.restingHr == null && old.avgHrv == null &&
+                old.startTs !in stillThere && write.any { overlap(it, old) }
+        }
+        return write to moved
+    }
 
     // MARK: - field mapping helpers
 

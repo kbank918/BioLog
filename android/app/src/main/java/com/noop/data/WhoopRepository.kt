@@ -1029,7 +1029,8 @@ class WhoopRepository(
      *  dismissedWorkout marker; `endTs` is the span the engine's overlap test uses, since a re-detected
      *  onset can drift second-to-second). A user-created/edited (`userEdited`) night (a hand-corrected
      *  night or a manually-added nap) is deleted WITHOUT a tombstone: it is never re-detected, so
-     *  suppressing its window would needlessly block a real future night overlapping it. The tombstone is
+     *  suppressing its window would needlessly block a real future night overlapping it. An IMPORTED night
+     *  always gets one, edited or not: the next Health Connect import would bring it back. The tombstone is
      *  written under the row's OWN [SleepSession.deviceId] and the engine reads the union of both id
      *  namespaces (see [dismissedSleeps], #65 3A).
      *
@@ -1040,7 +1041,9 @@ class WhoopRepository(
      *  in place with its tombstone , the night still displays, a re-delete completes the pair, and the
      *  undo/"allow re-detection" paths already lift a tombstone by the same (deviceId, startTs) key. */
     suspend fun deleteSleepSession(session: SleepSession) {
-        if (com.noop.analytics.DismissedSleepGuard.writesTombstoneOnDelete(session.userEdited)) {
+        if (session.deviceId == WHOOP_SOURCE ||
+            com.noop.analytics.DismissedSleepGuard.writesTombstoneOnDelete(session.userEdited)
+        ) {
             dao.insertDismissedSleep(listOf(DismissedSleep(session.deviceId, session.startTs, session.endTs)))
         }
         dao.deleteSleepSession(session.deviceId, session.startTs)
@@ -2016,9 +2019,11 @@ class WhoopRepository(
     suspend fun latestHrSampleTsUnion(activeStrapId: String): Long? =
         importedSourceIds(activeStrapId).mapNotNull { dao.latestHrSampleTs(it) }.maxOrNull()
 
-    /** Every distinct source id with at least one cached daily row. Feeds the Health Connect
-     *  backfill's strap-coverage gate (see HealthConnectImporter.isStrapNativeSourceId). */
-    suspend fun dailyMetricDeviceIds(): List<String> = dao.dailyMetricDeviceIds()
+    /** The days the Health Connect import must leave alone. See [WhoopDao.strapCoveredDays]. */
+    suspend fun strapCoveredDays(): Set<String> = dao.strapCoveredDays().toSet()
+
+    /** Deleted-sleep markers of every source. See [WhoopDao.allDismissedSleeps]. */
+    suspend fun allDismissedSleeps(): List<DismissedSleep> = dao.allDismissedSleeps()
 
     /**
      * #112 follow-up heal: delete the Health-Connect-shaped "my-whoop" shadow rows an older import
@@ -2027,8 +2032,7 @@ class WhoopRepository(
      *
      *  - Sleep sessions: un-edited, signal-less windows (no efficiency/HR/HRV/motion — the HC shape)
      *    that overlap ANY computed ("-biolog") session.
-     *  - Daily rows: HC-shaped rows (no efficiency/stages/recovery/strain/steps) on a day a computed
-     *    source also covers.
+     *  - Daily rows: HC-shaped rows ([IMPORTED_DAY_SQL]) on a day a strap scored.
      *
      * The discriminators never match a WHOOP CSV / wearable-export import (those carry efficiency /
      * stage minutes) or user-edited rows, so real data survives. Idempotent — a re-run matches
