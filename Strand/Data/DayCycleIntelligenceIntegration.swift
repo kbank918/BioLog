@@ -192,17 +192,8 @@ import WhoopStore
             boundaries.append(item.boundary); wakeDayById[item.boundary.sleepId] = item.wakeDay
             ownerById[item.boundary.sleepId] = item.owner; sleepContexts.append(item.sleepContext)
         }
-        if let latest = boundaries.max(by: { $0.onset < $1.onset }),
-           let day = wakeDayById[latest.sleepId], let owner = ownerById[latest.sleepId] {
-            let active = DayCycleResolver.activeWindow(mode: mode,
-                latestSleep: DayCycleWindow(id: latest.sleepId, startInclusive: latest.onset,
-                    endExclusive: now, displayDay: day, source: .detectedSleep), now: now,
-                offsetSec: offsetSec)
-            if active.source == .syntheticMidnight {
-                boundaries.append(.init(sleepId: active.id, onset: active.startInclusive))
-                wakeDayById[active.id] = active.displayDay; ownerById[active.id] = owner
-            }
-        }
+        PhysiologicalSteps.addMissedNights(&boundaries, dayById: &wakeDayById, ownerById: &ownerById,
+                                           now: now, offsetSec: offsetSec)
 
         let windows = PhysiologicalSteps.cycleWindows(boundaries, now: now)
         cache.cycles = cache.cycles.filter { entry in windows.contains(where: { $0.sleepId == entry.key }) }

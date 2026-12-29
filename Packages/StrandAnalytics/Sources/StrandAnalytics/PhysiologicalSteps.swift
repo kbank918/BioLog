@@ -40,6 +40,8 @@ public enum PhysiologicalSteps {
         }
     }
     private static let minMainSleepSeconds = 3 * 3_600
+    /// Today keeps showing yesterday until 04:00, so an open day splits then too.
+    private static let missedNightRolloverSeconds = 4 * 3_600
 
     /// Kotlin twin: `PhysiologicalSteps.classifyForCycle`.
     public static func classifyForCycle(_ blocks: [SleepBlock], offsetSec: Int,
@@ -75,6 +77,32 @@ public enum PhysiologicalSteps {
             return SleepBlock(onset: block.onset, end: block.end, id: block.id,
                               editedOnset: block.editedOnset,
                               kind: selected.contains(index) ? .mainSleep : .nap)
+        }
+    }
+
+    /// Give every day after a missed night its own cycle. Where `DayCycleResolver.absoluteMaxOpenSeconds` or
+    /// more pass between a sleep and the next one (or `now`), the fallback midnight and each local midnight
+    /// after it become boundaries, except on a day that already has its own sleep. Kotlin twin:
+    /// `PhysiologicalStepCycleEngine.addMissedNights`.
+    public static func addMissedNights(_ boundaries: inout [CycleBoundary], dayById: inout [String: String],
+                                       ownerById: inout [String: String], now: Int, offsetSec: Int) {
+        let sleeps = boundaries.sorted { $0.onset < $1.onset }
+        let sleepDays = Set(dayById.values)
+        for (index, sleep) in sleeps.enumerated() {
+            guard let owner = ownerById[sleep.sleepId] else { continue }
+            let gapEnd = index + 1 < sleeps.count ? sleeps[index + 1].onset : now
+            guard gapEnd - sleep.onset >= DayCycleResolver.absoluteMaxOpenSeconds else { continue }
+            var midnight = DayCycleResolver.fallbackMidnight(after: sleep.onset, offsetSec: offsetSec)
+            while midnight + missedNightRolloverSeconds <= gapEnd {
+                let day = AnalyticsEngine.dayString(midnight, offsetSec: offsetSec)
+                if !sleepDays.contains(day) {
+                    let id = "synthetic:\(day)"
+                    boundaries.append(CycleBoundary(sleepId: id, onset: midnight))
+                    dayById[id] = day
+                    ownerById[id] = owner
+                }
+                midnight += SleepStageTotals.secondsPerDay
+            }
         }
     }
 
