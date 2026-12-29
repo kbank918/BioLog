@@ -1,6 +1,4 @@
-# These are the scanner's own unit and repository-acceptance tests. The legacy
-# R-R preservation contract reads product source and runs on the unfiltered
-# tools-python leg (#2587).
+# These are the scanner's own unit and repository-acceptance tests.
 #
 # On a PULL REQUEST, run the multi-minute suite only when its implementation,
 # authority, named protection tests or workflow change; ordinary product-source

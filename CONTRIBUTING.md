@@ -85,16 +85,14 @@ names. That column is why this table exists:
 
 | Check you see | Workflow | Runs when |
 |---|---|---|
-| `check` | **i18n Coverage** (`i18n-coverage.yml`) | every PR |
 | `doc-comments` | **Source Hygiene** (`source-hygiene.yml`) | every PR |
-| `linux-capture` | **Tools Python CI** (`tools-python.yml`) | every PR |
 | `windows-capture` | **Tools Python CI (Windows)** (`tools-python-windows.yml`) | `Tools/linux-capture/**` |
 | `build-and-test` | **Android CI** (`android.yml`) | `android/**`, the protocol/store test resources, `Strand/Resources/Localizable.xcstrings` |
 | `test (…)`, `tools (…)` | **Swift Packages CI** (`swift-packages.yml`) | `Packages/**`, the `Tools/SleepBench`, `Tools/SleepPSG` and `Tools/Backfill` packages, `android/app/src/test/resources/**`, `Strand/Liquid/LiquidCore.swift` |
 | `build (Strand, …)`, `build (NOOPiOS, …)` | **App build** (`app-build.yml`) | `Strand/**`, `StrandTests/**`, `StrandiOS/**`, `StrandiOSShared/**`, `StrandiOSWidgets/**`, `NOOPWatch/**`, `NOOPWatchComplications/**`, `Packages/**`, `project.yml`, its own workflow file |
 
-Read that as a worked example: an Android-only PR runs Android CI plus the three that always
-run, so a short list of checks does not mean little was checked.
+Read that as a worked example: an Android-only PR runs Android CI plus the one that always
+runs, so a short list of checks does not mean little was checked.
 
 **App build** compiles both Apple app targets and runs `StrandTests` on its macOS leg;
 the iOS leg is compile-only. It is active on relevant PRs. Package checks alone do not

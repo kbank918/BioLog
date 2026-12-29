@@ -127,9 +127,7 @@ xcodegen generate && xcodebuild -project Strand.xcodeproj -scheme Strand \
 | `app-build.yml` | Builds the **app targets** (`Strand` macOS + `NOOPiOS` iOS) **and runs `StrandTests`** on the macOS/`Strand` leg only — the iOS leg is compile-only. iOS leg needs **macos-26** (iOS 26 SDK / `glassEffect`). | macos-15 / macos-26 | **active** — auto-runs on PRs touching its paths (`Strand/**`, `StrandTests/**`, `StrandiOS*/**`, `NOOPWatch*/**`, `Packages/**`, `project.yml`). NO push trigger, so a direct commit to `main` needs a manual dispatch. |
 | `android.yml` | `assembleFullDebug` + `testFullDebugUnitTest` | ubuntu | **active**, path-filtered to `android/**` |
 | `source-hygiene.yml` | Doc comments that bind to nothing (`Tools/doc_comment_lint.py`) | ubuntu | **active** |
-| `i18n-coverage.yml` | Diff-scoped translation gate (`Tools/i18n_audit.py --ci`) | ubuntu | **active** |
-| `tools-python.yml` | `unittest discover` over `Tools/` and `Tools/linux-capture` | ubuntu | **active**, NO path filter. The core `Tools/` suites assert on product source (`test_home_i18n.py` reads `TodayScreen.kt`, `AppModel.swift`, the xcstrings catalogues), so no path list describes its inputs. Runs on every PR and every push to `main`. |
-| `tools-python-windows.yml` | The `Tools/linux-capture` tests a second time, under legacy Windows console encodings | windows | **active**, path-filtered to `Tools/linux-capture/**`. Those tests read nothing outside their own package, and the runner bills at twice a Linux minute. |
+| `tools-python-windows.yml` | The `Tools/linux-capture` tests, under legacy Windows console encodings | windows | **active**, path-filtered to `Tools/linux-capture/**`. Those tests read nothing outside their own package, and the runner bills at twice a Linux minute. |
 | `prune-stale-branches.yml` | Deletes branches whose PR merged or closed unmerged | ubuntu | **active**, weekly + dispatch |
 | `fork-testing-build.yml` / `fork-release.yml` | Staging / release builds (apk + mac + ios) | — | on dispatch |
 
@@ -208,9 +206,9 @@ The workflow has no push trigger; a direct non-release commit to `main` needs an
   reproducing, and nothing reported it until the 04:17 schedule failed against a commit that changed
   none of it; that needed hand repair twice in a day, and in between, a contributor running
   `parity_ratchet.py --base upstream/main` got an error belonging to main rather than to their branch.
-  That half is now shut: the repository-acceptance suite, the one test in that workflow which is about
-  PRODUCT source rather than about the scanner, runs on the unfiltered `tools-python` leg, and a guard
-  in `test_core_tools_filter_covers_every_governance_tool_path` asserts it stays there. On the day it
+  NOOP shut that half by running the repository-acceptance suite, the one test in that workflow which is
+  about PRODUCT source rather than about the scanner, on an unfiltered leg. BioLog removed that leg
+  (`tools-python.yml`), so here only the daily schedule finds such drift. On the day it
   landed, a fourth merge had already turned main red by orphaning a function into a test-only call site,
   and three more PRs were then found drifting the authority before they merged, each with its own CI
   green against a base that no longer existed. The scanner's own unit tests stay path-filtered,

@@ -6,7 +6,7 @@ getting it wrong destroys work that may have no other copy, and because none of 
 observable in production without deleting something first — so they run here against fabricated API
 payloads, with no network and no repository.
 
-Standard `unittest`, discovered by `tools-python.yml` alongside the other Tools/ suites.
+Standard `unittest`; run it by hand like the other Tools/ suites.
 """
 
 from __future__ import annotations

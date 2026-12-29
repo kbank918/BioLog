@@ -230,9 +230,8 @@ pattern wants a `/` directly after `Strand`, so ask a maintainer rather than mis
 
 Finally, know what CI does *not* promise you here. `parity-governance.yml` is path-filtered to
 `Tools/parity_*`, yet what it measures is the declaration graph in **product** source, so it may not
-run on the very PR that moves it. The repository-acceptance suite runs unfiltered on `tools-python`
-to cover that, and the workflow additionally runs on a daily schedule against `main` so drift is
-found there rather than on the next contributor's PR. Neither closes the window completely: a green
+run on the very PR that moves it. The workflow additionally runs on a daily schedule against `main` so
+drift is found there rather than on the next contributor's PR. That does not close the window completely: a green
 PR can still sit on a base that has since drifted, so rebase before you conclude anything from a
 green run, and if `parity-governance` is red on `main` against a commit that changed none of it, that
 is the schedule doing its job and a maintainer's repair to make.
@@ -321,13 +320,12 @@ NOOP runs a **deliberately lean CI**: fast, no-hardware checks guard the point o
 and hardware-dependent verification runs at release time or on demand. This is a choice for an
 anonymous, offline, sideloaded project — not a gap to fill with more gates.
 
-- **On every PR (required):** `source-hygiene`, `tools-python` and `i18n-coverage` have no path
-  filter, so all three run on everything. (`tools-python`'s Windows leg is a separate workflow and IS
-  filtered, to `Tools/linux-capture/**`: it re-runs only those tests under legacy console encodings,
-  and they read nothing outside their own package.) `swift-packages` (`swift test` for `Packages/**`) and
+- **On every PR (required):** `source-hygiene` has no path filter, so it runs on everything.
+  (`tools-python-windows` is filtered to `Tools/linux-capture/**`: it runs only those tests, and they
+  read nothing outside their own package.) `swift-packages` (`swift test` for `Packages/**`) and
   `android` (`assembleFullDebug` + `testFullDebugUnitTest`) are **path-filtered** — they run when you
   touch what they cover, which is most substantive PRs. Between them these catch the regressions that
-  matter most (protocol/analytics math, storage, i18n) without a device or an app build. The check
+  matter most (protocol/analytics math, storage) without a device or an app build. The check
   names you see are JOB names and do not resemble the workflow names; the table in the root
   [CONTRIBUTING.md](../CONTRIBUTING.md#what-ci-checks) maps them.
 - **On relevant PRs:** `app-build.yml` is active and path-filtered to the Apple app/test targets,
