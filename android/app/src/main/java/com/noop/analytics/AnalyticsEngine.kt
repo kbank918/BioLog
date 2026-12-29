@@ -282,8 +282,9 @@ object AnalyticsEngine {
 
     /**
      * The day's naps from [NapDetector], staged like any other sleep. Only on a day whose night is known:
-     * without one a nap would become the day's main sleep and set its Recovery. No [restingBaseline] yet: the
-     * lowest five minutes of the sleeps found stand in for it, which is stricter.
+     * without one a nap would become the day's main sleep and set its Recovery. No [restingBaseline] (it comes
+     * from imported days only): the mean of the longest sleep found stands in for it, or the lowest five
+     * minutes when that mean cannot be measured, which is stricter.
      */
     private fun daytimeNaps(
         dayStart: Long,
@@ -296,7 +297,8 @@ object AnalyticsEngine {
         useSleepStagerV2: Boolean,
     ): List<DetectedSleep> {
         if (sleeps.none { it.end in dayStart until dayStart + 86_400 }) return emptyList()
-        val resting = restingBaseline ?: sleeps.mapNotNull { it.restingHR }.minOrNull()?.toDouble() ?: return emptyList()
+        val resting = restingBaseline ?: primarySessionRestingHR(sleeps, hr)
+            ?: sleeps.mapNotNull { it.restingHR }.minOrNull()?.toDouble() ?: return emptyList()
         val grav = gravity.sortedBy { it.ts }
         val naps = NapDetector.find(dayStart, hr, grav, resting, sleeps.map { it.start to it.end })
         if (naps.isEmpty()) return emptyList()

@@ -43,6 +43,26 @@ class NapDetectorTest {
         assertTrue("the start of the night", naps(at(19, 30) to at(24)).isEmpty())
     }
 
+    /** Without an imported baseline the mean of the night stands in for it, not its calmest five minutes. */
+    @Test fun aNewUsersNapIsMeasuredAgainstTheMeanOfTheNight() {
+        val ts = at(-2) until at(22)
+        fun night(t: Long) = t in at(-1) until at(7)
+        fun nap(t: Long) = t in at(14) until at(14, 40)
+        val gravity = ts.map { GravitySample("t", it, if (!night(it) && !nap(it) && it % 2 == 0L) 0.5 else 0.0, 0.0, 1.0) }
+        fun sleeps(napBpm: Int) = AnalyticsEngine.analyzeDay(
+            day = AnalyticsEngine.dayString(day, 0L),
+            hr = ts.step(5).map { HrSample("t", it, when {
+                nap(it) -> napBpm
+                !night(it) -> 90
+                it in at(3) until at(3, 10) -> 50
+                else -> 57
+            }) },
+            gravity = gravity, profile = UserProfile(),
+        ).sleepSessions
+        assertEquals("the night and the nap", 2, sleeps(62).size)
+        assertEquals("awake and still: the night only", 1, sleeps(75).size)
+    }
+
     @Test fun leavesRecordedSleepAlone() {
         assertTrue(naps(at(14) to at(15), recorded = listOf(at(14, 10) to at(15, 50))).isEmpty())
         assertTrue("within an hour of a sleep", naps(at(12) to at(12, 40), recorded = listOf(at(3) to at(11, 30))).isEmpty())
