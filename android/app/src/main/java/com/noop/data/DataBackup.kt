@@ -13,6 +13,8 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -37,9 +39,9 @@ import java.util.zip.ZipOutputStream
  * plain `.sqlite` / `.noopdb` (SQLite magic) and handle both, so old backups keep
  * working. Validates the extracted/direct SQLite header, the backup's origin, AND its
  * structural integrity (`PRAGMA quick_check`, #1014) before touching the live DB.
- * Closes the live Room singleton, snapshots the current db, overwrites it with the
- * chosen one, drops the stale `-wal` / `-shm` sidecars, then re-verifies the landed
- * file and rolls back to the snapshot automatically if the copy tore (#1014). The
+ * Closes the live Room singleton, snapshots the current db, drops the stale `-wal` /
+ * `-shm` sidecars and swaps the chosen one in with a single move, then re-verifies the
+ * landed file and rolls back to the snapshot automatically if it is damaged (#1014). The
  * caller then instructs the user to restart the app so Room re-opens the new file fresh.
  */
 object DataBackup {
@@ -480,14 +482,16 @@ object DataBackup {
         }
 
         val dbFile = appContext.getDatabasePath(WhoopDatabase.DB_NAME)
-        val walFile = File(dbFile.path + "-wal")
-        val shmFile = File(dbFile.path + "-shm")
         val rollbackFile = File(dbFile.path + ".import-bak")
+        val readyFile = File(dbFile.path + ".import-new")
+        val stagedBytes = tempSqlite.length()
 
-        // 4. Close the live Room singleton so the file handles are released.
+        // 4. Close the live Room singleton so the file handles are released. The strap service keeps its
+        //    reference and opens the file again at its next write, hence the second close in step 6.
+        val live = WhoopDatabase.get(appContext)
         WhoopDatabase.close()
 
-        // 5. Snapshot the current db so a failed copy can be rolled back.
+        // 5. Snapshot the current db so a failed restore can be rolled back.
         try {
             rollbackFile.delete()
             if (dbFile.exists()) dbFile.copyTo(rollbackFile, overwrite = true)
@@ -497,14 +501,14 @@ object DataBackup {
             return ImportResult.Failed("Could not back up the current data: ${e.message}")
         }
 
-        // 6. Overwrite the db file with the extracted backup, then drop the stale sidecars.
+        // 6. Put the verified file beside the live one, then swap it in with one move. Copying straight
+        //    into the live path let a strap write open a half-written file, which SQLite calls corrupt.
         try {
-            dbFile.parentFile?.mkdirs()
-            tempSqlite.copyTo(dbFile, overwrite = true)
-            walFile.delete()
-            shmFile.delete()
+            putBeside(tempSqlite, readyFile)
+            live.close()
+            swapDatabase(readyFile, dbFile)
         } catch (e: IOException) {
-            runCatching { if (rollbackFile.exists()) rollbackFile.copyTo(dbFile, overwrite = true) }
+            readyFile.delete()
             rollbackFile.delete()
             tempSqlite.delete()
             tempSettings.delete()
@@ -512,20 +516,18 @@ object DataBackup {
         }
 
         // 6b. #1014 defence-in-depth, post-swap: re-verify the file that actually LANDED at the live
-        //     path with a second read-only quick_check. The staged file was verified in 3c, but the
-        //     copy itself can tear — disk-full mid-copy, a dying flash chip, the process killed at
-        //     the wrong instant — and the next launch would meet a corrupt store (which, before the
+        //     path with a second read-only quick_check, and its size, because an empty database passes
+        //     quick_check. The staged file was verified in 3c, but storage can still fail us, and the
+        //     next launch would meet a corrupt store (which, before the
         //     CorruptionPreservingOpenHelperFactory below, the platform would then silently DELETE).
         //     On failure, roll back to the `.import-bak` snapshot automatically and say so.
-        sqliteQuickCheckFailure(dbFile)?.let { complaint ->
-            tempSqlite.delete()
+        val complaint = sqliteQuickCheckFailure(dbFile) ?: landedSizeFailure(dbFile.length(), stagedBytes)
+        if (complaint != null) {
             tempSettings.delete()
-            walFile.delete()
-            shmFile.delete()
+            live.close()
             val message: String
             if (rollbackFile.exists()) {
-                if (runCatching { rollbackFile.copyTo(dbFile, overwrite = true) }.isSuccess) {
-                    rollbackFile.delete()
+                if (runCatching { swapDatabase(rollbackFile, dbFile) }.isSuccess) {
                     message = "The backup failed its integrity check after the copy. Your previous " +
                         "data was rolled back automatically and is unchanged. " +
                         "(SQLite: ${readableComplaint(complaint)})"
@@ -540,6 +542,7 @@ object DataBackup {
                 // Fresh install: nothing existed before the import, so removing the damaged file
                 // returns to the exact pre-import (empty) state.
                 dbFile.delete()
+                dropSidecars(dbFile)
                 message = "The backup failed its integrity check after the copy. There was no " +
                     "previous data to roll back. (SQLite: ${readableComplaint(complaint)})"
             }
@@ -559,7 +562,6 @@ object DataBackup {
         }
 
         rollbackFile.delete()
-        tempSqlite.delete()
         // #57 debug: record when a restore swapped the DB, so the export can correlate a restore with a
         // subsequent write stall (a restore that wasn't followed by a restart is exactly the #57 failure).
         runCatching {
@@ -568,6 +570,41 @@ object DataBackup {
         }
         return ImportResult.NeedsRestart
     }
+
+    // ── The swap (pure file layer) ───────────────────────────────────────────────────────
+
+    /** Move [staged] to [ready], beside the live database, so the swap is a rename inside one folder.
+     *  Copies only when the two are on different storage. */
+    internal fun putBeside(staged: File, ready: File) {
+        ready.parentFile?.mkdirs()
+        try {
+            moveOver(staged, ready)
+        } catch (_: IOException) {
+            staged.copyTo(ready, overwrite = true)
+            staged.delete()
+        }
+    }
+
+    /** Put [ready] in the place of [db] in one step: whoever opens [db] finds the old file or the new one,
+     *  never a part of it. The old write-ahead log goes first, or SQLite would apply it to the new file. */
+    internal fun swapDatabase(ready: File, db: File) {
+        dropSidecars(db)
+        moveOver(ready, db)
+    }
+
+    private fun dropSidecars(db: File) {
+        File(db.path + "-wal").delete()
+        File(db.path + "-shm").delete()
+    }
+
+    private fun moveOver(from: File, to: File) {
+        Files.move(from.toPath(), to.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+    }
+
+    /** Why the restored file is far too small to be the backup, or null. Half, not equal: a strap write that
+     *  opened it since may already have updated an older backup's tables. */
+    internal fun landedSizeFailure(landedBytes: Long, stagedBytes: Long): String? =
+        if (landedBytes < stagedBytes / 2) "the file is smaller than the backup" else null
 
     // ── Container staging (pure file/stream layer, unit-tested under real file I/O) ──────
 
