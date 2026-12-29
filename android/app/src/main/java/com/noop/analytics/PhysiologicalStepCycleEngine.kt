@@ -98,6 +98,29 @@ internal object PhysiologicalStepCycleEngine {
         }
     }
 
+    /**
+     * Days saved before a time-zone change, up to [lastKeptDay], keep the cycle start they were saved with. In
+     * the new zone their night may begin outside the overnight hours and give no start at all, and then the
+     * first day after a flight would count from an older one.
+     */
+    internal fun addSavedCycles(
+        boundaries: MutableList<PhysiologicalSteps.CycleBoundary>,
+        dayBySleepId: MutableMap<String, String>,
+        ownerBySleepId: MutableMap<String, String>,
+        markersByOwner: Map<String, Map<String, Long>>,
+        lastKeptDay: String,
+    ) {
+        for ((owner, markers) in markersByOwner) {
+            for ((day, onset) in markers) {
+                if (day > lastKeptDay || day in dayBySleepId.values) continue
+                val id = "saved:$day"
+                boundaries += PhysiologicalSteps.CycleBoundary(id, onset)
+                dayBySleepId[id] = day
+                ownerBySleepId[id] = owner
+            }
+        }
+    }
+
     suspend fun compute(
         scoredNights: List<DayResult>,
         editedRows: List<SleepSession>,
@@ -116,6 +139,7 @@ internal object PhysiologicalStepCycleEngine {
         maxHROverride: Double?,
         effortMethod: StrainScorer.Method,
         storedDays: List<DailyMetric>,
+        lastKeptDay: String,
     ): Result {
         // This pass's own nights come first, so they win over the stored row of the same day.
         val restingDays = scoredNights.map { it.daily } + storedDays
@@ -238,6 +262,7 @@ internal object PhysiologicalStepCycleEngine {
                 ownerBySleepId[item.boundary.sleepId] = item.owner
                 sleepContext += item.sleepContext
             }
+            addSavedCycles(boundaries, dayBySleepId, ownerBySleepId, markersByOwner, lastKeptDay)
         }
 
         // Step storage proves strap coverage, not wakefulness: a missed sleep detection has the same

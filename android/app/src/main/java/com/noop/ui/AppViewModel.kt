@@ -1302,6 +1302,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // re-folds (see StepsMotionCache).
                         stepsMotionCacheGet = { NoopPrefs.stepsMotionCache(appContext) },
                         stepsMotionCacheSet = { NoopPrefs.setStepsMotionCache(appContext, it) },
+                        savedZoneGet = { NoopPrefs.savedZone(appContext) },
+                        savedZoneSet = { NoopPrefs.setSavedZone(appContext, it) },
                         // Manual "Recalibrate baseline" anchor (Settings → Charge advanced). The analytics
                         // layer is Context-free, so read the epoch (whole seconds, written as a Long by the
                         // button) here and thread it down — foldHistory drops every HRV night before it.
@@ -1934,7 +1936,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  Sleep screen already applied the change optimistically. */
     suspend fun updateSleepSessionTimes(session: com.noop.data.SleepSession, newStartTs: Long, newEndTs: Long) {
         runCatching { repository.updateSleepSessionTimes(session, newStartTs, newEndTs) }
-        rescoreAfterEdit()
+        rescoreAfterEdit(listOf(session.effectiveStartTs to session.endTs, newStartTs to newEndTs))
     }
 
     /** Persist a bed/wake edit across a BRIDGED night's fragments (#1492), then re-score as
@@ -1944,7 +1946,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         group: List<com.noop.data.SleepSession>, newStartTs: Long, newEndTs: Long,
     ) {
         runCatching { repository.updateSleepGroupTimes(group, newStartTs, newEndTs) }
-        rescoreAfterEdit()
+        rescoreAfterEdit(group.map { it.effectiveStartTs to it.endTs } + (newStartTs to newEndTs))
     }
 
     /** Delete one sleep session, then re-score the affected day immediately so the dashboard aggregates
@@ -1953,7 +1955,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  optimistically, so the day recomputes without the misread night either way. (#281) */
     suspend fun deleteSleepSession(session: com.noop.data.SleepSession) {
         runCatching { repository.deleteSleepSession(session) }
-        rescoreAfterEdit()
+        rescoreAfterEdit(listOf(session.effectiveStartTs to session.endTs))
     }
 
     /** Undo the most recent sleep delete (#65): restore the row into its ORIGINAL namespace, lift the
@@ -1961,7 +1963,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  analyzeRecent() after undoDeleteSleepSession. Swallows persist failures. */
     suspend fun undoDeleteSleepSession(session: com.noop.data.SleepSession) {
         runCatching { repository.undoDeleteSleepSession(session) }
-        rescoreAfterEdit()
+        rescoreAfterEdit(listOf(session.effectiveStartTs to session.endTs))
     }
 
     /** Restore EVERY session the undo strip is holding, then re-score ONCE (#1492).
@@ -1973,7 +1975,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun undoDeleteSleepSessions(sessions: List<com.noop.data.SleepSession>) {
         if (sessions.isEmpty()) return
         sessions.forEach { runCatching { repository.undoDeleteSleepSession(it) } }
-        rescoreAfterEdit()
+        rescoreAfterEdit(sessions.map { it.effectiveStartTs to it.endTs })
     }
 
     /** Re-open one deliberately deleted sleep window (#515): remove its durable tombstone first, then
@@ -1985,7 +1987,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             repository.allowSleepReDetection(marker.deviceId, marker.startTs)
         }.isSuccess
         if (!cleared) return false
-        rescoreAfterEdit()
+        rescoreAfterEdit(listOf(marker.startTs to marker.endTs))
         return true
     }
 
@@ -2004,7 +2006,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  recomputes from the persisted rows on its next reload. */
     suspend fun addManualNap(startTs: Long, endTs: Long) {
         runCatching { repository.addManualNap(deviceId, startTs, endTs) }
-        rescoreAfterEdit()
+        rescoreAfterEdit(listOf(startTs to endTs))
     }
 
     /**
@@ -2017,8 +2019,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * mirrors Swift SleepView, which calls intelligence.analyzeRecent() after each edit. Best-effort —
      * a failure here just leaves the loop to catch up; never throws into the edit caller. CancellationException
      * is rethrown so a ViewModel teardown mid-edit isn't swallowed (matches the loop's #125 handling).
+     * [editedSleeps]: start and end of the changed sleeps, before and after, so that a day saved before a
+     * time-zone change follows the edit.
      */
-    private suspend fun rescoreAfterEdit() {
+    private suspend fun rescoreAfterEdit(editedSleeps: List<Pair<Long, Long>> = emptyList()) {
         runCatching {
             // #1816: set the motion sink before the pass, clear it after (same pattern as the 15-min loop).
             IntelligenceEngine.stepsHasMotionSink = { hasMotion ->
@@ -2043,6 +2047,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // re-folds (see StepsMotionCache).
                 stepsMotionCacheGet = { NoopPrefs.stepsMotionCache(appContext) },
                 stepsMotionCacheSet = { NoopPrefs.setStepsMotionCache(appContext, it) },
+                savedZoneGet = { NoopPrefs.savedZone(appContext) },
+                savedZoneSet = { NoopPrefs.setSavedZone(appContext, it) },
+                editedSleeps = editedSleeps,
                 baselineEpoch = NoopPrefs.of(appContext)
                     .getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
                 recoveryEpoch = NoopPrefs.of(appContext)

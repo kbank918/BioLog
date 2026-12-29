@@ -1872,6 +1872,10 @@ class WhoopRepository(
             dao.pairedDevices().filter { it.brand.equals("WHOOP", ignoreCase = true) }.map { it.id },
         )
 
+    /** Time of the newest heart rate any registered WHOOP banked in [from]..[to], or null. */
+    suspend fun newestHrTs(activeDeviceId: String, from: Long, to: Long): Long? =
+        rawWhoopSourceIds(activeDeviceId).maxOf { dao.maxHrTsInWindow(it, from, to) }.takeIf { it > 0L }
+
     suspend fun sleepSessionsForDevice(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT) =
         dao.sleepSessions(deviceId, from, to, limit)
 

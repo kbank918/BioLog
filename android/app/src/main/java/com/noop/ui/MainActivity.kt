@@ -334,6 +334,7 @@ object NoopPrefs {
     private const val KEY_SLEEP_ASKED_AT = "biolog.sleep.askedAt"
     private const val KEY_SLEEP_HANDLED_DAY = "biolog.sleep.handledDay"
     const val KEY_STEPS_MOTION_CACHE = "biolog.stepsMotionCache.v1"
+    private const val KEY_SAVED_ZONE = "biolog.savedZone.v1"
 
     /** "Power saving" (#477): when on, NOOP stretches its periodic strap-sync cadence (15 → 45 min) while
      *  the STRAP is discharging at/below [KEY_POWER_SAVING_BATTERY_PCT].
@@ -508,6 +509,13 @@ object NoopPrefs {
 
     fun setStepsMotionCache(context: Context, payload: String) {
         of(context).edit().putString(KEY_STEPS_MOTION_CACHE, payload).apply()
+    }
+
+    /** The time zone the days were last scored in (see `SavedZone`). */
+    fun savedZone(context: Context): String? = of(context).getString(KEY_SAVED_ZONE, null)
+
+    fun setSavedZone(context: Context, text: String) {
+        of(context).edit().putString(KEY_SAVED_ZONE, text).apply()
     }
 
     /** Whether NOOP should hold the strap connection open via a foreground service. Default true. */

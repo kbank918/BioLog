@@ -124,7 +124,7 @@ internal object DayCycleIntelligenceIntegration {
         return PhysiologicalStepCycleEngine.compute(
             scoredNights, editedRows, resolvedOwners, candidatePriorities, witnesses, repo,
             tzOffsetSeconds, habitualMidsleepSec, windowStart, nowSeconds, stepTicksPerStep, traceSink, mode,
-            profile, maxHROverride, effortMethod, storedDays,
+            profile, maxHROverride, effortMethod, storedDays, IntelligencePersistence.savedZone?.keepBefore.orEmpty(),
         )
     }
 

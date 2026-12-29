@@ -37,7 +37,7 @@ object PhysiologicalSteps {
 
     fun shouldReadCounterPredecessor(segmentIndex: Int): Boolean = segmentIndex == 0
 
-    private const val MIN_MAIN_SLEEP_SECONDS = 3 * 3_600L
+    internal const val MIN_MAIN_SLEEP_SECONDS = 3 * 3_600L
 
 
     /**

@@ -8,6 +8,9 @@ import com.noop.data.WhoopRepository
 
 /** Persistence-only helpers kept out of the already large scoring orchestrator. */
 internal object IntelligencePersistence {
+    /** Set by [IntelligenceEngine.analyzeRecent] for its own pass, under the same lock. Null: keep nothing. */
+    var savedZone: SavedZone? = null
+
     fun historyRepairIsPending(effortDone: Boolean, sleepWearDone: Boolean): Boolean =
         !effortDone || !sleepWearDone
 
@@ -33,11 +36,13 @@ internal object IntelligencePersistence {
         val metricRows: List<MetricSeriesRow>,
         val provenance: List<ScoreInputProvenanceRow>,
         val markerSourceIds: List<String>,
+        /** Write day by day, so that the days left out of [dailies] stay as they are. */
+        val perDay: Boolean = false,
     )
 
     /** Keep the per-day repair loop outside the instrumented scoring coroutine's bytecode budget. */
     suspend fun persistComputedWindow(repo: WhoopRepository, window: ComputedWindow, preserveUnscoredHistory: Boolean) {
-        val windows = if (preserveUnscoredHistory) byScoredDay(window) else listOf(window)
+        val windows = if (preserveUnscoredHistory || window.perDay) byScoredDay(window) else listOf(window)
         for (part in windows) part.persistInto(repo)
     }
 
@@ -63,14 +68,21 @@ internal object IntelligencePersistence {
         computedId: String,
         from: String,
         to: String,
-        dailies: List<DailyMetric>,
-        metricRows: List<MetricSeriesRow>,
+        dailies: MutableList<DailyMetric>,
+        scoredMetricRows: List<MetricSeriesRow>,
         cycle: PhysiologicalStepCycleEngine.Result,
         candidatePriorities: List<Pair<String, Int>>,
         ownerByDay: Map<String, String>,
         legacyClock: LegacyScoreClock,
         computed: MutableList<IntelligenceEngine.Computed>,
     ): ComputedWindow {
+        val zone = savedZone?.takeIf { it.keepBefore >= from }
+        val saved = zone?.let { repo.computedDailyUnion(importedDeviceId, from, to) }.orEmpty().associateBy { it.day }
+        // In place: the weekly scores and the step estimate that follow must see the kept days too.
+        val keptNight = zone?.keepSaved(dailies, saved)
+        val metricRows = scoredMetricRows.filter {
+            it.day != keptNight || it.key == DayCycleIntelligenceIntegration.ONSET_KEY
+        }
         val mutableDailies = dailies.toMutableList()
         val snapshots = preserveLegacyScores(
             repo, computedId, from, to, mutableDailies, ownerByDay,
@@ -90,6 +102,7 @@ internal object IntelligencePersistence {
                 repo.computedSourceIds(importedDeviceId),
                 candidatePriorities.map { (owner, _) -> repo.computedDeviceId(owner) },
             ),
+            perDay = zone != null && saved.keys.any(zone::keeps),
         )
     }
 

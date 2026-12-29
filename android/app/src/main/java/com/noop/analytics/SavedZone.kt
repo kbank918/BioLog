@@ -1,0 +1,59 @@
+package com.noop.analytics
+
+import com.noop.data.DailyMetric
+import kotlin.math.abs
+
+/**
+ * Keeps the days that were saved before a time-zone change. A pass puts all its days on the phone's current
+ * zone, so after a flight west a night that ended in the morning ends on the day before, and saved days would
+ * be replaced by days with two nights or none. A change of up to an hour is the clocks changing, not a trip.
+ */
+internal data class SavedZone(
+    val offsetSeconds: Long,
+    /** Day of the newest heart rate at the last pass: later data may still belong to it, not to the days before. */
+    val lastDay: String,
+    /** Saved days before this one stay as they are; on the day itself only a longer saved night does. */
+    val keepBefore: String = "",
+    /** Days whose night the user has edited since the change. They are scored again, in the current zone. */
+    val editedDays: Set<String> = emptySet(),
+) {
+    fun next(offsetSeconds: Long, today: String, newestDay: String?, editedDays: Set<String>): SavedZone {
+        val moved = abs(offsetSeconds - this.offsetSeconds) > 3_600L
+        val before = if (moved) minOf(maxOf(keepBefore, lastDay), today) else keepBefore
+        val edited = if (moved) editedDays else this.editedDays + editedDays
+        return SavedZone(offsetSeconds, newestDay ?: lastDay, before, edited.filterTo(HashSet()) { it <= before })
+    }
+
+    fun keeps(day: String): Boolean = day < keepBefore && day !in editedDays
+
+    /**
+     * Takes the days to keep out of [dailies]; a day without a [saved] row is still written. Returns the change
+     * day when its longer saved night was put back, so that its night values are kept as well.
+     */
+    fun keepSaved(dailies: MutableList<DailyMetric>, saved: Map<String, DailyMetric>): String? {
+        dailies.removeAll { keeps(it.day) && it.day in saved }
+        val index = dailies.indexOfFirst { it.day == keepBefore && it.day !in editedDays }
+        val fresh = dailies.getOrNull(index) ?: return null
+        val old = saved[fresh.day] ?: return null
+        if ((old.totalSleepMin ?: 0.0) <= (fresh.totalSleepMin ?: 0.0)) return null
+        dailies[index] = old.copy(
+            deviceId = fresh.deviceId,
+            strain = fresh.strain ?: old.strain,
+            steps = fresh.steps ?: old.steps,
+            activeKcalEst = fresh.activeKcalEst ?: old.activeKcalEst,
+            exerciseCount = fresh.exerciseCount ?: old.exerciseCount,
+        )
+        return fresh.day
+    }
+
+    fun serialize(): String = "$offsetSeconds|$lastDay|$keepBefore|${editedDays.joinToString(",")}"
+
+    companion object {
+        /** Null for a first run or an unreadable text: nothing is known about an earlier zone, so nothing is kept. */
+        fun parse(text: String?): SavedZone? {
+            val parts = text?.split('|')?.takeIf { it.size == 4 } ?: return null
+            val offset = parts[0].toLongOrNull() ?: return null
+            return SavedZone(offset, parts[1], parts[2], parts[3].split(',').filterTo(HashSet()) { it.isNotEmpty() })
+        }
+    }
+}

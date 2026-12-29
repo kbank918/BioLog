@@ -586,6 +586,45 @@ class Whoop5RRSqliteTest {
         assertNull("the older history-only window cannot reuse standard beats from its overlap", scored.hrv)
     }
 
+    @Test fun savedDaysStayAfterAFlightWestUntilOneIsEdited() = runBlocking {
+        registry("WHOOP")
+        registry("5.0 MG", owner = "new-five")
+        activate("new-five")
+        fun at(text: String) = java.time.Instant.parse(text).epochSecond
+        // Both nights end at 06:30 in Bangkok, which is 23:30 UTC on the day before.
+        val nights = listOf(at("2026-07-06T23:30:00Z") to 180, at("2026-07-07T23:30:00Z") to 240)
+        repo.insert(StreamBatch(hr = nights.flatMap { (end, min) ->
+            (end - min * 60L until end).map { HrRow(it, 60) }
+        }), id)
+        repo.upsertSleepSessions(nights.map { (end, min) ->
+            SleepSession(deviceId = id, startTs = end - min * 60L, endTs = end, efficiency = 1.0,
+                stagesJSON = AnalyticsEngine.encodeStages(listOf(StageSegment(end - min * 60L, end, "light"))))
+        })
+        val registry = DeviceRegistry(dao, object : DeviceRegistry.Transactor {
+            override suspend fun <R> run(block: suspend () -> R): R = block()
+        })
+        var savedZone: String? = null
+        suspend fun sleepAfterPass(zone: String, now: String, edited: List<Pair<Long, Long>> = emptyList()): List<Double?> {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(zone))
+            IntelligenceEngine.analyzeRecent(repo = repo, maxDays = 2, importedDeviceId = "new-five",
+                nowSeconds = at(now), ownerSource = RegistryDayOwnerSource(registry),
+                dayCycleMode = DayCycleMode.MIDNIGHT,
+                savedZoneGet = { savedZone }, savedZoneSet = { savedZone = it }, editedSleeps = edited)
+            return listOf("2026-07-07", "2026-07-08").map { days.getValue("new-five-biolog" to it).totalSleepMin }
+        }
+        val home = java.util.TimeZone.getDefault()
+        try {
+            assertEquals(listOf(180.0, 240.0), sleepAfterPass("GMT+7", "2026-07-08T01:00:00Z"))
+            assertEquals("landed in London", listOf(180.0, 240.0), sleepAfterPass("UTC", "2026-07-08T12:00:00Z"))
+            // In London time the second night is Tuesday's: editing it there scores Tuesday again.
+            val second = nights[1].first
+            assertEquals(listOf(240.0, 240.0),
+                sleepAfterPass("UTC", "2026-07-08T12:30:00Z", edited = listOf(second - 4 * 3_600L to second)))
+        } finally {
+            java.util.TimeZone.setDefault(home)
+        }
+    }
+
     @Test fun rawCsvPreservesMixedTransportsWhileScoringSelectsHistory() = runBlocking {
         repo.insert(StreamBatch(rr = listOf(
             RrRow(100, 1024),

@@ -125,6 +125,9 @@ object IntelligenceEngine {
     // Guarded by analyzeGate; kept as state to avoid another parameter on the bytecode-budgeted pass.
     private var preserveUnscoredHistoryForRun = false
 
+    // Same lock, same reason. One offset for the whole run: the zone may change between the two passes.
+    private var tzOffsetForRun = 0L
+
     /** One reused night: its per-day cache [key], the scored [res], and everything the pass-1 loop otherwise
      *  writes into function-scoped per-day maps that pass 2 reads (owner/hrRows/primary-session RHR/SpO₂
      *  candidate/HRV over-count), plus the always-on per-day [diagLines] to replay so a reused pass logs the
@@ -509,6 +512,11 @@ object IntelligenceEngine {
         stepsMotionCacheGet: (() -> String?)? = null,
         stepsMotionCacheSet: ((String) -> Unit)? = null,
         preserveUnscoredHistory: Boolean = false,
+        // Stored [SavedZone], threaded like the cache above. Null keeps nothing after a time-zone change.
+        savedZoneGet: (() -> String?)? = null,
+        savedZoneSet: ((String) -> Unit)? = null,
+        // Start and end of the sleeps the user just changed, old and new: a night's day is scored even when kept.
+        editedSleeps: List<Pair<Long, Long>> = emptyList(),
     ): List<Computed> = withContext(Dispatchers.Default) {
         // #1005: time the whole pass so a re-score STORM is visible in the strap log (the trigger lines
         // record WHY each pass runs; this records how many nights and how long — the CPU cost per run).
@@ -527,6 +535,21 @@ object IntelligenceEngine {
             // wrapper, never in `analyzeRecentOnCpu`, whose ratchet margin has no room for either.
             StoreProbeTally.reset()
             preserveUnscoredHistoryForRun = preserveUnscoredHistory
+            val tzOffset = java.util.TimeZone.getDefault().getOffset(nowSeconds * 1_000L) / 1_000L
+            tzOffsetForRun = tzOffset
+            IntelligencePersistence.savedZone = savedZoneGet?.let { get ->
+                val newestHr = repo.newestHrTs(importedDeviceId, nowSeconds - maxDays * SECONDS_PER_DAY, nowSeconds)
+                val newestDay = newestHr?.let { AnalyticsEngine.dayString(it, tzOffset) }
+                // A nap leaves its day's own scores alone, so it must not give up the day's saved night.
+                val edited = editedSleeps.filter { (start, end) -> end - start >= PhysiologicalSteps.MIN_MAIN_SLEEP_SECONDS }
+                    .mapTo(HashSet()) { (_, end) -> AnalyticsEngine.dayString(end, tzOffset) }
+                val today = AnalyticsEngine.dayString(nowSeconds, tzOffset)
+                val zone = SavedZone.parse(get())?.next(tzOffset, today, newestDay, edited)
+                    ?: SavedZone(tzOffset, newestDay.orEmpty())
+                // Before the pass: a pass that is cut short must not forget an edit or a change of zone.
+                savedZoneSet?.invoke(zone.serialize())
+                zone
+            }
             if (!stepsMotionCacheLoaded && stepsMotionCacheGet != null) {
                 stepsMotionCacheLoaded = true
                 val raw = stepsMotionCacheGet()
@@ -694,8 +717,7 @@ object IntelligenceEngine {
         // only genuinely-daytime windows face the stricter nap bar. getOffset(nowMillis) folds in
         // the current DST state (a DST boundary inside a single window is a negligible edge case
         // for an hour-of-day band). Computed once per run.
-        val tzOffsetSeconds =
-            java.util.TimeZone.getDefault().getOffset(nowSeconds * 1_000L) / 1_000L
+        val tzOffsetSeconds = tzOffsetForRun
 
         // Device-registry snapshot for per-day owner resolution (invariant I2 , a day's scores come from
         // exactly ONE source). Read ONCE before the loop: the paired-device list is stable for the run.

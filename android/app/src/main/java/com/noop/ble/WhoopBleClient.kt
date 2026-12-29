@@ -3291,6 +3291,8 @@ class WhoopBleClient(
                         // re-folds (see StepsMotionCache).
                         stepsMotionCacheGet = { NoopPrefs.stepsMotionCache(context) },
                         stepsMotionCacheSet = { NoopPrefs.setStepsMotionCache(context, it) },
+                        savedZoneGet = { NoopPrefs.savedZone(context) },
+                        savedZoneSet = { NoopPrefs.setSavedZone(context, it) },
                         // Manual "Recalibrate baseline" anchor (biolog.hrvBaselineEpoch, whole seconds in a
                         // Long). The analytics layer is Context-free, so read it here and thread it down so
                         // the post-backfill scoring pass honours the recalibration too — not just the UI's
