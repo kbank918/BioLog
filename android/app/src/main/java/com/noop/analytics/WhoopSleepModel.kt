@@ -69,6 +69,9 @@ object WhoopSleepModel {
      *  weekly digest). [com.noop.data.WhoopRepository.recentDaysMergedFlow] refreshes it before it hands them out. */
     @Volatile var storedConsistency: Map<String, Double> = emptyMap()
 
+    /** [napMinutesByDay] of the last weeks, for the same surfaces and refreshed at the same place. */
+    @Volatile var storedNapMinutes: Map<String, Double> = emptyMap()
+
     private const val DAY_SEC = 86_400L
 
     /**
@@ -76,7 +79,7 @@ object WhoopSleepModel {
      * local day), so naps on day D lower the need of the night ending D+1. A missing strain uses the
      * series' mean (without the newest day, whose strain is still climbing), and a night with no sleep total carries its debt forward unchanged.
      */
-    fun run(days: List<DailyMetric>, napMinByDay: Map<String, Double> = emptyMap()): Map<String, Night> {
+    fun run(days: List<DailyMetric>, napMinByDay: Map<String, Double> = storedNapMinutes): Map<String, Night> {
         val sorted = days.filter { it.day.isNotEmpty() }.distinctBy { it.day }.sortedBy { it.day }
         val strainByDay = sorted.mapNotNull { d -> d.strain?.let { d.day to it * EFFORT_TO_WHOOP } }.toMap()
         val meanStrain = sorted.dropLast(1).mapNotNull { strainByDay[it.day] }.average().takeUnless { it.isNaN() } ?: 0.0
@@ -98,7 +101,7 @@ object WhoopSleepModel {
      * The night still to come: the one after the newest day, so it carries the debt that day's sleep left and
      * that day's own strain and naps. A newest day with no sleep yet (a row opened after midnight) IS it.
      */
-    fun tonight(days: List<DailyMetric>, napMinByDay: Map<String, Double> = emptyMap()): Night {
+    fun tonight(days: List<DailyMetric>, napMinByDay: Map<String, Double> = storedNapMinutes): Night {
         val upcoming = upcomingDay(days) ?: return Night(BASE_NEED_MIN, 0.0)
         return run(days + DailyMetric(deviceId = "", day = upcoming), napMinByDay).getValue(upcoming)
     }
@@ -111,7 +114,7 @@ object WhoopSleepModel {
 
     /** The Rest score of [day] against its own night's need. [days] is the history the need is built from. */
     fun rest(
-        day: DailyMetric, days: List<DailyMetric>, napMinByDay: Map<String, Double> = emptyMap(),
+        day: DailyMetric, days: List<DailyMetric>, napMinByDay: Map<String, Double> = storedNapMinutes,
         consistency: Double? = storedConsistency[day.day],
     ): Double? = RestScorer.restFromDaily(day, consistency, run(days, napMinByDay)[day.day]?.needMin?.div(60.0))
 

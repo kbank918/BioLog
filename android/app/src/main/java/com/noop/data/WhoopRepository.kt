@@ -2231,7 +2231,21 @@ class WhoopRepository(
                 mergeDaily(imported = imported, computed = computed, userEditedDays = userEditedDays(edited)),
                 activityFile,
             )
-        }.onEach { com.noop.analytics.WhoopSleepModel.storedConsistency = sleepConsistencyByDay(deviceId) }
+        }.onEach {
+            com.noop.analytics.WhoopSleepModel.storedConsistency = sleepConsistencyByDay(deviceId)
+            com.noop.analytics.WhoopSleepModel.storedNapMinutes = recentNapMinutes(deviceId)
+        }
+
+    /** Nap minutes per day, from the same sleeps the Sleep page lists. */
+    private suspend fun recentNapMinutes(deviceId: String): Map<String, Double> {
+        // shortcut: naps from the last 35 nights only (half of a debt is gone after a night), read more when a
+        // surface scores older nights itself.
+        val days = 35
+        val offsetSec = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000L
+        return com.noop.analytics.WhoopSleepModel.napMinutesByDay(
+            allSleepSessionsUnion(deviceId, days), offsetSec, habitualMidsleepSec(deviceId, days),
+        )
+    }
 
     /** WHOOP-style sleep consistency (0-1) per wake day, from every stored night. */
     suspend fun sleepConsistencyByDay(deviceId: String): Map<String, Double> {

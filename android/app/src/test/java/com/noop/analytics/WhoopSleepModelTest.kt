@@ -84,6 +84,24 @@ class WhoopSleepModelTest {
         assertEquals(com.noop.ui.napSleepMinutesByDay(sleeps), naps)
     }
 
+    @Test fun surfacesThatHoldOnlyTheDaysCountTheStoredNaps() {
+        val days = listOf(d("2026-06-01", 440.0, 48.0), d("2026-06-02", 390.0, 40.0)).map { it.copy(efficiency = 0.9) }
+        val naps = mapOf("2026-06-01" to 90.0, "2026-06-02" to 30.0)
+        val without = WhoopSleepModel.rest(days[1], days)!!
+        val want = WhoopSleepModel.rest(days[1], days, naps)!!
+        assertNotEquals(without, want, 3.0)
+        WhoopSleepModel.storedNapMinutes = naps
+        try {
+            assertEquals(want, WhoopSleepModel.rest(days[1], days)!!, 1e-9)
+            assertEquals(WhoopSleepModel.run(days, naps), WhoopSleepModel.run(days))
+            assertEquals(WhoopSleepModel.tonight(days, naps).needMin, com.noop.ui.debtNeedMin(days), 1e-9)
+            val widget = com.noop.ble.NotifyDayStateCache { null }.resolve(days, "2026-06-02", "2026-06-02", false).widgetRest
+            assertEquals(Math.round(want).toInt(), widget)
+        } finally {
+            WhoopSleepModel.storedNapMinutes = emptyMap()
+        }
+    }
+
     @Test fun everyRestSurfaceUsesTheNightsOwnNeed() {
         val days = listOf(d("2026-06-01", 204.0, 60.0), d("2026-06-02", 440.0, 30.0)).map { it.copy(efficiency = 0.9, recovery = 50.0) }
         val want = RestScorer.restFromDaily(days[1], sleepNeedHours = WhoopSleepModel.run(days)["2026-06-02"]!!.needMin / 60.0)!!
