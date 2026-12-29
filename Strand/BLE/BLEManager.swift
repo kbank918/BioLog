@@ -1024,7 +1024,7 @@ public final class BLEManager: NSObject, ObservableObject {
     private var cmdCharacteristic: CBCharacteristic?
     /// #613: true when a command would ACTUALLY reach the strap right now — the same condition `send()`
     /// requires (connected peripheral + a discovered command characteristic). The alarm-arm log and the
-    /// persisted `alarm.lastArmConnected` diagnostic key off THIS, not merely a non-nil
+    /// persisted note of the last arm key off THIS, not merely a non-nil
     /// `connectedPeripheralUUID`, so an arm attempted before characteristic discovery finishes (e.g. mid
     /// state-restoration) is reported "queued" — matching whether `send()` dropped it — not a false "armed".
     private var commandChannelReady: Bool {
@@ -5468,9 +5468,10 @@ public final class BLEManager: NSObject, ObservableObject {
             // provisional path instead of the legacy one. Kotlin reaches the identical call through
             // `SourceCoordinator.pointWhoop`, which re-points any non-legacy id.
             self.setActiveDeviceId(serialId)
-            // The note of the alarm this strap holds goes with it.
-            if UserDefaults.standard.string(forKey: "alarm.lastArmDeviceId") == currentId {
-                UserDefaults.standard.set(serialId, forKey: "alarm.lastArmDeviceId")
+            // The notes of the alarm this strap holds go with it.
+            for key in ["alarm.lastArmDeviceId", "alarm.lastReportedDeviceId"]
+            where UserDefaults.standard.string(forKey: key) == currentId {
+                UserDefaults.standard.set(serialId, forKey: key)
             }
             // Prefix only. `serialId` embeds the full serial, which must never reach a shareable log.
             self.log("Adopted stable serial identity (serialPrefix=\(WhoopSerialIdentity.logSafe(serial: self.adoptableSerial))) - history re-pointed off the transient pairing id (#1303)")
@@ -5612,9 +5613,11 @@ public final class BLEManager: NSObject, ObservableObject {
         send(.getAlarmTime, payload: [0x01])
     }
 
-    /// #34: persist the last alarm arm for the debug export's Alarm block (sent epoch + when + whether the
-    /// strap was connected when we sent it), so a "didn't buzz" report shows sent-vs-strap-reports at a glance.
+    /// #34: persist the last alarm arm for the debug export's Alarm block (sent epoch + when), so a "didn't buzz"
+    /// report shows sent-vs-strap-reports at a glance. An arm that never left the phone is not noted (#613): the
+    /// strap still holds the one before it, or one the WHOOP app has set, and `ownStrapAlarmPending` has to know which.
     private func recordAlarmArm(sentEpoch: Int) {
+        guard commandChannelReady else { return }
         let d = UserDefaults.standard
         d.set(sentEpoch, forKey: "alarm.lastArmSentEpoch")
         d.removeObject(forKey: "alarm.lastArmCleared")
@@ -5622,7 +5625,6 @@ public final class BLEManager: NSObject, ObservableObject {
         // this epoch against a readback that on a multi-strap install may be a different device.
         d.set(deviceId, forKey: "alarm.lastArmDeviceId")
         d.set(Date().timeIntervalSince1970, forKey: "alarm.lastArmAt")
-        d.set(commandChannelReady, forKey: "alarm.lastArmConnected")   // #613: true only if the arm actually went out
         // #34: the strap-clock skew (its own RTC minus wall, seconds) AT THE MOMENT we armed. A wrong RTC
         // is a top cause of the firmware alarm never firing, and knowing the clock state at arm — not just
         // now — tells whether the arm even had a chance (skew ~0 but the strap still rejects ⇒ a corrupted
@@ -5640,13 +5642,11 @@ public final class BLEManager: NSObject, ObservableObject {
         d.set(state.heartRate, forKey: "alarm.lastArmHeartRate")
     }
 
-    /// True while an alarm this app set on this strap has yet to fire and was not cleared since. A time that never
-    /// left the phone counts too: the strap may still hold the one before it. Read from what `recordAlarmArm`
-    /// stored, so it survives a restart of the app.
+    /// True while an alarm this app set on this strap has yet to fire and was not cleared since. Read from what
+    /// `recordAlarmArm` stored, so it survives a restart of the app.
     nonisolated static func ownStrapAlarmPending(deviceId: String, now: Date = Date(),
                                                  defaults: UserDefaults = .standard) -> Bool {
-        (defaults.double(forKey: "alarm.lastArmSentEpoch") > now.timeIntervalSince1970
-            || !defaults.bool(forKey: "alarm.lastArmConnected"))
+        defaults.double(forKey: "alarm.lastArmSentEpoch") > now.timeIntervalSince1970
             && defaults.string(forKey: "alarm.lastArmDeviceId") == deviceId
             && !defaults.bool(forKey: "alarm.lastArmCleared")
     }

@@ -551,7 +551,6 @@ enum DebugDataDiagnostics {
             if let armedAt {
                 line += " · sent \(relTime(Date().timeIntervalSince1970 - armedAt))"
             }
-            if !d.bool(forKey: "alarm.lastArmConnected") { line += " · strap NOT connected (queued)" }
             if d.bool(forKey: "alarm.lastArmCleared") { line += " · switched off since" }
             // #34: the strap-clock skew AT ARM. Skew ~0 but the strap still rejects ⇒ a corrupted alarm
             // register, not a clock problem (which pins whether a re-clock could ever help).

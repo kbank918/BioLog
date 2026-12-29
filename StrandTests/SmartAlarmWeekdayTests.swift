@@ -225,23 +225,21 @@ final class SmartAlarmWeekdayTests: XCTestCase {
     /// It stays noted until the strap is back, also after the app was closed, and only an alarm this app has set.
     @MainActor
     func testAnAlarmTurnedOffWithTheStrapAwayStaysNotedUntilItIsCleared() {
-        let defaults = UserDefaults.standard, keys = ["alarm.lastArmSentEpoch", "alarm.lastArmDeviceId",
-                                                    "alarm.lastArmConnected", "alarm.lastArmCleared"]
+        let defaults = UserDefaults.standard, keys = ["alarm.lastArmSentEpoch", "alarm.lastArmDeviceId", "alarm.lastArmCleared"]
         defer { keys.forEach { defaults.removeObject(forKey: $0) } }
         keys.forEach { defaults.removeObject(forKey: $0) }
         XCTAssertFalse(BLEManager.ownStrapAlarmPending(deviceId: "my-whoop"), "none of ours: the WHOOP app's stays")
 
-        let wake = Date().addingTimeInterval(3_600)
+        let ble = BLEManager(state: LiveState(), collector: nil), wake = Date().addingTimeInterval(3_600)
+        ble.armStrapAlarm(at: wake)   // not connected: it never left the phone
+        XCTAssertFalse(BLEManager.ownStrapAlarmPending(deviceId: "my-whoop"), "the strap still holds the WHOOP app's")
         defaults.set(Int(wake.timeIntervalSince1970), forKey: "alarm.lastArmSentEpoch")
         defaults.set("my-whoop", forKey: "alarm.lastArmDeviceId")
-        defaults.set(true, forKey: "alarm.lastArmConnected")
-        BLEManager(state: LiveState(), collector: nil).disableStrapAlarm()   // not connected
+        ble.armStrapAlarm(at: Date().addingTimeInterval(-60))   // another time, not connected either
+        ble.disableStrapAlarm()
         XCTAssertTrue(BLEManager.ownStrapAlarmPending(deviceId: "my-whoop"))
         XCTAssertFalse(BLEManager.ownStrapAlarmPending(deviceId: "whoop-2"))
         XCTAssertFalse(BLEManager.ownStrapAlarmPending(deviceId: "my-whoop", now: wake.addingTimeInterval(1)))
-        defaults.set(false, forKey: "alarm.lastArmConnected")
-        XCTAssertTrue(BLEManager.ownStrapAlarmPending(deviceId: "my-whoop", now: wake.addingTimeInterval(1)),
-                      "a new time that was never sent: the strap may still hold the one before it")
         defaults.set(true, forKey: "alarm.lastArmCleared")
         XCTAssertFalse(BLEManager.ownStrapAlarmPending(deviceId: "my-whoop"))
     }

@@ -2932,6 +2932,8 @@ final class IntelligenceEngine: ObservableObject {
             return StepsEstimateEngine.CalibrationPoint(motion: motion, steps: s)
         }
         // On a kept day the saved estimate was made over the day of the earlier time zone.
+        // shortcut: with days that start at midnight `dailies` holds no kept day, so a first calibration after the
+        // flight does not reach them, add the kept days to the loop if anybody misses them.
         let savedEstimates = (try? await store.metricSeries(deviceId: computedId, key: "steps_est",
                                                             from: calOldest, to: newestDay)) ?? []
         let keptEstimates = Set(savedEstimates.map(\.day).filter { savedZone?.keeps($0) == true })
