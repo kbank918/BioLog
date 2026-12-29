@@ -78,6 +78,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.AnalyticsEngine
 import com.noop.analytics.CircadianEngine
 import com.noop.analytics.HypnogramCoverage
+import com.noop.analytics.IntelligencePersistence
 import com.noop.analytics.ScoreConfidence
 import com.noop.analytics.SleepEditGuard
 import com.noop.analytics.SleepGroupEdit
@@ -472,7 +473,7 @@ fun SleepScreen(
     // Debt credit is the canonical main-night DailyMetric total PLUS actual asleep minutes from blocks
     // outside that main-night group. Keep the nap sum separate: Rest, the hero and daily total deliberately
     // remain main-night-only. Stage-less naps add no guessed in-bed time. Mirrors Swift SleepView. (#525)
-    val napSleepMinByDay = remember(sleeps, habitualMidsleep) {
+    val napSleepMinByDay = remember(sleeps, habitualMidsleep, IntelligencePersistence.savedZone) {
         napSleepMinutesByDay(sleeps, habitualMidsleep)
     }
 

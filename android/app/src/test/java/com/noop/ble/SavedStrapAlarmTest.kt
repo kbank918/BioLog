@@ -6,7 +6,9 @@ import com.noop.alarm.SmartAlarmStore
 import com.noop.ui.NoopPrefs
 import java.util.Calendar
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -47,5 +49,27 @@ class SavedStrapAlarmTest {
             at(7, 0, days = 1) / 1000,
             savedStrapAlarmEpochSec(context, at(6, 59, 50) + STRAP_CLOCK_SLACK_MS),
         )
+    }
+
+    @Test fun `an alarm switched off while the strap is away stays noted until it is cleared`() {
+        val ble = WhoopBleClient(context)
+        assertFalse("none of ours: the WHOOP app's stays", ble.ownStrapAlarmPending(at(6, 0)))
+        ble.setActiveDeviceId("whoop-address")
+        val note = NoopPrefs.of(context)
+        note.edit().putLong("alarm.lastArmSentEpoch", at(7, 0) / 1000).putString("alarm.lastArmDeviceId", "whoop-address")
+            .putBoolean("alarm.lastArmConnected", true).commit()
+        ble.disableStrapAlarm()   // not connected
+        assertTrue(ble.ownStrapAlarmPending(at(6, 0)))
+        assertFalse("it has rung", ble.ownStrapAlarmPending(at(7, 1)))
+
+        note.edit().putBoolean("alarm.lastArmConnected", false).commit()
+        assertTrue("a new time that was never sent: the strap may hold the one before it", ble.ownStrapAlarmPending(at(7, 1)))
+
+        ble.setActiveDeviceId("whoop-serial")
+        assertFalse("another strap", ble.ownStrapAlarmPending(at(6, 0)))
+        ble.renameArmedStrap("whoop-address", "whoop-serial")
+        assertTrue("the same strap under its serial id", ble.ownStrapAlarmPending(at(6, 0)))
+        note.edit().putBoolean("alarm.lastArmCleared", true).commit()
+        assertFalse(ble.ownStrapAlarmPending(at(6, 0)))
     }
 }

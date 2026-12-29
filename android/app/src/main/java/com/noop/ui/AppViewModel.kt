@@ -1004,6 +1004,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             ") - history re-pointed off the transient pairing id (#1303)",
                     )
                     deviceRegistry.setActive(serialId)
+                    ble.renameArmedStrap(currentId, serialId)
                     // The process-wide handle too, not just the registry and the coordinator. It is read
                     // by the diagnostics export and threaded into the BLE client and the source
                     // coordinator at startup; leaving it behind meant the engine kept deriving days under
@@ -2809,7 +2810,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
         // #536: re-arm the strap at the new earliest time when "Buzz WHOOP 4" is on. Routed through the
         // single reconciler so it can't clobber a smart-alarm the user still has on (#5).
-        reconcileStrapAlarm()
+        if (_buzzWhoop4Enabled.value) reconcileStrapAlarm()
     }
 
     /**
@@ -2830,7 +2831,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // wake time has to move the buzz with it. `setPhoneAlarmWeekdays` already reconciles for exactly
         // this reason; omitting it here would leave the strap armed for the old time until some unrelated
         // edit happened to reconcile — a strap buzzing at the wrong hour being worse than one not buzzing.
-        reconcileStrapAlarm()
+        if (_buzzWhoop4Enabled.value) reconcileStrapAlarm()
         // The wind-down nudge is anchored to the wake time this just moved, so it has to move too —
         // Apple's WindDownNudge has fanned out per-day since #554. Without this the reminder keeps
         // pointing at the old wake on exactly the day the user changed.
@@ -2850,7 +2851,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         phoneAlarmStore.weekdays = days
         _phoneAlarmWeekdays.value = phoneAlarmStore.weekdays
         if (phoneAlarmStore.enabled) SmartAlarmScheduler.arm(appContext, phoneAlarmStore)
-        reconcileStrapAlarm()
+        if (_buzzWhoop4Enabled.value) reconcileStrapAlarm()
     }
 
     /** Toggle the "Buzz WHOOP 4/5" companion (#536). Routes through the single strap-alarm reconciler so

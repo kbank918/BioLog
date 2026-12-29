@@ -42,6 +42,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.Baselines
+import com.noop.analytics.IntelligencePersistence
 import com.noop.analytics.ReadinessEngine
 import com.noop.analytics.WhoopSleepModel
 import com.noop.data.DailyMetric
@@ -162,7 +163,9 @@ fun CoupledScreen(
 
     // Sleep performance %: the imported figure when the export carried one, else the resolved Rest composite
     // (RestScorer.restFromDaily), the SAME single source of truth the Today Rest score + Sleep graph read.
-    val napMinByDay = remember(sleeps, habitualMidsleepSec) { napSleepMinutesByDay(sleeps, habitualMidsleepSec) }
+    val napMinByDay = remember(sleeps, habitualMidsleepSec, IntelligencePersistence.savedZone) {
+        napSleepMinutesByDay(sleeps, habitualMidsleepSec)
+    }
     val sleepPerformance = todayRow?.let { d ->
         importedPerf[d.day] ?: WhoopSleepModel.rest(d, days, napMinByDay)
     }

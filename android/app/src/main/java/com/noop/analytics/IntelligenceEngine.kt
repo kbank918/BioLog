@@ -2248,9 +2248,11 @@ object IntelligenceEngine {
         if (stepsCal != null) {
             // Estimate + upsert for each recent scored day that has motion but NO real phone step count.
             val estRows = ArrayList<MetricSeriesRow>()
+            // On a kept day the saved estimate was made over the day of the earlier time zone.
+            val keptEstimates = repo.metricSeries(computedId, "steps_est", calOldest, newestDay).map { it.day }
+                .filterTo(HashSet()) { IntelligencePersistence.savedZone?.keeps(it) == true }
             for (dm in dailies) {
-                // Its estimate was made over the day of the earlier time zone.
-                if (IntelligencePersistence.savedZone?.keeps(dm.day) == true) continue
+                if (dm.day in keptEstimates) continue
                 if (refStepsByDay.containsKey(dm.day)) continue
                 val motion = motionByDay[dm.day] ?: continue
                 val est = StepsEstimateEngine.estimate(motion, stepsCal) ?: continue
