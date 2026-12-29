@@ -1,5 +1,6 @@
 package com.noop.analytics
 
+import com.noop.data.DailyMetric
 import com.noop.data.HrSample
 import com.noop.data.WorkoutRow
 import kotlin.math.abs
@@ -164,6 +165,11 @@ object StrainScorer {
 
     const val defaultAge: Int = 30
     const val defaultRestingHR: Double = 60.0
+
+    /** The newest resting heart rate measured on or before [day], for a day whose own night has none. Of two
+     *  rows for one day the first in [days] counts. Null: nothing measured yet, use [defaultRestingHR]. */
+    fun lastRestingHr(days: List<DailyMetric>, day: String): Double? =
+        days.filter { it.restingHr != null && it.day <= day }.maxByOrNull { it.day }?.restingHr?.toDouble()
 
     /** Minimum HR samples before the observed high-percentile HRmax is trusted. */
     const val hrmaxMinSamples: Int = 600

@@ -1,5 +1,6 @@
 package com.noop.analytics
 
+import com.noop.data.DailyMetric
 import com.noop.data.MetricSeriesRow
 import com.noop.data.SleepSession
 import com.noop.data.WhoopRepository
@@ -114,7 +115,10 @@ internal object PhysiologicalStepCycleEngine {
         profile: UserProfile,
         maxHROverride: Double?,
         effortMethod: StrainScorer.Method,
+        storedDays: List<DailyMetric>,
     ): Result {
+        // This pass's own nights come first, so they win over the stored row of the same day.
+        val restingDays = scoredNights.map { it.daily } + storedDays
         if (dayCycleMode == DayCycleMode.MIDNIGHT) {
             // Only the days with muscle work differ from the strain they were scored with.
             val strain = HashMap<String, Double>()
@@ -127,7 +131,8 @@ internal object PhysiologicalStepCycleEngine {
                 StrainScorer.dayStrain(
                     repo.hrSamplesUnion(owner, from, to, 200_000), activities,
                     maxHROverride ?: profile.age.takeIf { it > 0 }?.let(StrainScorer::tanakaHRmax),
-                    daily.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR, effortMethod, profile.sex,
+                    StrainScorer.lastRestingHr(restingDays, daily.day) ?: StrainScorer.defaultRestingHR,
+                    effortMethod, profile.sex,
                 )?.let { strain[daily.day] = it }
             }
             return Result(emptyMap(), strain, emptyMap(), emptyMap(), emptyMap(), null, emptyList())
@@ -251,8 +256,7 @@ internal object PhysiologicalStepCycleEngine {
             val wakeDay = dayBySleepId[window.sleepId] ?: continue
             val fallbackOwner = ownerBySleepId[window.sleepId] ?: continue
             // DAO ranges are inclusive. Keep adjacent physiological cycles disjoint.
-            val restingHr = scoredNights.firstOrNull { it.daily.day == wakeDay }?.daily?.restingHr?.toDouble()
-                ?: StrainScorer.defaultRestingHR
+            val restingHr = StrainScorer.lastRestingHr(restingDays, wakeDay) ?: StrainScorer.defaultRestingHR
             val effectiveMaxHr = maxHROverride
                 ?: profile.age.takeIf { it > 0 }?.let { StrainScorer.tanakaHRmax(it.toDouble()) }
             // Count the persisted all-source workout union, not only analyzer-detected bouts. Repository

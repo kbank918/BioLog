@@ -735,7 +735,7 @@ fun TodayScreen(
     // `day?.strain` lags: early in the day it shows yesterday's completed Effort (or a stale 0.0) until the
     // heavy daily pass re-scores. So for offset 0 only, integrate today's raw HR over the SAME window the
     // HR trend uses (the logical day's local-midnight → now) through StrainScorer with the SAME params the
-    // daily pass persists (Tanaka HR-max from age, or the manual override, the day's resting HR else the
+    // daily pass persists (Tanaka HR-max from age, or the manual override, the newest resting HR else the
     // default, profile sex), and prefer it on the Effort gauge. StrainScorer returns null below
     // `minReadings`, so before there's enough HR the gauge falls back to the stored value and never shows a
     // fabricated number. Any past day → null (the gauge uses the stored strain). Keyed on the same inputs
@@ -767,7 +767,7 @@ fun TodayScreen(
                 // effMaxHR resolution matches AnalyticsEngine: the known HR-max first, else Tanaka from age.
                 val effMaxHR = profileStore.hrMaxKnown?.toDouble()
                     ?: if (profileStore.age > 0) StrainScorer.tanakaHRmax(profileStore.age.toDouble()) else null
-                val restingHr = displayMetric?.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR
+                val restingHr = StrainScorer.lastRestingHr(days, selectedDayKey) ?: StrainScorer.defaultRestingHR
                 val activities = runCatching { viewModel.repo.workoutsAllSources(viewModel.activeStrapId, start, now) }
                     .getOrDefault(emptyList())
                 liveTodayStrain = withContext(Dispatchers.Default) {

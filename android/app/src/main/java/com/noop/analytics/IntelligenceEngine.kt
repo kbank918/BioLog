@@ -145,6 +145,8 @@ object IntelligenceEngine {
          *  inside `analyzeRecentOnCpu` stays one statement — that method is close to the JVM's 64 KB
          *  bytecode ceiling (#1524). */
         val traces: DayTraces = DayTraces(),
+        /** What strain fell back to when [res] has no resting heart rate of its own, see [reusableDayScan]. */
+        val lastRestingHr: Double? = null,
     )
 
     /**
@@ -742,9 +744,7 @@ object IntelligenceEngine {
         // per-value "yyyy-MM-dd" day keys (parallel to the values) so foldHistory drops every night before
         // the epoch. baselineEpoch is threaded down from the Context-aware caller (0.0 = no recalibration).
         // rhr/resp/skin stay on the 2-arg fold , recalibration is HRV-only.
-        val hrvBase1 = Baselines.foldHistory(hist.map { it.avgHrv }, hist.map { it.day }, hrvCfg, baselineEpoch)
-        val rhrBase1 = Baselines.foldHistory(hist.map { it.restingHr?.toDouble() }, hist.map { it.day }, rhrCfg, recoveryEpoch)
-        val baselines1 = ProfileBaselines(hrv = hrvBase1, restingHR = rhrBase1)
+        val baselines1 = importedBaselines(hist, hrvCfg, rhrCfg, baselineEpoch, recoveryEpoch)
 
         // Keep each night's small DayResult (daily metrics + detected sessions), NOT the raw
         // streams: every field except recovery is baseline-independent, so pass 2 only re-scores
@@ -988,7 +988,7 @@ object IntelligenceEngine {
                     // makes the cost what this change claims: paid only while a trace is on.
                     hrvWindowDetail = hrvTraceSink != null && dayStart == nowLocalMidnight)
                 dayCacheKey = key
-                val cached = reusableDayScan(day, key)
+                val cached = reusableDayScan(day, key, restNeed)
                 if (cached != null) {
                     // Repopulate every per-day map pass 2 reads (mirror of the loop's own writes below),
                     // replay the day's diag lines, and continue — the reused night is downstream-
@@ -1228,6 +1228,7 @@ object IntelligenceEngine {
                 hrvWindowDetail = dayStart == nowLocalMidnight,
                 deepHrvWindow = deepHrvWindow,
                 effortMethod = effortMethod,
+                lastRestingHR = restNeed.lastRestingHr(day),
             )
             dayScoreNanos += System.nanoTime() - tScore0
 
@@ -1470,6 +1471,7 @@ object IntelligenceEngine {
                     spo2Candidate = spo2CandidateByDay[day], hrvOverCount = hrvOverCountByDay[day],
                     diagLines = dayDiagLines.toList(),
                     traces = dayTraces,
+                    lastRestingHr = restNeed.lastRestingHr(day),
                 )
                 dayCacheCacheable++
             }
@@ -1663,7 +1665,7 @@ object IntelligenceEngine {
             scoredNights, editedRows, resolvedScoreOwnerByDay, candidatePriorities, repo,
             tzOffsetSeconds, habitualMidsleepSec, windowStart, nowSeconds, profile.stepTicksPerStep,
             stepsTraceSink, dayCycleMode,
-            profile, maxHROverride, effortMethod,
+            profile, maxHROverride, effortMethod, restNeed.days,
         )
 
         for (res in scoredNights) {
@@ -3072,16 +3074,20 @@ object IntelligenceEngine {
      *
      *  Folded into the lookup rather than added beside it: `analyzeRecentOnCpu` sits on a JaCoCo bytecode
      *  ratchet, and doing the key compare here REPLACES the null-check and comparison that used to be
-     *  inline instead of adding to them. */
-    private fun reusableDayScan(day: String, freshKey: String): CachedDayScan? {
+     *  inline instead of adding to them. A day without its own resting heart rate was scored with an older
+     *  one, so it is only reusable while that one stands. */
+    private fun reusableDayScan(day: String, freshKey: String, restNeed: WhoopSleepModel.NeedHours): CachedDayScan? {
         val cached = dayScanCache[day] ?: run {
             // No entry at all: a first pass, a night new to the window, or a cache just dropped wholesale.
             // Counted so a total miss always carries a cause.
             dayCacheMissBy["absent"] = (dayCacheMissBy["absent"] ?: 0) + 1
             return null
         }
-        if (cached.key == freshKey) return cached
-        val why = AnalyzeRecentDayCache.missReason(cached.key, freshKey)
+        val sameKey = cached.key == freshKey
+        if (sameKey && (cached.res.daily.restingHr != null || cached.lastRestingHr == restNeed.lastRestingHr(day))) {
+            return cached
+        }
+        val why = if (sameKey) "lastRestingHr" else AnalyzeRecentDayCache.missReason(cached.key, freshKey)
         dayCacheMissBy[why] = (dayCacheMissBy[why] ?: 0) + 1
         return null
     }
@@ -3092,6 +3098,17 @@ object IntelligenceEngine {
         // SORTED, not insertion order: which cause happens to be seen first depends on which day missed
         // first, and a diagnostic that reorders itself between passes is harder to diff. Matches the twin.
         " missBy=" + dayCacheMissBy.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
+
+    /** Pass 1's imported-only baselines. Out here for the bytecode ratchet. */
+    private fun importedBaselines(
+        hist: List<DailyMetric>, hrvCfg: MetricCfg, rhrCfg: MetricCfg, hrvEpoch: Double, recoveryEpoch: Double,
+    ): ProfileBaselines {
+        val days = hist.map { it.day }
+        return ProfileBaselines(
+            hrv = Baselines.foldHistory(hist.map { it.avgHrv }, days, hrvCfg, hrvEpoch),
+            restingHR = Baselines.foldHistory(hist.map { it.restingHr?.toDouble() }, days, rhrCfg, recoveryEpoch),
+        )
+    }
 
     /** The pass-1 HR sliding read window. Constructed OUTSIDE `analyzeRecentOnCpu` so neither the
      *  element lambda nor the reader lambda counts against that method's bytecode budget, which the

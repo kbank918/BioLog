@@ -132,13 +132,16 @@ object WhoopSleepModel {
      *  upcoming night is left out of it: that one follows today's strain and would drop the cache every pass.
      *  So is [consistency], which only enters the Rest score, and that is worked out again on every pass. */
     class NeedHours(
-        days: List<DailyMetric>, napMinByDay: Map<String, Double>, private val fallback: Double,
+        val days: List<DailyMetric>, napMinByDay: Map<String, Double>, private val fallback: Double,
         val consistency: Map<String, Double> = emptyMap(),
     ) {
         private val nights = run(days, napMinByDay)
         private val upcoming = upcomingDay(days)?.let { it to tonight(days, napMinByDay) }
         fun at(day: String): Double =
             (nights[day] ?: upcoming?.takeIf { it.first == day }?.second)?.needMin?.div(60.0) ?: fallback
+        /** Left out of [toString]: only a day without its own resting heart rate uses it, and that day's cache
+         *  entry carries it. */
+        fun lastRestingHr(day: String): Double? = StrainScorer.lastRestingHr(days, day)
         override fun toString(): String = "$fallback/${nights.hashCode()}"
     }
 

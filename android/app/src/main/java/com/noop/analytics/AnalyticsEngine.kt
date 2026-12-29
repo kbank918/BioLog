@@ -497,6 +497,8 @@ object AnalyticsEngine {
         // Threaded rather than read from a global so this stays a pure function, and defaulted so every
         // existing caller and test is byte-identical.
         effortMethod: StrainScorer.Method = StrainScorer.Method.EDWARDS,
+        // The newest stored resting heart rate up to this day: strain uses it when this day's night has none.
+        lastRestingHR: Double? = null,
     ): DayResult {
 
         // Precompute the day's UTC bounds ONCE (#996). isoDay is a FIXED-UTC formatter, so
@@ -903,7 +905,7 @@ object AnalyticsEngine {
         // bleeds in. Falls back to the night hr for pure-function callers/tests.
         val effMaxHR: Double? = maxHROverride
             ?: if (profile.age > 0) StrainScorer.tanakaHRmax(profile.age) else null
-        val restForStrain = restingHRDaily?.toDouble() ?: StrainScorer.defaultRestingHR
+        val restForStrain = restingHRDaily?.toDouble() ?: lastRestingHR ?: StrainScorer.defaultRestingHR
         val strain = StrainScorer.strain(
             hr = dayHr ?: hr,
             maxHR = effMaxHR,
