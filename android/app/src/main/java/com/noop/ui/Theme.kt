@@ -390,8 +390,8 @@ object StrandAlpha {
     const val chartShadow = 0.28f
     const val chartLabel = 0.95f
     /** Hours without a stress score: sleep is the paler grey, movement the darker one. */
-    const val gapAsleep = 0.10f
-    const val gapMoving = 0.28f
+    const val gapAsleep = 0.16f
+    const val gapMoving = 0.32f
     const val unselectedBar = 0.88f
     const val warningFill = 0.12f
     const val warningBorder = 0.40f

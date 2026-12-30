@@ -68,14 +68,18 @@ import kotlin.math.roundToInt
 // These are pure helpers; they change NO drawing.
 
 /** One-line spoken summary of a numeric series: count + latest + low/high. Empty → "No data". */
-private fun seriesSummary(values: List<Double>, noun: String): String {
+private fun seriesSummary(
+    values: List<Double>,
+    noun: String,
+    format: (Double) -> String = ::formatLineValue,
+): String {
     val clean = values.filter { it.isFinite() }
     if (clean.isEmpty()) return "$noun, no data"
     val last = clean.last()
     val lo = clean.min()
     val hi = clean.max()
-    return "$noun, ${clean.size} points, latest ${formatLineValue(last)}, " +
-        "low ${formatLineValue(lo)}, high ${formatLineValue(hi)}"
+    return "$noun, ${clean.size} points, latest ${format(last)}, " +
+        "low ${format(lo)}, high ${format(hi)}"
 }
 
 // MARK: - Shared geometry helpers
@@ -431,7 +435,7 @@ fun LineChart(
     // ONE collapsed semantics node for the whole chart (line + fill + selection marker subtree) so the
     // accessibility delegate reads a single trend summary rather than descending into the canvas. The
     // summary uses the same finite-filtered values the line draws. Changes no drawing or interaction.
-    val axSummary = seriesSummary(cleanValues, "Trend")
+    val axSummary = seriesSummary(cleanValues, "Trend", formatValue ?: ::formatLineValue)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -763,7 +767,7 @@ fun BarChart(
 
     // ONE collapsed semantics node so the a11y delegate reads a single bar-series summary instead of
     // walking every bar. Summarises the (zeroed-non-finite) source values the bars are scaled from.
-    val axSummary = seriesSummary(cleanValues, "Bars")
+    val axSummary = seriesSummary(cleanValues, "Bars", formatValue ?: ::formatLineValue)
     Box(
         modifier = modifier
             .fillMaxWidth()
