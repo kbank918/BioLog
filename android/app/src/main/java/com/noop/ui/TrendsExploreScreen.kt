@@ -49,6 +49,7 @@ import com.noop.R
 import com.noop.data.DailyMetric
 import com.noop.data.MoodStore
 import com.noop.data.WhoopRepository
+import com.noop.widget.StressTrace
 import com.noop.ingest.NutritionCsvImporter
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -371,7 +372,8 @@ fun TrendsExploreScreen(vm: AppViewModel) {
                     byDay.entries.sortedBy { it.key }.map { SeriesPoint(it.key, it.value) }
                 }
             }.getOrDefault(emptyList())
-            loadedSeries = rows
+            // Stored on 0-3, shown on 1-10 like everywhere else.
+            loadedSeries = if (selected.seriesKey == "stress") rows.map { it.copy(value = StressTrace.shown(it.value)) } else rows
             seriesKeyLoaded = selected.key
         } else {
             loadedSeries = emptyList()

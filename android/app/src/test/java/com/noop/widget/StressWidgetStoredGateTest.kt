@@ -1,6 +1,7 @@
 package com.noop.widget
 
 import com.noop.data.PairedDeviceRow
+import com.noop.data.SleepSession
 import com.noop.data.WhoopDao
 import com.noop.data.WhoopRepository
 import java.io.File
@@ -23,7 +24,7 @@ import org.junit.Test
  * held a curve that nothing would correct until the active strap's own count moved.
  *
  * Stubbed through a Proxy [WhoopDao] (no Room), answering per-id so a change under ONE id is visible,
- * and refusing every row fetch: this gate exists to AVOID one.
+ * and refusing every heart-rate row fetch: this gate exists to AVOID one.
  */
 class StressWidgetStoredGateTest {
 
@@ -44,6 +45,7 @@ class StressWidgetStoredGateTest {
         maxTs: Map<String, Long>,
         seen: MutableList<String>? = null,
         windows: MutableList<Pair<Long, Long>>? = null,
+        sleeps: List<SleepSession> = emptyList(),
     ): WhoopRepository {
         val dao = Proxy.newProxyInstance(
             WhoopDao::class.java.classLoader,
@@ -51,6 +53,7 @@ class StressWidgetStoredGateTest {
         ) { _, method, args ->
             when (method.name) {
                 "pairedDevices" -> registered.map(::row)
+                "sleepSessions" -> sleeps.filter { it.deviceId == args[0] }
                 "countHrInWindow" -> {
                     val id = args[0] as String
                     seen?.add("count:$id")
@@ -83,7 +86,7 @@ class StressWidgetStoredGateTest {
         )
 
         assertEquals(
-            "whoop-active=3:300,whoop-alias=7:700,my-whoop=11:1100|day=19675",
+            "whoop-active=3:300,whoop-alias=7:700,my-whoop=11:1100|day=19675|sleep=[]",
             fp,
         )
         assertEquals(
@@ -121,6 +124,16 @@ class StressWidgetStoredGateTest {
         assertNotEquals(before, after)
     }
 
+    // A nap added by hand while the strap is on its charger: no new heart rate, but a different curve.
+    @Test fun aSleepAddedLaterMovesTheStoredFingerprint() = runBlocking {
+        suspend fun fingerprint(sleeps: List<SleepSession>) = StressWidgetRefresh.storedFingerprint(
+            repo(emptyList(), mapOf("whoop-active" to 5), mapOf("whoop-active" to 500L), sleeps = sleeps),
+            deviceId = "whoop-active", nowMs = nowMs, zone = utc,
+        )
+        val nap = SleepSession(deviceId = "whoop-active-biolog", startTs = 1_699_970_000L, endTs = 1_699_974_000L)
+        assertNotEquals(fingerprint(emptyList()), fingerprint(listOf(nap)))
+    }
+
     // A witness that happened to match across midnight would otherwise hold yesterday's line as today's.
     @Test fun theLocalDayIsPartOfTheStoredIdentity() {
         fun at(ms: Long) = runBlocking {
@@ -154,8 +167,8 @@ class StressWidgetStoredGateTest {
         val worker = source("android/app/src/main/java/com/noop/widget/StressWidgetRefresh.kt")
 
         assertTrue(
-            "the screen's periodic re-read gate must use the union witness",
-            screen.contains("vm.repo.hrUnionFingerprint(vm.activeStrapId, window.fromEpochSecond, nowSeconds)"),
+            "the screen must read through the producer, whose gate is the union witness",
+            screen.contains("StressWidgetProducer.todayCurve(vm.repo, vm.activeStrapId)"),
         )
         assertTrue(
             "the worker's stored gate must route through storedFingerprint",

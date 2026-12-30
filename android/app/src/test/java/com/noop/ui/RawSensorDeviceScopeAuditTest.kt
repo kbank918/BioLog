@@ -165,22 +165,6 @@ class RawSensorDeviceScopeAuditTest {
     }
 
     @Test
-    fun stressUsesAllThreeDeviceAwareRawTimelines() {
-        val stress = File(uiSourceDir(), "StressScreen.kt")
-        assertTrue("StressScreen.kt not found", stress.isFile)
-        val source = stripComments(stress.readText())
-
-        val bypasses = directRawRead.findAll(source).map { it.value }.toList()
-        assertTrue(
-            "Stress must not select a raw device id itself; use the repository unions: $bypasses",
-            bypasses.isEmpty(),
-        )
-        for (api in listOf("hrSamplesUnion(", "rrIntervalsUnion(", "gravitySamplesUnion(")) {
-            assertTrue("Stress must read through $api", source.contains(api))
-        }
-    }
-
-    @Test
     fun coachStressAndFullDayChartUseDeviceAwareRawTimelines() {
         val javaRoot = uiSourceDir().parentFile
         val coach = File(javaRoot, "ai/AiCoach.kt")

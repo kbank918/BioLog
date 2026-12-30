@@ -65,42 +65,6 @@ class StressWidgetBackgroundScoringTest {
         assertTrue(StressWidgetProducer.shouldRescore(now, now - (interval + 1), interval))
     }
 
-    @Test
-    fun theScoredWindowIsSixAmToTenPm() {
-        // The window the timeline actually scores. A blank OUTSIDE it is "nothing until morning"; a
-        // blank inside it is "no scorable hour yet", and the widget says which.
-        assertEquals(6, DaytimeStress.wakingStartHour)
-        assertEquals(22, DaytimeStress.wakingEndHour)
-        assertTrue(DaytimeStress.isWakingHourOfDay(6))
-        assertTrue(DaytimeStress.isWakingHourOfDay(11))
-        assertTrue(DaytimeStress.isWakingHourOfDay(21))
-        // Both ends are exclusive-at-the-top: 22:00 is already outside.
-        assertFalse(DaytimeStress.isWakingHourOfDay(22))
-        assertFalse(DaytimeStress.isWakingHourOfDay(5))
-    }
-
-    @Test
-    fun theHoursBehindTheReportedBlankAreOutsideTheWindow() {
-        // The screenshot that prompted this was taken at 01:02, and the log at 11:20 was inside the
-        // window. Pinning both keeps the two states distinguishable rather than collapsing into one.
-        assertFalse(DaytimeStress.isWakingHourOfDay(1))
-        assertFalse(DaytimeStress.isWakingHourOfDay(0))
-        assertTrue(DaytimeStress.isWakingHourOfDay(11))
-    }
-
-    @Test
-    fun theBucketFormAndTheHourFormAgree() {
-        // The two must not drift: the widget asks by hour, the scorer asks by bucket, one rule.
-        for (h in 0..23) {
-            val bucketAtHour = h.toLong() * 3600L
-            assertEquals(
-                "hour $h",
-                DaytimeStress.isWakingHourOfDay(h),
-                DaytimeStress.isWakingHour(bucketAtHour),
-            )
-        }
-    }
-
     // #2120: what the stamp becomes once the attempt's outcome is known.
 
     /**

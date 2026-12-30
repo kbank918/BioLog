@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import com.noop.R
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -42,7 +41,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -53,24 +51,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.noop.analytics.DaytimeStress
+import com.noop.analytics.StressPoint
 import com.noop.data.DailyMetric
-import com.noop.widget.StressPoint
 import com.noop.widget.StressTrace
 import com.noop.widget.StressWidgetProducer
-import java.time.Instant
-import java.time.ZoneId
-import java.util.Locale
 import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 // MARK: - Stress Monitor (ported from Strand/Screens/StressView.swift)
 //
-// A Whoop-style "Stress Monitor": one 0–3 number, a band (LOW/MEDIUM/HIGH), and a
-// single plain-English line on *why*. The score is a transparent proxy for autonomic
+// A Whoop-style "Stress Monitor": one number (stored 0–3, shown 1–10 by StressTrace.shown), a band
+// (LOW/MEDIUM/HIGH), and a single plain-English line on *why*. The score is a transparent proxy for autonomic
 // load, DERIVED from how today's resting HR / HRV sit against a personal 30-day
 // baseline (a stored "stress" series, if present, takes priority):
 //
@@ -93,8 +86,6 @@ import kotlinx.coroutines.withContext
 fun StressScreen(vm: AppViewModel) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
 
-    val context = LocalContext.current
-
     // Stored daily "stress" values (0–3), keyed by day. Loaded once per device; the
     // metricSeries store is the Android analogue of the macOS `repo.series(key:source:)`.
     // We pull a wide range so the whole history is covered.
@@ -108,47 +99,18 @@ fun StressScreen(vm: AppViewModel) {
         storedLoaded = true
     }
 
-    // Today's intraday stress read (hourly timeline + sustained-high flag), from the day's
-    // banked HR + R-R via the SAME 0–3 proxy the daily score uses. Null until the read
-    // completes; DaytimeStress.Result.EMPTY when the day has no usable intraday HR.
-    var daytime by remember { mutableStateOf<DaytimeStress.Result?>(null) }
-    var daytimeUsesPersonalBaseline by remember { mutableStateOf(false) }
-    // #2144: on the SAME interval the Today card and the widget score on, and gated the same way.
-    // This used to read once, on open, which is why the screen happened to be the fresher of the two
-    // when the report was filed: it had simply been opened later. Refreshing only the card would have
-    // moved the disagreement rather than ended it, since a screen left open would then be the stale
-    // one. Both surfaces now age at the same rate, which is the actual ask in the report.
+    // Today's hour-by-hour curve, from the SAME producer the Today card and the widget use, on the same
+    // interval (#2144), so the three cannot disagree. Null until the first read completes. The producer
+    // re-reads the day only when its heart rate or sleep has moved.
+    var curve by remember { mutableStateOf<StressWidgetProducer.Curve?>(null) }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.LaunchedEffect(vm.activeStrapId, lifecycleOwner) {
-        // Guarded on a witness as WIDE as the read it stands in front of. `loadDaytimeCore` fetches
-        // hrSamplesUnion, rrIntervalsUnion and gravitySamplesUnion, so a gate keyed on the active strap
-        // alone is narrower than what it guards: a backfill landing today's rows under an alias id
-        // (#908, a strap re-added through the device manager) moves the read's answer without moving
-        // the gate, and this screen then holds the pre-backfill curve for as long as it stays open.
-        // That is the screen half of #2710.
-        //
-        // `loadDaytimeCore` is the expensive read on this screen, three windowed row fetches plus the
-        // two HRV engines, and repeating it was free when it happened once on open. On a timer it is
-        // not: with the strap disconnected, or simply quiet, nothing about today's heart rate has moved
-        // and re-reading produces a result identical to the one already on screen. One indexed count
-        // and max per source id answers that for the price of neither.
-        var lastHrFingerprint: String? = null
         lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
             while (true) {
-                val nowSeconds = System.currentTimeMillis() / 1000L
-                val window = stressLocalDayWindowContaining(nowSeconds, ZoneId.systemDefault())
-                val fingerprint = StressLoadCancellation.read {
-                    vm.repo.hrUnionFingerprint(vm.activeStrapId, window.fromEpochSecond, nowSeconds)
-                }
-                // A failed fingerprint reads as "cannot tell", which loads rather than skips: being
-                // wrong about this costs one pass, being wrong the other way freezes the screen.
-                if (fingerprint == null || fingerprint != lastHrFingerprint) {
-                    lastHrFingerprint = fingerprint
-                    val personal = NoopPrefs.stressPersonalBaseline(context)
-                    val core = runCatching { loadDaytimeCore(vm, personal) }.getOrNull()
-                    daytime = core?.daytime ?: DaytimeStress.Result.EMPTY
-                    daytimeUsesPersonalBaseline = core?.usesPersonalBaseline == true
-                }
+                // A null is "nothing to read right now": keep the curve on screen, or say there is none yet.
+                curve = StressWidgetProducer.todayCurve(vm.repo, vm.activeStrapId)
+                    ?: curve
+                    ?: StressWidgetProducer.Curve(emptyList(), emptyList(), epochDay = 0L)
                 delay(StressWidgetProducer.RESCORE_INTERVAL_MS)
             }
         }
@@ -163,73 +125,10 @@ fun StressScreen(vm: AppViewModel) {
         trailing = { InfoButton("How stress is worked out", uiString(R.string.l10n_stress_screen_we_compare_today_s_resting_heart_a9cd0955)) },
     ) {
         when {
-            model == null && !storedLoaded && daytime == null -> item { StressLoading() }
-            else -> StressContent(
-                model, daytime, daytimeUsesPersonalBaseline,
-            )
+            model == null && !storedLoaded && curve == null -> item { StressLoading() }
+            else -> StressContent(model, curve)
         }
     }
-}
-
-private data class DaytimeCore(
-    val daytime: DaytimeStress.Result,
-    val usesPersonalBaseline: Boolean,
-)
-
-/**
- * Read TODAY's banked HR + R-R and build the intraday stress timeline. Local-day window
- * [midnight, now]; [DaytimeStress] buckets it into waking hours and reuses the daily score's math, so
- * this is the same proxy at a finer grain (never a new score).
- *
- * WITHOUT the two additive HRV lenses, and OFF the main thread (#2181). Until then this ran straight
- * from a LaunchedEffect body, so it sat on Dispatchers.Main: Room's suspend DAOs move the queries off
- * it, but the merge, the scoring pass and both lenses ran on the UI thread. That does not merely delay
- * the chart, it holds the frame, which is why the screen sat blank rather than showing an empty chart
- * filling in. FullDayChartScreen already wraps its equivalent work in Dispatchers.Default.
- *
- * The lenses moved out because the chart never used them and was waiting for them anyway. The caller
- * computes them from the `rr` carried out here, so they cost no second read and hold up nothing.
- */
-private suspend fun loadDaytimeCore(
-    vm: AppViewModel,
-    personalBaseline: Boolean,
-): DaytimeCore = withContext(Dispatchers.Default) {
-    val nowSeconds = System.currentTimeMillis() / 1000L
-    val zone = ZoneId.systemDefault()
-    val todayWindow = stressLocalDayWindowContaining(nowSeconds, zone)
-    val from = todayWindow.fromEpochSecond
-    val tzOffsetSeconds = zone.rules.getOffset(Instant.ofEpochSecond(nowSeconds)).totalSeconds.toLong()
-    val hr = vm.repo.hrSamplesUnion(vm.activeStrapId, from, nowSeconds, limit = 200_000)
-    if (hr.size < DaytimeStress.minHourHrSamples) {
-        return@withContext DaytimeCore(DaytimeStress.Result.EMPTY, false)
-    }
-    val rr = vm.repo.rrIntervalsUnion(vm.activeStrapId, from, nowSeconds, limit = 200_000)
-    // Wrist accelerometer for the motion gate: an ambulatory hour is EXERTION, not stress, so it is
-    // masked rather than scored (DaytimeStress). Same repo read as R-R; empty on hardware or imports
-    // with no gravity, which is exactly the "no masking, prior behaviour" degradation.
-    val gravity = vm.repo.gravitySamplesUnion(vm.activeStrapId, from, nowSeconds, limit = 200_000)
-    // Score against the PERSONAL cross-day baseline only when the user opted in (#463) AND enough worn
-    // history exists (DaytimeBaselines.scoringMode is the degradation gate); else the day's own calm
-    // hours (DayRelative, the default). The trailing-history reads happen only past the HR-count guard
-    // above and only while the toggle is ON, so the default read is byte-identical to before. Twin of
-    // the shared iOS DaytimeStressMode resolver.
-    val mode = selectedDaytimeStressMode(
-        vm.repo, vm.activeStrapId, todayWindow.day, zone, personalBaseline,
-    )
-    // includeTimeline: the SLIDING read, so the screen's line moves in half-hours instead of stepping
-    // through whole clock hours (#2144). The scored unit is still a full hour; this only decides how
-    // often that hour is re-read, so a thin ten minutes now costs the windows that overlap it rather
-    // than a whole hour of chart. The Today card and the widget have always asked for this; the screen
-    // people actually study was the one still stepping.
-    //
-    // It is not free, which is why it was opt-in: a second bucketing pass and one RMSSD per extra
-    // window, on a screen already doing three windowed reads. Since #2144 that cost only lands when
-    // today's heart rate has actually moved, which is what makes it affordable here.
-    val daytime = DaytimeStress.analyze(hr, rr, gravity, tzOffsetSeconds, mode, includeTimeline = true)
-    DaytimeCore(
-        daytime,
-        usesPersonalBaseline = mode is DaytimeStress.ScoringMode.BaselineRelative,
-    )
 }
 
 // MARK: - Loaded content
@@ -240,8 +139,7 @@ private suspend fun loadDaytimeCore(
 // `Arrangement.spacedBy` — identical to the eager ColumnScope it replaced.
 private fun androidx.compose.foundation.lazy.LazyListScope.StressContent(
     model: StressModel?,
-    daytime: DaytimeStress.Result?,
-    daytimeUsesPersonalBaseline: Boolean,
+    curve: StressWidgetProducer.Curve?,
 ) {
     if (model != null) {
         item { StressHeroCard(model, modifier = Modifier.staggeredAppear(0)) }
@@ -249,12 +147,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.StressContent(
 
     // 3 · Today's intraday timeline — when in the day stress ran high.
     // Today's HR is sufficient to render this section even before a nightly baseline exists.
-    when (StressDaytimeState.resolve(daytime, model != null)) {
+    when (StressDaytimeState.resolve(curve?.hours, model != null)) {
         StressDaytimeState.Loading -> item { StressDaytimeLoading(modifier = Modifier.staggeredAppear(2)) }
         StressDaytimeState.Timeline -> item {
             StressDaytimeSection(
-                requireNotNull(daytime),
-                daytimeUsesPersonalBaseline,
+                requireNotNull(curve),
                 modifier = Modifier.staggeredAppear(2),
             )
         }
@@ -273,10 +170,10 @@ internal enum class StressDaytimeState {
     Loading, Timeline, Empty, Hidden;
 
     companion object {
-        fun resolve(daytime: DaytimeStress.Result?, hasDailyModel: Boolean): StressDaytimeState =
+        fun resolve(hours: List<StressPoint>?, hasDailyModel: Boolean): StressDaytimeState =
             when {
-                daytime == null -> Loading
-                daytime.scored.isNotEmpty() -> Timeline
+                hours == null -> Loading
+                hours.any { it.level != null } -> Timeline
                 hasDailyModel -> Hidden
                 else -> Empty
             }
@@ -287,13 +184,13 @@ internal enum class StressDaytimeState {
 
 @Composable
 private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
-    val spoken = uiString(R.string.stress_score_accessibility, String.format(Locale.US, "%.1f", model.score), model.band.title)
+    val spoken = uiString(R.string.stress_score_accessibility, StressTrace.formatLevel(model.score), model.band.title)
     NoopCard(modifier = modifier, padding = Metrics.space18) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
             ScoreHero(
                 value = model.score, frac = model.score / 3.0, tint = stressVerdict(model.score).fill,
-                unit = uiString(R.string.l10n_stress_screen_of_3_46203495),
-                format = { String.format(Locale.US, "%.1f", it) },
+                unit = uiString(R.string.stress_of_ten),
+                format = StressTrace::formatLevel,
                 modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
             ) { VerdictNote(model.band.title, stressVerdict(model.score), NoopType.headline) }
             Text(model.explanation, style = NoopType.subhead, color = Palette.textSecondary)
@@ -301,19 +198,12 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
     }
 }
 
-// MARK: - 1b · Advanced HRV readouts (additive, on-demand)
-//
-// Two extra, clearly-labelled lenses on the SAME day's R-R the timeline already reads, surfaced in
-// their own card so they are visibly separate from the 0..3 monitor. Each tile is shown only when
-// its engine produced a value (the engines self-gate on clean-beat count / record span), and the
-// whole card is gated by [hasAdvancedReadouts]. Nothing here feeds the score. Faithful twin of iOS.
-
-// MARK: - 3 · Daytime timeline (intraday, same 0–3 proxy)
+// MARK: - 3 · Daytime timeline (intraday)
 
 /**
  * How far behind the clock the newest scored hour has to be before the timeline says so (#2144).
  *
- * An hour is scored once its bucket holds [DaytimeStress.minHourHrSamples] heart-rate samples, and
+ * An awake hour is scored once it holds [DaytimeStress.minHourHrSamples] heart-rate samples, and
  * that is the ONLY test: there is no completeness rule, so the hour in progress scores as soon as it
  * has banked enough, which on a strap streaming at roughly 1 Hz is a few minutes in. What actually
  * decides how far back the curve ends is therefore sample DENSITY, not the clock, and a strap that
@@ -328,8 +218,7 @@ private const val staleTimelineSeconds: Long = 150L * 60L
 
 @Composable
 private fun StressDaytimeSection(
-    day: DaytimeStress.Result,
-    usesPersonalBaseline: Boolean,
+    curve: StressWidgetProducer.Curve,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
@@ -342,22 +231,18 @@ private fun StressDaytimeSection(
                     Text("Stress through the day", style = NoopType.headline, color = Palette.textPrimary)
                     InfoButton(
                         "Stress through the day",
-                        uiString(if (usesPersonalBaseline) R.string.stress_timeline_caption_personal else R.string.stress_timeline_caption_day),
+                        uiString(R.string.stress_timeline_caption),
                     )
                     Spacer(Modifier.weight(1f))
-                    // The peak of what is DRAWN, not of the whole hours (#2144). A sliding window can
-                    // exceed both hourly neighbours when the busy stretch straddles a boundary, so
-                    // reading `day.peak` here would caption the line with a number below its visible
-                    // maximum. Everything that COUNTS hours still reads `hours`; a maximum is not a
-                    // count, and this one has to describe the picture it sits above.
-                    val peak = day.timeline.filter { it.level != null }.maxByOrNull { it.level!! }
+                    // The peak of what is DRAWN, not of the whole hours (#2144): this caption describes the picture.
+                    val peak = curve.points.filter { it.level != null }.maxByOrNull { it.level!! }
                     val peakLevel = peak?.level
                     if (peak != null && peakLevel != null) {
                         Text(
                             uiString(
                                 R.string.stress_peak_summary,
-                                String.format(Locale.US, "%.1f", peakLevel),
-                                hourLabel(peak.hour),
+                                StressTrace.formatLevel(peakLevel),
+                                pointTimeLabel(peak.ts),
                             ),
                             style = NoopType.captionNumber,
                             color = stressVerdict(peakLevel).ink,
@@ -365,53 +250,24 @@ private fun StressDaytimeSection(
                     }
                 }
 
-                // Autonomic-load LINE for the day, drawn in the same blue→green→amber WHOOP
-                // ramp as the hero PipBar (README screen 9 "day autonomic-load line").
-                // The SLIDING series, not the bare hours (#2144). Everything that COUNTS hours keeps
-                // reading `hours`: the totals bar's shares still have to sum to the day, and the
-                // trailing "Nh" is a count of scored hours, not of drawn points. Only the line and its
-                // ruler follow the finer read.
-                DaytimeStressLine(day.timeline)
+                // The half-hour points, not the bare hours (#2144). Only the totals bar counts hours.
+                DaytimeStressLine(curve.points)
 
-                // Hour ruler under the line (first / midday / last covered hour).
                 // start padding matches stressYAxisWidth so labels align with the chart area.
-                val lo = day.timeline.firstOrNull()?.hour
-                val hi = day.timeline.lastOrNull()?.hour
-                if (lo != null && hi != null) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(start = stressYAxisWidth)) {
-                        Text(hourLabel(lo), style = NoopType.footnote, color = Palette.textTertiary)
-                        Spacer(Modifier.weight(1f))
-                        Text(hourLabel((lo + hi) / 2), style = NoopType.footnote, color = Palette.textTertiary)
-                        Spacer(Modifier.weight(1f))
-                        Text(hourLabel(hi), style = NoopType.footnote, color = Palette.textTertiary)
-                    }
-                }
+                StressTimeRuler(curve.points, Modifier.padding(start = stressYAxisWidth))
+                StressGapLegend(curve.points)
 
-                if (day.activityMaskedHours > 0) {
-                    Text(
-                        pluralStringResource(
-                            R.plurals.stress_hours_excluded_moving,
-                            day.activityMaskedHours,
-                            day.activityMaskedHours,
-                        ),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
-                    )
-                }
                 // Where the curve actually stops, said plainly, and only when it is far enough behind
-                // the clock to look broken (#2144). The caption above gives the rule; a reader looking
-                // at a line that ends at 2pm on an axis running to 4pm wants to know that THIS hour is
-                // the reason, not a sync that has died. Quiet on an ordinary day, when the newest
-                // scored hour is simply the one that has just finished.
-                // The last point actually DRAWN, which is a timeline point now rather than an hour.
-                val lastScored = day.timeline.lastOrNull { it.level != null }?.startTs
-                if (lastScored != null &&
-                    System.currentTimeMillis() / 1000L - lastScored >= staleTimelineSeconds
+                // the clock to look broken (#2144). Sleep and movement are explained by their grey, so only a
+                // stretch with too little heart rate after them counts.
+                val lastKnown = curve.points.lastOrNull()?.ts
+                if (lastKnown != null &&
+                    System.currentTimeMillis() / 1000L - lastKnown >= staleTimelineSeconds
                 ) {
                     Text(
                         uiString(
                             R.string.l10n_stress_screen_scored_through_1_s_later_hours_fbb7d6c7,
-                            pointTimeLabel(lastScored),
+                            pointTimeLabel(lastKnown),
                         ),
                         style = NoopType.footnote,
                         color = Palette.textTertiary,
@@ -422,7 +278,7 @@ private fun StressDaytimeSection(
 
         // Totals bar — how the scored hours split across Calm (blue) / Moderate (green) /
         // High (amber), mirroring the README screen-9 split.
-        StressTotalsBar(day)
+        StressTotalsBar(curve.hours)
     }
 }
 
@@ -443,15 +299,11 @@ private fun StressDaytimeSection(
 @Composable
 internal fun StressTodayCard(
     points: List<StressPoint>,
-    activityMaskedHours: Int,
     modifier: Modifier = Modifier,
 ) {
     val stats = remember(points) { StressTrace.stats(points) }
-    val ticks = remember(points) { StressTrace.timeTicks(points) }
     val textTertiary = Palette.textTertiary
-    // #2106: the movement marks read as data, not chrome, so they take the same tone the WIDGET
-    // already uses for them rather than the tertiary one the axis labels use.
-    val markTone = Palette.textSecondary
+    val gapTone = Palette.textSecondary
 
     NoopCard(tint = Palette.stressColor, modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -470,32 +322,18 @@ internal fun StressTodayCard(
             }
 
             if (stats == null) {
-                // Two states, two answers, which is the distinction the WIDGET already draws and this card
-                // did not. Outside the 06:00-22:00 scored window nothing is coming until morning, and at
-                // 1am the local day has just rolled over with no waking hour in it at all: saying
-                // "Calibrating" there claims the app is working on something it will not touch for hours.
-                // Inside the window it is the honest word, the day simply not having produced a scorable
-                // hour yet. Both strings already exist and are translated, so this borrows rather than
-                // adds. Honest blank either way, never a flat line at zero.
-                val outsideScoredWindow =
-                    !DaytimeStress.isWakingHourOfDay(java.time.LocalTime.now().hour)
+                // Honest blank until the day has an hour to score, never a flat line at zero.
                 Text(
-                    uiString(
-                        if (outsideScoredWindow) {
-                            R.string.l10n_stress_glance_widget_resumes_in_the_morning_a640b49f
-                        } else {
-                            R.string.l10n_today_screen_calibrating_37c2c9bd
-                        }
-                    ),
+                    uiString(R.string.l10n_today_screen_calibrating_37c2c9bd),
                     style = NoopType.footnote,
                     color = textTertiary,
                 )
             } else {
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    // The FIXED 0-3 scale down the left, as the screen and the widget both draw it. An
+                    // The FIXED 1-10 scale down the left, as the screen and the widget both draw it. An
                     // axis that moved with the day would make two days impossible to compare.
                     Column(
-                        // Marked decorative: read aloud, "3 2 1 0" is four bare numbers with nothing to
+                        // Marked decorative: read aloud, "10 7 4 1" is four bare numbers with nothing to
                         // say what they measure. The peak and average beside the chart carry the reading,
                         // and the axis is only meaningful to someone who can see what it annotates.
                         // Glance could not do this for the widget; Compose can.
@@ -528,23 +366,15 @@ internal fun StressTodayCard(
                             val h = size.height
                             if (w <= 0f || h <= 0f) return@Canvas
                             val strokeW = 2.dp.toPx()
-                            // Reserve the bottom strip for the movement marks, and build the geometry AT the
-                            // reduced height rather than scaling it afterwards. A calm hour sits at the very
-                            // bottom of a fixed domain, so without the strip its line and the marks share a
-                            // row and read as one thing. (The widget carves the same band out of its bitmap;
-                            // computing against `chartH` here is the same idea without the second mapping
-                            // that had to be got right there.)
-                            val hasMarks = points.any { it.moving }
-                            val markBand = if (hasMarks) (strokeW * 2.5f).coerceAtMost(h / 6f) else 0f
-                            val chartH = (h - markBand).coerceAtLeast(1f)
+                            drawStressGaps(points, left = 0f, top = 0f, height = h, tone = gapTone)
                             // Red at the top, yellow, then green: because the domain is fixed, vertical
                             // position IS the level, so one shader colours every run by its own score.
                             val gradient = Brush.verticalGradient(
                                 *StressRamp.stops.map { (at, color) -> (1f - at) to color }.reversed().toTypedArray(),
-                                startY = 0f, endY = chartH,
+                                startY = 0f, endY = h,
                             )
 
-                            StressTrace.segments(points, w, chartH).forEach { run ->
+                            StressTrace.segments(points, w, h).forEach { run ->
                                 if (run.isEmpty()) return@forEach
                                 if (run.size == 1) {
                                     // Brushed, not a flat colour: the dot has to carry the level the same way
@@ -561,8 +391,8 @@ internal fun StressTodayCard(
                                 // scored and undo the gap the broken line exists to draw.
                                 val fill = Path().apply {
                                     addPath(line)
-                                    lineTo(run.last().x, chartH)
-                                    lineTo(run[0].x, chartH)
+                                    lineTo(run.last().x, h)
+                                    lineTo(run[0].x, h)
                                     close()
                                 }
                                 drawPath(fill, brush = gradient, alpha = StrandAlpha.chartFillSoft)
@@ -571,46 +401,13 @@ internal fun StressTodayCard(
                                                         join = StrokeJoin.Round))
                             }
                             // Hours in the HIGH band, dotted above the line exactly as the screen marks them.
-                            StressTrace.highPoints(points, w, chartH).forEach {
+                            StressTrace.highPoints(points, w, h).forEach {
                                 drawCircle(color = StressRamp.TENSE, radius = strokeW,
                                            center = Offset(it.x, (it.y - strokeW * 2f).coerceAtLeast(strokeW)))
                             }
-                            // The stretches the motion gate masked: exertion raises heart rate on its own, so
-                            // the hour is marked rather than scored.
-                            // #2106: one bar per CONTIGUOUS masked stretch, not a dot per hour, and in a
-                            // colour that is not the one the axis labels use. Reported as "many gaps" by a
-                            // wearer who read the old evenly spaced tertiary dots as tick marks and asked
-                            // whether he needed to enable continuous HRV to fill them. A scale does not
-                            // start and stop with the data, so a bar sitting under the stretch it explains
-                            // cannot be read as one. The span already covers the masked hours edge to edge,
-                            // so the floor below is only for a degenerate series with no width to spread
-                            // across, not the ordinary lone-hour case. It is the WIDGET's floor, and wider
-                            // than the dot this replaced, so even that case is no less visible than before.
-                            val markY = h - markBand / 2f
-                            val markH = (markBand * 0.5f).coerceAtLeast(1f)
-                            val minMarkW = strokeW * 3f
-                            StressTrace.movingSpans(points, w).forEach { span ->
-                                val x1 = maxOf(span.endInclusive, minOf(span.start + minMarkW, w))
-                                val x0 = minOf(span.start, maxOf(x1 - minMarkW, 0f))
-                                drawRoundRect(
-                                    color = markTone,
-                                    topLeft = Offset(x0, markY - markH / 2f),
-                                    size = Size(x1 - x0, markH),
-                                    cornerRadius = CornerRadius(markH / 2f, markH / 2f),
-                                )
-                            }
                         }
-                        // Evenly spread, which is only honest because the ticks now span the same series
-                        // the chart does. While they named the last SCORED hour, the right-hand label sat
-                        // at the right-hand edge and claimed the day ended there (#2106).
-                        if (ticks.size >= 2) {
-                            Row(modifier = Modifier.fillMaxWidth()) {
-                                ticks.forEachIndexed { i, ts ->
-                                    Text(pointTimeLabel(ts), style = NoopType.footnote, color = textTertiary)
-                                    if (i < ticks.size - 1) Spacer(Modifier.weight(1f))
-                                }
-                            }
-                        }
+                        StressTimeRuler(points)
+                        StressGapLegend(points)
                     }
                 }
 
@@ -619,46 +416,76 @@ internal fun StressTodayCard(
                     style = NoopType.footnote,
                     color = textTertiary,
                 )
-                if (activityMaskedHours > 0) {
-                    Text(
-                        pluralStringResource(
-                            R.plurals.stress_hours_excluded_moving,
-                            activityMaskedHours,
-                            activityMaskedHours,
-                        ),
-                        style = NoopType.footnote,
-                        color = textTertiary,
-                    )
-                }
             }
         }
     }
 }
 
 /**
- * A point's clock time, in the device's own short format.
- *
- * NOT [hourLabel]: that renders an hour-of-day and nothing finer, which was correct while every point
- * sat on the hour. The timeline now reads its window every half hour, so a peak at 09:30 would have
- * been labelled "9 am" and an axis tick at 06:30 "6 am" — wrong by up to half an hour, and silently,
- * since the number beside it would still be the right one. The widget formats the timestamp for the
- * same reason.
+ * First, middle and last instant under a stress chart. Evenly spread, which is only honest because the ticks
+ * span the same series the chart does (#2106).
  */
-private fun pointTimeLabel(ts: Long): String =
+@Composable
+private fun StressTimeRuler(points: List<StressPoint>, modifier: Modifier = Modifier) {
+    val ticks = remember(points) { StressTrace.timeTicks(points) }
+    if (ticks.size < 2) return
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        ticks.forEach { Text(pointTimeLabel(it), style = NoopType.footnote, color = Palette.textTertiary) }
+    }
+}
+
+/** Grey behind the hours without a score, so a hole in the line always says why. [StressGapLegend] names it. */
+private fun DrawScope.drawStressGaps(points: List<StressPoint>, left: Float, top: Float, height: Float, tone: Color) {
+    fun band(alpha: Float, pick: (StressPoint) -> Boolean) =
+        StressTrace.spans(points, size.width - left, pick).forEach { span ->
+            drawRect(
+                color = tone.copy(alpha = alpha),
+                topLeft = Offset(left + span.start, top),
+                size = Size(span.endInclusive - span.start, height),
+            )
+        }
+    band(StrandAlpha.gapAsleep) { it.asleep }
+    band(StrandAlpha.gapMoving) { it.moving }
+}
+
+@Composable
+private fun StressGapLegend(points: List<StressPoint>) {
+    val asleep = points.any { it.asleep }
+    val moving = points.any { it.moving }
+    if (!asleep && !moving) return
+    Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space14)) {
+        if (asleep) StressGapKey(StrandAlpha.gapAsleep, uiString(R.string.l10n_sleep_screen_asleep_b9692bbe))
+        if (moving) StressGapKey(StrandAlpha.gapMoving, uiString(R.string.timeline_metric_movement))
+    }
+}
+
+@Composable
+private fun StressGapKey(alpha: Float, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space6)) {
+        Box(Modifier.size(Metrics.legendSwatch).background(Palette.textSecondary.copy(alpha = alpha)))
+        Text(label, style = NoopType.footnote, color = Palette.textTertiary)
+    }
+}
+
+/**
+ * A point's clock time, in the device's own short format: the MIDDLE of the hour it averages, never later than
+ * now. The chart centres an hour on its point, so its start would put every label half an hour early.
+ */
+internal fun pointTimeLabel(ts: Long): String =
     java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
-        .format(java.util.Date(ts * 1_000L))
+        .format(java.util.Date(minOf((ts + DaytimeStress.bucketSeconds / 2) * 1_000L, System.currentTimeMillis())))
 
 // MARK: - Daytime autonomic-load line (gradient, same scale as the gauge)
 //
 // Interactive Canvas line over the scored waking hours. Tap or drag to scrub across hours
-// and see the stress level at a specific time in a tooltip pill. The Y-axis shows the 0–3
+// and see the stress level at a specific time in a tooltip pill. The Y-axis shows the 1–10
 // scale with hairline grid lines. Unscored hours break the line (honest gap, no interpolation).
 
 // Width reserved for the Y-axis labels. Matches the start padding on the X-axis ruler row.
 private val stressYAxisWidth = 32.dp
 
 @Composable
-private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
+private fun DaytimeStressLine(hours: List<StressPoint>) {
     val levels = remember(hours) { hours.map { it.level } }
     if (levels.size < 2) return
 
@@ -668,6 +495,7 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
     val hairline = Palette.hairline
     val textTertiary = Palette.textTertiary
     val textPrimary = Palette.textPrimary
+    val gapTone = Palette.textSecondary
     val stressColor = Palette.stressColor
     val yAxisPx = with(LocalDensity.current) { stressYAxisWidth.toPx() }
 
@@ -816,11 +644,12 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
 
                     onDrawBehind {
                         if (w <= 0f || h <= 0f) return@onDrawBehind
-                        // Y-axis: hairline grid lines + scale labels 0 / 1 / 2 / 3.
-                        listOf(0.0, 1.0, 2.0, 3.0).forEach { lvl ->
-                            val y = yForC(lvl)
+                        drawStressGaps(hours, chartLeft, topPad, usable, gapTone)
+                        // Y-axis: hairline grid lines at the band edges + their labels on the shown scale.
+                        StressTrace.levelTicks().forEachIndexed { i, tick ->
+                            val y = yForC(StressTrace.DOMAIN_MAX - i)
                             drawLine(color = hairline, start = Offset(chartLeft, y), end = Offset(w, y), strokeWidth = 1f)
-                            drawContext.canvas.nativeCanvas.drawText(lvl.toInt().toString(), chartLeft - 6f, y + 8f, labelPaint)
+                            drawContext.canvas.nativeCanvas.drawText(tick.toString(), chartLeft - 6f, y + 8f, labelPaint)
                         }
                         // Gradient line + fill — contiguous runs (null levels break the line).
                         runs.forEach { r ->
@@ -860,39 +689,41 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f)),
             )
 
+            // Over a grey stretch the pill says why there is no number.
             val lvl = pt.level
-            if (lvl != null) {
-                val dotY = yFor(lvl, topPad, usable)
+            val dotY = lvl?.let { yFor(it, topPad, usable) }
+            if (dotY != null) {
                 // Ring dot at the scrubbed point.
                 drawCircle(color = stressColor, radius = 5.dp.toPx(), center = Offset(scrubX, dotY))
                 drawCircle(color = Palette.tipCore, radius = 2.5.dp.toPx(), center = Offset(scrubX, dotY))
-
-                // Tooltip pill: "9 am · 1.4" — avoid String.format; use integer tenths.
-                val tenths = (lvl * 10).roundToInt().coerceIn(0, 30)
-                val label = uiString(R.string.l10n_stress_screen_hourlabel_pt_hour_tenths_10_tenths_cd4c9c16, hourLabel(pt.hour), tenths / 10, tenths % 10)
-                val textW = tooltipPaint.measureText(label)
-                val pillPad = 10f
-                val pillW = textW + pillPad * 2
-                val pillH = 34f
-                val pillX = (scrubX - pillW / 2f).coerceIn(chartLeft, w - pillW)
-                val pillY = (dotY - pillH - 10.dp.toPx()).coerceAtLeast(topPad)
-                drawRoundRect(
-                    color = stressColor.copy(alpha = 0.18f),
-                    topLeft = Offset(pillX, pillY),
-                    size = Size(pillW, pillH),
-                    cornerRadius = CornerRadius(pillH / 2),
-                )
-                drawContext.canvas.nativeCanvas.drawText(label, pillX + pillW / 2f, pillY + pillH * 0.68f, tooltipPaint)
             }
+            val label = pointTimeLabel(pt.ts) + " · " + when {
+                lvl != null -> StressTrace.formatLevel(lvl)
+                pt.asleep -> uiString(R.string.l10n_sleep_screen_asleep_b9692bbe)
+                pt.moving -> uiString(R.string.timeline_metric_movement)
+                else -> uiString(R.string.today_no_data)
+            }
+            val textW = tooltipPaint.measureText(label)
+            val pillPad = 10f
+            val pillW = textW + pillPad * 2
+            val pillH = 34f
+            val pillX = (scrubX - pillW / 2f).coerceIn(chartLeft, (w - pillW).coerceAtLeast(chartLeft))
+            val pillY = ((dotY ?: topPad) - pillH - 10.dp.toPx()).coerceAtLeast(topPad)
+            drawRoundRect(
+                color = stressColor.copy(alpha = 0.18f),
+                topLeft = Offset(pillX, pillY),
+                size = Size(pillW, pillH),
+                cornerRadius = CornerRadius(pillH / 2),
+            )
+            drawContext.canvas.nativeCanvas.drawText(label, pillX + pillW / 2f, pillY + pillH * 0.68f, tooltipPaint)
         }
     }
 }
 
-private fun daytimeLineDescription(hours: List<DaytimeStress.HourPoint>): String {
-    val scored = hours.mapNotNull { p -> p.level?.let { p.hour to it } }
+private fun daytimeLineDescription(hours: List<StressPoint>): String {
+    val scored = hours.mapNotNull { p -> p.level?.let { "${pointTimeLabel(p.ts)} ${StressTrace.formatLevel(it)}" } }
     if (scored.isEmpty()) return "No intraday stress data yet today."
-    val parts = scored.map { "${it.first}:00 ${String.format(Locale.US, "%.1f", it.second)}" }
-    return "Hourly stress today: " + parts.joinToString(", ")
+    return "Stress today: " + scored.joinToString(", ")
 }
 
 // MARK: - Time-in-band — Calm / Moderate / High split of the scored waking hours (liquid tubes)
@@ -905,8 +736,8 @@ private fun daytimeLineDescription(hours: List<DaytimeStress.HourPoint>): String
 // sum to the day.
 
 @Composable
-private fun StressTotalsBar(day: DaytimeStress.Result) {
-    val scored = day.scored
+private fun StressTotalsBar(hours: List<StressPoint>) {
+    val scored = hours.filter { it.level != null }
     if (scored.isEmpty()) return
 
     val calm = scored.count { (it.level ?: 0.0) < 1.0 }
@@ -977,15 +808,6 @@ private fun TimeInBandRow(band: StressTotalsBand, hours: Int, total: Double) {
     }
 }
 
-/** "6 am" / "2 pm" style hour-of-day label. */
-private fun hourLabel(hour: Int): String {
-    val h = ((hour % 24) + 24) % 24
-    val ampm = if (h < 12) "am" else "pm"
-    val h12 = if (h % 12 == 0) 12 else h % 12
-    return "$h12 $ampm"
-}
-
-
 // MARK: - 2 · Today's tiles (uniform grid)
 
 // MARK: - 3 · Trend (range-controlled)
@@ -1011,7 +833,7 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
                     ) {
                         Text("Stress trend", style = NoopType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                         Text(
-                            uiString(R.string.l10n_stress_screen_avg_complete_9c906427, String.format(Locale.US, "%.1f", avg)),
+                            uiString(R.string.l10n_stress_screen_avg_complete_9c906427, StressTrace.formatLevel(avg)),
                             style = NoopType.captionNumber,
                             color = Palette.textSecondary,
                         )
@@ -1029,7 +851,7 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
                         // #1662: one decimal, matching the average above. The default
                         // formatter collapses a value within 0.05 of an integer, so a 2.0 stress day
                         // scrubbed as "2" beside an average of "2.0".
-                        formatValue = { String.format(Locale.US, "%.1f", it) },
+                        formatValue = StressTrace::formatLevel,
                     )
                 }
             }

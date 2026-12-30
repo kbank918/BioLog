@@ -1,5 +1,6 @@
 package com.noop.widget
 
+import com.noop.analytics.StressPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -77,7 +78,7 @@ class StressTraceTest {
     fun `hours masked as movement are marked and do not join the line`() {
         val day = listOf(at(0, 1.0), at(1, null, moving = true), at(2, 1.0))
         assertEquals(2, StressTrace.segments(day, 100f, 100f).size)
-        val span = StressTrace.movingSpans(day, 100f).single()
+        val span = StressTrace.spans(day, 100f) { it.moving }.single()
         assertEquals(25f, span.start, 0.001f)
         assertEquals(75f, span.endInclusive, 0.001f)
     }
@@ -124,16 +125,14 @@ class StressTraceTest {
     // MARK: - the prefs round trip
 
     @Test
-    fun `encode and decode preserve levels, holes and movement`() {
-        val day = listOf(at(0, 1.25), at(1, null), at(2, null, moving = true), at(3, 2.5))
+    fun `encode and decode preserve levels, holes, movement and sleep`() {
+        val day = listOf(
+            at(0, 1.25), at(1, null), at(2, null, moving = true), at(3, 2.5),
+            StressPoint(ts = 4 * h, level = null, asleep = true),
+        )
         val back = StressTrace.decode(StressTrace.encode(day))
-        assertEquals(day.size, back.size)
-        // Exactly, not within a tolerance: since #2166 the snapshot is a faithful copy, and a
-        // tolerance here would pass just as well for the lossy encoding that caused that bug.
-        assertEquals(1.25, back[0].level!!, 0.0)
-        assertNull(back[1].level)
-        assertTrue(back[2].moving)
-        assertEquals(2.5, back[3].level!!, 0.0)
+        // Exactly, not within a tolerance: since #2166 the snapshot is a faithful copy.
+        assertEquals(day, back)
     }
 
     @Test
@@ -147,6 +146,12 @@ class StressTraceTest {
     }
 
     @Test
+    fun `a whole day of half hours survives the snapshot`() {
+        val day = (0 until 50).map { StressPoint(ts = it * 1_800L, level = 1.0) }
+        assertEquals(day, StressTrace.decode(StressTrace.encode(day)))
+    }
+
+    @Test
     fun `decode of nothing is empty rather than a crash`() {
         assertTrue(StressTrace.decode(null).isEmpty())
         assertTrue(StressTrace.decode("").isEmpty())
@@ -156,7 +161,9 @@ class StressTraceTest {
 
     @Test
     fun `the level scale is fixed so two days can be compared`() {
-        assertEquals(listOf(3, 2, 1, 0), StressTrace.levelTicks())
+        assertEquals(listOf(10, 7, 4, 1), StressTrace.levelTicks())
+        // Each label is the shown value of the level it sits on.
+        assertEquals(listOf(3.0, 2.0, 1.0, 0.0).map { StressTrace.shown(it).toInt() }, StressTrace.levelTicks())
     }
 
     @Test
@@ -196,21 +203,21 @@ class StressTraceTest {
     @Test
     fun `adjacent moving hours join into one span`() {
         val day = listOf(at(0, 1.0), at(1, null, moving = true), at(2, null, moving = true), at(3, 1.5))
-        assertEquals(1, StressTrace.movingSpans(day, 100f).size)
+        assertEquals(1, StressTrace.spans(day, 100f) { it.moving }.size)
     }
 
     /** Separated runs stay separate, so two different stretches are not merged into one claim. */
     @Test
     fun `separated moving runs stay separate`() {
         val day = listOf(at(0, null, moving = true), at(1, 1.0), at(2, null, moving = true))
-        assertEquals(2, StressTrace.movingSpans(day, 100f).size)
+        assertEquals(2, StressTrace.spans(day, 100f) { it.moving }.size)
     }
 
     /** A run ending at the LAST hour still closes, rather than being dropped for want of a terminator. */
     @Test
     fun `a run ending at the last point is still emitted`() {
         val day = listOf(at(0, 1.0), at(1, null, moving = true), at(2, null, moving = true))
-        val span = StressTrace.movingSpans(day, 100f).single()
+        val span = StressTrace.spans(day, 100f) { it.moving }.single()
         assertEquals(100f, span.endInclusive, 0.001f)
     }
 
@@ -218,7 +225,7 @@ class StressTraceTest {
     @Test
     fun `no moving hours yields no spans`() {
         assertEquals(emptyList<ClosedFloatingPointRange<Float>>(),
-                     StressTrace.movingSpans(listOf(at(0, 1.0), at(1, 2.0)), 100f))
+                     StressTrace.spans(listOf(at(0, 1.0), at(1, 2.0)), 100f) { it.moving })
     }
 
     /**
@@ -229,7 +236,7 @@ class StressTraceTest {
     @Test
     fun `a lone moving hour spans its own hour, not an instant`() {
         val day = listOf(at(0, 1.0), at(1, 1.0), at(2, null, moving = true), at(3, 1.0), at(4, 1.0))
-        val span = StressTrace.movingSpans(day, 100f).single()
+        val span = StressTrace.spans(day, 100f) { it.moving }.single()
         assertEquals(37.5f, span.start, 0.001f)
         assertEquals(62.5f, span.endInclusive, 0.001f)
     }
@@ -238,7 +245,7 @@ class StressTraceTest {
     @Test
     fun `a run covers its hours edge to edge`() {
         val day = listOf(at(0, 1.0), at(1, null, moving = true), at(2, null, moving = true), at(3, 1.0))
-        val span = StressTrace.movingSpans(day, 100f).single()
+        val span = StressTrace.spans(day, 100f) { it.moving }.single()
         assertEquals(100f / 6f, span.start, 0.001f)
         assertEquals(100f * 5f / 6f, span.endInclusive, 0.001f)
     }
@@ -247,7 +254,7 @@ class StressTraceTest {
     @Test
     fun `a run starting at the first hour starts at the edge of the box`() {
         val day = listOf(at(0, null, moving = true), at(1, 1.0), at(2, 1.0))
-        assertEquals(0f, StressTrace.movingSpans(day, 100f).single().start, 0.001f)
+        assertEquals(0f, StressTrace.spans(day, 100f) { it.moving }.single().start, 0.001f)
     }
 
     // #2164: one number, one spelling. The widget punctuated by locale and the card built tenths by
@@ -259,7 +266,7 @@ class StressTraceTest {
         val previous = java.util.Locale.getDefault()
         try {
             java.util.Locale.setDefault(java.util.Locale.GERMANY)
-            assertEquals("2.8", StressTrace.formatLevel(2.8))
+            assertEquals("9.4", StressTrace.formatLevel(2.8))
         } finally {
             java.util.Locale.setDefault(previous)
         }
@@ -268,24 +275,18 @@ class StressTraceTest {
     /** Clamped at both ends, which the card did and the widget did not. */
     @Test
     fun `a level is clamped to the domain at both ends`() {
-        assertEquals("3.0", StressTrace.formatLevel(StressTrace.DOMAIN_MAX + 0.4))
-        assertEquals("0.0", StressTrace.formatLevel(-1.0))
+        assertEquals("10.0", StressTrace.formatLevel(StressTrace.DOMAIN_MAX + 0.4))
+        assertEquals("1.0", StressTrace.formatLevel(-1.0))
     }
 
-    /** Halves round away from zero, the behaviour both spellings already had. */
+    /** People see 1-10: usual is 5.5, medium starts at 4, high at 7. */
     @Test
-    fun `a level rounds to one decimal`() {
-        assertEquals("1.9", StressTrace.formatLevel(1.85))
-        assertEquals("2.0", StressTrace.formatLevel(1.96))
-        assertEquals("0.0", StressTrace.formatLevel(0.04))
-    }
-
-    /** The exact binary quarters, matching the Swift pin — each side guards its own direction (#2167). */
-    @Test
-    fun `a level rounds half away from zero like iOS`() {
-        assertEquals("0.3", StressTrace.formatLevel(0.25))
-        assertEquals("1.3", StressTrace.formatLevel(1.25))
-        assertEquals("2.3", StressTrace.formatLevel(2.25))
+    fun `a level is shown on one to ten`() {
+        assertEquals(
+            listOf("1.0", "4.0", "5.5", "7.0", "10.0"),
+            listOf(0.0, 1.0, 1.5, 2.0, 3.0).map(StressTrace::formatLevel),
+        )
+        assertEquals("4.8", StressTrace.formatLevel(1.25))
     }
 
     /** The LF/HF ratio shares the level's tenths arithmetic without its ceiling. */

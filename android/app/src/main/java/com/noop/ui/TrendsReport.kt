@@ -34,6 +34,7 @@ import com.noop.analytics.ReportDisplayUnits
 import com.noop.analytics.ReportMetric
 import com.noop.analytics.ReportTrend
 import com.noop.data.DailyMetric
+import com.noop.widget.StressTrace
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -101,9 +102,9 @@ object TrendsReportData {
             d.respRateBpm?.let { respRate[d.day] = it }
             d.skinTempDevC?.let { skinTempDev[d.day] = it }
         }
-        // Daily stress score (#457), clamped to its 0–3 scale. Stored-only — the report never
+        // Daily stress score (#457), on the 1-10 scale people see. Stored-only — the report never
         // re-derives a stress value (unlike the live Stress screen).
-        val stress = stressByDay.mapValues { it.value.coerceIn(0.0, 3.0) }
+        val stress = stressByDay.mapValues { StressTrace.shown(it.value) }
         return mapOf(
             ReportMetric.WORKOUTS to workouts,
             ReportMetric.STRESS to stress,
@@ -170,7 +171,7 @@ internal object TrendsReportFormat {
     /**
      * One row's value + unit, exactly as the PDF prints it.
      *
-     * One decimal for sleep hours, respiratory rate, skin-temp Δ and the 0–3 stress score
+     * One decimal for sleep hours, respiratory rate, skin-temp Δ and the 1–10 stress score
      * ([ReportMetric.usesOneDecimal]); whole numbers for the scores + bpm + ms + workout count.
      * Skin temp is a signed deviation, so a positive reading gets an explicit "+" to keep it from
      * reading as an absolute temperature.
@@ -474,7 +475,7 @@ object TrendsReportRenderer {
             "baseline). Workouts is the count of activities you logged or that were detected. Recovery, " +
             "Strain and Stress are BioLog's own on-device scores, not clinical measures - Recovery is a daily " +
             "readiness composite (HRV, resting HR, sleep and skin-temp trend), Strain is cardiovascular load " +
-            "derived from heart rate, and Stress is a 0-3 autonomic-load index from resting HR and HRV."
+            "derived from heart rate, and Stress is a 1-10 autonomic-load index from resting HR and HRV."
         drawWrapped(canvas, legend, MARGIN, y - 52f, PAGE_W - 2 * MARGIN, 11f, 9f, sans, TEXT_TERTIARY)
         line(canvas, MARGIN, y - 14f, PAGE_W - MARGIN, y - 14f, HAIRLINE)
         text(

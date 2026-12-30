@@ -389,7 +389,7 @@ class RangeReportTest {
     /** Stress: lower is better, so a rising daily stress score reads as "worth a look". */
     @Test
     fun stressRisingIsWorthALook() {
-        // +0.2/day vs the 0.02 threshold → rising. Higher stress is worse.
+        // +0.2/day vs the 0.06 threshold → rising. Higher stress is worse.
         val stress = mapOf(
             "2026-06-01" to 1.0, "2026-06-02" to 1.2, "2026-06-03" to 1.4, "2026-06-04" to 1.6,
         )
@@ -401,7 +401,7 @@ class RangeReportTest {
         assertEquals(ReportTrend.RISING, s.trend)
         assertEquals(1.3, s.mean, 1e-9)
         assertEquals("", ReportMetric.STRESS.unit)
-        assertTrue(ReportMetric.STRESS.usesOneDecimal)       // 0–3 score shown to one decimal
+        assertTrue(ReportMetric.STRESS.usesOneDecimal)       // 1–10 score shown to one decimal
         assertFalse(ReportMetric.STRESS.higherIsBetter)      // calmer is better
         assertTrue(report.headlines[0].contains("Stress"))
         assertTrue(report.headlines[0].contains("worth a look")) // rose + lower-is-better

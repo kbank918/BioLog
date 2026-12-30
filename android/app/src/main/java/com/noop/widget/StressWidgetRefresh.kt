@@ -60,8 +60,8 @@ object StressWidgetRefresh {
     enum class Action { Retire, Skip, Score }
 
     /**
-     * The stored gate's identity: the union heart-rate witness over today's window, plus the day that
-     * window belongs to.
+     * The stored gate's identity: the union heart-rate witness over today's window, the day that window
+     * belongs to, and the sleeps, because a nap found or added later turns scored hours grey.
      *
      * UNION, not the active strap. [StressWidgetProducer.todayCurve] scores from `hrSamplesUnion` and
      * its two siblings, so a witness keyed on [deviceId] alone is narrower than the read this gate
@@ -88,7 +88,8 @@ object StressWidgetRefresh {
         val nowSeconds = nowMs / 1000L
         val window = stressLocalDayWindowContaining(nowSeconds, zone)
         return repo.hrUnionFingerprint(deviceId, window.fromEpochSecond, nowSeconds) +
-            "|day=${window.day.toEpochDay()}"
+            "|day=${window.day.toEpochDay()}" +
+            "|sleep=" + StressWidgetProducer.sleeps(repo, deviceId, window.fromEpochSecond, nowSeconds)
     }
 
     /**
@@ -147,7 +148,7 @@ class StressWidgetRefreshWorker(
         // heart rate has not moved, but its memo is a process field and a worker woken after the app was
         // killed starts with an empty one — so it would pay a full pass to rebuild the curve already on
         // screen. With background connection off no rows arrive between wakes at all, which is exactly
-        // the user this feature exists for, so that pass is pure waste in the common case. Two indexed
+        // the user this feature exists for, so that pass is pure waste in the common case. A few small
         // queries per source id answer it instead. An empty stored fingerprint means "no idea" and
         // admits the pass.
         val deviceId = app.activeDeviceId

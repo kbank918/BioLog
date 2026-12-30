@@ -1,7 +1,10 @@
 package com.noop.widget
 
+import com.noop.data.GravitySample
+import com.noop.data.HrBucket
 import com.noop.data.HrSample
 import com.noop.data.PairedDeviceRow
+import com.noop.data.SleepSession
 import com.noop.data.WhoopDao
 import com.noop.data.WhoopRepository
 import java.lang.reflect.Proxy
@@ -25,6 +28,8 @@ class StressWidgetUnionCacheTest {
         val rows = mutableMapOf<String, List<HrSample>>()
         val registered = mutableListOf<String>()
         val rowReads = mutableListOf<String>()
+        val sleeps = mutableListOf<SleepSession>()
+        var historyReads = 0
 
         private fun device(id: String) = PairedDeviceRow(
             id = id, brand = "WHOOP", model = "4.0", nickname = null,
@@ -38,6 +43,9 @@ class StressWidgetUnionCacheTest {
             ) { _, method, args ->
                 when (method.name) {
                     "pairedDevices" -> registered.map(::device)
+                    "sleepSessions" -> sleeps.filter { it.deviceId == args[0] }
+                    "gravitySamples" -> emptyList<GravitySample>()
+                    "hrBuckets" -> { historyReads++; emptyList<HrBucket>() }
                     "countHrInWindow", "maxHrTsInWindow", "hrSamples" -> {
                         val id = args[0] as String
                         val from = args[1] as Long
@@ -57,8 +65,8 @@ class StressWidgetUnionCacheTest {
 
     // Below the scoring minimum deliberately: these tests measure whether a day's streams are read,
     // not analytics outputs. A genuine empty curve is cached too and must invalidate on new HR.
-    private fun curve(data: Data, id: String = active, personal: Boolean = false) = runBlocking {
-        StressWidgetProducer.todayCurve(data.repo, id, personal, now, ZoneId.of("UTC"))
+    private fun curve(data: Data, id: String = active) = runBlocking {
+        StressWidgetProducer.todayCurve(data.repo, id, now, ZoneId.of("UTC"))
     }
 
     @Test fun unchangedUnionReusesTheCurveWithoutFetchingRows() {
@@ -112,17 +120,27 @@ class StressWidgetUnionCacheTest {
         assertEquals(listOf("whoop-other", "my-whoop"), data.rowReads)
     }
 
-    @Test fun bothLensesKeepTheirOwnWarmUnionGate() {
+    /** A stored 0 is "no pulse found", not a very calm heart. */
+    @Test fun timeOffTheWristIsNotCalm() {
         val data = Data()
-        assertNotNull(curve(data))
-        assertNotNull(curve(data, personal = true))
-        data.rowReads.clear()
-        assertNotNull(curve(data))
-        assertNotNull(curve(data, personal = true))
-        assertTrue(data.rowReads.isEmpty())
-        data.rows["my-whoop"] = listOf(HrSample("my-whoop", now - 60, 65))
-        assertNotNull(curve(data))
-        assertNotNull(curve(data, personal = true))
-        assertEquals(listOf(active, "my-whoop", active, "my-whoop"), data.rowReads)
+        data.rows["my-whoop"] = (0 until 7_200).map { HrSample("my-whoop", now - 7_200 + it, if (it < 3_000) 0 else 60) }
+        assertEquals(setOf(1.5), curve(data)!!.hours.mapNotNull { it.level }.toSet())
     }
+
+    /** A nap found after the fact turns its hours grey without waiting for new heart rate, and once per day is
+     *  enough for the fourteen days before. */
+    @Test fun aSleepFoundLaterRescoresAndTheHistoryIsReadOnce() {
+        val data = Data()
+        data.rows["my-whoop"] = (0 until 7_200).map { HrSample("my-whoop", now - 7_200 + it, 60) }
+        assertTrue(curve(data)!!.hours.none { it.asleep })
+        val historyReads = data.historyReads
+        assertTrue(historyReads > 0)
+        data.sleeps += SleepSession(
+            deviceId = "my-whoop-biolog", startTs = now - 7_200, endTs = now,
+            efficiency = null, restingHr = null, avgHrv = null, stagesJSON = null,
+        )
+        assertTrue(curve(data)!!.hours.all { it.asleep })
+        assertEquals("a nap today does not change the days before", historyReads, data.historyReads)
+    }
+
 }

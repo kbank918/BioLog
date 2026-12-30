@@ -1,75 +1,36 @@
 package com.noop.widget
 
 import com.noop.analytics.DaytimeStress
+import com.noop.analytics.StressPoint
 import com.noop.data.WhoopRepository
-import com.noop.ui.selectedDaytimeStressMode
 import com.noop.ui.stressLocalDayWindowContaining
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Scores today's hourly stress for the widget, and does it as rarely as it can get away with.
+ * Today's stress curve for every surface: the Stress page, the Today card and the home-screen widget.
  *
- * THE GATE IS THE POINT. Scoring a day means reading today's heart rate, R-R and gravity, three
- * unioned reads bounded at 200 000 rows each, which is the same work the Stress screen does when you
- * open it. The screen does that once, on a deliberate act. A widget producer sits on a periodic tick,
- * and putting three reads of that size on a repeating cadence is precisely the pattern this codebase
- * has had to unpick before (the analyze-pass storm, and the 21-night re-score behind it).
- *
- * So nothing is read until [WhoopRepository.hrUnionFingerprint] says today's heart rate actually
- * moved. That fingerprint is a COUNT and a MAX per source over indexed columns: no rows, no decode.
- * On an idle tick, which is almost every tick, this costs only those aggregates and returns the previous
- * curve. Stress is scored hourly, so even a busy day recomputes about as often as it has new hours.
- *
- * SCORING MODE. Background callers keep the DayRelative default: resolving the personal lens reads
- * trailing days of heart rate, a cost a foreground screen can afford and an unprompted tick cannot.
- * Today's hosted card passes its selected foreground lens explicitly, so it agrees with Stress detail;
- * the home-screen widget does not opt in and remains a deliberately cheaper background surface.
+ * THE GATE IS THE POINT. Scoring a day reads today's heart rate and gravity, up to 200 000 rows each, and the
+ * widget asks on a repeating tick. So nothing is read until [WhoopRepository.hrUnionFingerprint] or the day's
+ * sleeps say something moved: a COUNT and a MAX per source plus a handful of sleep rows, and on an idle tick
+ * the previous curve is the answer.
  */
 internal object StressWidgetProducer {
 
-    /** Today's curve, honest activity-masked hour count, and the local day they belong to. */
-    data class Curve(
-        val points: List<StressPoint>,
-        val epochDay: Long,
-        val activityMaskedHours: Int,
-    )
+    /** Today's half-hour [points] for drawing, the [hours] behind them for counting, and their local day. */
+    data class Curve(val points: List<StressPoint>, val hours: List<StressPoint>, val epochDay: Long)
 
-    /** What the last computation saw and produced, swapped in as ONE value.
-     *
-     *  Three separate fields could tear: a second caller arriving between two of the assignments would
-     *  read one call's fingerprint beside another's points and serve a curve for a day it was not
-     *  scored against. Only the view model calls this today, so that is a narrow window, but an
-     *  immutable holder closes it for free and survives a second caller being added later. */
-    private data class Memo(
-        val fingerprint: String,
-        val day: Long,
-        val personalBaseline: Boolean,
-        val points: List<StressPoint>,
-        val activityMaskedHours: Int,
-    )
+    /** One caller at a time: four reach this producer, and the ones that wait take the first one's answer. */
+    private val gate = Mutex()
+    private var curveMemo: Pair<String, Curve>? = null
+    private var earlierMemo: Pair<String, List<Double>>? = null
 
-    /**
-     * ONE SLOT PER LENS, not one slot carrying the lens.
-     *
-     * The lens became part of the memo's identity so an unchanged heart-rate fingerprint could not
-     * replay one surface's curve into the other. With a single slot that is correct and useless: three
-     * background callers ask with the default lens and Today asks with the selected one, so when the
-     * toggle is on each call evicts the other's entry and every call misses whatever the fingerprint
-     * says. Today re-asks every [RESCORE_INTERVAL_MS], so the trailing-history read the fingerprint gate
-     * exists to avoid was being paid on essentially every tick. Keyed by lens, each surface keeps its
-     * own gate. Two entries at most, so this is a pair of slots rather than a cache that grows.
-     *
-     * An IMMUTABLE map republished behind `@Volatile`, which is what the single slot already was and
-     * has to stay: four callers reach this producer, on a BLE connection service, the widget worker, the
-     * view model and a Compose effect, so they can be inside it at once. A mutable map here would be a
-     * data race on the table itself, not merely a lost entry. Copying two references on a write that
-     * only happens when the fingerprint moved is not a cost worth avoiding.
-     */
-    @Volatile
-    private var memos: Map<Boolean, Memo> = emptyMap()
+    /** How far back "usual" looks. WHOOP says it compares with 14 days too. */
+    private const val HISTORY_SECONDS: Long = 14L * 86_400L
 
     /** How soon a FAILED attempt may be retried. Short, because the widget is blank until it succeeds. */
     const val RESCORE_RETRY_MS: Long = 60L * 1000L
@@ -138,7 +99,7 @@ internal object StressWidgetProducer {
         nowMs - lastScoreAtMs >= intervalMs
 
     /**
-     * Today's curve, recomputed only when today's heart rate has moved since the last call.
+     * Today's curve, recomputed only when today's heart rate or sleep has moved since the last call.
      *
      * Returns null when there is no device to read, which is the one case a caller must not treat as
      * "today scored nothing": a null means "say nothing about stress in this push", and the widget
@@ -147,81 +108,79 @@ internal object StressWidgetProducer {
     suspend fun todayCurve(
         repo: WhoopRepository,
         deviceId: String?,
-        personalBaseline: Boolean = false,
         nowSeconds: Long = System.currentTimeMillis() / 1000L,
         zone: ZoneId = ZoneId.systemDefault(),
     ): Curve? = withContext(Dispatchers.Default) {
-        // OFF the caller's dispatcher, because one caller is a LaunchedEffect body and that means the
-        // main thread. Room's suspend DAOs move the queries themselves, but the row merge and
-        // DaytimeStress.analyze do not, so a day of heart rate was being bucketed and scored on the UI
-        // thread of the Today screen. Fixed here rather than at the call site so every caller gets it:
-        // the connection service, the periodic widget worker and the screen all reach this one function.
+        // OFF the caller's dispatcher: one caller is a LaunchedEffect body, and Room moves the queries off the
+        // main thread but not the merge and the scoring.
         if (deviceId.isNullOrBlank()) return@withContext null
         runCatching {
-            val window = stressLocalDayWindowContaining(nowSeconds, zone)
-            val day = window.day.toEpochDay()
-            val from = window.fromEpochSecond
+            gate.withLock {
+                val window = stressLocalDayWindowContaining(nowSeconds, zone)
+                val from = window.fromEpochSecond
+                val sleep = sleeps(repo, deviceId, from, nowSeconds)
+                // The source ids are part of the fingerprint, so switching straps cannot replay the other's curve.
+                val key = "$window|$sleep|" + repo.hrUnionFingerprint(deviceId, from, nowSeconds)
+                curveMemo?.let { (seen, curve) -> if (seen == key) return@withLock curve }
 
-            val fingerprint = repo.hrUnionFingerprint(deviceId, from, nowSeconds)
-            // Fingerprint the same source union that hrSamplesUnion reads: a backfill under an archived
-            // strap or canonical import must invalidate the curve even when the active strap is idle.
-            // The source ids are part of the witness, so switching active sources cannot replay a
-            // curve whose active-first precedence differs. The day is part of the check because a
-            // fingerprint that happens to match across midnight would
-            // otherwise serve yesterday's curve as today's.
-            // The foreground personal lens and the background widget can call this producer in either
-            // order. The preference is part of the identity so one surface can never receive the other
-            // lens merely because today's HR fingerprint is unchanged.
-            val memoHit = memos[personalBaseline]?.takeIf {
-                it.day == day && it.fingerprint == fingerprint
+                // A stored 0 means "no pulse found" (strap off the wrist). The history below leaves those out too.
+                val hr = repo.hrSamplesUnion(deviceId, from, nowSeconds, limit = 200_000).filter { it.bpm > 0 }
+                // Too little to score is an EMPTY curve, not a null: it is a real answer about today, and the
+                // widget should drop yesterday's line rather than keep it.
+                val day = if (hr.size < DaytimeStress.minHourHrSamples) {
+                    DaytimeStress.Result.EMPTY
+                } else {
+                    DaytimeStress.analyze(
+                        hr = hr,
+                        gravity = repo.gravitySamplesUnion(deviceId, from, nowSeconds, limit = 200_000),
+                        sleep = sleep.filter { it.last >= from },
+                        earlierHours = earlierHours(repo, deviceId, from, sleep.filter { it.first < from }),
+                        tzOffsetSeconds =
+                            zone.rules.getOffset(Instant.ofEpochSecond(nowSeconds)).totalSeconds.toLong(),
+                    )
+                }
+                Curve(day.timeline, day.hours, window.day.toEpochDay()).also { curveMemo = key to it }
             }
-            if (memoHit != null) {
-                return@runCatching Curve(memoHit.points, day, memoHit.activityMaskedHours)
-            }
-
-            val hr = repo.hrSamplesUnion(deviceId, from, nowSeconds, limit = 200_000)
-            val result = if (hr.size < DaytimeStress.minHourHrSamples) {
-                // Too little signal to score honestly. An EMPTY curve, not a null: this is a real
-                // answer about today, and the widget should drop yesterday's line rather than keep it.
-                DaytimeStress.Result.EMPTY
-            } else {
-                val rr = repo.rrIntervalsUnion(deviceId, from, nowSeconds, limit = 200_000)
-                // Wrist accelerometer for the motion gate, so an ambulatory hour reads as exertion
-                // rather than as stress. Empty on hardware or imports without gravity, which degrades
-                // to no masking exactly as the screen does.
-                val gravity = repo.gravitySamplesUnion(deviceId, from, nowSeconds, limit = 200_000)
-                val tzOffsetSeconds =
-                    zone.rules.getOffset(Instant.ofEpochSecond(nowSeconds)).totalSeconds.toLong()
-                val mode = selectedDaytimeStressMode(
-                    repo, deviceId, window.day, zone, personalBaseline,
-                )
-                DaytimeStress.analyze(
-                    hr, rr, gravity, tzOffsetSeconds, mode,
-                    includeTimeline = true,
-                    // The half-step display series rather than the bare hours: same scored window,
-                    // same reference, read twice as often, so the curve tracks the day instead of
-                    // stepping through it. Coverage copy reads `activityMaskedHours` from the
-                    // non-overlapping hourly result below; counting these display points would
-                    // double-count the half-step windows.
-                )
-            }
-            val points = result.timeline.map {
-                // startTs is the wall-clock bucket start with the local shift already undone, so it
-                // is a true instant and formats correctly against the device's zone.
-                StressPoint(ts = it.startTs, level = it.level, moving = it.maskedForActivity)
-            }
-
-            memos = memos + (
-                personalBaseline to Memo(
-                    fingerprint, day, personalBaseline, points, result.activityMaskedHours,
-                )
-            )
-            Curve(points, day, result.activityMaskedHours)
         }.getOrNull()
     }
 
-    /** Drops both memo slots so a test starts from a known state. */
+    /**
+     * Every sleep that can matter to today's curve: today's own, and those of the days behind "usual". One day
+     * further back than that history, for the sleep that began the evening before it.
+     */
+    suspend fun sleeps(repo: WhoopRepository, deviceId: String, dayStart: Long, nowSeconds: Long): List<LongRange> {
+        val from = dayStart - HISTORY_SECONDS - 86_400L
+        return (
+            repo.sleepSessionsUnion(deviceId, from, nowSeconds) +
+                repo.computedSleepSessionsUnion(deviceId, from, nowSeconds)
+            ).map { it.effectiveStartTs..it.endTs }
+    }
+
+    /**
+     * Mean awake heart rate of each hour on the 14 days before [dayStart].
+     *
+     * shortcut: kept for the day unless a sleep before today changes, so heart rate that syncs in late for an
+     * earlier day counts from the next day on. Add its fingerprint to the key if that ever matters.
+     */
+    private suspend fun earlierHours(
+        repo: WhoopRepository,
+        deviceId: String,
+        dayStart: Long,
+        sleep: List<LongRange>,
+    ): List<Double> {
+        val key = "$deviceId|$dayStart|$sleep"
+        earlierMemo?.let { (seen, hours) -> if (seen == key) return hours }
+        // Five-minute means, averaged by the database: fourteen days of raw rows would be over a million.
+        return repo.hrBucketsUnion(deviceId, dayStart - HISTORY_SECONDS, dayStart - 1L)
+            .filter { five -> sleep.none { five.bucket in it } }
+            .groupBy { Math.floorDiv(it.bucket, DaytimeStress.bucketSeconds) }
+            .map { (_, hour) -> hour.map { it.avgBpm }.average() }
+            .also { earlierMemo = key to it }
+    }
+
+    /** Drops the memos so a test starts from a known state. */
     fun resetForTest() {
-        memos = emptyMap()
+        curveMemo = null
+        earlierMemo = null
     }
 }

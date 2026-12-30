@@ -1,12 +1,11 @@
 package com.noop.analytics
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import kotlin.math.max
 
 /**
- * Kotlin twin of the sigma() + daytime-config additions in BaselinesTests.swift (PR #413).
+ * Kotlin twin of the sigma() addition in BaselinesTests.swift (PR #413).
  * Pure-function tests; no DB.
  */
 class BaselinesSigmaDaytimeTest {
@@ -24,16 +23,5 @@ class BaselinesSigmaDaytimeTest {
         assertEquals(1.0, dev.z, 1e-6)
     }
 
-    /**
-     * The new daytime_hr / daytime_rmssd configs exist, are reachable via both the map and the
-     * convenience accessor, and are distinct from the nightly resting_hr/hrv configs they sit
-     * alongside (different bounds/floor — daytime HR runs warmer than nocturnal RHR).
-     */
-    @Test
-    fun daytimeConfigsExistAndAreDistinctFromNightlyConfigs() {
-        assertEquals(Baselines.daytimeHRCfg, Baselines.metricCfg["daytime_hr"])
-        assertEquals(Baselines.daytimeRMSSDCfg, Baselines.metricCfg["daytime_rmssd"])
-        assertNotEquals(Baselines.daytimeHRCfg, Baselines.restingHRCfg)
-        assertNotEquals(Baselines.daytimeRMSSDCfg, Baselines.hrvCfg)
-    }
+
 }

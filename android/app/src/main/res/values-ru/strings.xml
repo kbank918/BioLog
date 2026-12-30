@@ -1235,7 +1235,7 @@
     <string name="l10n_settings_screen_rename_your_strap_s_bluetooth_name_6032668b">Переименуйте Bluetooth-имя браслета — полезно для купленного с рук. Браслет reboots to apply, then reconnects with the new name.</string>
     <string name="l10n_settings_screen_restarts_the_roughly_4_night_build_84f9f8d0">Перезапускает примерно 4-дневное накопление данных для Заряда и вашей нормы ВСР начиная с сегодняшней ночи. Используйте, если неудачная первая неделя сбила вашу норму. История сохраняется.</string>
     <string name="l10n_settings_screen_reviews_each_scored_wake_block_for_537924ea">Проверяет каждый оценённый блок бодрствования на реальные признаки подъёма (ритм шагов, change in body position) instead of just a heart-rate rise. A wake block with no locomotion and a stable posture -- a hot night, a brief turn-over -- is folded back into light sleep; a real get-up is left alone. Self-checks how much motion detail your strap actually recorded and stays off on a night that\'s too sparse to trust (older WHOOP 4.0 firmware, mainly). Off by default; takes effect on the next nights staged.</string>
-    <string name="l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5">Запускает непрерывный поток ВСР только в ваши тихие часы (по умолчанию 22:00–07:00), примерно вдвое снижая расход батареи. Дневные измерения стресса станут реже. Note: continuous background HRV capture (including daytime naps) is paused outside this window. For on-demand daytime HRV readings (including naps), use the \"Take an HRV reading\" button on the Live screen.</string>
+    <string name="l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5">Запускает непрерывный поток ВСР только в ваши тихие часы (по умолчанию 22:00–07:00), примерно вдвое снижая расход батареи. Note: continuous background HRV capture (including daytime naps) is paused outside this window. For on-demand daytime HRV readings (including naps), use the \"Take an HRV reading\" button on the Live screen.</string>
     <string name="l10n_settings_screen_saves_the_last_24h_of_decoded_f7026f47">Сохраняет последние 24 часа декодированных данных датчиков (пульс, R-R, движение, шаги, SpO₂, температура кожи, дыхание и события) в один CSV-файл, которым можно поделиться, чтобы изучать собственные данные. Ничто не покидает телефон, пока вы сами не поделитесь файлом.</string>
     <string name="l10n_settings_screen_send_enable_sequence_to_strap_04ff8a22">Отправить последовательность включения на браслет</string>
     <string name="l10n_settings_screen_set_up_automatic_backups_00b4780c">Настроить автоматические резервные копии</string>
@@ -1325,12 +1325,10 @@
     <string name="l10n_stress_screen_baevsky_stress_index_296cf7c0">Индекс напряжения Баевского</string>
     <string name="l10n_stress_screen_hf_power_3a9fd8c9">Мощность HF</string>
     <string name="l10n_stress_screen_not_enough_recent_days_to_chart_c072bade">Пока недостаточно недавних дней, чтобы построить тренд. Продолжайте носить браслет, чтобы заполнить его.</string>
-    <string name="l10n_stress_screen_of_3_46203495">из 3</string>
+    <string name="stress_of_ten">из 10</string>
     <string name="l10n_stress_screen_on_demand_today_s_r_r_17d716e1">по запросу · сегодняшние R-R</string>
-    <string name="l10n_stress_screen_on_the_0_3_autonomic_load_8a0d5107">по шкале вегетативной нагрузки 0–3</string>
-    <string name="l10n_stress_screen_the_line_traces_your_autonomic_load_804f4028">Линия показывает вашу вегетативную нагрузку в течение дня бодрствования, оценённую against your own calm hours today (the same 0-3 proxy as the score above, read hour by hour). Hours without enough data are skipped.</string>
     <string name="l10n_stress_screen_these_are_extra_on_demand_hrv_9303f1de">Это дополнительные измерения ВСР по запросу, вычисленные по сегодняшним интервалам R-R. Они информационные и не меняют оценку стресса выше.</string>
-    <string name="l10n_stress_screen_we_compare_today_s_resting_heart_a9cd0955">Мы сравниваем сегодняшние пульс в покое и ВСР с вашей собственной 30-дневной baseline. A higher-than-usual resting HR and a lower-than-usual HRV both push the score up, classic signs the body is activated. The combined shift is mapped onto a 0-3 scale: 0 is calm, 1.5 sits at your baseline, 3 is highly activated.</string>
+    <string name="l10n_stress_screen_we_compare_today_s_resting_heart_a9cd0955">Мы сравниваем сегодняшние пульс в покое и ВСР с вашей собственной 30-дневной baseline. A higher-than-usual resting HR and a lower-than-usual HRV both push the score up, classic signs the body is activated. The combined shift is mapped onto a 1-10 scale: 1 is calm, 5.5 sits at your baseline, 10 is highly activated.</string>
     <string name="l10n_test_centre_screen_bug_report_5a7ee5ac">Отчёт об ошибке</string>
     <string name="l10n_today_screen_arrange_cfdd099c">Расположение</string>
     <string name="l10n_today_screen_arrange_today_sections_9675862b">Настроить разделы «Сегодня»</string>
@@ -1390,7 +1388,7 @@
     <string name="l10n_wheel_picker_accessibility_tap_to_choose_1314c4ed">%1$s. Нажмите, чтобы выбрать.</string>
     <string name="intervals_range_step">%1$s – %2$s%3$s · шаг %4$d</string>
     <string name="live_workout_saved_summary">✓ %1$s сохранено · %2$s</string>
-    <string name="stress_score_accessibility">Стресс %1$s из 3, %2$s</string>
+    <string name="stress_score_accessibility">Стресс %1$s из 10, %2$s</string>
     <string name="stress_peak_summary">пик %1$s · %2$s</string>
     <string name="timeline_metric_heart_rate">Пульс</string>
     <string name="timeline_metric_rmssd">rMSSD (5 мин)</string>
@@ -1543,16 +1541,8 @@
     <string name="onboarding_theme_light_description">Глубокий синий акцент на тёплой бумаге.</string>
     <string name="onboarding_theme_dark_description">Глубокий синий акцент на тёмном сине-сером полотне.</string>
     <string name="score_state_title_calibrating">Калибровка</string>
-    <string name="l10n_stress_glance_widget_resumes_in_the_morning_a640b49f">Возобновится утром</string>
     <string name="stress_screen_subtitle">Насколько напряжённым выглядел ваш организм во время бодрствования — по пульсу и вариабельности сердечного ритма.</string>
-    <string name="stress_timeline_caption_day">Линия показывает показатель 0–3 за каждый час бодрствования относительно ваших собственных спокойных часов сегодня. Полоса ниже делит день на периоды низкого, умеренного и высокого стресса.</string>
-    <string name="stress_timeline_caption_personal">Линия показывает показатель 0–3 за каждый час бодрствования относительно вашей личной дневной нормы (обычного хода ваших дней). Полоса ниже делит день на периоды низкого, умеренного и высокого стресса.</string>
-    <plurals name="stress_hours_excluded_moving">
-        <item quantity="one">Исключён %1$d час — вы двигались.</item>
-        <item quantity="few">Исключено %1$d часа — вы двигались.</item>
-        <item quantity="many">Исключено %1$d часов — вы двигались.</item>
-        <item quantity="other">Исключено %1$d часа — вы двигались.</item>
-    </plurals>
+    <string name="stress_timeline_caption">Средний пульс каждого часа бодрствования в сравнении с вашим обычным часом бодрствования за последние 14 дней. 5.5 — ваш обычный уровень, 7 и выше — высокий. Часы сна и движения показаны серым и не оцениваются.</string>
     <string name="score_state_title_needs_strap">Нужен ремешок</string>
     <string name="score_state_title_last_night">Прошлая ночь · %1$s</string>
     <string name="score_state_title_latest_sleep">Последний сон · %1$s</string>
@@ -2144,7 +2134,7 @@
     <string name="coach_key_rejected_action">Обновить ключ</string>
     <string name="coach_consent_on">Включено: заряд, отдых, ВСР и тренировки отправляются провайдеру, каждая тренировка с видом спорта, длительностью, дистанцией и пульсом.</string>
     <string name="coach_consent_off">Выключено: коуч отвечает в общем виде и не отправляет ваши показатели.</string>
-    <string name="l10n_stress_screen_scored_through_1_s_later_hours_fbb7d6c7">Оценено до %1$s. Для более поздних часов нужно больше измерений пульса.</string>
+    <string name="l10n_stress_screen_scored_through_1_s_later_hours_fbb7d6c7">Пульс считан до %1$s. Для более поздних часов нужно больше измерений пульса.</string>
     <string name="l10n_today_screen_scan_and_connect_40157030">Найти и подключить</string>
     <string name="l10n_health_screen_fitness_age_stops_here_vo_max_383d989a">Фитнес-возраст здесь останавливается. VO₂max — нет.</string>
     <string name="l10n_settings_screen_ai_coach_130c3eab">ИИ-тренер</string>

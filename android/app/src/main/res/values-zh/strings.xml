@@ -698,7 +698,7 @@
     <string name="l10n_skin_temp_cards_screen_turn_on_cycle_awareness_7c2d328f">开启生理周期推断</string>
     <string name="l10n_sleep_screen_about_this_nap_e2719b9b">关于本次小睡</string>
     <string name="l10n_sleep_screen_about_your_main_sleep_1da8a640">关于您的主睡眠</string>
-    <string name="l10n_sleep_screen_asleep_b9692bbe">入睡时间</string>
+    <string name="l10n_sleep_screen_asleep_b9692bbe">睡眠</string>
     <string name="l10n_sleep_screen_asleep_duration_3638413f">睡眠时长</string>
     <string name="l10n_sleep_screen_asleep_last_night_b969b068">昨晚的睡眠情况</string>
     <string name="l10n_sleep_screen_bedtime_wake_time_b2a22c32">就寝与起床时间</string>
@@ -799,7 +799,6 @@
     <string name="l10n_strand_components_previous_day_e2b6b0a1">前一天</string>
     <string name="l10n_stress_screen_band_title_hours_hours_f9779fd3">%1$s %2$s 小时</string>
     <string name="l10n_stress_screen_calm_time_fa546d52">平静时间</string>
-    <string name="l10n_stress_screen_hourlabel_pt_hour_tenths_10_tenths_cd4c9c16">%1$s · %2$s.%3$s</string>
     <string name="l10n_stress_screen_hours_h_7610ac7c">%1$s小时</string>
     <string name="l10n_stress_screen_no_stress_history_yet_ec962e3c">暂无压力历史数据</string>
     <string name="l10n_stress_screen_reading_your_heart_rate_variability_and_c0249246">正在读取您的心率变异性 (HRV) 和静息心率…</string>
@@ -1146,7 +1145,7 @@
     <string name="l10n_settings_screen_rename_your_strap_s_bluetooth_name_6032668b">重命名您手环的蓝牙广播名称，这对于使用二手手环的用户非常实用。修改直接写入... reboots to apply, then reconnects with the new name.</string>
     <string name="l10n_settings_screen_restarts_the_roughly_4_night_build_84f9f8d0">从今晚开始，重新启动大约需要 4 个晚上的充能(Charge)基准与 HRV 基准建立过程。如果因为您第一周佩戴时状态不佳（如生病）导致基线严重偏离，请使用此功能。您的所有历史数据都将被保留。</string>
     <string name="l10n_settings_screen_reviews_each_scored_wake_block_for_537924ea">审查每个被判定为“清醒”的睡眠片段，寻找您确实已经起床活动的真实证据（例如走路步频，或... change in body position) instead of just a heart-rate rise. A wake block with no locomotion and a stable posture -- a hot night, a brief turn-over -- is folded back into light sleep; a real get-up is left alone. Self-checks how much motion detail your strap actually recorded and stays off on a night that\'s too sparse to trust (older WHOOP 4.0 firmware, mainly). Off by default; takes effect on the next nights staged.</string>
-    <string name="l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5">仅在您设置的休息时间窗口（默认 22:00–07:00）内运行连续的 HRV 数据流捕获，这能省下大约一半的耗电量。代价是：白天的压力(Stress)读数会变得更加稀疏。 Note: continuous background HRV capture (including daytime naps) is paused outside this window. For on-demand daytime HRV readings (including naps), use the \"Take an HRV reading\" button on the Live screen.</string>
+    <string name="l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5">仅在您设置的休息时间窗口（默认 22:00–07:00）内运行连续的 HRV 数据流捕获，这能省下大约一半的耗电量。 Note: continuous background HRV capture (including daytime naps) is paused outside this window. For on-demand daytime HRV readings (including naps), use the \"Take an HRV reading\" button on the Live screen.</string>
     <string name="l10n_settings_screen_saves_the_last_24h_of_decoded_f7026f47">将最近 24 小时已解码的传感器样本（心率、R-R、体动、步数、SpO₂、皮肤温度、呼吸和事件）保存为一个可分享的 CSV，方便你研究自己的数据。除非你主动分享，否则数据不会离开手机。</string>
     <string name="l10n_settings_screen_send_enable_sequence_to_strap_04ff8a22">向手环发送激活指令序列</string>
     <string name="l10n_settings_screen_set_up_automatic_backups_00b4780c">设置自动备份</string>
@@ -1237,12 +1236,10 @@
     <string name="l10n_stress_screen_baevsky_stress_index_296cf7c0">巴耶夫斯基压力指数 (Baevsky Stress Index)</string>
     <string name="l10n_stress_screen_hf_power_3a9fd8c9">高频功率 (HF)</string>
     <string name="l10n_stress_screen_not_enough_recent_days_to_chart_c072bade">最近积攒的有效天数还不够画出趋势图。请继续佩戴手环来填充数据。</string>
-    <string name="l10n_stress_screen_of_3_46203495">/ 3</string>
+    <string name="stress_of_ten">/ 10</string>
     <string name="l10n_stress_screen_on_demand_today_s_r_r_17d716e1">按需测量 · 今日的 R-R 间期分析</string>
-    <string name="l10n_stress_screen_on_the_0_3_autonomic_load_8a0d5107">在 0-3 自主神经负荷量表上</string>
-    <string name="l10n_stress_screen_the_line_traces_your_autonomic_load_804f4028">折线追踪着您清醒状态下的自主神经负荷变化，按 against your own calm hours today (the same 0-3 proxy as the score above, read hour by hour). Hours without enough data are skipped.</string>
     <string name="l10n_stress_screen_these_are_extra_on_demand_hrv_9303f1de">这些是根据今天的 R-R 间期计算的额外、按需的 HRV 视角。它们仅供参考，不会改变上方的压力评分。</string>
-    <string name="l10n_stress_screen_we_compare_today_s_resting_heart_a9cd0955">我们会将今天的静息心率和 HRV 与您过去 30 天的 baseline. A higher-than-usual resting HR and a lower-than-usual HRV both push the score up, classic signs the body is activated. The combined shift is mapped onto a 0-3 scale: 0 is calm, 1.5 sits at your baseline, 3 is highly activated.</string>
+    <string name="l10n_stress_screen_we_compare_today_s_resting_heart_a9cd0955">我们会将今天的静息心率和 HRV 与您过去 30 天的 baseline. A higher-than-usual resting HR and a lower-than-usual HRV both push the score up, classic signs the body is activated. The combined shift is mapped onto a 1-10 scale: 1 is calm, 5.5 sits at your baseline, 10 is highly activated.</string>
     <string name="l10n_test_centre_screen_bug_report_5a7ee5ac">Bug 报告</string>
     <string name="l10n_today_screen_arrange_cfdd099c">整理</string>
     <string name="l10n_today_screen_arrange_today_sections_9675862b">自定义“今日”面板排版</string>
@@ -1302,7 +1299,7 @@
     <string name="intervals_range_step">%1$s – %2$s%3$s · 步长 %4$d</string>
     <string name="live_workout_saved_summary">✓ 已保存 %1$s · %2$s</string>
     <string name="skin_temp_reason_summary">%1$s: %2$s</string>
-    <string name="stress_score_accessibility">压力值 %1$s / 3，%2$s</string>
+    <string name="stress_score_accessibility">压力值 %1$s / 10，%2$s</string>
     <string name="stress_peak_summary">峰值 %1$s · %2$s</string>
     <string name="timeline_metric_heart_rate">心率</string>
     <string name="timeline_metric_rmssd">rMSSD (5分钟)</string>
@@ -1460,13 +1457,8 @@
     <string name="onboarding_theme_light_description">深蓝色点缀搭配温暖的浅色背景。</string>
     <string name="onboarding_theme_dark_description">深蓝色点缀搭配深色蓝灰背景。</string>
     <string name="score_state_title_calibrating">校准中</string>
-    <string name="l10n_stress_glance_widget_resumes_in_the_morning_a640b49f">早晨恢复</string>
     <string name="stress_screen_subtitle">清醒时你的身体看起来有多大压力，依据你的心率和心率变异性判断。</string>
-    <string name="stress_timeline_caption_day">折线显示每个清醒小时的 0–3 指标，并以您今天自己的平静时段为基准评分。下方的条形将您的一天划分为低、中、高压力时段。</string>
-    <string name="stress_timeline_caption_personal">折线显示每个清醒小时的 0–3 指标，并以您的个人日间基线（您平时一天的状态）为基准评分。下方的条形将您的一天划分为低、中、高压力时段。</string>
-    <plurals name="stress_hours_excluded_moving">
-        <item quantity="other">因您当时在活动，已排除 %1$d 小时。</item>
-    </plurals>
+    <string name="stress_timeline_caption">每个清醒小时的平均心率，与您过去 14 天平时的清醒小时相比。5.5 是您的平常水平，7 及以上为高。睡眠或活动的时段显示为灰色，不计分。</string>
     <string name="score_state_title_needs_strap">需要手环</string>
     <string name="score_state_title_last_night">昨晚 · %1$s</string>
     <string name="score_state_title_latest_sleep">最近睡眠 · %1$s</string>
@@ -2175,7 +2167,7 @@
     <string name="coach_key_rejected_action">更新密钥</string>
     <string name="coach_consent_on">开启：你的充能、休息、HRV 和训练会发送给服务商，每次训练包含运动类型、时长、距离和心率。</string>
     <string name="coach_consent_off">关闭：教练只作一般性回答，不发送你的任何数据。</string>
-    <string name="l10n_stress_screen_scored_through_1_s_later_hours_fbb7d6c7">已评分至 %1$s。较晚的时段需要更多心率采样。</string>
+    <string name="l10n_stress_screen_scored_through_1_s_later_hours_fbb7d6c7">心率已读取至 %1$s。较晚的时段需要更多心率采样。</string>
     <string name="l10n_today_screen_scan_and_connect_40157030">扫描并连接</string>
     <string name="l10n_health_screen_fitness_age_stops_here_vo_max_383d989a">体能年龄到此为止，VO₂max 仍在变化。</string>
     <string name="l10n_devices_screen_battery_info_probe_592_re_1dbd4c0f">电池信息探测（#592 RE）…</string>

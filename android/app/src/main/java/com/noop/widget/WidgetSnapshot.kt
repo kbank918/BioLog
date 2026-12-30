@@ -3,6 +3,7 @@ package com.noop.widget
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
+import com.noop.analytics.StressPoint
 
 /**
  * The handful of numbers the home-screen widget shows, persisted to SharedPreferences so the

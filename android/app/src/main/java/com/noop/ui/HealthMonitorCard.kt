@@ -28,7 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.noop.R
 import com.noop.analytics.VitalBands
-import java.util.Locale
+import com.noop.widget.StressTrace
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -52,7 +52,7 @@ internal fun vitalNote(vital: Vital, day: String?): String? = listOfNotNull(
 /** Stress names its band, so the dot is never the only sign. */
 internal fun stressTile(stress: Double?, calibrating: String): HealthTile = HealthTile(
     DashboardCard.STRESS,
-    stress?.let { String.format(Locale.US, "%.1f", it) },
+    stress?.let(StressTrace::formatLevel),
     stressVerdict(stress),
     if (stress == null) calibrating else StressBand.forScore(stress).name,
 )

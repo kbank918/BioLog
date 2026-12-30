@@ -1,17 +1,8 @@
 package com.noop.widget
 
 import com.noop.analytics.DaytimeStress
+import com.noop.analytics.StressPoint
 import kotlin.math.roundToInt
-
-/**
- * One hour on the widget's stress trace.
- *
- * [level] is the shared 0-3 proxy, null when the hour was not scored. [moving] separates the two
- * reasons it can be null: the motion gate masked an AMBULATORY hour (exertion raises heart rate on
- * its own, so it is deliberately not scored as stress), or there simply was not enough signal. Both
- * break the line; only the first earns a mark along the base.
- */
-data class StressPoint(val ts: Long, val level: Double?, val moving: Boolean = false)
 
 /**
  * The pure half of the stress widget: what the trace CONTAINS and where its ink goes.
@@ -42,12 +33,13 @@ object StressTrace {
     /** Top of the scored range. The 0-3 proxy is the same scale the gauge and the screen use. */
     const val DOMAIN_MAX: Double = 3.0
 
-    /** A day of hourly buckets, with slack for a DST-long day. Nothing here folds, so this only guards
+    /** A day of half-hour points, with slack for a DST-long day. Nothing here folds, so this only guards
      *  a malformed payload from growing the list without bound. */
-    const val MAX_POINTS: Int = 26
+    const val MAX_POINTS: Int = 52
 
     /**
-     * `ts:level:moving`, comma separated, with `-` for an unscored hour. Compact enough for a prefs
+     * `ts:level:mark`, comma separated, with `-` for an unscored hour and a mark of 1 for movement, 2 for
+     * sleep. Compact enough for a prefs
      * string at a day's length, and readable in a bug report, which a binary blob would not be.
      *
      * THE LEVEL IS WRITTEN LOSSLESSLY (#2166). This used to be `"%.2f"`, which made the snapshot a
@@ -68,7 +60,7 @@ object StressTrace {
     fun encode(series: List<StressPoint>): String =
         series.joinToString(",") { p ->
             val level = p.level?.toString() ?: "-"
-            "${p.ts}:$level:${if (p.moving) 1 else 0}"
+            "${p.ts}:$level:${if (p.moving) 1 else if (p.asleep) 2 else 0}"
         }
 
     /** Tolerant by design: a malformed triple is skipped rather than throwing. This runs on the widget's
@@ -86,7 +78,7 @@ object StressTrace {
             // one, and "NaN" is text `toDoubleOrNull` accepts. Infinity was always caught, being
             // greater than the ceiling.
             if (level != null && !(level >= 0.0 && level <= DOMAIN_MAX)) continue
-            out.add(StressPoint(ts, level, bits[2] == "1"))
+            out.add(StressPoint(ts, level, moving = bits[2] == "1", asleep = bits[2] == "2"))
         }
         out.sortBy { it.ts }
         return if (out.size <= MAX_POINTS) out else out.subList(out.size - MAX_POINTS, out.size)
@@ -185,7 +177,7 @@ object StressTrace {
     }
 
     /**
-     * The moving hours grouped into CONTIGUOUS x ranges, for the marks along the base (#2106).
+     * The hours [pick] chooses grouped into CONTIGUOUS x ranges, for the grey behind them (#2106).
      *
      * A run rather than a mark per hour, because a run says which STRETCH of the day was masked, and
      * that is what a reader needs when they are looking at a hole in the trace and trying to work out
@@ -211,7 +203,11 @@ object StressTrace {
      * platforms disagree about what an inverted range means, Kotlin yielding an empty one where Swift
      * traps, and a twin that crashes on one side and shrugs on the other is not a twin.
      */
-    fun movingSpans(series: List<StressPoint>, width: Float): List<ClosedFloatingPointRange<Float>> {
+    fun spans(
+        series: List<StressPoint>,
+        width: Float,
+        pick: (StressPoint) -> Boolean,
+    ): List<ClosedFloatingPointRange<Float>> {
         if (series.isEmpty() || width <= 0f) return emptyList()
         val t0 = series.first().ts
         val span = (series.last().ts - t0).toFloat()
@@ -224,14 +220,14 @@ object StressTrace {
         val out = ArrayList<ClosedFloatingPointRange<Float>>()
         var runStart: Int? = null
         for (i in series.indices) {
-            val moving = series[i].moving
-            if (moving && runStart == null) runStart = i
+            val picked = pick(series[i])
+            if (picked && runStart == null) runStart = i
             val from = runStart
-            // A run closes at the first hour that is NOT moving, and also at the end of the series, or
+            // A run closes at the first hour that is NOT picked, and also at the end of the series, or
             // a day whose last hours were all masked would be dropped for want of a terminator.
-            if (from != null && (!moving || i == last)) {
+            if (from != null && (!picked || i == last)) {
                 val lo = leftEdge(from)
-                out.add(lo..maxOf(rightEdge(if (moving) i else i - 1), lo))
+                out.add(lo..maxOf(rightEdge(if (picked) i else i - 1), lo))
                 runStart = null
             }
         }
@@ -239,29 +235,19 @@ object StressTrace {
     }
 
     /**
-     * A 0-3 level as the one string every surface prints (#2164).
+     * The 1-10 number people see for a stored 0-3 level. The bands stay exact: under 4 low, from 7 high, 5.5 usual.
      *
-     * There were two spellings. The widget used `String.format(Locale.getDefault(), "%.1f")`, which
-     * punctuates by locale, so a German reader saw `2,8`; the Today card built tenths by hand and always
-     * produced `2.8`, so one number appeared two ways on a screen and its own widget.
-     *
-     * The dot wins because the Apple surfaces already print it: Swift's `String(format:)` without a
-     * locale does not localise, so every stress figure in `StressWidget.swift` is dot-decimal. Matching
-     * the card and iOS settles the separator on all four surfaces without changing what any of them
-     * showed.
-     *
-     * ROUNDING IS ARITHMETIC, NOT `printf`, for the reason `SleepStagerTrace.round1` gives: Java rounds
-     * half up on the decimal expansion, C `printf` rounds half to even on the binary value, and a
-     * harness caught those disagreeing on a real number. So the card's spelling is the one kept here,
-     * and iOS now performs the same tenths arithmetic. A logistic squash lands within an ulp of a .x5
-     * boundary about never, but sharing the rule means even exact synthetic values cannot diverge.
-     *
-     * Clamped to the domain, which the card did and the widget did not. `squash` should keep levels
-     * inside it already, so this is belt-and-braces rather than load-bearing; what matters is that both
-     * surfaces are braced the same way instead of disagreeing above the ceiling.
+     * The ONE place the shown scale is decided. Storage, scoring and bands all stay on 0-3, so old days, backups
+     * and imports keep their meaning.
      */
-    fun formatLevel(value: Double): String {
-        val tenths = (value * 10).roundToInt().coerceIn(0, (DOMAIN_MAX * 10).roundToInt())
+    fun shown(level: Double): Double = 1.0 + 3.0 * level.coerceIn(0.0, DOMAIN_MAX)
+
+    /**
+     * A stored level as the one string every surface prints (#2164): dot-decimal in every locale, and rounded by
+     * arithmetic rather than `printf`, so no two surfaces can spell one number two ways.
+     */
+    fun formatLevel(level: Double): String {
+        val tenths = (shown(level) * 10).roundToInt()
         return "${tenths / 10}.${tenths % 10}"
     }
 
@@ -280,12 +266,12 @@ object StressTrace {
     }
 
     /**
-     * The labels up the left edge, top-down: the top of the domain down to zero.
+     * The labels up the left edge, top-down, on the shown scale. They sit on levels 3, 2, 1 and 0.
      *
      * Fixed, not derived, for the same reason the domain is: these are the scale, and a chart whose
      * axis moved with the day would make two days impossible to compare at a glance.
      */
-    fun levelTicks(): List<Int> = listOf(3, 2, 1, 0)
+    fun levelTicks(): List<Int> = listOf(10, 7, 4, 1)
 
     /**
      * The three timestamps along the bottom: first, middle and last of the SERIES.

@@ -1,33 +1,37 @@
 package com.noop.ui
 
 import java.io.File
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StressRawReadScopeTest {
-    private fun source(): String {
+    private fun source(path: String): String {
         var dir: File? = File(System.getProperty("user.dir"))
         repeat(5) {
             val current = dir ?: return@repeat
-            val candidate = File(current, "app/src/main/java/com/noop/ui/StressScreen.kt")
+            val candidate = File(current, "app/src/main/java/com/noop/$path")
             if (candidate.isFile) return candidate.readText()
             dir = current.parentFile
         }
-        error("StressScreen.kt not found from ${System.getProperty("user.dir")}")
+        error("$path not found from ${System.getProperty("user.dir")}")
     }
 
     @Test
-    fun intradayAndBaselineUseDeviceAwareRawReads() {
-        val text = source().replace(Regex("\\s+"), " ")
-        assertTrue(text.contains("hrSamplesUnion(vm.activeStrapId"))
-        assertTrue(text.contains("rrIntervalsUnion(vm.activeStrapId"))
-        assertTrue(text.contains("gravitySamplesUnion(vm.activeStrapId"))
-        assertFalse(Regex("(hrSamples|rrIntervals|gravitySamples)\\(\\s*\"my-whoop\"").containsMatchIn(text))
+    fun theCurveReadsThroughTheDeviceAwareUnions() {
+        val text = source("widget/StressWidgetProducer.kt")
+        val reads = Regex("repo\\.(\\w+)\\(").findAll(text).map { it.groupValues[1] }.toSet()
+        assertEquals(
+            setOf(
+                "sleepSessionsUnion", "computedSleepSessionsUnion", "hrUnionFingerprint",
+                "hrSamplesUnion", "gravitySamplesUnion", "hrBucketsUnion",
+            ),
+            reads,
+        )
     }
 
     @Test
     fun storedDailyStressRemainsCanonical() {
-        assertTrue(source().contains("metricSeries(\"my-whoop\", \"stress\""))
+        assertTrue(source("ui/StressScreen.kt").contains("metricSeries(\"my-whoop\", \"stress\""))
     }
 }

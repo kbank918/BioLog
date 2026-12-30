@@ -33,7 +33,7 @@ import kotlin.math.roundToLong
  */
 enum class ReportMetric {
     WORKOUTS,      // logged workouts per day, count
-    STRESS,        // daily stress score, 0–3 (lower is calmer)
+    STRESS,        // daily stress score, 1–10 (lower is calmer)
     RECOVERY,      // Charge / recovery, 0–100
     SLEEP_HOURS,   // time asleep, hours
     HRV,           // heart-rate variability, ms
@@ -56,7 +56,7 @@ enum class ReportMetric {
             SKIN_TEMP_DEV -> "Skin temp"
         }
 
-    /** Display unit suffix (empty for the unitless 0–100 scores and the 0–3 stress index). */
+    /** Display unit suffix (empty for the unitless 0–100 scores and the 1–10 stress index). */
     val unit: String
         get() = when (this) {
             RECOVERY, STRAIN, STRESS -> ""
@@ -70,7 +70,7 @@ enum class ReportMetric {
 
     /**
      * Whether the metric's values are shown to one decimal place (fractional scores /
-     * rates) rather than as whole numbers. Workouts is a whole count; stress is a 0–3
+     * rates) rather than as whole numbers. Workouts is a whole count; stress is a 1–10
      * index shown to one decimal so small moves read.
      */
     val usesOneDecimal: Boolean
@@ -111,7 +111,7 @@ enum class ReportMetric {
     val trendSlopeThreshold: Double
         get() = when (this) {
             WORKOUTS -> 0.03      // workouts / day (~0.2/week — a clear shift in habit)
-            STRESS -> 0.02        // stress points / day (~0.14/week on the 0–3 scale)
+            STRESS -> 0.06        // stress points / day (~0.4/week on the 1–10 scale)
             RECOVERY -> 0.5       // recovery points / day
             STRAIN -> 0.5         // Effort points / day
             SLEEP_HOURS -> 0.05   // hours / day (~3 min/day)

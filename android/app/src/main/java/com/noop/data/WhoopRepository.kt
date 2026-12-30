@@ -1301,7 +1301,7 @@ class WhoopRepository(
      *
      * The single union witness for every caller (#2566): the cycle load cache in
      * [com.noop.analytics.PhysiologicalStepCycleEngine], the daytime stress lens memo in
-     * [com.noop.ui.selectedDaytimeStressMode], and all three stress gates standing in front of a union
+     * [com.noop.widget.StressWidgetProducer.todayCurve], and all three stress gates standing in front of a union
      * read (#2710) — [com.noop.widget.StressWidgetProducer]'s memo, the Stress screen's periodic
      * re-read, and [com.noop.widget.StressWidgetRefresh.storedFingerprint]'s stored value. Two of these
      * that were free to disagree is what #2566 removed, so route a new caller here rather than adding

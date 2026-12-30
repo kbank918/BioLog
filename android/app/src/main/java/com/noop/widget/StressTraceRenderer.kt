@@ -29,12 +29,14 @@ internal object StressTraceRenderer {
     /**
      * @param segments from [StressTrace.segments], already normalised into the box, each a contiguous
      *        run of scored hours
-     * @param movingSpans from [StressTrace.movingSpans], the CONTIGUOUS stretches masked as movement
+     * @param asleepSpans the CONTIGUOUS stretches of sleep, from [StressTrace.spans]
+     * @param movingSpans the same for the stretches masked as movement
      * @return the trace, or null when there is nothing to draw or the box is degenerate, so the caller
      *         shows the empty state rather than an empty image.
      */
     fun render(
         segments: List<List<StressTrace.Pt>>,
+        asleepSpans: List<ClosedFloatingPointRange<Float>>,
         movingSpans: List<ClosedFloatingPointRange<Float>>,
         /** from [StressTrace.highPoints], the scored hours sitting in the high band */
         highPoints: List<StressTrace.Pt>,
@@ -48,10 +50,10 @@ internal object StressTraceRenderer {
         /** Top of the area fill, already composited against the card. It fades DOWN into the card
          *  rather than fading out, because 565 has no alpha to fade into. */
         fillTopColor: Int,
-        /** The faint marks along the base for the hours exertion masked. Already composited against
-         *  the card: an RGB_565 bitmap has no alpha channel, so a translucent colour handed in here
-         *  would draw at FULL strength. */
-        markColor: Int,
+        /** The grey behind the hours without a score. Already composited against the card: an RGB_565
+         *  bitmap has no alpha channel, so a translucent colour handed in here would draw at FULL strength. */
+        asleepColor: Int,
+        movingColor: Int,
         strokePx: Float,
     ): Bitmap? {
         if (segments.isEmpty() && movingSpans.isEmpty() && highPoints.isEmpty()) return null
@@ -67,22 +69,21 @@ internal object StressTraceRenderer {
         val canvas = Canvas(bmp)
         canvas.drawColor(backgroundColor)
 
-        // Reserve the bottom strip for the movement marks so a calm hour's line, which sits at the very
-        // bottom of a fixed domain, cannot be confused with them.
-        val markBand = if (movingSpans.isEmpty()) 0f else (strokePx * 2f).coerceAtMost(h / 6f)
-        val chartH = (h - markBand).coerceAtLeast(1f)
+        // Behind everything: why these hours carry no line.
+        val band = Paint().apply { style = Paint.Style.FILL }
+        for ((spans, color) in listOf(asleepSpans to asleepColor, movingSpans to movingColor)) {
+            band.color = color
+            for (span in spans) canvas.drawRect(span.start, 0f, span.endInclusive, h.toFloat(), band)
+        }
 
         // Inset by the stroke so a point sitting exactly on the top or bottom edge is not shaved in half.
         val inset = strokePx / 2f
-        val usableH = (chartH - strokePx).coerceAtLeast(1f)
-        // Normalised by the FULL box height, because that is the height the caller built the
-        // coordinates against. Dividing by the shortened band instead pushed a calm day, whose y sits
-        // at the very bottom of the full box, past the bottom of the chart and into the marks.
+        val usableH = (h - strokePx).coerceAtLeast(1f)
         fun px(p: StressTrace.Pt) = p.x to (inset + p.y / h.toFloat() * usableH)
 
         // One shader for every segment: Y encodes the score, so vertical position IS the ramp.
         val ramp = LinearGradient(
-            0f, 0f, 0f, chartH,
+            0f, 0f, 0f, h.toFloat(),
             intArrayOf(tenseColor, steadyColor, calmColor),
             floatArrayOf(0f, 0.5f, 1f),
             Shader.TileMode.CLAMP,
@@ -110,7 +111,7 @@ internal object StressTraceRenderer {
             isAntiAlias = true
             isDither = true
             shader = LinearGradient(
-                0f, 0f, 0f, chartH, fillTopColor, backgroundColor, Shader.TileMode.CLAMP,
+                0f, 0f, 0f, h.toFloat(), fillTopColor, backgroundColor, Shader.TileMode.CLAMP,
             )
         }
         for (seg in segments) {
@@ -120,8 +121,8 @@ internal object StressTraceRenderer {
                 val (x, y) = px(p)
                 if (i == 0) area.moveTo(x, y) else area.lineTo(x, y)
             }
-            area.lineTo(px(seg.last()).first, chartH)
-            area.lineTo(px(seg.first()).first, chartH)
+            area.lineTo(px(seg.last()).first, h.toFloat())
+            area.lineTo(px(seg.first()).first, h.toFloat())
             area.close()
             canvas.drawPath(area, fill)
         }
@@ -164,29 +165,6 @@ internal object StressTraceRenderer {
             }
         }
 
-        if (movingSpans.isNotEmpty() && markBand > 0f) {
-            val markPaint = Paint().apply {
-                isAntiAlias = true
-                color = markColor
-                style = Paint.Style.FILL
-            }
-            // A span arrives covering its hours edge to edge, so the only width left to decide is the
-            // FLOOR, for a degenerate series with no width to spread across. It is the width the mark
-            // used to have unconditionally, kept so the smallest mark is no less visible than before.
-            val minWidth = (strokePx * 3f).coerceAtLeast(1f)
-            val radius = markBand / 2f
-            val top = h - markBand
-            val right = w.toFloat()
-            for (span in movingSpans) {
-                val lo = span.start.coerceIn(0f, right)
-                val hi = span.endInclusive.coerceIn(0f, right)
-                // Floored by GROWING right, then left if that ran into the edge, so a mark at either
-                // end of the day keeps its width instead of being trimmed away by the box.
-                val x1 = maxOf(hi, minOf(lo + minWidth, right))
-                val x0 = minOf(lo, maxOf(x1 - minWidth, 0f))
-                canvas.drawRoundRect(x0, top, x1, h.toFloat(), radius, radius, markPaint)
-            }
-        }
         return bmp
     }
 }

@@ -52,9 +52,9 @@ class StressModelTest {
         val hr = (0 until DaytimeStress.minHourHrSamples).map {
             HrSample(deviceId = "t", ts = 7 * 3_600L + it, bpm = 65)
         }
-        val daytime = DaytimeStress.analyze(hr, emptyList())
+        val daytime = DaytimeStress.analyze(hr)
         assertFalse(daytime.scored.isEmpty())
-        assertEquals(StressDaytimeState.Timeline, StressDaytimeState.resolve(daytime, daily != null))
+        assertEquals(StressDaytimeState.Timeline, StressDaytimeState.resolve(daytime.hours, daily != null))
     }
 
     @Test
@@ -63,7 +63,7 @@ class StressModelTest {
             assertEquals(StressDaytimeState.Loading, StressDaytimeState.resolve(null, hasDaily))
             assertEquals(
                 if (hasDaily) StressDaytimeState.Hidden else StressDaytimeState.Empty,
-                StressDaytimeState.resolve(DaytimeStress.Result.EMPTY, hasDaily),
+                StressDaytimeState.resolve(emptyList(), hasDaily),
             )
         }
     }

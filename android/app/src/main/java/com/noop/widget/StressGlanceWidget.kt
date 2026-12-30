@@ -38,8 +38,9 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.noop.R
-import com.noop.analytics.DaytimeStress
 import com.noop.ui.MainActivity
+import com.noop.ui.StrandAlpha
+import com.noop.ui.pointTimeLabel
 import com.noop.ui.uiString
 import java.text.DateFormat
 import java.util.Date
@@ -55,7 +56,7 @@ import java.util.Date
  * Bitmap; the labels stay Glance `Text` so they remain crisp, themed and readable to TalkBack.
  *
  * Honest-blank throughout. An unscored hour is a GAP in the line rather than an interpolation across
- * it, an hour the motion gate masked gets a faint mark along the base instead of a score, and a day
+ * it, an hour asleep or on the move is grey instead of scored (named on the title line), and a day
  * with nothing scored shows no chart at all rather than a flat line at zero.
  */
 class StressGlanceWidget : GlanceAppWidget() {
@@ -87,7 +88,12 @@ private fun stressSurfaceColor(dark: Boolean) = if (dark) Color(0xFF1C1A18) else
 
 private fun stressSurface(dark: Boolean) = ColorProvider(stressSurfaceColor(dark))
 private fun stressTextPrimary(dark: Boolean) = ColorProvider(if (dark) Color(0xFFF5F3F0) else Color(0xFF1C1917))
-private fun stressTextSecondary(dark: Boolean) = ColorProvider(if (dark) Color(0xFFA8A29E) else Color(0xFF57534E))
+private fun stressTextSecondaryColor(dark: Boolean) = if (dark) Color(0xFFA8A29E) else Color(0xFF57534E)
+private fun stressTextSecondary(dark: Boolean) = ColorProvider(stressTextSecondaryColor(dark))
+
+/** The grey of an hour without a score, composited: the chart's bitmap has no alpha channel. */
+private fun stressGap(dark: Boolean, alpha: Float) =
+    stressTextSecondaryColor(dark).copy(alpha = alpha).compositeOver(stressSurfaceColor(dark))
 
 /**
  * The screen's three-stop ramp, as raw colours the renderer can paint with.
@@ -105,8 +111,9 @@ private fun stressTense(dark: Boolean) = if (dark) Color(0xFFFF8F87) else Color(
  *  labels drift out of line with the curve they annotate. */
 private const val STRESS_CARD_PADDING_DP = 28f
 
-/** The level scale column plus its gap. One number, read by both the chart and its axis. */
-private const val STRESS_SCALE_WIDTH_DP = 14f
+/** The level scale column plus its gap: two digits at the largest font size. One number, read by both the
+ *  chart and its axis. */
+private const val STRESS_SCALE_WIDTH_DP = 24f
 private const val STRESS_SCALE_COLUMN_DP = STRESS_SCALE_WIDTH_DP + 6f
 
 /** The height the curve BITMAP is drawn at. The chart box takes the card's leftover height by weight,
@@ -131,34 +138,34 @@ private fun StressWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             .padding(14.dp)
             .clickable(actionStartActivity<MainActivity>()),
     ) {
-        Text(
-            text = uiString(R.string.l10n_stress_screen_stress_bad33342),
-            style = TextStyle(
-                color = stressTextPrimary(dark), fontSize = 13.sp, fontWeight = FontWeight.Medium,
-            ),
-        )
+        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
+            Text(
+                text = uiString(R.string.l10n_stress_screen_stress_bad33342),
+                style = TextStyle(
+                    color = stressTextPrimary(dark), fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                ),
+            )
+            Spacer(GlanceModifier.defaultWeight())
+            // Only under a chart: without a scored hour there is no grey to explain.
+            if (stats != null && snap.stressSeries.any { it.asleep }) {
+                StressGapKey(StrandAlpha.gapAsleep, uiString(R.string.l10n_sleep_screen_asleep_b9692bbe), dark)
+            }
+            if (stats != null && snap.stressSeries.any { it.moving }) {
+                StressGapKey(StrandAlpha.gapMoving, uiString(R.string.timeline_metric_movement), dark)
+            }
+        }
         Spacer(GlanceModifier.height(6.dp))
 
         // Built OUT here, not inside the semantics lambda: the i18n audit cannot see copy assigned
         // inside one, so a literal written there would ship English to every locale (#571).
         val stressLabel = uiString(R.string.l10n_stress_screen_stress_bad33342)
-        val ofThree = uiString(R.string.l10n_stress_screen_of_3_46203495)
+        val ofTen = uiString(R.string.stress_of_ten)
         val latest = snap.stressSeries.lastOrNull { it.level != null }?.level
-        // WHY there is no number, in words. A bare dash under a healthy-looking HR widget reads as a
-        // broken widget, and the two states behind it are different answers: outside the scored window
-        // nothing is coming until morning, whereas inside it the day simply has not produced a scorable
-        // hour yet. The Apple sheet already says "Calibrating" for the second; this says which is which.
-        // Built OUT here for the same reason `ofThree` is (#571).
-        val hourNow = java.time.LocalTime.now().hour
-        val outsideScoredWindow = !DaytimeStress.isWakingHourOfDay(hourNow)
-        val emptyReason = if (outsideScoredWindow) {
-            uiString(R.string.l10n_stress_glance_widget_resumes_in_the_morning_a640b49f)
-        } else {
-            uiString(R.string.score_state_title_calibrating)
-        }
+        // WHY there is no number, in words: a bare dash under a healthy-looking HR widget reads as broken.
+        val emptyReason = uiString(R.string.score_state_title_calibrating)
         // Assembled by concatenation rather than as a template, so no English word is ever written
         // here: every part comes from a resource, and the separators carry no letters to translate.
-        val spoken = latest?.let { stressLabel + " " + StressTrace.formatLevel(it) + " " + ofThree }
+        val spoken = latest?.let { stressLabel + " " + StressTrace.formatLevel(it) + " " + ofTen }
             ?: (stressLabel + " " + emptyReason)
 
         Row(verticalAlignment = Alignment.Vertical.Bottom) {
@@ -172,7 +179,7 @@ private fun StressWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             if (latest != null) {
                 Spacer(GlanceModifier.width(4.dp))
                 Text(
-                    text = ofThree,
+                    text = ofTen,
                     style = TextStyle(color = stressTextSecondary(dark), fontSize = 12.sp),
                 )
             } else {
@@ -186,10 +193,8 @@ private fun StressWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
                 Spacer(GlanceModifier.width(10.dp))
                 // A chip, not loose text: it is a summary OF the chart, and the tinted rounded ground
                 // separates it from the scale label beside it.
-                val peakTime = DateFormat.getTimeInstance(DateFormat.SHORT)
-                    .format(Date(stats.peak.ts * 1000))
                 Text(
-                    text = uiString(R.string.trends_complete_04771532, StressTrace.formatLevel(stats.peak.level ?: 0.0), peakTime),
+                    text = uiString(R.string.trends_complete_04771532, StressTrace.formatLevel(stats.peak.level ?: 0.0), pointTimeLabel(stats.peak.ts)),
                     style = TextStyle(color = stressTextPrimary(dark), fontSize = 11.sp),
                     modifier = GlanceModifier
                         .background(ColorProvider(stressTense(dark).copy(alpha = 0.18f)))
@@ -229,8 +234,19 @@ private fun StressWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
     }
 }
 
+/** What one grey behind the curve stands for. */
+@Composable
+private fun StressGapKey(alpha: Float, label: String, dark: Boolean) {
+    Row(verticalAlignment = Alignment.Vertical.CenterVertically) {
+        Spacer(GlanceModifier.width(8.dp))
+        Box(GlanceModifier.width(8.dp).height(8.dp).background(ColorProvider(stressGap(dark, alpha)))) {}
+        Spacer(GlanceModifier.width(4.dp))
+        Text(text = label, style = TextStyle(color = stressTextSecondary(dark), fontSize = 10.sp))
+    }
+}
+
 /**
- * The curve, plus the 0-3 scale down its right edge.
+ * The curve, plus the 1-10 scale down its left edge.
  *
  * Bitmap construction is wrapped: an OOM or a hostile size must leave the widget without a chart, not
  * without a widget. Sized exactly as the heart-rate trace is, and for the same measured reasons:
@@ -260,7 +276,8 @@ private fun StressTraceImage(
     val bmp = runCatching {
         StressTraceRenderer.render(
             segments = StressTrace.segments(snap.stressSeries, wPx.toFloat(), hPx.toFloat()),
-            movingSpans = StressTrace.movingSpans(snap.stressSeries, wPx.toFloat()),
+            asleepSpans = StressTrace.spans(snap.stressSeries, wPx.toFloat()) { it.asleep },
+            movingSpans = StressTrace.spans(snap.stressSeries, wPx.toFloat()) { it.moving },
             highPoints = StressTrace.highPoints(snap.stressSeries, wPx.toFloat(), hPx.toFloat()),
             widthPx = wPx,
             heightPx = hPx,
@@ -272,10 +289,8 @@ private fun StressTraceImage(
             // translucency has to be resolved against the card before it is handed over.
             fillTopColor = stressSteady(dark).copy(alpha = 0.35f)
                 .compositeOver(stressSurfaceColor(dark)).toArgb(),
-            // Composited against the card rather than passed as a translucent colour: the bitmap is
-            // RGB_565 and has no alpha to fade into, so an alpha here would have drawn solid.
-            markColor = stressTextSecondary(dark).getColor(context)
-                .copy(alpha = 0.5f).compositeOver(stressSurfaceColor(dark)).toArgb(),
+            asleepColor = stressGap(dark, StrandAlpha.gapAsleep).toArgb(),
+            movingColor = stressGap(dark, StrandAlpha.gapMoving).toArgb(),
             strokePx = 2f * density,
         )
     }.getOrNull()
@@ -286,7 +301,7 @@ private fun StressTraceImage(
         )
     }
 
-    // Scale FIRST, then the chart: the Stress screen puts the 0-3 labels down the left edge, and a
+    // Scale FIRST, then the chart: the Stress screen puts the 1-10 labels down the left edge, and a
     // widget that mirrors a screen should not mirror it back to front. (The heart-rate widget puts its
     // scale on the right, which is right for a trace whose numbers are read off the end.)
     Row(modifier = modifier.fillMaxWidth()) {
@@ -333,13 +348,12 @@ private fun StressTimeAxis(snap: WidgetSnapshot, dark: Boolean) {
     // One instant names one instant, and a single label pinned to the left edge reads as a stray
     // rather than an axis, so the axis only appears once there is a span to label.
     if (ticks.size < 2) return
-    val fmt = DateFormat.getTimeInstance(DateFormat.SHORT)
     Spacer(GlanceModifier.height(2.dp))
     Row(modifier = GlanceModifier.fillMaxWidth()) {
         Spacer(GlanceModifier.width(STRESS_SCALE_COLUMN_DP.dp))
         ticks.forEachIndexed { i, ts ->
             Text(
-                text = fmt.format(Date(ts * 1000)),
+                text = pointTimeLabel(ts),
                 style = TextStyle(color = stressTextSecondary(dark), fontSize = 9.sp),
             )
             if (i < ticks.size - 1) Spacer(GlanceModifier.defaultWeight())
