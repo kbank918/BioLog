@@ -222,17 +222,33 @@ object WorkoutEditing {
     }
 
     /**
-     * Drop every DETECTED row whose window shadows a REAL (non-detected) session in the same list (#975), so
-     * the live/manual session and its detected twin never both show. Order-stable; a list with no detected row
-     * (or no real row) passes through unchanged. Runs before [dedupCrossSource]. Mirrors Swift.
+     * Which rows of a list are redundant shadows of another row in it.
+     *
+     * A detected bout is one under any real session (#975). So is a session from the phone's health store under
+     * one the user logged here under ANOTHER sport: the phone counts steps, so it files a stair climber as a walk.
+     * The same sport is left to [collapseCrossSource], which keeps the richer copy. Not in the Swift twin yet.
+     */
+    private class Shadows(rows: List<WorkoutRow>) {
+        private val reals = rows.filter { classify(it.source) != WorkoutSource.DETECTED }
+        private val logged = reals.filter { classify(it.source) == WorkoutSource.MANUAL }
+
+        /** The session that makes [row] redundant, or null. */
+        fun over(row: WorkoutRow): WorkoutRow? = when (classify(row.source)) {
+            WorkoutSource.DETECTED -> reals.firstOrNull { detectedShadowsReal(row, it) }
+            WorkoutSource.APPLE -> logged.firstOrNull {
+                detectedShadowsReal(row, it) && sportKey(it.sport) != sportKey(row.sport)
+            }
+            else -> null
+        }
+    }
+
+    /**
+     * Drop every row that shadows another session in the same list (see [Shadows]), so a live/manual session and
+     * its detected twin never both show. Order-stable. Runs before [dedupCrossSource].
      */
     fun dropDetectedShadows(rows: List<WorkoutRow>): List<WorkoutRow> {
-        val reals = rows.filter { classify(it.source) != WorkoutSource.DETECTED }
-        if (reals.isEmpty()) return rows
-        return rows.filter { row ->
-            if (classify(row.source) != WorkoutSource.DETECTED) return@filter true
-            reals.none { detectedShadowsReal(row, it) }
-        }
+        val shadows = Shadows(rows)
+        return rows.filter { shadows.over(it) == null }
     }
 
     /**
@@ -300,21 +316,19 @@ object WorkoutEditing {
         val lines = ArrayList<String>()
         // #975: detected-shadow drop first (byte-identical to dedupCrossSource's dropDetectedShadows), tracing
         // each drop with a `detectedBout verdict=droppedShadow` line naming the real row it collided with.
-        val reals = rows.filter { classify(it.source) != WorkoutSource.DETECTED }
+        val shadows = Shadows(rows)
         val input = ArrayList<WorkoutRow>(rows.size)
         for (row in rows) {
-            if (classify(row.source) == WorkoutSource.DETECTED) {
-                val hit = reals.firstOrNull { detectedShadowsReal(row, it) }
-                if (hit != null) {
-                    val durMin = maxOf(0L, (row.endTs - row.startTs) / 60L).toInt()
-                    lines.add(
-                        WorkoutsTrace.detectedBoutLine(
-                            verdict = "droppedShadow", durMin = durMin, avgBpm = row.avgHr ?: 0,
-                            overlapSource = sourceLabel(hit),
-                        ),
-                    )
-                    continue
-                }
+            val hit = shadows.over(row)
+            if (hit != null) {
+                val durMin = maxOf(0L, (row.endTs - row.startTs) / 60L).toInt()
+                lines.add(
+                    WorkoutsTrace.detectedBoutLine(
+                        verdict = "droppedShadow", durMin = durMin, avgBpm = row.avgHr ?: 0,
+                        overlapSource = sourceLabel(hit),
+                    ),
+                )
+                continue
             }
             input.add(row)
         }

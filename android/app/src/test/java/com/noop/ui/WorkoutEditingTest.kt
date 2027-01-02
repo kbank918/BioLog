@@ -232,6 +232,20 @@ class WorkoutEditingTest {
         assertEquals(2, out.size)
     }
 
+    /** The phone counts steps, so a stair climber reads as a walk there: the session the user logged wins. */
+    @Test
+    fun phoneStoreSession_isDroppedUnderALoggedSessionOfAnotherSport() {
+        val logged = richRow(1000, 4000, "Stair climber", "manual")
+        val phone = thinImport(600, 4400, "Walking", "health-connect")
+        assertEquals(listOf("manual"), WorkoutEditing.dedupCrossSource(listOf(phone, logged)).map { it.source })
+        val (kept, trace) = WorkoutEditing.dedupCrossSourceTrace(listOf(phone, logged))
+        assertEquals(listOf("manual"), kept.map { it.source })
+        assertTrue(trace.any { it.contains("overlapSource=manual") })
+        // A walk before the session is another activity, and a strap import is not something the user pressed.
+        assertEquals(2, WorkoutEditing.dedupCrossSource(listOf(thinImport(0, 900, "Walking", "health-connect"), logged)).size)
+        assertEquals(2, WorkoutEditing.dedupCrossSource(listOf(phone, richRow(1000, 4000, "Stair climber", "my-whoop"))).size)
+    }
+
     @Test
     fun dedupTrace_emitsDroppedShadowLineAndStaysByteIdentical() {
         val manual = richRow(1000, 4600, "Strength Training", "manual")
