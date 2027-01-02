@@ -43,6 +43,8 @@ object DaytimeStress {
     const val highBandFloor: Double = 2.0
     /** An hour with at least this share of its awake records above the walking floor is marked as movement. */
     const val activityMaskFraction: Double = 0.30
+    /** The one hour after exertion is marked too, while its mean HR is still this far (bpm) above usual. */
+    const val postActivityShadowBpm: Double = 8.0
     /** Awake hours of earlier days needed before today stops counting towards "usual" (about three days). */
     const val minUsualHours: Int = 36
     /** Floor for the hour-to-hour spread (bpm), so a very even week does not turn small moves into high stress. */
@@ -108,14 +110,17 @@ object DaytimeStress {
                     records.count { it.intensity > WorkoutDetector.motionThreshold } >= activityMaskFraction * records.size
             }.keys
             // Every hour of the span, also the ones without heart rate: the chart keeps true time that way.
+            fun exertion(ts: Long) = ts in ambulatory || inWorkout(ts)
             return (first + phase..last step bucketSeconds).map { ts ->
                 val sleeping = (asleep[ts]?.size ?: 0) > (awake[ts]?.size ?: 0)
                 // A mixed hour is scored from its larger part, so sleep and waking do not water each other down.
                 val mean = if (sleeping) asleepMeanHr[ts] else meanHr[ts]
+                val coolingDown = mean != null && usual != null && exertion(ts - bucketSeconds) &&
+                    mean > usual.hr + postActivityShadowBpm
                 StressPoint(
                     ts,
                     level = if (mean == null || usual == null) null else squash((mean - usual.hr) / usual.spread),
-                    moving = !sleeping && (ts in ambulatory || inWorkout(ts)),
+                    moving = !sleeping && (exertion(ts) || coolingDown),
                     asleep = sleeping,
                 )
             }

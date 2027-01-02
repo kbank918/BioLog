@@ -83,6 +83,15 @@ class StressTraceTest {
         assertEquals(75f, span.endInclusive, 0.001f)
     }
 
+    @Test
+    fun `the last hours are counted back from the newest point`() {
+        val day = (0..24).map { at(it, 1.0) }
+        assertEquals((13..24).map { it * h }, StressTrace.lastHours(day, 12).map { it.ts })
+        assertEquals(24, StressTrace.lastHours(day, 24).size)
+        assertEquals(day.take(3), StressTrace.lastHours(day.take(3), 12))
+        assertTrue(StressTrace.lastHours(emptyList(), 12).isEmpty())
+    }
+
     // MARK: - the high band
 
     @Test

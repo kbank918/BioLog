@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -221,6 +222,9 @@ private fun StressDaytimeSection(
     curve: StressWidgetProducer.Curve,
     modifier: Modifier = Modifier,
 ) {
+    var shownHours by rememberStressHours()
+    val points = remember(curve, shownHours) { StressTrace.lastHours(curve.points, shownHours) }
+    val hours = remember(curve, shownHours) { StressTrace.lastHours(curve.hours, shownHours) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         NoopCard(tint = Palette.stressColor) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -235,7 +239,7 @@ private fun StressDaytimeSection(
                     )
                     Spacer(Modifier.weight(1f))
                     // The peak of what is DRAWN, not of the whole hours (#2144): this caption describes the picture.
-                    val peak = curve.points.filter { it.level != null }.maxByOrNull { it.level!! }
+                    val peak = points.filter { it.level != null }.maxByOrNull { it.level!! }
                     val peakLevel = peak?.level
                     if (peak != null && peakLevel != null) {
                         Text(
@@ -251,16 +255,19 @@ private fun StressDaytimeSection(
                 }
 
                 // The half-hour points, not the bare hours (#2144). Only the totals bar counts hours.
-                DaytimeStressLine(curve.points)
+                DaytimeStressLine(points)
 
                 // start padding matches stressYAxisWidth so labels align with the chart area.
-                StressTimeRuler(curve.points, Modifier.padding(start = stressYAxisWidth))
-                StressGapLegend(curve.points)
+                StressTimeRuler(points, Modifier.padding(start = stressYAxisWidth))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { StressGapLegend(points) }
+                    StressHoursPicker(shownHours) { shownHours = it }
+                }
 
                 // Where the curve actually stops, said plainly, and only when it is far enough behind
                 // the clock to look broken (#2144). Sleep and movement are explained by their grey, so only a
                 // stretch with too little heart rate after them counts.
-                val lastKnown = curve.points.lastOrNull()?.ts
+                val lastKnown = points.lastOrNull()?.ts
                 if (lastKnown != null &&
                     System.currentTimeMillis() / 1000L - lastKnown >= staleTimelineSeconds
                 ) {
@@ -278,8 +285,30 @@ private fun StressDaytimeSection(
 
         // Totals bar — how the scored hours split across Calm (blue) / Moderate (green) /
         // High (amber), mirroring the README screen-9 split.
-        StressTotalsBar(curve.hours)
+        StressTotalsBar(hours)
     }
+}
+
+/** The 12 or 24 hours the curve shows, kept across the Stress page and the Today card. */
+@Composable
+private fun rememberStressHours(): androidx.compose.runtime.MutableState<Int> {
+    val context = LocalContext.current
+    return remember { mutableStateOf(NoopPrefs.stressHours(context)) }
+}
+
+@Composable
+private fun StressHoursPicker(hours: Int, onSelect: (Int) -> Unit) {
+    val context = LocalContext.current
+    SegmentedPillControl(
+        items = listOf(12, 24),
+        selection = hours,
+        label = { "${it}h" },
+        onSelect = {
+            NoopPrefs.setStressHours(context, it)
+            onSelect(it)
+        },
+        accessibilityLabel = "Hours shown",
+    )
 }
 
 // MARK: - Today host: the intraday curve as a compact card (#2040 follow-up)
@@ -290,7 +319,7 @@ private fun StressDaytimeSection(
  * READ-ONLY on purpose. The Stress tab's own timeline is the interactive one, with scrubbing, a
  * crosshair and per-hour tooltips; hosting that here would put two live charts on two screens fighting
  * over the same gestures. This is the same rule the Sleep tab's hosted "Stages" card follows, where the
- * Today host mirrors only the display.
+ * Today host mirrors only the display. The 12 or 24 hour switch is its one control, and not a chart gesture.
  *
  * Geometry comes from [StressTrace], the same pure helper the widget draws through, so the card and the
  * widget cannot disagree about where an hour sits, where the line breaks or which hours are high. Only
@@ -298,9 +327,11 @@ private fun StressDaytimeSection(
  */
 @Composable
 internal fun StressTodayCard(
-    points: List<StressPoint>,
+    curve: List<StressPoint>,
     modifier: Modifier = Modifier,
 ) {
+    var shownHours by rememberStressHours()
+    val points = remember(curve, shownHours) { StressTrace.lastHours(curve, shownHours) }
     val stats = remember(points) { StressTrace.stats(points) }
     val textTertiary = Palette.textTertiary
     val gapTone = Palette.textSecondary
@@ -411,11 +442,15 @@ internal fun StressTodayCard(
                     }
                 }
 
-                Text(
-                    uiString(R.string.l10n_stress_screen_avg_complete_9c906427, StressTrace.formatLevel(stats.mean)),
-                    style = NoopType.footnote,
-                    color = textTertiary,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        uiString(R.string.l10n_stress_screen_avg_complete_9c906427, StressTrace.formatLevel(stats.mean)),
+                        style = NoopType.footnote,
+                        color = textTertiary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StressHoursPicker(shownHours) { shownHours = it }
+                }
             }
         }
     }
@@ -724,7 +759,7 @@ private fun DaytimeStressLine(hours: List<StressPoint>) {
 private fun daytimeLineDescription(hours: List<StressPoint>): String {
     val scored = hours.mapNotNull { p -> p.level?.let { "${pointTimeLabel(p.ts)} ${StressTrace.formatLevel(it)}" } }
     if (scored.isEmpty()) return "No intraday stress data yet today."
-    return "Stress today: " + scored.joinToString(", ")
+    return "Stress: " + scored.joinToString(", ")
 }
 
 // MARK: - Time-in-band — Calm / Moderate / High split of the scored waking hours (liquid tubes)

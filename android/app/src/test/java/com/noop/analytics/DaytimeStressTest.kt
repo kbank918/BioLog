@@ -110,6 +110,17 @@ class DaytimeStressTest {
         assertTrue("without a motion sensor the hour is scored", DaytimeStress.analyze(hr).hours.at(10).level != null)
     }
 
+    @Test
+    fun theHourAfterExerciseIsMarkedOnlyWhileTheHeartIsStillFast() {
+        fun after(bpm: Int) = DaytimeStress.analyze(
+            hourHr(9, 120) + hourHr(10, bpm),
+            gravity = hourGravity(9, 1.0) + hourGravity(10, 0.0),
+            earlierHours = usual70,
+        ).hours.at(10)
+        assertTrue(after(100).moving)
+        assertFalse(after(70).moving)
+    }
+
     /** A stair climber: a fast heart on a still wrist. Only the record of the activity can say it was exertion. */
     @Test
     fun aRecordedActivityWithAStillWristIsMarked() {

@@ -790,6 +790,15 @@ object NoopPrefs {
      *  Interval in hours (default 12). Last successful sync as epoch millis (0 = never). */
     const val KEY_HC_AUTO_SYNC = "biolog.hcAutoSync"
     const val KEY_HC_SYNC_HOURS = "biolog.hcSyncHours"
+
+    /** How many hours the stress curve shows: 24, or 12 when the wearer picked that. */
+    const val KEY_STRESS_HOURS = "biolog.stressHours"
+
+    fun stressHours(context: Context): Int = if (of(context).getInt(KEY_STRESS_HOURS, 24) == 12) 12 else 24
+
+    fun setStressHours(context: Context, hours: Int) {
+        of(context).edit().putInt(KEY_STRESS_HOURS, hours).apply()
+    }
     const val KEY_HC_LAST_SYNC = "biolog.hcLastSync"
 
     fun hcAutoSync(context: Context): Boolean =

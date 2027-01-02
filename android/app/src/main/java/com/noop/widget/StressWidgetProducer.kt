@@ -13,7 +13,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Today's stress curve for every surface: the Stress page, the Today card and the home-screen widget.
+ * The stress curve of the last 24 hours for every surface: the Stress page, the Today card and the home-screen
+ * widget. It used to start at midnight, so just after midnight there was almost nothing to see.
  *
  * THE GATE IS THE POINT. Scoring a day reads today's heart rate and gravity, up to 200 000 rows each, and the
  * widget asks on a repeating tick. So nothing is read until [WhoopRepository.hrUnionFingerprint] or the day's
@@ -22,13 +23,16 @@ import kotlinx.coroutines.withContext
  */
 internal object StressWidgetProducer {
 
-    /** Today's half-hour [points] for drawing, the [hours] behind them for counting, and their local day. */
+    /** The half-hour [points] for drawing, the [hours] behind them for counting, and the local day they end on. */
     data class Curve(val points: List<StressPoint>, val hours: List<StressPoint>, val epochDay: Long)
 
     /** One caller at a time: four reach this producer, and the ones that wait take the first one's answer. */
     private val gate = Mutex()
     private var curveMemo: Pair<String, Curve>? = null
     private var earlierMemo: Pair<String, List<Double>>? = null
+
+    /** How far back the curve reaches. A surface that shows less cuts it with `StressTrace.lastHours`. */
+    private const val WINDOW_SECONDS: Long = 86_400L
 
     /** How far back "usual" looks. WHOOP says it compares with 14 days too. */
     private const val HISTORY_SECONDS: Long = 14L * 86_400L
@@ -100,7 +104,7 @@ internal object StressWidgetProducer {
         nowMs - lastScoreAtMs >= intervalMs
 
     /**
-     * Today's curve, recomputed only when today's heart rate or sleep has moved since the last call.
+     * The curve up to now, recomputed only when its heart rate, sleep or activities have moved since the last call.
      *
      * Returns null when there is no device to read, which is the one case a caller must not treat as
      * "today scored nothing": a null means "say nothing about stress in this push", and the widget
@@ -118,13 +122,17 @@ internal object StressWidgetProducer {
         runCatching {
             gate.withLock {
                 val window = stressLocalDayWindowContaining(nowSeconds, zone)
-                val from = window.fromEpochSecond
-                val sleep = sleeps(repo, deviceId, from, nowSeconds)
+                // "Usual" still ends at midnight, so it is worked out once a day and not with every step.
+                val dayStart = window.fromEpochSecond
+                // Stepped by the hour, so the memo below holds between two steps.
+                val from = Math.floorDiv(nowSeconds - WINDOW_SECONDS, DaytimeStress.bucketSeconds) *
+                    DaytimeStress.bucketSeconds
+                val sleep = sleeps(repo, deviceId, dayStart, nowSeconds)
                 // shortcut: the widget worker's stored gate does not look at activities, so one added by hand reaches
                 // the home-screen widget with the next heart rate. Add them to `storedFingerprint` if that is too late.
                 val workouts = repo.workoutsAllSources(deviceId, from, nowSeconds).map { it.startTs..it.endTs }
                 // The source ids are part of the fingerprint, so switching straps cannot replay the other's curve.
-                val key = "$window|$sleep|$workouts|" + repo.hrUnionFingerprint(deviceId, from, nowSeconds)
+                val key = "$from|$sleep|$workouts|" + repo.hrUnionFingerprint(deviceId, from, nowSeconds)
                 curveMemo?.let { (seen, curve) -> if (seen == key) return@withLock curve }
 
                 // A stored 0 means "no pulse found" (strap off the wrist). The history below leaves those out too.
@@ -139,7 +147,7 @@ internal object StressWidgetProducer {
                         gravity = repo.gravitySamplesUnion(deviceId, from, nowSeconds, limit = 200_000),
                         sleep = sleep.filter { it.last >= from },
                         workouts = workouts,
-                        earlierHours = earlierHours(repo, deviceId, from, sleep.filter { it.first < from }),
+                        earlierHours = earlierHours(repo, deviceId, dayStart, sleep.filter { it.first < dayStart }),
                         tzOffsetSeconds =
                             zone.rules.getOffset(Instant.ofEpochSecond(nowSeconds)).totalSeconds.toLong(),
                     )

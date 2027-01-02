@@ -84,6 +84,12 @@ object StressTrace {
         return if (out.size <= MAX_POINTS) out else out.subList(out.size - MAX_POINTS, out.size)
     }
 
+    /** The newest [hours] of a series, by the clock of its own last point. A longer ask returns it all. */
+    fun lastHours(series: List<StressPoint>, hours: Int): List<StressPoint> {
+        val newest = series.lastOrNull()?.ts ?: return series
+        return series.filter { it.ts > newest - hours * 3_600L }
+    }
+
     /** The numbers the header shows. Null when no hour was scored. */
     data class Stats(
         /** Mean across SCORED hours, the same figure the screen prints as the day's average. */

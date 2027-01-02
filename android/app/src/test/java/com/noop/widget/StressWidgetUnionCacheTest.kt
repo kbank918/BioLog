@@ -144,4 +144,17 @@ class StressWidgetUnionCacheTest {
         assertEquals("a nap today does not change the days before", historyReads, data.historyReads)
     }
 
+    /** Just after midnight the curve used to hold minutes. It reaches back a day now, and no further. */
+    @Test fun theCurveReachesBackADayAcrossMidnight() {
+        val data = Data()
+        val evening = Instant.parse("2026-10-01T20:00:00Z").epochSecond
+        val theEveningBefore = evening - 86_400L
+        data.rows["my-whoop"] = listOf(evening, theEveningBefore).flatMap { start ->
+            (0 until 3_600).map { HrSample("my-whoop", start + it, 60) }
+        }
+        val justAfterMidnight = Instant.parse("2026-10-02T00:20:00Z").epochSecond
+        val curve = runBlocking { StressWidgetProducer.todayCurve(data.repo, active, justAfterMidnight, ZoneId.of("UTC")) }!!
+        assertEquals(listOf(evening), curve.hours.filter { it.level != null }.map { it.ts })
+    }
+
 }

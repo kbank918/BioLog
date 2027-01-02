@@ -349,7 +349,7 @@ band and one plain-English line on *why*:
 - A **"How this is computed"** card laying out the exact method and band legend.
 
 **On Android** the same score is shown on **1–10** (1 calm · 5.5 baseline · 7 and above high). **Stress through
-the day** covers the whole day: the average heart rate of each hour against your own usual awake hour
+the day** covers the last 24 hours (or 12, your choice): the average heart rate of each hour against your own usual awake hour
 over the last 14 days. Hours asleep or on the move are scored too and shaded, since sleep lowers heart rate and
 movement raises it by themselves. Heart rate only, because
 beat-to-beat data from a moving wrist is too broken for HRV.
