@@ -96,6 +96,8 @@ data class PaletteTokens(
 
 // BioLog design: "Calm Paper", warm paper and one ink blue. Green, yellow and red only ever say good, careful or bad
 // (see Verdict.kt); every other colour is a blue or a grey. The status* tokens are darker (light) or lighter (dark) steps of the same hues because they colour TEXT.
+// Two chart scales are the exception, because in one blue their steps could not be told apart: sleep stages
+// (awake is the careful amber) and heart rate zones (sky, blue, green, amber, red as effort rises).
 val DarkTokens = PaletteTokens(
     surfaceBase = Color(0xFF121110), surfaceRaised = Color(0xFF1C1A18), surfaceOverlay = Color(0xFF24211E),
     surfaceInset = Color(0xFF2A2724), hairline = Color(0x1FFFFFFF), hairlineStrong = Color(0x33FFFFFF),
@@ -104,10 +106,10 @@ val DarkTokens = PaletteTokens(
     accentMuted = Color(0xFF22304A), focusRing = Color(0xFF8FB3E8), recovery000 = Color(0xFFEF6461),
     recovery030 = Color(0xFFEF6461), recovery055 = Color(0xFFF0B429), recovery078 = Color(0xFF34C98A),
     recovery100 = Color(0xFF34C98A), strain000 = Color(0xFF5F7CA8), strain033 = Color(0xFF7797C8),
-    strain066 = Color(0xFF8FB3E8), strain100 = Color(0xFFB9D0F2), sleepAwake = Color(0xFF8E9097),
-    sleepLight = Color(0xFF4A576B), sleepDeep = Color(0xFF8FB3E8), sleepREM = Color(0xFF617695),
-    zone1 = Color(0xFF4A5F80), zone2 = Color(0xFF5F7CA8), zone3 = Color(0xFF7797C8), zone4 = Color(0xFF8FB3E8),
-    zone5 = Color(0xFFD3E2F8), statusPositive = Color(0xFF57DDA3), statusWarning = Color(0xFFF5C451),
+    strain066 = Color(0xFF8FB3E8), strain100 = Color(0xFFB9D0F2), sleepAwake = Color(0xFFF0B429),
+    sleepLight = Color(0xFF6DB8F2), sleepDeep = Color(0xFF9333EA), sleepREM = Color(0xFFE24D8B),
+    zone1 = Color(0xFF9CCBF5), zone2 = Color(0xFF338CED), zone3 = Color(0xFF34C98A), zone4 = Color(0xFFF0B429),
+    zone5 = Color(0xFFEF6461), statusPositive = Color(0xFF57DDA3), statusWarning = Color(0xFFF5C451),
     statusCritical = Color(0xFFFF8F87), metricCyan = Color(0xFF8FB3E8), metricPurple = Color(0xFF8FB3E8),
     metricAmber = Color(0xFF8FB3E8), metricRose = Color(0xFF8FB3E8), chargeColor = Color(0xFF8FB3E8),
     chargeDeep = Color(0xFF5F7CA8), chargeBright = Color(0xFF8FB3E8), chargeGlow = Color(0xFF8FB3E8),
@@ -130,10 +132,10 @@ val LightTokens = PaletteTokens(
     accentMuted = Color(0xFFE6ECF5), focusRing = Color(0xFF5E7FAF), recovery000 = Color(0xFFD64545),
     recovery030 = Color(0xFFD64545), recovery055 = Color(0xFFE0A100), recovery078 = Color(0xFF12A366),
     recovery100 = Color(0xFF12A366), strain000 = Color(0xFF8299BC), strain033 = Color(0xFF5E7FAF),
-    strain066 = Color(0xFF2B4C7E), strain100 = Color(0xFF1F3A63), sleepAwake = Color(0xFF8E9097),
-    sleepLight = Color(0xFFAAB7CB), sleepDeep = Color(0xFF2B4C7E), sleepREM = Color(0xFF5E7FAF),
-    zone1 = Color(0xFFAAB7CB), zone2 = Color(0xFF8299BC), zone3 = Color(0xFF5E7FAF), zone4 = Color(0xFF2B4C7E),
-    zone5 = Color(0xFF162B4D), statusPositive = Color(0xFF0A6B43), statusWarning = Color(0xFF7F5300),
+    strain066 = Color(0xFF2B4C7E), strain100 = Color(0xFF1F3A63), sleepAwake = Color(0xFFE0A100),
+    sleepLight = Color(0xFF4FA3E3), sleepDeep = Color(0xFF7E22CE), sleepREM = Color(0xFFEE7FAC),
+    zone1 = Color(0xFF4FA3E3), zone2 = Color(0xFF2458B8), zone3 = Color(0xFF12A366), zone4 = Color(0xFFE0A100),
+    zone5 = Color(0xFFD64545), statusPositive = Color(0xFF0A6B43), statusWarning = Color(0xFF7F5300),
     statusCritical = Color(0xFFB42B2B), metricCyan = Color(0xFF2B4C7E), metricPurple = Color(0xFF2B4C7E),
     metricAmber = Color(0xFF2B4C7E), metricRose = Color(0xFF2B4C7E), chargeColor = Color(0xFF2B4C7E),
     chargeDeep = Color(0xFF1F3A63), chargeBright = Color(0xFF8299BC), chargeGlow = Color(0xFF2B4C7E),

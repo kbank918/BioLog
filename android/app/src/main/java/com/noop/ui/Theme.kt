@@ -143,8 +143,8 @@ object Palette {
         get() = if (isLight) listOf(Color(0xFF2B4C7E), Color(0xFF22A7B8), Color(0xFF7E22CE), Color(0xFFE879C9))
                 else listOf(Color(0xFF8FB3E8), Color(0xFF1B8A99), Color(0xFF9333EA), Color(0xFFD86BB8))
 
-    /** HR zones indexed 0..5. */
-    val hrZones: List<Color> get() = listOf(sleepAwake, zone1, zone2, zone3, zone4, zone5)
+    /** HR zones indexed 0..5. Zone 0 is below the zones, so it is a faint grey. */
+    val hrZones: List<Color> get() = listOf(active.hairlineStrong, zone1, zone2, zone3, zone4, zone5)
 
     // Status (Classic = green/amber/red).
     val statusPositive get() = if (isClassic) classic.statusPositive else active.statusPositive

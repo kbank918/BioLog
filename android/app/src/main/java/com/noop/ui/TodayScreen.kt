@@ -4136,7 +4136,7 @@ private fun OverviewHRChart(
             sleepStartX != null && sleepEndX != null && sleepEndX > sleepStartX) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawRect(
-                    color = Palette.sleepDeep.copy(alpha = 0.30f),
+                    color = Palette.restColor.copy(alpha = 0.30f),
                     topLeft = Offset(sleepStartX, 0f),
                     size = Size(sleepEndX - sleepStartX, size.height),
                 )

@@ -40,12 +40,11 @@ class VerdictTest {
     }
 
     @Test
-    fun `only the verdict tokens are green, yellow or red`() {
+    fun `outside the stage and zone scales only the verdict tokens are green, yellow or red`() {
         for (t in listOf(LightTokens, DarkTokens)) {
             val neutral = listOf(
                 t.accent, t.accentHover, t.gold, t.metricCyan, t.metricPurple, t.metricAmber, t.metricRose,
-                t.chargeColor, t.effortColor, t.restColor, t.stressColor, t.sleepAwake, t.sleepLight, t.sleepREM,
-                t.sleepDeep, t.zone1, t.zone2, t.zone3, t.zone4, t.zone5,
+                t.chargeColor, t.effortColor, t.restColor, t.stressColor,
             )
             // Blue is the strongest channel in every blue and in the slate grey, and never in the verdict colours.
             neutral.forEach { assertEquals("$it", it.blue, maxOf(it.red, it.green, it.blue)) }

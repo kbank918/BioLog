@@ -737,7 +737,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
     // none do we derive zone-minutes from the strap's own raw HR — so we never overwrite a real
     // imported split with an on-device approximation.
     var hrCurve by remember(row.startTs) { mutableStateOf<List<HrBucket>>(emptyList()) }
-    var zoneColorsEnabled by remember(row.startTs) { mutableStateOf(false) }
+    var zoneColorsEnabled by remember(row.startTs) { mutableStateOf(true) }
     var zoneMinutes by remember(row.startTs) { mutableStateOf<List<Double>?>(null) }
     var zonesFromImport by remember(row.startTs) { mutableStateOf(false) }
     var heartRateRecovery by remember(row.startTs) { mutableStateOf<HeartRateRecovery.Result?>(null) }
