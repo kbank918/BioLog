@@ -30,7 +30,7 @@ internal object StressTraceRenderer {
      * @param segments from [StressTrace.segments], already normalised into the box, each a contiguous
      *        run of scored hours
      * @param asleepSpans the CONTIGUOUS stretches of sleep, from [StressTrace.spans]
-     * @param movingSpans the same for the stretches masked as movement
+     * @param movingSpans the same for the stretches on the move
      * @return the trace, or null when there is nothing to draw or the box is degenerate, so the caller
      *         shows the empty state rather than an empty image.
      */

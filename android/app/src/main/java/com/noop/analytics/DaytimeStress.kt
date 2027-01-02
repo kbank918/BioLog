@@ -9,8 +9,9 @@ import kotlin.math.sqrt
 /**
  * One point of a day's stress curve: the hour that starts at [ts] (unix seconds).
  *
- * [level] is on the stored 0-3 scale (people see it as 1-10, see `StressTrace.shown`). It is null when the
- * hour was not scored: [asleep], [moving] (exertion raises heart rate on its own), or too little signal.
+ * [level] is on the stored 0-3 scale (people see it as 1-10, see `StressTrace.shown`), null only when the hour
+ * has too little heart rate. [asleep] and [moving] say what the wearer was doing, because sleep lowers heart rate
+ * and exertion raises it on their own: the chart shades those hours, it does not hide them.
  */
 data class StressPoint(
     val ts: Long,
@@ -20,7 +21,7 @@ data class StressPoint(
 )
 
 /**
- * Stress hour by hour: the mean heart rate of each still, awake hour against the wearer's OWN usual awake hour.
+ * Stress hour by hour: the mean heart rate of each hour against the wearer's OWN usual awake hour.
  *
  * Heart rate only. Awake R-R off the wrist loses too many beats to movement and talking to say anything about
  * HRV, so it stays out until it is shown to help. The 0-3 curve is the daily score's: 1.5 is usual, 2 is high.
@@ -40,10 +41,8 @@ object DaytimeStress {
     const val timelineStepSeconds: Long = 1_800L
     /** Band floor for "high" on the 0-3 scale (matches StressBand.High). */
     const val highBandFloor: Double = 2.0
-    /** An hour with at least this share of its records above the walking floor is exertion, not stress. */
+    /** An hour with at least this share of its awake records above the walking floor is marked as movement. */
     const val activityMaskFraction: Double = 0.30
-    /** The one hour after exertion is masked too, while its mean HR is still this far (bpm) above usual. */
-    const val postActivityShadowBpm: Double = 8.0
     /** Awake hours of earlier days needed before today stops counting towards "usual" (about three days). */
     const val minUsualHours: Int = 36
     /** Floor for the hour-to-hour spread (bpm), so a very even week does not turn small moves into high stress. */
@@ -60,7 +59,7 @@ object DaytimeStress {
 
     /**
      * @param hr the day's heart rate, any order.
-     * @param gravity the day's wrist accelerometer. Empty means nothing is masked as movement.
+     * @param gravity the day's wrist accelerometer. Empty means nothing is marked as movement.
      * @param sleep the wearer's sleeps as inclusive unix-second ranges. Overlaps are fine.
      * @param earlierHours mean heart rate of each awake hour on the days before this one.
      * @param tzOffsetSeconds seconds east of UTC, so hours start on the local clock.
@@ -95,7 +94,8 @@ object DaytimeStress {
         fun points(phase: Long): List<StressPoint> {
             val awake = awakeHours(phase)
             val meanHr = means(awake)
-            val asleepCount = asleepHr.groupingBy { hourOf(it.ts, phase) }.eachCount()
+            val asleep = asleepHr.groupBy { hourOf(it.ts, phase) }
+            val asleepMeanHr = means(asleep)
             // Only hours with enough awake heart rate, so two minutes up at night do not count as exercise.
             val ambulatory = activity.groupBy { hourOf(it.ts, phase) }.filter { (hour, records) ->
                 hour in meanHr &&
@@ -103,15 +103,15 @@ object DaytimeStress {
             }.keys
             // Every hour of the span, also the ones without heart rate: the chart keeps true time that way.
             return (first + phase..last step bucketSeconds).map { ts ->
-                val mean = meanHr[ts]
-                when {
-                    (asleepCount[ts] ?: 0) > (awake[ts]?.size ?: 0) -> StressPoint(ts, level = null, asleep = true)
-                    mean == null || usual == null -> StressPoint(ts, level = null)
-                    ts in ambulatory ||
-                        (ts - bucketSeconds in ambulatory && mean > usual.hr + postActivityShadowBpm) ->
-                        StressPoint(ts, level = null, moving = true)
-                    else -> StressPoint(ts, squash((mean - usual.hr) / usual.spread))
-                }
+                val sleeping = (asleep[ts]?.size ?: 0) > (awake[ts]?.size ?: 0)
+                // A mixed hour is scored from its larger part, so sleep and waking do not water each other down.
+                val mean = if (sleeping) asleepMeanHr[ts] else meanHr[ts]
+                StressPoint(
+                    ts,
+                    level = if (mean == null || usual == null) null else squash((mean - usual.hr) / usual.spread),
+                    moving = !sleeping && ts in ambulatory,
+                    asleep = sleeping,
+                )
             }
         }
         val hours = points(0L)

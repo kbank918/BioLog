@@ -1542,7 +1542,7 @@
     <string name="onboarding_theme_dark_description">Глубокий синий акцент на тёмном сине-сером полотне.</string>
     <string name="score_state_title_calibrating">Калибровка</string>
     <string name="stress_screen_subtitle">Насколько напряжённым выглядел ваш организм во время бодрствования — по пульсу и вариабельности сердечного ритма.</string>
-    <string name="stress_timeline_caption">Средний пульс каждого часа бодрствования в сравнении с вашим обычным часом бодрствования за последние 14 дней. 5.5 — ваш обычный уровень, 7 и выше — высокий. Часы сна и движения показаны серым и не оцениваются.</string>
+    <string name="stress_timeline_caption">Средний пульс каждого часа в сравнении с вашим обычным часом бодрствования за последние 14 дней. 5.5 — ваш обычный уровень, 7 и выше — высокий. Затенённые часы — сон или движение: они сами по себе снижают или повышают пульс.</string>
     <string name="score_state_title_needs_strap">Нужен ремешок</string>
     <string name="score_state_title_last_night">Прошлая ночь · %1$s</string>
     <string name="score_state_title_latest_sleep">Последний сон · %1$s</string>

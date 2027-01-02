@@ -1528,7 +1528,7 @@
     <string name="onboarding_theme_dark_description">Acentos azul oscuro sobre un fondo azul grisáceo oscuro.</string>
     <string name="score_state_title_calibrating">Calibrando</string>
     <string name="stress_screen_subtitle">Qué tan estresado parecía tu cuerpo mientras estabas despierto, según tu frecuencia cardíaca y tu variabilidad de la frecuencia cardíaca.</string>
-    <string name="stress_timeline_caption">La frecuencia cardíaca media de cada hora despierto, comparada con tu hora despierto habitual de los últimos 14 días. 5.5 es lo habitual en ti y 7 o más es alto. Las horas de sueño o en movimiento están en gris y no se puntúan.</string>
+    <string name="stress_timeline_caption">La frecuencia cardíaca media de cada hora, comparada con tu hora despierto habitual de los últimos 14 días. 5.5 es lo habitual en ti y 7 o más es alto. Las horas sombreadas son sueño o movimiento, que por sí solos bajan o suben la frecuencia cardíaca.</string>
     <string name="score_state_title_needs_strap">Necesita la banda</string>
     <string name="score_state_title_last_night">Anoche · %1$s</string>
     <string name="score_state_title_latest_sleep">Último sueño · %1$s</string>

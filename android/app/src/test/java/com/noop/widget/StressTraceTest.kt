@@ -87,9 +87,9 @@ class StressTraceTest {
 
     @Test
     fun `only hours at or above the high band get a dot`() {
-        val day = listOf(at(0, 1.0), at(1, 1.9), at(2, 2.0), at(3, 2.8), at(4, null))
+        val day = listOf(at(0, 1.0), at(1, 1.9), at(2, 2.0), at(3, 2.8), at(4, null), at(5, 2.9, moving = true))
         val dots = StressTrace.highPoints(day, 100f, 100f)
-        // 2.0 is the floor itself, so it counts; 1.9 does not.
+        // 2.0 is the floor itself, so it counts; 1.9 does not, and neither does a walk.
         assertEquals(2, dots.size)
     }
 
@@ -119,7 +119,6 @@ class StressTraceTest {
         assertEquals(2.0, stats.peak.level!!, 0.0001)
         assertEquals(2 * h, stats.peak.ts)
         assertEquals(2, stats.scoredHours)
-        assertEquals(1, stats.movingHours)
     }
 
     // MARK: - the prefs round trip

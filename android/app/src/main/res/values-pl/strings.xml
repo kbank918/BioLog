@@ -1515,7 +1515,7 @@
     <string name="onboarding_theme_dark_description">Głęboki niebieski akcent na ciemnoniebiesko-szarym płótnie.</string>
     <string name="score_state_title_calibrating">Kalibracja</string>
     <string name="stress_screen_subtitle">Jak zestresowany wydawał się Twój organizm w ciągu dnia, oceniony na podstawie tętna i zmienności rytmu serca.</string>
-    <string name="stress_timeline_caption">Średnie tętno każdej godziny czuwania w porównaniu z Twoją zwykłą godziną czuwania z ostatnich 14 dni. 5.5 to Twój zwykły poziom, 7 i więcej to wysoki. Godziny snu lub ruchu są szare i bez oceny.</string>
+    <string name="stress_timeline_caption">Średnie tętno każdej godziny w porównaniu z Twoją zwykłą godziną czuwania z ostatnich 14 dni. 5.5 to Twój zwykły poziom, 7 i więcej to wysoki. Zacieniowane godziny to sen lub ruch, które same obniżają lub podnoszą tętno.</string>
     <string name="score_state_title_needs_strap">Potrzebuje paska</string>
     <string name="score_state_title_last_night">Ostatnia noc · %1$s</string>
     <string name="score_state_title_latest_sleep">Ostatni sen · %1$s</string>

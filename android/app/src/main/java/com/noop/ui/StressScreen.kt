@@ -434,7 +434,7 @@ private fun StressTimeRuler(points: List<StressPoint>, modifier: Modifier = Modi
     }
 }
 
-/** Grey behind the hours without a score, so a hole in the line always says why. [StressGapLegend] names it. */
+/** Shade behind the hours asleep or on the move, which lower or raise the line by themselves. [StressGapLegend] names it. */
 private fun DrawScope.drawStressGaps(points: List<StressPoint>, left: Float, top: Float, height: Float, tone: Color) {
     fun band(alpha: Float, pick: (StressPoint) -> Boolean) =
         StressTrace.spans(points, size.width - left, pick).forEach { span ->
@@ -689,7 +689,7 @@ private fun DaytimeStressLine(hours: List<StressPoint>) {
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f)),
             )
 
-            // Over a grey stretch the pill says why there is no number.
+            // Over a shaded stretch the pill also says what the wearer was doing.
             val lvl = pt.level
             val dotY = lvl?.let { yFor(it, topPad, usable) }
             if (dotY != null) {
@@ -697,12 +697,13 @@ private fun DaytimeStressLine(hours: List<StressPoint>) {
                 drawCircle(color = stressColor, radius = 5.dp.toPx(), center = Offset(scrubX, dotY))
                 drawCircle(color = Palette.tipCore, radius = 2.5.dp.toPx(), center = Offset(scrubX, dotY))
             }
-            val label = pointTimeLabel(pt.ts) + " · " + when {
-                lvl != null -> StressTrace.formatLevel(lvl)
+            val state = when {
                 pt.asleep -> uiString(R.string.l10n_sleep_screen_asleep_b9692bbe)
                 pt.moving -> uiString(R.string.timeline_metric_movement)
-                else -> uiString(R.string.today_no_data)
+                lvl == null -> uiString(R.string.today_no_data)
+                else -> null
             }
+            val label = listOfNotNull(pointTimeLabel(pt.ts), lvl?.let(StressTrace::formatLevel), state).joinToString(" · ")
             val textW = tooltipPaint.measureText(label)
             val pillPad = 10f
             val pillW = textW + pillPad * 2

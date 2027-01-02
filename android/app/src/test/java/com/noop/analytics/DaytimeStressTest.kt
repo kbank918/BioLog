@@ -4,7 +4,6 @@ import com.noop.data.GravitySample
 import com.noop.data.HrSample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -41,14 +40,14 @@ class DaytimeStressTest {
 
     /** The reported bug: a wearer who sleeps until noon had that sleep taken as calm, so every awake hour read high. */
     @Test
-    fun lateSleepIsMarkedAndDoesNotRaiseTheAwakeHours() {
+    fun lateSleepReadsCalmAndDoesNotRaiseTheAwakeHours() {
         val night = (3..11).flatMap { hourHr(it, 50) }
         val awake = (12..15).flatMap { hourHr(it, 70) }
         val sleep = listOf(3 * h..12 * h - 1)
         val day = DaytimeStress.analyze(night + awake, sleep = sleep, earlierHours = usual70)
         for (hour in 3..11) {
             assertTrue(day.hours.at(hour).asleep)
-            assertNull(day.hours.at(hour).level)
+            assertTrue("sleep is scored against the awake usual, so it reads calm", day.hours.at(hour).level!! < 1.0)
         }
         for (hour in 12..15) assertEquals(1.5, day.hours.at(hour).level!!, 1e-9)
         // The same without any history: the day's own awake hours stand in, never its sleep.
@@ -101,30 +100,19 @@ class DaytimeStressTest {
     // MARK: - movement
 
     @Test
-    fun aWalkIsMarkedNotScored() {
+    fun aWalkIsScoredAndMarked() {
         val hr = hourHr(9, 70) + hourHr(10, 110) + hourHr(11, 70)
         val day = DaytimeStress.analyze(
             hr, gravity = hourGravity(9, 0.10) + hourGravity(10, 1.0) + hourGravity(11, 0.0), earlierHours = usual70,
         )
-        assertEquals(StressPoint(10 * h, level = null, moving = true), day.hours.at(10))
-        assertFalse("a trip to the kitchen does not mask an hour", day.hours.at(9).moving)
+        assertEquals(StressPoint(10 * h, level = DaytimeStress.squash(4.0), moving = true), day.hours.at(10))
+        assertFalse("a trip to the kitchen does not mark an hour", day.hours.at(9).moving)
         assertTrue("without a motion sensor the hour is scored", DaytimeStress.analyze(hr).hours.at(10).level != null)
-    }
-
-    @Test
-    fun theHourAfterExerciseIsMaskedOnlyWhileTheHeartIsStillFast() {
-        fun after(bpm: Int) = DaytimeStress.analyze(
-            hourHr(9, 120) + hourHr(10, bpm),
-            gravity = hourGravity(9, 1.0) + hourGravity(10, 0.0),
-            earlierHours = usual70,
-        ).hours.at(10)
-        assertTrue(after(100).moving)
-        assertEquals(1.5, after(70).level!!, 1e-9)
     }
 
     /** Asleep until 25 past, then 17 minutes of walking: still sleep must not water the walk down. */
     @Test
-    fun aWalkRightAfterWakingIsMaskedByItsShareOfTheAwakeTime() {
+    fun aWalkRightAfterWakingIsMarkedByItsShareOfTheAwakeTime() {
         val gravity = (0 until 120).map { i ->
             GravitySample("t", ts = 7 * h + i * 30L, x = if (i in 50 until 84 && i % 2 == 0) 0.5 else 0.0, y = 0.0, z = 1.0)
         }
@@ -134,17 +122,17 @@ class DaytimeStressTest {
         assertTrue(day.hours.at(7).moving)
     }
 
-    /** Two minutes on foot in a night's sleep are not exercise, so the hour after is not its cool-down. */
+    /** Two minutes on foot in a night's sleep are not exercise. */
     @Test
-    fun aShortTripAtNightDoesNotMaskTheNextHour() {
+    fun aShortTripAtNightIsNotMovement() {
         val day = DaytimeStress.analyze(
             hourHr(6, 50) + hourHr(7, 85),
             gravity = hourGravity(6, 0.04) + hourGravity(7, 0.0),
             sleep = listOf(6 * h + 150..7 * h - 1),
             earlierHours = usual70,
         )
-        assertTrue(day.hours.at(6).asleep)
-        assertTrue(day.hours.at(7).level != null)
+        assertEquals(StressPoint(6 * h, level = DaytimeStress.squash(-2.0), asleep = true), day.hours.at(6))
+        assertFalse(day.hours.at(7).moving)
     }
 
     // MARK: - the half-hour curve

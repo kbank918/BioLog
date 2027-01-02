@@ -1558,7 +1558,7 @@
     <string name="onboarding_theme_dark_description">Tiefblaue Akzente auf einem dunklen, blaugrauen Hintergrund.</string>
     <string name="score_state_title_calibrating">Kalibrierung</string>
     <string name="stress_screen_subtitle">Wie gestresst dein Körper im Wachzustand wirkte, beurteilt anhand deiner Herzfrequenz und Herzfrequenzvariabilität.</string>
-    <string name="stress_timeline_caption">Die durchschnittliche Herzfrequenz jeder Wachstunde, verglichen mit deiner üblichen Wachstunde der letzten 14 Tage. 5.5 ist dein üblicher Wert, ab 7 ist hoch. Stunden mit Schlaf oder Bewegung sind grau und werden nicht bewertet.</string>
+    <string name="stress_timeline_caption">Die durchschnittliche Herzfrequenz jeder Stunde, verglichen mit deiner üblichen Wachstunde der letzten 14 Tage. 5.5 ist dein üblicher Wert, ab 7 ist hoch. Schattierte Stunden sind Schlaf oder Bewegung, die die Herzfrequenz von sich aus senken oder erhöhen.</string>
     <string name="score_state_title_needs_strap">Strap erforderlich</string>
     <string name="score_state_title_last_night">Letzte Nacht · %1$s</string>
     <string name="score_state_title_latest_sleep">Letzter Schlaf · %1$s</string>

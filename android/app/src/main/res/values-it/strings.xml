@@ -1613,7 +1613,7 @@
     <string name="onboarding_theme_dark_description">Accento blu intenso su uno sfondo grigio-blu scuro.</string>
     <string name="score_state_title_calibrating">Calibrazione</string>
     <string name="stress_screen_subtitle">Quanto sembrava stressato il tuo corpo mentre eri sveglio, in base alla frequenza cardiaca e alla variabilità della frequenza cardiaca.</string>
-    <string name="stress_timeline_caption">La frequenza cardiaca media di ogni ora da sveglio, confrontata con la tua ora da sveglio abituale degli ultimi 14 giorni. 5.5 è il tuo valore abituale, da 7 in su è alto. Le ore di sonno o in movimento sono grigie e senza punteggio.</string>
+    <string name="stress_timeline_caption">La frequenza cardiaca media di ogni ora, confrontata con la tua ora da sveglio abituale degli ultimi 14 giorni. 5.5 è il tuo valore abituale, da 7 in su è alto. Le ore ombreggiate sono sonno o movimento, che da soli abbassano o alzano la frequenza cardiaca.</string>
     <string name="score_state_title_needs_strap">Richiede la fascia</string>
     <string name="score_state_title_last_night">La scorsa notte · %1$s</string>
     <string name="score_state_title_latest_sleep">Ultimo sonno · %1$s</string>

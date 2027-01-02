@@ -1521,7 +1521,7 @@
     <string name="onboarding_theme_dark_description">Destaques em azul-escuro sobre um fundo azul-acinzentado escuro.</string>
     <string name="score_state_title_calibrating">A calibrar</string>
     <string name="stress_screen_subtitle">Quão stressado parecia o teu corpo enquanto estavas acordado, avaliado pela frequência cardíaca e pela variabilidade da frequência cardíaca.</string>
-    <string name="stress_timeline_caption">A frequência cardíaca média de cada hora acordado, comparada com a tua hora acordado habitual dos últimos 14 dias. 5.5 é o teu habitual, 7 ou mais é elevado. As horas de sono ou em movimento estão a cinzento e sem pontuação.</string>
+    <string name="stress_timeline_caption">A frequência cardíaca média de cada hora, comparada com a tua hora acordado habitual dos últimos 14 dias. 5.5 é o teu habitual, 7 ou mais é elevado. As horas sombreadas são sono ou movimento, que por si só baixam ou sobem a frequência cardíaca.</string>
     <string name="score_state_title_needs_strap">Precisa da bracelete</string>
     <string name="score_state_title_last_night">Ontem à noite · %1$s</string>
     <string name="score_state_title_latest_sleep">Último sono · %1$s</string>

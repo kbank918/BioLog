@@ -1546,7 +1546,7 @@
     <string name="onboarding_theme_dark_description">Des accents bleu profond sur un fond bleu-gris sombre.</string>
     <string name="score_state_title_calibrating">Calibration en cours</string>
     <string name="stress_screen_subtitle">À quel point votre corps semblait stressé pendant vos heures d\'éveil, d\'après votre fréquence cardiaque et votre variabilité de la fréquence cardiaque.</string>
-    <string name="stress_timeline_caption">La fréquence cardiaque moyenne de chaque heure éveillée, comparée à votre heure éveillée habituelle des 14 derniers jours. 5.5 est votre niveau habituel, 7 et plus est élevé. Les heures de sommeil ou de mouvement sont en gris et sans score.</string>
+    <string name="stress_timeline_caption">La fréquence cardiaque moyenne de chaque heure, comparée à votre heure éveillée habituelle des 14 derniers jours. 5.5 est votre niveau habituel, 7 et plus est élevé. Les heures ombrées sont du sommeil ou du mouvement, qui font baisser ou monter la fréquence cardiaque à eux seuls.</string>
     <string name="score_state_title_needs_strap">Nécessite le bracelet</string>
     <string name="score_state_title_last_night">La nuit dernière · %1$s</string>
     <string name="score_state_title_latest_sleep">Dernier sommeil · %1$s</string>

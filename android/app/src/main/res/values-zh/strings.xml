@@ -1458,7 +1458,7 @@
     <string name="onboarding_theme_dark_description">深蓝色点缀搭配深色蓝灰背景。</string>
     <string name="score_state_title_calibrating">校准中</string>
     <string name="stress_screen_subtitle">清醒时你的身体看起来有多大压力，依据你的心率和心率变异性判断。</string>
-    <string name="stress_timeline_caption">每个清醒小时的平均心率，与您过去 14 天平时的清醒小时相比。5.5 是您的平常水平，7 及以上为高。睡眠或活动的时段显示为灰色，不计分。</string>
+    <string name="stress_timeline_caption">每小时的平均心率，与您过去 14 天平时的清醒小时相比。5.5 是您的平常水平，7 及以上为高。阴影时段为睡眠或活动，它们本身就会使心率降低或升高。</string>
     <string name="score_state_title_needs_strap">需要手环</string>
     <string name="score_state_title_last_night">昨晚 · %1$s</string>
     <string name="score_state_title_latest_sleep">最近睡眠 · %1$s</string>

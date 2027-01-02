@@ -1661,7 +1661,7 @@
     <string name="onboarding_theme_dark_description">Deep blue accent on a dark blue-grey canvas.</string>
     <string name="score_state_title_calibrating">Calibrating</string>
     <string name="stress_screen_subtitle">How stressed your body seemed while you were awake, judged from your heart rate and heart-rate variability.</string>
-    <string name="stress_timeline_caption">The average heart rate of each awake hour, compared with your own usual awake hour over the last 14 days. 5.5 is your usual, 7 and above is high. Hours asleep or on the move are grey and get no score.</string>
+    <string name="stress_timeline_caption">The average heart rate of each hour, compared with your own usual awake hour over the last 14 days. 5.5 is your usual, 7 and above is high. Shaded hours are sleep or movement, which lower or raise heart rate by themselves.</string>
     <string name="score_state_title_needs_strap">Needs the strap</string>
     <string name="score_state_title_last_night">Last night · %1$s</string>
     <string name="score_state_title_latest_sleep">Latest sleep · %1$s</string>

@@ -92,8 +92,6 @@ object StressTrace {
         val peak: StressPoint,
         /** How many hours carry a score. */
         val scoredHours: Int,
-        /** How many were masked as movement rather than scored. */
-        val movingHours: Int,
     )
 
     fun stats(series: List<StressPoint>): Stats? {
@@ -109,7 +107,6 @@ object StressTrace {
             mean = sum / scored.size,
             peak = peak,
             scoredHours = scored.size,
-            movingHours = series.count { it.moving },
         )
     }
 
@@ -156,6 +153,8 @@ object StressTrace {
      * cutoff the sustained-stress check uses, and a second copy of it would drift the day the band moves,
      * leaving the widget dotting hours the app no longer calls high.
      *
+     * Not the hours on the move: exertion raises heart rate by itself, and a dot there would flag every walk.
+     *
      * Mapped through the same placement as [segments], so a dot lands exactly on its own vertex.
      */
     fun highPoints(series: List<StressPoint>, width: Float, height: Float): List<Pt> {
@@ -164,7 +163,7 @@ object StressTrace {
         val span = (series.last().ts - t0).toFloat()
         return series.mapNotNull { p ->
             val level = p.level ?: return@mapNotNull null
-            if (level < DaytimeStress.highBandFloor) return@mapNotNull null
+            if (p.moving || level < DaytimeStress.highBandFloor) return@mapNotNull null
             place(p.ts, level, t0, span, width, height)
         }
     }
@@ -179,7 +178,7 @@ object StressTrace {
     /**
      * The hours [pick] chooses grouped into CONTIGUOUS x ranges, for the grey behind them (#2106).
      *
-     * A run rather than a mark per hour, because a run says which STRETCH of the day was masked, and
+     * A run rather than a mark per hour, because a run says which STRETCH of the day was sleep or movement, and
      * that is what a reader needs when they are looking at a hole in the trace and trying to work out
      * what put it there. The reason it matters was reported rather than theorised: a wearer saw the
      * gaps, read the evenly spaced marks along the zero line as axis ticks, concluded the data itself
@@ -192,7 +191,7 @@ object StressTrace {
      *
      * A span runs edge to edge of the hours it covers, NOT centre to centre. An hour is a stretch of the
      * day, not an instant, and the difference is the whole case for the change: centre to centre gives a
-     * lone masked hour a width of zero, which is exactly the hour that most needs to be legible, since
+     * lone shaded hour a width of zero, which is exactly the hour that most needs to be legible, since
      * there is no run of neighbours to make it obvious. Edges are taken as the MIDPOINT to each
      * neighbour rather than as a fixed slot, so an irregular series (a DST-long day, an hour missing
      * from the list entirely) still gets honest extents. At the ends of the series the territory stops
@@ -224,7 +223,7 @@ object StressTrace {
             if (picked && runStart == null) runStart = i
             val from = runStart
             // A run closes at the first hour that is NOT picked, and also at the end of the series, or
-            // a day whose last hours were all masked would be dropped for want of a terminator.
+            // a day whose last hours were all picked would be dropped for want of a terminator.
             if (from != null && (!picked || i == last)) {
                 val lo = leftEdge(from)
                 out.add(lo..maxOf(rightEdge(if (picked) i else i - 1), lo))
