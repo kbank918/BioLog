@@ -315,10 +315,9 @@ class ProfileStore(private val prefs: SharedPreferences) {
     /** Effective HR-max: the manual override if set, else the automatic one. */
     val hrMax: Int get() = if (hrMaxOverride > 0) hrMaxOverride else hrMaxAuto
 
-    /** One step from the HR-max in use. Stepping back onto the automatic value makes it automatic again. */
+    /** One step from the HR-max in use, which makes it the user's own number. */
     fun stepHrMax(by: Int) {
-        val next = hrMax + by
-        hrMaxOverride = if (next == hrMaxAuto) 0 else next
+        hrMaxOverride = hrMax + by
     }
 
     /**
@@ -1143,6 +1142,24 @@ fun SettingsScreen(
                             color = if (profile.hrMaxOverride > 0) Palette.accent else Palette.textTertiary,
                         )
                     }
+                }
+                SettingsFormRow(
+                    label = "Set automatically",
+                    info = "BioLog works it out from your age and from the highest heart rate your activities confirm, " +
+                        "and checks again on the 1st of each month. Your zones follow it. Turn this off, or step the " +
+                        "number, to use your own.",
+                ) {
+                    Switch(
+                        checked = profile.hrMaxOverride == 0,
+                        onCheckedChange = { auto -> mutate { profile.hrMaxOverride = if (auto) 0 else profile.hrMax } },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Palette.surfaceBase,
+                            checkedTrackColor = Palette.accent,
+                            uncheckedThumbColor = Palette.textSecondary,
+                            uncheckedTrackColor = Palette.surfaceInset,
+                            uncheckedBorderColor = Palette.hairline,
+                        ),
+                    )
                 }
                 SettingsRowDivider()
                 if (!profile.hasCustomHrZones) {

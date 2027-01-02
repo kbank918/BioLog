@@ -65,7 +65,7 @@ class ObservedMaxHrTest {
         assertEquals(195, profile.hrMax)
         profile.hrMaxSeen = 198
         assertEquals("the user's own number stays", 195, profile.hrMax)
-        repeat(3) { profile.stepHrMax(1) }
-        assertEquals("back on the automatic number is automatic", 0, profile.hrMaxOverride)
+        profile.hrMaxOverride = 0
+        assertEquals("automatic again follows the activities", 198, profile.hrMax)
     }
 }
