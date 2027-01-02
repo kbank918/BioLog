@@ -110,6 +110,18 @@ class DaytimeStressTest {
         assertTrue("without a motion sensor the hour is scored", DaytimeStress.analyze(hr).hours.at(10).level != null)
     }
 
+    /** A stair climber: a fast heart on a still wrist. Only the record of the activity can say it was exertion. */
+    @Test
+    fun aRecordedActivityWithAStillWristIsMarked() {
+        val hr = hourHr(9, 70) + hourHr(10, 130) + hourHr(11, 70)
+        fun day(workout: LongRange) = DaytimeStress.analyze(
+            hr, gravity = (9..11).flatMap { hourGravity(it, 0.0) }, workouts = listOf(workout), earlierHours = usual70,
+        ).hours
+        val session = day(10 * h + 300..11 * h + 120)
+        assertEquals(listOf(false, true, false), (9..11).map { session.at(it).moving })
+        assertFalse("ten minutes are not the hour", day(10 * h..10 * h + 599).at(10).moving)
+    }
+
     /** Asleep until 25 past, then 17 minutes of walking: still sleep must not water the walk down. */
     @Test
     fun aWalkRightAfterWakingIsMarkedByItsShareOfTheAwakeTime() {

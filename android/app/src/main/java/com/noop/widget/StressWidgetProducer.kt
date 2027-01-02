@@ -4,6 +4,7 @@ import com.noop.analytics.DaytimeStress
 import com.noop.analytics.StressPoint
 import com.noop.data.WhoopRepository
 import com.noop.ui.stressLocalDayWindowContaining
+import com.noop.ui.workoutsAllSources
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
@@ -119,8 +120,11 @@ internal object StressWidgetProducer {
                 val window = stressLocalDayWindowContaining(nowSeconds, zone)
                 val from = window.fromEpochSecond
                 val sleep = sleeps(repo, deviceId, from, nowSeconds)
+                // shortcut: the widget worker's stored gate does not look at activities, so one added by hand reaches
+                // the home-screen widget with the next heart rate. Add them to `storedFingerprint` if that is too late.
+                val workouts = repo.workoutsAllSources(deviceId, from, nowSeconds).map { it.startTs..it.endTs }
                 // The source ids are part of the fingerprint, so switching straps cannot replay the other's curve.
-                val key = "$window|$sleep|" + repo.hrUnionFingerprint(deviceId, from, nowSeconds)
+                val key = "$window|$sleep|$workouts|" + repo.hrUnionFingerprint(deviceId, from, nowSeconds)
                 curveMemo?.let { (seen, curve) -> if (seen == key) return@withLock curve }
 
                 // A stored 0 means "no pulse found" (strap off the wrist). The history below leaves those out too.
@@ -134,6 +138,7 @@ internal object StressWidgetProducer {
                         hr = hr,
                         gravity = repo.gravitySamplesUnion(deviceId, from, nowSeconds, limit = 200_000),
                         sleep = sleep.filter { it.last >= from },
+                        workouts = workouts,
                         earlierHours = earlierHours(repo, deviceId, from, sleep.filter { it.first < from }),
                         tzOffsetSeconds =
                             zone.rules.getOffset(Instant.ofEpochSecond(nowSeconds)).totalSeconds.toLong(),

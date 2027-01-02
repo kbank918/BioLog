@@ -45,6 +45,7 @@ class StressWidgetUnionCacheTest {
                     "pairedDevices" -> registered.map(::device)
                     "sleepSessions" -> sleeps.filter { it.deviceId == args[0] }
                     "gravitySamples" -> emptyList<GravitySample>()
+                    "workouts" -> emptyList<com.noop.data.WorkoutRow>()
                     "hrBuckets" -> { historyReads++; emptyList<HrBucket>() }
                     "countHrInWindow", "maxHrTsInWindow", "hrSamples" -> {
                         val id = args[0] as String

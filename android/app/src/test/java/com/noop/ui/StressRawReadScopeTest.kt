@@ -24,7 +24,7 @@ class StressRawReadScopeTest {
         assertEquals(
             setOf(
                 "sleepSessionsUnion", "computedSleepSessionsUnion", "hrUnionFingerprint",
-                "hrSamplesUnion", "gravitySamplesUnion", "hrBucketsUnion",
+                "hrSamplesUnion", "gravitySamplesUnion", "hrBucketsUnion", "workoutsAllSources",
             ),
             reads,
         )

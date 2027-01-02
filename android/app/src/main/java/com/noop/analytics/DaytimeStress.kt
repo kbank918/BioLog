@@ -61,6 +61,7 @@ object DaytimeStress {
      * @param hr the day's heart rate, any order.
      * @param gravity the day's wrist accelerometer. Empty means nothing is marked as movement.
      * @param sleep the wearer's sleeps as inclusive unix-second ranges. Overlaps are fine.
+     * @param workouts the wearer's recorded activities, the same way: exertion even when the wrist is still.
      * @param earlierHours mean heart rate of each awake hour on the days before this one.
      * @param tzOffsetSeconds seconds east of UTC, so hours start on the local clock.
      */
@@ -68,6 +69,7 @@ object DaytimeStress {
         hr: List<HrSample>,
         gravity: List<GravitySample> = emptyList(),
         sleep: List<LongRange> = emptyList(),
+        workouts: List<LongRange> = emptyList(),
         earlierHours: List<Double> = emptyList(),
         tzOffsetSeconds: Long = 0L,
     ): Result {
@@ -90,6 +92,10 @@ object DaytimeStress {
         val activity = WorkoutDetector.activitySeries(gravity).filter { a -> sleep.none { a.ts in it } }
         val first = hourOf(hr.minOf { it.ts }, 0L)
         val last = hr.maxOf { it.ts }
+        // A stair climber or a bike keeps the wrist still, so a recorded activity counts by the same share of the hour.
+        fun inWorkout(ts: Long): Boolean = workouts.sumOf {
+            maxOf(0L, minOf(it.last, ts + bucketSeconds - 1) - maxOf(it.first, ts) + 1)
+        } >= activityMaskFraction * bucketSeconds
 
         fun points(phase: Long): List<StressPoint> {
             val awake = awakeHours(phase)
@@ -109,7 +115,7 @@ object DaytimeStress {
                 StressPoint(
                     ts,
                     level = if (mean == null || usual == null) null else squash((mean - usual.hr) / usual.spread),
-                    moving = !sleeping && ts in ambulatory,
+                    moving = !sleeping && (ts in ambulatory || inWorkout(ts)),
                     asleep = sleeping,
                 )
             }
